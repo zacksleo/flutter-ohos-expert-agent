@@ -1,0 +1,2698 @@
+{
+  "schema": "flutter-ohos-expert/api-index/by-capability@1",
+  "generatedAt": "2026-11-02T15:28:49.624Z",
+  "capabilityCount": 337,
+  "capabilities": {
+    "SystemCapability.Communication.FusionConnectivity.Core": {
+      "syscap": "SystemCapability.Communication.FusionConnectivity.Core",
+      "domain": "FusionConnectivity.Core",
+      "modules": [
+        "FusionConnectivity.PartnerAgentExtensionAbility",
+        "FusionConnectivity.partnerAgent",
+        "FusionConnectivity.ranging"
+      ]
+    },
+    "SystemCapability.MiscServices.InputMethodFramework": {
+      "syscap": "SystemCapability.MiscServices.InputMethodFramework",
+      "domain": "InputMethodFramework",
+      "modules": [
+        "InputMethodExtensionAbility",
+        "InputMethodExtensionContext",
+        "inputMethod",
+        "inputMethod.ExtraConfig",
+        "inputMethod.Panel",
+        "inputMethodEngine"
+      ]
+    },
+    "SystemCapability.Window.SessionManager": {
+      "syscap": "SystemCapability.Window.SessionManager",
+      "domain": "SessionManager",
+      "modules": [
+        "PiPWindow",
+        "display",
+        "window",
+        "window.floatView",
+        "window.floatingBall"
+      ]
+    },
+    "SystemCapability.Test.UiTest": {
+      "syscap": "SystemCapability.Test.UiTest",
+      "domain": "UiTest",
+      "modules": [
+        "UiTest"
+      ]
+    },
+    "SystemCapability.ResourceSchedule.WorkScheduler": {
+      "syscap": "SystemCapability.ResourceSchedule.WorkScheduler",
+      "domain": "WorkScheduler",
+      "modules": [
+        "WorkSchedulerExtensionAbility",
+        "resourceschedule.workScheduler"
+      ]
+    },
+    "SystemCapability.Ability.AbilityRuntime.FAModel": {
+      "syscap": "SystemCapability.Ability.AbilityRuntime.FAModel",
+      "domain": "AbilityRuntime.FAModel",
+      "modules": [
+        "ability.ability",
+        "ability.featureAbility",
+        "ability.particleAbility"
+      ]
+    },
+    "SystemCapability.Ability.AbilityBase": {
+      "syscap": "SystemCapability.Ability.AbilityBase",
+      "domain": "AbilityBase",
+      "modules": [
+        "ability.ability",
+        "ability.wantConstant",
+        "app.ability.AbilityConstant",
+        "app.ability.Configuration",
+        "app.ability.ConfigurationConstant",
+        "app.ability.wantConstant",
+        "application.Configuration",
+        "application.ConfigurationConstant"
+      ]
+    },
+    "SystemCapability.Ability.AbilityRuntime.Core": {
+      "syscap": "SystemCapability.Ability.AbilityRuntime.Core",
+      "domain": "AbilityRuntime.Core",
+      "modules": [
+        "ability.ability",
+        "ability.dataUriUtils",
+        "ability.errorCode",
+        "ability.featureAbility",
+        "app.ability.AbilityConstant",
+        "app.ability.AbilityStage",
+        "app.ability.AppServiceExtensionAbility",
+        "app.ability.ChildProcess",
+        "app.ability.ChildProcessArgs",
+        "app.ability.ChildProcessOptions",
+        "app.ability.CompletionHandler",
+        "app.ability.CompletionHandlerForAbilityStartCallback",
+        "app.ability.CompletionHandlerForAtomicService",
+        "app.ability.InsightIntentContext",
+        "app.ability.InsightIntentDecorator",
+        "app.ability.InsightIntentEntryExecutor",
+        "app.ability.InsightIntentExecutor",
+        "app.ability.StartOptions",
+        "app.ability.UIExtensionAbility",
+        "app.ability.UIExtensionContentSession",
+        "app.ability.abilityDelegatorRegistry",
+        "app.ability.abilityManager",
+        "app.ability.appManager",
+        "app.ability.appMemoryOptimizer",
+        "app.ability.appRecovery",
+        "app.ability.application",
+        "app.ability.autoStartupManager",
+        "app.ability.childProcessManager",
+        "app.ability.common",
+        "app.ability.contextConstant",
+        "app.ability.dataUriUtils",
+        "app.ability.dialogRequest",
+        "app.ability.errorManager",
+        "app.ability.hyperSnapManager",
+        "app.ability.insightIntent",
+        "app.ability.insightIntentProvider",
+        "app.ability.kioskManager",
+        "app.ability.systemConfiguration",
+        "app.ability.wantAgent",
+        "application.abilityDelegatorRegistry",
+        "application.appManager",
+        "application.testRunner",
+        "arkui.UIContext",
+        "net.vpn",
+        "net.vpnExtension",
+        "wantAgent"
+      ]
+    },
+    "SystemCapability.ResourceSchedule.BackgroundTaskManager.ContinuousTask": {
+      "syscap": "SystemCapability.ResourceSchedule.BackgroundTaskManager.ContinuousTask",
+      "domain": "BackgroundTaskManager.ContinuousTask",
+      "modules": [
+        "ability.particleAbility",
+        "backgroundTaskManager",
+        "resourceschedule.backgroundTaskManager"
+      ]
+    },
+    "SystemCapability.Security.ScreenLockFileManager": {
+      "syscap": "SystemCapability.Security.ScreenLockFileManager",
+      "domain": "ScreenLockFileManager",
+      "modules": [
+        "ability.screenLockFileManager"
+      ]
+    },
+    "SystemCapability.Security.AccessToken": {
+      "syscap": "SystemCapability.Security.AccessToken",
+      "domain": "AccessToken",
+      "modules": [
+        "abilityAccessCtrl",
+        "permissions"
+      ]
+    },
+    "SystemCapability.BarrierFree.Accessibility.Core": {
+      "syscap": "SystemCapability.BarrierFree.Accessibility.Core",
+      "domain": "Accessibility.Core",
+      "modules": [
+        "accessibility",
+        "accessibility.GesturePath",
+        "accessibility.GesturePoint",
+        "application.AccessibilityExtensionAbility"
+      ]
+    },
+    "SystemCapability.BarrierFree.Accessibility.Vision": {
+      "syscap": "SystemCapability.BarrierFree.Accessibility.Vision",
+      "domain": "Accessibility.Vision",
+      "modules": [
+        "accessibility"
+      ]
+    },
+    "SystemCapability.BarrierFree.Accessibility.Hearing": {
+      "syscap": "SystemCapability.BarrierFree.Accessibility.Hearing",
+      "domain": "Accessibility.Hearing",
+      "modules": [
+        "accessibility"
+      ]
+    },
+    "SystemCapability.Account.AppAccount": {
+      "syscap": "SystemCapability.Account.AppAccount",
+      "domain": "AppAccount",
+      "modules": [
+        "account.appAccount"
+      ]
+    },
+    "SystemCapability.Account.OsAccount": {
+      "syscap": "SystemCapability.Account.OsAccount",
+      "domain": "OsAccount",
+      "modules": [
+        "account.distributedAccount",
+        "account.osAccount"
+      ]
+    },
+    "SystemCapability.Advertising.Ads": {
+      "syscap": "SystemCapability.Advertising.Ads",
+      "domain": "Ads",
+      "modules": [
+        "advertising",
+        "advertising.AdsServiceExtensionAbility"
+      ]
+    },
+    "SystemCapability.AI.MindSporeLite": {
+      "syscap": "SystemCapability.AI.MindSporeLite",
+      "domain": "MindSporeLite",
+      "modules": [
+        "ai.mindSporeLite"
+      ]
+    },
+    "SystemCapability.ArkUI.ArkUI.Full": {
+      "syscap": "SystemCapability.ArkUI.ArkUI.Full",
+      "domain": "ArkUI.Full",
+      "modules": [
+        "@system.app",
+        "@system.mediaquery",
+        "@system.prompt",
+        "@system.router",
+        "animator",
+        "arkui.Prefetcher",
+        "arkui.StateManagement",
+        "arkui.UIContext",
+        "arkui.WithEnv",
+        "arkui.componentSnapshot",
+        "arkui.componentUtils",
+        "arkui.components.ArkDynamicLayout",
+        "arkui.components.ArkLazyColumnLayout",
+        "arkui.components.ArkLazyDynamicLayout",
+        "arkui.components.ArkLazyWaterFlowLayout",
+        "arkui.components.ContainerReader",
+        "arkui.components.SelectionContainer",
+        "arkui.dragController",
+        "arkui.drawableDescriptor",
+        "arkui.inspector",
+        "arkui.observer",
+        "arkui.shape",
+        "arkui.theme",
+        "arkui.uiExtension",
+        "arkui.uiMaterial",
+        "curves",
+        "font",
+        "graphics.displaySync",
+        "matrix4",
+        "measure",
+        "mediaquery",
+        "pluginComponent",
+        "prompt",
+        "promptAction",
+        "router"
+      ]
+    },
+    "SystemCapability.Ability.AbilityRuntime.AbilityCore": {
+      "syscap": "SystemCapability.Ability.AbilityRuntime.AbilityCore",
+      "domain": "AbilityRuntime.AbilityCore",
+      "modules": [
+        "app.ability.Ability",
+        "app.ability.AbilityLifecycleCallback",
+        "app.ability.UIAbility",
+        "app.ability.autoFillManager",
+        "app.ability.errorManager"
+      ]
+    },
+    "SystemCapability.Driver.ExternalDevice": {
+      "syscap": "SystemCapability.Driver.ExternalDevice",
+      "domain": "ExternalDevice",
+      "modules": [
+        "app.ability.DriverExtensionAbility",
+        "driver.deviceManager"
+      ]
+    },
+    "SystemCapability.Ability.AppExtension.PhotoEditorExtension": {
+      "syscap": "SystemCapability.Ability.AppExtension.PhotoEditorExtension",
+      "domain": "AppExtension.PhotoEditorExtension",
+      "modules": [
+        "app.ability.PhotoEditorExtensionAbility",
+        "app.ability.common"
+      ]
+    },
+    "SystemCapability.Print.PrintFramework": {
+      "syscap": "SystemCapability.Print.PrintFramework",
+      "domain": "PrintFramework",
+      "modules": [
+        "app.ability.PrintExtensionAbility",
+        "print"
+      ]
+    },
+    "SystemCapability.Ability.Form": {
+      "syscap": "SystemCapability.Ability.Form",
+      "domain": "Form",
+      "modules": [
+        "app.ability.common",
+        "app.form.FormEditExtensionAbility",
+        "app.form.FormExtensionAbility",
+        "app.form.LiveFormExtensionAbility",
+        "app.form.formBindingData",
+        "app.form.formInfo",
+        "app.form.formProvider",
+        "application.formBindingData",
+        "application.formError",
+        "application.formInfo",
+        "application.formProvider"
+      ]
+    },
+    "SystemCapability.Ability.AgentRuntime.Core": {
+      "syscap": "SystemCapability.Ability.AgentRuntime.Core",
+      "domain": "AgentRuntime.Core",
+      "modules": [
+        "app.ability.common",
+        "app.ability.scriptManager",
+        "app.agent.AgentExtensionAbility",
+        "app.agent.AgentUIExtensionAbility",
+        "app.agent.agentConstant"
+      ]
+    },
+    "SystemCapability.Ability.AbilityRuntime.Mission": {
+      "syscap": "SystemCapability.Ability.AbilityRuntime.Mission",
+      "domain": "AbilityRuntime.Mission",
+      "modules": [
+        "app.ability.continueManager"
+      ]
+    },
+    "SystemCapability.Ability.AppStartup": {
+      "syscap": "SystemCapability.Ability.AppStartup",
+      "domain": "AppStartup",
+      "modules": [
+        "app.appstartup.StartupConfigEntry",
+        "app.appstartup.StartupListener",
+        "app.appstartup.startupManager"
+      ]
+    },
+    "SystemCapability.FileManagement.StorageService.Backup": {
+      "syscap": "SystemCapability.FileManagement.StorageService.Backup",
+      "domain": "StorageService.Backup",
+      "modules": [
+        "application.BackupExtensionAbility",
+        "file.BackupExtensionContext"
+      ]
+    },
+    "SystemCapability.DistributedSched.AppCollaboration": {
+      "syscap": "SystemCapability.DistributedSched.AppCollaboration",
+      "domain": "AppCollaboration",
+      "modules": [
+        "application.DistributedExtensionAbility",
+        "application.DistributedExtensionContext",
+        "distributedsched.abilityConnectionManager",
+        "distributedsched.linkEnhance",
+        "distributedsched.proxyChannelManager"
+      ]
+    },
+    "SystemCapability.Notification.Notification": {
+      "syscap": "SystemCapability.Notification.Notification",
+      "domain": "Notification",
+      "modules": [
+        "@system.notification",
+        "application.NotificationSubscriberExtensionAbility",
+        "notification",
+        "notificationExtensionSubscription",
+        "notificationManager"
+      ]
+    },
+    "SystemCapability.ArkUI.ArkUI.Circle": {
+      "syscap": "SystemCapability.ArkUI.ArkUI.Circle",
+      "domain": "ArkUI.Circle",
+      "modules": [
+        "arkui.ArcAlphabetIndexer",
+        "arkui.ArcList",
+        "arkui.ArcScrollBar",
+        "arkui.ArcSwiper"
+      ]
+    },
+    "SystemCapability.MultimodalInput.Input.Pointer": {
+      "syscap": "SystemCapability.MultimodalInput.Input.Pointer",
+      "domain": "Input.Pointer",
+      "modules": [
+        "arkui.UIContext",
+        "multimodalInput.pointer"
+      ]
+    },
+    "SystemCapability.ResourceSchedule.BackgroundTaskManager.TransientTask": {
+      "syscap": "SystemCapability.ResourceSchedule.BackgroundTaskManager.TransientTask",
+      "domain": "BackgroundTaskManager.TransientTask",
+      "modules": [
+        "backgroundTaskManager",
+        "resourceschedule.backgroundTaskManager"
+      ]
+    },
+    "SystemCapability.Base": {
+      "syscap": "SystemCapability.Base",
+      "domain": "SystemCapability.Base",
+      "modules": [
+        "base"
+      ]
+    },
+    "SystemCapability.PowerManager.BatteryManager.Core": {
+      "syscap": "SystemCapability.PowerManager.BatteryManager.Core",
+      "domain": "BatteryManager.Core",
+      "modules": [
+        "batteryInfo"
+      ]
+    },
+    "SystemCapability.Communication.Bluetooth.Core": {
+      "syscap": "SystemCapability.Communication.Bluetooth.Core",
+      "domain": "Bluetooth.Core",
+      "modules": [
+        "bluetooth",
+        "bluetooth.a2dp",
+        "bluetooth.access",
+        "bluetooth.baseProfile",
+        "bluetooth.ble",
+        "bluetooth.common",
+        "bluetooth.connection",
+        "bluetooth.constant",
+        "bluetooth.hfp",
+        "bluetooth.hid",
+        "bluetooth.map",
+        "bluetooth.opp",
+        "bluetooth.pan",
+        "bluetooth.pbap",
+        "bluetooth.socket",
+        "bluetoothManager"
+      ]
+    },
+    "SystemCapability.Utils.Lang": {
+      "syscap": "SystemCapability.Utils.Lang",
+      "domain": "Lang",
+      "modules": [
+        "buffer",
+        "convertxml",
+        "fastbuffer",
+        "process",
+        "taskpool",
+        "uri",
+        "url",
+        "util",
+        "util.ArrayList",
+        "util.Deque",
+        "util.HashMap",
+        "util.HashSet",
+        "util.LightWeightMap",
+        "util.LightWeightSet",
+        "util.LinkedList",
+        "util.List",
+        "util.PlainArray",
+        "util.Queue",
+        "util.Stack",
+        "util.TreeMap",
+        "util.TreeSet",
+        "util.Vector",
+        "util.json",
+        "util.stream",
+        "worker",
+        "xml"
+      ]
+    },
+    "SystemCapability.BundleManager.BundleFramework.Core": {
+      "syscap": "SystemCapability.BundleManager.BundleFramework.Core",
+      "domain": "BundleFramework.Core",
+      "modules": [
+        "bundle.bundleManager",
+        "bundle.pluginBundleManager",
+        "bundle.skillManager"
+      ]
+    },
+    "SystemCapability.BundleManager.BundleFramework.Resource": {
+      "syscap": "SystemCapability.BundleManager.BundleFramework.Resource",
+      "domain": "BundleFramework.Resource",
+      "modules": [
+        "bundle.bundleManager"
+      ]
+    },
+    "SystemCapability.BundleManager.BundleFramework": {
+      "syscap": "SystemCapability.BundleManager.BundleFramework",
+      "domain": "BundleFramework",
+      "modules": [
+        "@system.package",
+        "bundle"
+      ]
+    },
+    "SystemCapability.BundleManager.BundleFramework.DefaultApp": {
+      "syscap": "SystemCapability.BundleManager.BundleFramework.DefaultApp",
+      "domain": "BundleFramework.DefaultApp",
+      "modules": [
+        "bundle.defaultAppManager"
+      ]
+    },
+    "SystemCapability.BundleManager.BundleFramework.Launcher": {
+      "syscap": "SystemCapability.BundleManager.BundleFramework.Launcher",
+      "domain": "BundleFramework.Launcher",
+      "modules": [
+        "bundle.launcherBundleManager",
+        "bundle.shortcutManager"
+      ]
+    },
+    "SystemCapability.BundleManager.BundleFramework.Overlay": {
+      "syscap": "SystemCapability.BundleManager.BundleFramework.Overlay",
+      "domain": "BundleFramework.Overlay",
+      "modules": [
+        "bundle.overlay"
+      ]
+    },
+    "SystemCapability.ResourceSchedule.UsageStatistics.App": {
+      "syscap": "SystemCapability.ResourceSchedule.UsageStatistics.App",
+      "domain": "UsageStatistics.App",
+      "modules": [
+        "bundleState"
+      ]
+    },
+    "SystemCapability.ResourceSchedule.UsageStatistics.AppGroup": {
+      "syscap": "SystemCapability.ResourceSchedule.UsageStatistics.AppGroup",
+      "domain": "UsageStatistics.AppGroup",
+      "modules": [
+        "bundleState"
+      ]
+    },
+    "SystemCapability.BusManager.Serial": {
+      "syscap": "SystemCapability.BusManager.Serial",
+      "domain": "Serial",
+      "modules": [
+        "busManager.serial"
+      ]
+    },
+    "SystemCapability.HiviewDFX.HiTrace": {
+      "syscap": "SystemCapability.HiviewDFX.HiTrace",
+      "domain": "HiTrace",
+      "modules": [
+        "bytrace",
+        "hiTraceChain",
+        "hiTraceMeter"
+      ]
+    },
+    "SystemCapability.Applications.CalendarData": {
+      "syscap": "SystemCapability.Applications.CalendarData",
+      "domain": "CalendarData",
+      "modules": [
+        "calendarManager"
+      ]
+    },
+    "SystemCapability.Notification.CommonEvent": {
+      "syscap": "SystemCapability.Notification.CommonEvent",
+      "domain": "CommonEvent",
+      "modules": [
+        "commonEvent",
+        "commonEventManager"
+      ]
+    },
+    "SystemCapability.Communication.ConnectedTag": {
+      "syscap": "SystemCapability.Communication.ConnectedTag",
+      "domain": "ConnectedTag",
+      "modules": [
+        "connectedTag"
+      ]
+    },
+    "SystemCapability.Applications.ContactsData": {
+      "syscap": "SystemCapability.Applications.ContactsData",
+      "domain": "ContactsData",
+      "modules": [
+        "contact"
+      ]
+    },
+    "SystemCapability.Applications.Contacts": {
+      "syscap": "SystemCapability.Applications.Contacts",
+      "domain": "Contacts",
+      "modules": [
+        "contact",
+        "telephony.call"
+      ]
+    },
+    "SystemCapability.Ability.DistributedAbilityManager": {
+      "syscap": "SystemCapability.Ability.DistributedAbilityManager",
+      "domain": "DistributedAbilityManager",
+      "modules": [
+        "continuation.continuationManager"
+      ]
+    },
+    "SystemCapability.Customization.CustomConfig": {
+      "syscap": "SystemCapability.Customization.CustomConfig",
+      "domain": "CustomConfig",
+      "modules": [
+        "customization.customConfig"
+      ]
+    },
+    "SystemCapability.DistributedDataManager.DataShare.Core": {
+      "syscap": "SystemCapability.DistributedDataManager.DataShare.Core",
+      "domain": "DataShare.Core",
+      "modules": [
+        "data.ValuesBucket",
+        "data.dataAbility",
+        "data.dataSharePredicates"
+      ]
+    },
+    "SystemCapability.DistributedDataManager.CloudSync.Client": {
+      "syscap": "SystemCapability.DistributedDataManager.CloudSync.Client",
+      "domain": "CloudSync.Client",
+      "modules": [
+        "data.cloudData",
+        "data.relationalStore"
+      ]
+    },
+    "SystemCapability.DistributedDataManager.CommonType": {
+      "syscap": "SystemCapability.DistributedDataManager.CommonType",
+      "domain": "CommonType",
+      "modules": [
+        "data.commonType"
+      ]
+    },
+    "SystemCapability.DistributedDataManager.DataShare.Consumer": {
+      "syscap": "SystemCapability.DistributedDataManager.DataShare.Consumer",
+      "domain": "DataShare.Consumer",
+      "modules": [
+        "data.dataShare"
+      ]
+    },
+    "SystemCapability.DistributedDataManager.KVStore.Core": {
+      "syscap": "SystemCapability.DistributedDataManager.KVStore.Core",
+      "domain": "KVStore.Core",
+      "modules": [
+        "data.distributedData",
+        "data.distributedKVStore"
+      ]
+    },
+    "SystemCapability.DistributedDataManager.KVStore.DistributedKVStore": {
+      "syscap": "SystemCapability.DistributedDataManager.KVStore.DistributedKVStore",
+      "domain": "KVStore.DistributedKVStore",
+      "modules": [
+        "data.distributedData",
+        "data.distributedKVStore"
+      ]
+    },
+    "SystemCapability.DistributedDataManager.DataObject.DistributedObject": {
+      "syscap": "SystemCapability.DistributedDataManager.DataObject.DistributedObject",
+      "domain": "DataObject.DistributedObject",
+      "modules": [
+        "data.distributedDataObject"
+      ]
+    },
+    "SystemCapability.DistributedDataManager.DataIntelligence.Core": {
+      "syscap": "SystemCapability.DistributedDataManager.DataIntelligence.Core",
+      "domain": "DataIntelligence.Core",
+      "modules": [
+        "data.intelligence"
+      ]
+    },
+    "SystemCapability.DistributedDataManager.RelationalStore.Core": {
+      "syscap": "SystemCapability.DistributedDataManager.RelationalStore.Core",
+      "domain": "RelationalStore.Core",
+      "modules": [
+        "data.intelligence",
+        "data.rdb",
+        "data.relationalStore"
+      ]
+    },
+    "SystemCapability.DistributedDataManager.Preferences.Core": {
+      "syscap": "SystemCapability.DistributedDataManager.Preferences.Core",
+      "domain": "Preferences.Core",
+      "modules": [
+        "data.preferences",
+        "data.storage"
+      ]
+    },
+    "SystemCapability.DistributedDataManager.UDMF.Core": {
+      "syscap": "SystemCapability.DistributedDataManager.UDMF.Core",
+      "domain": "UDMF.Core",
+      "modules": [
+        "data.unifiedDataChannel",
+        "data.uniformDataStruct",
+        "data.uniformTypeDescriptor"
+      ]
+    },
+    "SystemCapability.Startup.SystemInfo": {
+      "syscap": "SystemCapability.Startup.SystemInfo",
+      "domain": "SystemInfo",
+      "modules": [
+        "deviceInfo"
+      ]
+    },
+    "SystemCapability.WindowManager.WindowManager.Core": {
+      "syscap": "SystemCapability.WindowManager.WindowManager.Core",
+      "domain": "WindowManager.Core",
+      "modules": [
+        "display",
+        "screenshot",
+        "window"
+      ]
+    },
+    "SystemCapability.DistributedHardware.DeviceManager": {
+      "syscap": "SystemCapability.DistributedHardware.DeviceManager",
+      "domain": "DeviceManager",
+      "modules": [
+        "distributedDeviceManager",
+        "distributedHardware.deviceManager"
+      ]
+    },
+    "SystemCapability.Mechanic.Core": {
+      "syscap": "SystemCapability.Mechanic.Core",
+      "domain": "Core",
+      "modules": [
+        "distributedHardware.mechanicManager"
+      ]
+    },
+    "SystemCapability.Security.DataLossPrevention": {
+      "syscap": "SystemCapability.Security.DataLossPrevention",
+      "domain": "DataLossPrevention",
+      "modules": [
+        "dlpPermission",
+        "security.identifySensitiveContent"
+      ]
+    },
+    "SystemCapability.FileManagement.UserFileService": {
+      "syscap": "SystemCapability.FileManagement.UserFileService",
+      "domain": "UserFileService",
+      "modules": [
+        "document",
+        "file.picker"
+      ]
+    },
+    "SystemCapability.Multimedia.Image.Core": {
+      "syscap": "SystemCapability.Multimedia.Image.Core",
+      "domain": "Image.Core",
+      "modules": [
+        "effectKit",
+        "multimedia.image"
+      ]
+    },
+    "SystemCapability.Customization.EnterpriseDeviceManager": {
+      "syscap": "SystemCapability.Customization.EnterpriseDeviceManager",
+      "domain": "EnterpriseDeviceManager",
+      "modules": [
+        "enterprise.accountManager",
+        "enterprise.adminManager",
+        "enterprise.applicationManager",
+        "enterprise.bluetoothManager",
+        "enterprise.browser",
+        "enterprise.bundleManager",
+        "enterprise.common",
+        "enterprise.deviceControl",
+        "enterprise.deviceInfo",
+        "enterprise.deviceSettings",
+        "enterprise.locationManager",
+        "enterprise.networkManager",
+        "enterprise.restrictions",
+        "enterprise.securityManager",
+        "enterprise.systemManager",
+        "enterprise.telephonyManager",
+        "enterprise.usbManager",
+        "enterprise.wifiManager"
+      ]
+    },
+    "SystemCapability.Notification.Emitter": {
+      "syscap": "SystemCapability.Notification.Emitter",
+      "domain": "Emitter",
+      "modules": [
+        "events.emitter"
+      ]
+    },
+    "SystemCapability.HiviewDFX.Hiview.FaultLogger": {
+      "syscap": "SystemCapability.HiviewDFX.Hiview.FaultLogger",
+      "domain": "Hiview.FaultLogger",
+      "modules": [
+        "faultLogger",
+        "hiviewdfx.FaultLogExtensionAbility"
+      ]
+    },
+    "SystemCapability.FileManagement.DistributedFileService.CloudSync.Core": {
+      "syscap": "SystemCapability.FileManagement.DistributedFileService.CloudSync.Core",
+      "domain": "DistributedFileService.CloudSync.Core",
+      "modules": [
+        "file.cloudSync"
+      ]
+    },
+    "SystemCapability.FileManagement.DistributedFileService.CloudSyncManager": {
+      "syscap": "SystemCapability.FileManagement.DistributedFileService.CloudSyncManager",
+      "domain": "DistributedFileService.CloudSyncManager",
+      "modules": [
+        "file.cloudSyncManager"
+      ]
+    },
+    "SystemCapability.FileManagement.File.Environment.FolderObtain": {
+      "syscap": "SystemCapability.FileManagement.File.Environment.FolderObtain",
+      "domain": "File.Environment.FolderObtain",
+      "modules": [
+        "file.environment"
+      ]
+    },
+    "SystemCapability.FileManagement.AppFileService": {
+      "syscap": "SystemCapability.FileManagement.AppFileService",
+      "domain": "AppFileService",
+      "modules": [
+        "file.fileuri"
+      ]
+    },
+    "SystemCapability.FileManagement.File.FileIO": {
+      "syscap": "SystemCapability.FileManagement.File.FileIO",
+      "domain": "File.FileIO",
+      "modules": [
+        "file.fs",
+        "file.hash",
+        "file.securityLabel",
+        "file.statvfs",
+        "fileio",
+        "statfs"
+      ]
+    },
+    "SystemCapability.FileManagement.PhotoAccessHelper.Core": {
+      "syscap": "SystemCapability.FileManagement.PhotoAccessHelper.Core",
+      "domain": "PhotoAccessHelper.Core",
+      "modules": [
+        "file.photoAccessHelper",
+        "multimedia.movingphotoview"
+      ]
+    },
+    "SystemCapability.FileManagement.UserFileService.FolderSelection": {
+      "syscap": "SystemCapability.FileManagement.UserFileService.FolderSelection",
+      "domain": "UserFileService.FolderSelection",
+      "modules": [
+        "file.picker"
+      ]
+    },
+    "SystemCapability.FileManagement.StorageService.SpatialStatistics": {
+      "syscap": "SystemCapability.FileManagement.StorageService.SpatialStatistics",
+      "domain": "StorageService.SpatialStatistics",
+      "modules": [
+        "file.storageStatistics"
+      ]
+    },
+    "SystemCapability.FileManagement.AppFileService.FolderAuthorization": {
+      "syscap": "SystemCapability.FileManagement.AppFileService.FolderAuthorization",
+      "domain": "AppFileService.FolderAuthorization",
+      "modules": [
+        "fileshare"
+      ]
+    },
+    "SystemCapability.Location.Location.Core": {
+      "syscap": "SystemCapability.Location.Location.Core",
+      "domain": "Location.Core",
+      "modules": [
+        "geoLocationManager",
+        "geolocation"
+      ]
+    },
+    "SystemCapability.Location.Location.Gnss": {
+      "syscap": "SystemCapability.Location.Location.Gnss",
+      "domain": "Location.Gnss",
+      "modules": [
+        "geoLocationManager",
+        "geolocation"
+      ]
+    },
+    "SystemCapability.Location.Location.Geofence": {
+      "syscap": "SystemCapability.Location.Location.Geofence",
+      "domain": "Location.Geofence",
+      "modules": [
+        "geoLocationManager",
+        "geolocation"
+      ]
+    },
+    "SystemCapability.Location.Location.Geocoder": {
+      "syscap": "SystemCapability.Location.Location.Geocoder",
+      "domain": "Location.Geocoder",
+      "modules": [
+        "geoLocationManager",
+        "geolocation"
+      ]
+    },
+    "SystemCapability.Graphic.Graphic2D.ColorManager.Core": {
+      "syscap": "SystemCapability.Graphic.Graphic2D.ColorManager.Core",
+      "domain": "Graphic2D.ColorManager.Core",
+      "modules": [
+        "graphics.colorSpaceManager",
+        "graphics.hdrCapability"
+      ]
+    },
+    "SystemCapability.Graphics.Drawing": {
+      "syscap": "SystemCapability.Graphics.Drawing",
+      "domain": "Drawing",
+      "modules": [
+        "graphics.common2D",
+        "graphics.drawing",
+        "graphics.text",
+        "graphics.uiEffect"
+      ]
+    },
+    "SystemCapability.HiviewDFX.HiAppEvent": {
+      "syscap": "SystemCapability.HiviewDFX.HiAppEvent",
+      "domain": "HiAppEvent",
+      "modules": [
+        "hiAppEvent",
+        "hiviewdfx.hiAppEvent"
+      ]
+    },
+    "SystemCapability.HiviewDFX.HiChecker": {
+      "syscap": "SystemCapability.HiviewDFX.HiChecker",
+      "domain": "HiChecker",
+      "modules": [
+        "hichecker",
+        "hiviewdfx.jsLeakWatcher"
+      ]
+    },
+    "SystemCapability.HiviewDFX.HiProfiler.HiDebug": {
+      "syscap": "SystemCapability.HiviewDFX.HiProfiler.HiDebug",
+      "domain": "HiProfiler.HiDebug",
+      "modules": [
+        "hidebug"
+      ]
+    },
+    "SystemCapability.HiviewDFX.HiLog": {
+      "syscap": "SystemCapability.HiviewDFX.HiLog",
+      "domain": "HiLog",
+      "modules": [
+        "hilog"
+      ]
+    },
+    "SystemCapability.HiviewDFX.HiRetrieval": {
+      "syscap": "SystemCapability.HiviewDFX.HiRetrieval",
+      "domain": "HiRetrieval",
+      "modules": [
+        "hiviewdfx.hiRetrieval"
+      ]
+    },
+    "SystemCapability.Global.I18n": {
+      "syscap": "SystemCapability.Global.I18n",
+      "domain": "I18n",
+      "modules": [
+        "i18n",
+        "intl"
+      ]
+    },
+    "SystemCapability.Advertising.OAID": {
+      "syscap": "SystemCapability.Advertising.OAID",
+      "domain": "OAID",
+      "modules": [
+        "identifier.oaid"
+      ]
+    },
+    "SystemCapability.Applications.IntelligentScene": {
+      "syscap": "SystemCapability.Applications.IntelligentScene",
+      "domain": "IntelligentScene",
+      "modules": [
+        "intelligentScene"
+      ]
+    },
+    "SystemCapability.Multimedia.Audio.Core": {
+      "syscap": "SystemCapability.Multimedia.Audio.Core",
+      "domain": "Audio.Core",
+      "modules": [
+        "multimedia.audio"
+      ]
+    },
+    "SystemCapability.Multimedia.Audio.Volume": {
+      "syscap": "SystemCapability.Multimedia.Audio.Volume",
+      "domain": "Audio.Volume",
+      "modules": [
+        "multimedia.audio"
+      ]
+    },
+    "SystemCapability.Multimedia.Audio.Interrupt": {
+      "syscap": "SystemCapability.Multimedia.Audio.Interrupt",
+      "domain": "Audio.Interrupt",
+      "modules": [
+        "multimedia.audio"
+      ]
+    },
+    "SystemCapability.Multimedia.Audio.Capturer": {
+      "syscap": "SystemCapability.Multimedia.Audio.Capturer",
+      "domain": "Audio.Capturer",
+      "modules": [
+        "multimedia.audio"
+      ]
+    },
+    "SystemCapability.Multimedia.Audio.Renderer": {
+      "syscap": "SystemCapability.Multimedia.Audio.Renderer",
+      "domain": "Audio.Renderer",
+      "modules": [
+        "multimedia.audio"
+      ]
+    },
+    "SystemCapability.Multimedia.Audio.Device": {
+      "syscap": "SystemCapability.Multimedia.Audio.Device",
+      "domain": "Audio.Device",
+      "modules": [
+        "multimedia.audio"
+      ]
+    },
+    "SystemCapability.Multimedia.Audio.Communication": {
+      "syscap": "SystemCapability.Multimedia.Audio.Communication",
+      "domain": "Audio.Communication",
+      "modules": [
+        "multimedia.audio"
+      ]
+    },
+    "SystemCapability.Multimedia.Audio.PlaybackCapture": {
+      "syscap": "SystemCapability.Multimedia.Audio.PlaybackCapture",
+      "domain": "Audio.PlaybackCapture",
+      "modules": [
+        "multimedia.audio"
+      ]
+    },
+    "SystemCapability.Multimedia.Audio.Spatialization": {
+      "syscap": "SystemCapability.Multimedia.Audio.Spatialization",
+      "domain": "Audio.Spatialization",
+      "modules": [
+        "multimedia.audio"
+      ]
+    },
+    "SystemCapability.Multimedia.Audio.DeviceEnhance": {
+      "syscap": "SystemCapability.Multimedia.Audio.DeviceEnhance",
+      "domain": "Audio.DeviceEnhance",
+      "modules": [
+        "multimedia.audio"
+      ]
+    },
+    "SystemCapability.Multimedia.AudioHaptic.Core": {
+      "syscap": "SystemCapability.Multimedia.AudioHaptic.Core",
+      "domain": "AudioHaptic.Core",
+      "modules": [
+        "multimedia.audioHaptic"
+      ]
+    },
+    "SystemCapability.Multimedia.AVSession.AVCast": {
+      "syscap": "SystemCapability.Multimedia.AVSession.AVCast",
+      "domain": "AVSession.AVCast",
+      "modules": [
+        "multimedia.avCastPickerParam",
+        "multimedia.avsession"
+      ]
+    },
+    "SystemCapability.Multimedia.AVSession.AVMusicTemplate": {
+      "syscap": "SystemCapability.Multimedia.AVSession.AVMusicTemplate",
+      "domain": "AVSession.AVMusicTemplate",
+      "modules": [
+        "multimedia.avMusicTemplate"
+      ]
+    },
+    "SystemCapability.Multimedia.AVSession.Core": {
+      "syscap": "SystemCapability.Multimedia.AVSession.Core",
+      "domain": "AVSession.Core",
+      "modules": [
+        "multimedia.avsession"
+      ]
+    },
+    "SystemCapability.Multimedia.AVSession.Manager": {
+      "syscap": "SystemCapability.Multimedia.AVSession.Manager",
+      "domain": "AVSession.Manager",
+      "modules": [
+        "multimedia.avsession"
+      ]
+    },
+    "SystemCapability.Multimedia.AVSession.ExtendedDisplayCast": {
+      "syscap": "SystemCapability.Multimedia.AVSession.ExtendedDisplayCast",
+      "domain": "AVSession.ExtendedDisplayCast",
+      "modules": [
+        "multimedia.avsession"
+      ]
+    },
+    "SystemCapability.Multimedia.Camera.Core": {
+      "syscap": "SystemCapability.Multimedia.Camera.Core",
+      "domain": "Camera.Core",
+      "modules": [
+        "multimedia.camera",
+        "multimedia.cameraPicker"
+      ]
+    },
+    "SystemCapability.Multimedia.Drm.Core": {
+      "syscap": "SystemCapability.Multimedia.Drm.Core",
+      "domain": "Drm.Core",
+      "modules": [
+        "multimedia.drm"
+      ]
+    },
+    "SystemCapability.Multimedia.Image.ImageReceiver": {
+      "syscap": "SystemCapability.Multimedia.Image.ImageReceiver",
+      "domain": "Image.ImageReceiver",
+      "modules": [
+        "multimedia.image"
+      ]
+    },
+    "SystemCapability.Multimedia.Image.ImagePacker": {
+      "syscap": "SystemCapability.Multimedia.Image.ImagePacker",
+      "domain": "Image.ImagePacker",
+      "modules": [
+        "multimedia.image"
+      ]
+    },
+    "SystemCapability.Multimedia.Image.ImageSource": {
+      "syscap": "SystemCapability.Multimedia.Image.ImageSource",
+      "domain": "Image.ImageSource",
+      "modules": [
+        "multimedia.image"
+      ]
+    },
+    "SystemCapability.Multimedia.Image.ImageCreator": {
+      "syscap": "SystemCapability.Multimedia.Image.ImageCreator",
+      "domain": "Image.ImageCreator",
+      "modules": [
+        "multimedia.image"
+      ]
+    },
+    "SystemCapability.Multimedia.Media.AVPlayer": {
+      "syscap": "SystemCapability.Multimedia.Media.AVPlayer",
+      "domain": "Media.AVPlayer",
+      "modules": [
+        "multimedia.media"
+      ]
+    },
+    "SystemCapability.Multimedia.Media.AVRecorder": {
+      "syscap": "SystemCapability.Multimedia.Media.AVRecorder",
+      "domain": "Media.AVRecorder",
+      "modules": [
+        "multimedia.media"
+      ]
+    },
+    "SystemCapability.Multimedia.Media.AudioPlayer": {
+      "syscap": "SystemCapability.Multimedia.Media.AudioPlayer",
+      "domain": "Media.AudioPlayer",
+      "modules": [
+        "multimedia.media"
+      ]
+    },
+    "SystemCapability.Multimedia.Media.AudioRecorder": {
+      "syscap": "SystemCapability.Multimedia.Media.AudioRecorder",
+      "domain": "Media.AudioRecorder",
+      "modules": [
+        "multimedia.media"
+      ]
+    },
+    "SystemCapability.Multimedia.Media.Core": {
+      "syscap": "SystemCapability.Multimedia.Media.Core",
+      "domain": "Media.Core",
+      "modules": [
+        "multimedia.media"
+      ]
+    },
+    "SystemCapability.Multimedia.Media.VideoPlayer": {
+      "syscap": "SystemCapability.Multimedia.Media.VideoPlayer",
+      "domain": "Media.VideoPlayer",
+      "modules": [
+        "multimedia.media"
+      ]
+    },
+    "SystemCapability.Multimedia.Media.SoundPool": {
+      "syscap": "SystemCapability.Multimedia.Media.SoundPool",
+      "domain": "Media.SoundPool",
+      "modules": [
+        "multimedia.media"
+      ]
+    },
+    "SystemCapability.Multimedia.Media.AVScreenCapture": {
+      "syscap": "SystemCapability.Multimedia.Media.AVScreenCapture",
+      "domain": "Media.AVScreenCapture",
+      "modules": [
+        "multimedia.media"
+      ]
+    },
+    "SystemCapability.Multimedia.Media.AVTranscoder": {
+      "syscap": "SystemCapability.Multimedia.Media.AVTranscoder",
+      "domain": "Media.AVTranscoder",
+      "modules": [
+        "multimedia.media"
+      ]
+    },
+    "SystemCapability.Multimedia.Media.AVMetadataExtractor": {
+      "syscap": "SystemCapability.Multimedia.Media.AVMetadataExtractor",
+      "domain": "Media.AVMetadataExtractor",
+      "modules": [
+        "multimedia.media"
+      ]
+    },
+    "SystemCapability.Multimedia.Media.AVImageGenerator": {
+      "syscap": "SystemCapability.Multimedia.Media.AVImageGenerator",
+      "domain": "Media.AVImageGenerator",
+      "modules": [
+        "multimedia.media"
+      ]
+    },
+    "SystemCapability.Multimedia.SystemSound.Core": {
+      "syscap": "SystemCapability.Multimedia.SystemSound.Core",
+      "domain": "SystemSound.Core",
+      "modules": [
+        "multimedia.systemSoundManager"
+      ]
+    },
+    "SystemCapability.Multimedia.VideoProcessingEngine": {
+      "syscap": "SystemCapability.Multimedia.VideoProcessingEngine",
+      "domain": "VideoProcessingEngine",
+      "modules": [
+        "multimedia.videoProcessing",
+        "multimedia.videoProcessingEngine"
+      ]
+    },
+    "SystemCapability.MultimodalAwareness.DeviceStatus": {
+      "syscap": "SystemCapability.MultimodalAwareness.DeviceStatus",
+      "domain": "DeviceStatus",
+      "modules": [
+        "multimodalAwareness.deviceStatus"
+      ]
+    },
+    "SystemCapability.MultimodalAwareness.MetadataBinding": {
+      "syscap": "SystemCapability.MultimodalAwareness.MetadataBinding",
+      "domain": "MetadataBinding",
+      "modules": [
+        "multimodalAwareness.metadataBinding"
+      ]
+    },
+    "SystemCapability.MultimodalAwareness.Motion": {
+      "syscap": "SystemCapability.MultimodalAwareness.Motion",
+      "domain": "Motion",
+      "modules": [
+        "multimodalAwareness.motion"
+      ]
+    },
+    "SystemCapability.MultimodalAwareness.OnScreenAwareness": {
+      "syscap": "SystemCapability.MultimodalAwareness.OnScreenAwareness",
+      "domain": "OnScreenAwareness",
+      "modules": [
+        "multimodalAwareness.onScreen"
+      ]
+    },
+    "SystemCapability.MultimodalAwareness.UserStatus": {
+      "syscap": "SystemCapability.MultimodalAwareness.UserStatus",
+      "domain": "UserStatus",
+      "modules": [
+        "multimodalAwareness.userStatus"
+      ]
+    },
+    "SystemCapability.MultimodalInput.Input.Core": {
+      "syscap": "SystemCapability.MultimodalInput.Input.Core",
+      "domain": "Input.Core",
+      "modules": [
+        "multimodalInput.gestureEvent",
+        "multimodalInput.inputEvent",
+        "multimodalInput.intentionCode",
+        "multimodalInput.keyCode",
+        "multimodalInput.keyEvent",
+        "multimodalInput.mouseEvent",
+        "multimodalInput.touchEvent"
+      ]
+    },
+    "SystemCapability.MultimodalInput.Input.InfraredEmitter": {
+      "syscap": "SystemCapability.MultimodalInput.Input.InfraredEmitter",
+      "domain": "Input.InfraredEmitter",
+      "modules": [
+        "multimodalInput.infraredEmitter"
+      ]
+    },
+    "SystemCapability.MultimodalInput.Input.InputConsumer": {
+      "syscap": "SystemCapability.MultimodalInput.Input.InputConsumer",
+      "domain": "Input.InputConsumer",
+      "modules": [
+        "multimodalInput.inputConsumer"
+      ]
+    },
+    "SystemCapability.MultimodalInput.Input.InputDevice": {
+      "syscap": "SystemCapability.MultimodalInput.Input.InputDevice",
+      "domain": "Input.InputDevice",
+      "modules": [
+        "multimodalInput.inputDevice"
+      ]
+    },
+    "SystemCapability.MultimodalInput.Input.InputSimulator": {
+      "syscap": "SystemCapability.MultimodalInput.Input.InputSimulator",
+      "domain": "Input.InputSimulator",
+      "modules": [
+        "multimodalInput.inputEventClient"
+      ]
+    },
+    "SystemCapability.Communication.NearLink.Base": {
+      "syscap": "SystemCapability.Communication.NearLink.Base",
+      "domain": "NearLink.Base",
+      "modules": [
+        "nearlink.advertising",
+        "nearlink.cdsm",
+        "nearlink.constant",
+        "nearlink.dataTransfer",
+        "nearlink.manager",
+        "nearlink.remoteDevice",
+        "nearlink.scan",
+        "nearlink.ssap"
+      ]
+    },
+    "SystemCapability.Communication.NetStack": {
+      "syscap": "SystemCapability.Communication.NetStack",
+      "domain": "NetStack",
+      "modules": [
+        "@system.fetch",
+        "net.connection",
+        "net.http",
+        "net.networkSecurity",
+        "net.socket",
+        "net.webSocket"
+      ]
+    },
+    "SystemCapability.Communication.NetManager.Core": {
+      "syscap": "SystemCapability.Communication.NetManager.Core",
+      "domain": "NetManager.Core",
+      "modules": [
+        "@system.network",
+        "net.connection",
+        "net.mdns",
+        "net.policy",
+        "net.sharing",
+        "net.statistics",
+        "net.vpn",
+        "net.vpnExtension",
+        "net.webSocket"
+      ]
+    },
+    "SystemCapability.Communication.NetManager.Eap": {
+      "syscap": "SystemCapability.Communication.NetManager.Eap",
+      "domain": "NetManager.Eap",
+      "modules": [
+        "net.eap"
+      ]
+    },
+    "SystemCapability.Communication.NetManager.Ethernet": {
+      "syscap": "SystemCapability.Communication.NetManager.Ethernet",
+      "domain": "NetManager.Ethernet",
+      "modules": [
+        "net.ethernet"
+      ]
+    },
+    "SystemCapability.Communication.NetManager.MDNS": {
+      "syscap": "SystemCapability.Communication.NetManager.MDNS",
+      "domain": "NetManager.MDNS",
+      "modules": [
+        "net.mdns"
+      ]
+    },
+    "SystemCapability.Communication.NetManager.NetFirewall": {
+      "syscap": "SystemCapability.Communication.NetManager.NetFirewall",
+      "domain": "NetManager.NetFirewall",
+      "modules": [
+        "net.netFirewall"
+      ]
+    },
+    "SystemCapability.Communication.NetManager.Vpn": {
+      "syscap": "SystemCapability.Communication.NetManager.Vpn",
+      "domain": "NetManager.Vpn",
+      "modules": [
+        "net.vpnExtension"
+      ]
+    },
+    "SystemCapability.Communication.NFC.CardEmulation": {
+      "syscap": "SystemCapability.Communication.NFC.CardEmulation",
+      "domain": "NFC.CardEmulation",
+      "modules": [
+        "nfc.cardEmulation"
+      ]
+    },
+    "SystemCapability.Communication.NFC.Core": {
+      "syscap": "SystemCapability.Communication.NFC.Core",
+      "domain": "NFC.Core",
+      "modules": [
+        "nfc.controller"
+      ]
+    },
+    "SystemCapability.Communication.NFC.Tag": {
+      "syscap": "SystemCapability.Communication.NFC.Tag",
+      "domain": "NFC.Tag",
+      "modules": [
+        "nfc.tag"
+      ]
+    },
+    "SystemCapability.Notification.NotificationSettings": {
+      "syscap": "SystemCapability.Notification.NotificationSettings",
+      "domain": "NotificationSettings",
+      "modules": [
+        "notificationManager"
+      ]
+    },
+    "SystemCapability.MiscServices.Pasteboard": {
+      "syscap": "SystemCapability.MiscServices.Pasteboard",
+      "domain": "Pasteboard",
+      "modules": [
+        "pasteboard"
+      ]
+    },
+    "SystemCapability.PowerManager.PowerManager.Core": {
+      "syscap": "SystemCapability.PowerManager.PowerManager.Core",
+      "domain": "PowerManager.Core",
+      "modules": [
+        "power",
+        "runningLock"
+      ]
+    },
+    "SystemCapability.Notification.ReminderAgent": {
+      "syscap": "SystemCapability.Notification.ReminderAgent",
+      "domain": "ReminderAgent",
+      "modules": [
+        "reminderAgent",
+        "reminderAgentManager"
+      ]
+    },
+    "SystemCapability.Request.FileTransferAgent": {
+      "syscap": "SystemCapability.Request.FileTransferAgent",
+      "domain": "FileTransferAgent",
+      "modules": [
+        "request",
+        "request.cacheDownload"
+      ]
+    },
+    "SystemCapability.MiscServices.Download": {
+      "syscap": "SystemCapability.MiscServices.Download",
+      "domain": "Download",
+      "modules": [
+        "@system.request",
+        "request"
+      ]
+    },
+    "SystemCapability.MiscServices.Upload": {
+      "syscap": "SystemCapability.MiscServices.Upload",
+      "domain": "Upload",
+      "modules": [
+        "@system.request",
+        "request"
+      ]
+    },
+    "SystemCapability.Global.ResourceManager": {
+      "syscap": "SystemCapability.Global.ResourceManager",
+      "domain": "ResourceManager",
+      "modules": [
+        "resourceManager"
+      ]
+    },
+    "SystemCapability.Resourceschedule.BackgroundProcessManager": {
+      "syscap": "SystemCapability.Resourceschedule.BackgroundProcessManager",
+      "domain": "BackgroundProcessManager",
+      "modules": [
+        "resourceschedule.backgroundProcessManager"
+      ]
+    },
+    "SystemCapability.ResourceSchedule.SystemLoad": {
+      "syscap": "SystemCapability.ResourceSchedule.SystemLoad",
+      "domain": "SystemLoad",
+      "modules": [
+        "resourceschedule.systemload"
+      ]
+    },
+    "SystemCapability.ArkUI.ArkUI.Lite": {
+      "syscap": "SystemCapability.ArkUI.ArkUI.Lite",
+      "domain": "ArkUI.Lite",
+      "modules": [
+        "@system.app",
+        "@system.configuration",
+        "@system.router",
+        "router"
+      ]
+    },
+    "SystemCapability.Communication.IPC.Core": {
+      "syscap": "SystemCapability.Communication.IPC.Core",
+      "domain": "IPC.Core",
+      "modules": [
+        "rpc"
+      ]
+    },
+    "SystemCapability.MiscServices.ScreenLock": {
+      "syscap": "SystemCapability.MiscServices.ScreenLock",
+      "domain": "ScreenLock",
+      "modules": [
+        "screenLock"
+      ]
+    },
+    "SystemCapability.Communication.SecureElement": {
+      "syscap": "SystemCapability.Communication.SecureElement",
+      "domain": "SecureElement",
+      "modules": [
+        "secureElement"
+      ]
+    },
+    "SystemCapability.Security.Huks.CryptoExtension": {
+      "syscap": "SystemCapability.Security.Huks.CryptoExtension",
+      "domain": "Huks.CryptoExtension",
+      "modules": [
+        "security.CryptoExtensionAbility",
+        "security.huksExternalCrypto"
+      ]
+    },
+    "SystemCapability.Security.Asset": {
+      "syscap": "SystemCapability.Security.Asset",
+      "domain": "Asset",
+      "modules": [
+        "security.asset"
+      ]
+    },
+    "SystemCapability.Security.Cert": {
+      "syscap": "SystemCapability.Security.Cert",
+      "domain": "Cert",
+      "modules": [
+        "security.cert"
+      ]
+    },
+    "SystemCapability.Security.CertificateManager": {
+      "syscap": "SystemCapability.Security.CertificateManager",
+      "domain": "CertificateManager",
+      "modules": [
+        "security.certManager"
+      ]
+    },
+    "SystemCapability.Security.CertificateManagerDialog": {
+      "syscap": "SystemCapability.Security.CertificateManagerDialog",
+      "domain": "CertificateManagerDialog",
+      "modules": [
+        "security.certManagerDialog"
+      ]
+    },
+    "SystemCapability.Security.CryptoFramework": {
+      "syscap": "SystemCapability.Security.CryptoFramework",
+      "domain": "CryptoFramework",
+      "modules": [
+        "security.cryptoFramework"
+      ]
+    },
+    "SystemCapability.Security.CryptoFramework.Cipher": {
+      "syscap": "SystemCapability.Security.CryptoFramework.Cipher",
+      "domain": "CryptoFramework.Cipher",
+      "modules": [
+        "security.cryptoFramework"
+      ]
+    },
+    "SystemCapability.Security.CryptoFramework.Key.AsymKey": {
+      "syscap": "SystemCapability.Security.CryptoFramework.Key.AsymKey",
+      "domain": "CryptoFramework.Key.AsymKey",
+      "modules": [
+        "security.cryptoFramework"
+      ]
+    },
+    "SystemCapability.Security.CryptoFramework.Key": {
+      "syscap": "SystemCapability.Security.CryptoFramework.Key",
+      "domain": "CryptoFramework.Key",
+      "modules": [
+        "security.cryptoFramework"
+      ]
+    },
+    "SystemCapability.Security.CryptoFramework.Key.SymKey": {
+      "syscap": "SystemCapability.Security.CryptoFramework.Key.SymKey",
+      "domain": "CryptoFramework.Key.SymKey",
+      "modules": [
+        "security.cryptoFramework"
+      ]
+    },
+    "SystemCapability.Security.CryptoFramework.Rand": {
+      "syscap": "SystemCapability.Security.CryptoFramework.Rand",
+      "domain": "CryptoFramework.Rand",
+      "modules": [
+        "security.cryptoFramework"
+      ]
+    },
+    "SystemCapability.Security.CryptoFramework.Mac": {
+      "syscap": "SystemCapability.Security.CryptoFramework.Mac",
+      "domain": "CryptoFramework.Mac",
+      "modules": [
+        "security.cryptoFramework"
+      ]
+    },
+    "SystemCapability.Security.CryptoFramework.MessageDigest": {
+      "syscap": "SystemCapability.Security.CryptoFramework.MessageDigest",
+      "domain": "CryptoFramework.MessageDigest",
+      "modules": [
+        "security.cryptoFramework"
+      ]
+    },
+    "SystemCapability.Security.CryptoFramework.Signature": {
+      "syscap": "SystemCapability.Security.CryptoFramework.Signature",
+      "domain": "CryptoFramework.Signature",
+      "modules": [
+        "security.cryptoFramework"
+      ]
+    },
+    "SystemCapability.Security.CryptoFramework.KeyAgreement": {
+      "syscap": "SystemCapability.Security.CryptoFramework.KeyAgreement",
+      "domain": "CryptoFramework.KeyAgreement",
+      "modules": [
+        "security.cryptoFramework"
+      ]
+    },
+    "SystemCapability.Security.CryptoFramework.Kdf": {
+      "syscap": "SystemCapability.Security.CryptoFramework.Kdf",
+      "domain": "CryptoFramework.Kdf",
+      "modules": [
+        "security.cryptoFramework"
+      ]
+    },
+    "SystemCapability.Security.Huks.Extension": {
+      "syscap": "SystemCapability.Security.Huks.Extension",
+      "domain": "Huks.Extension",
+      "modules": [
+        "security.huks"
+      ]
+    },
+    "SystemCapability.Security.Huks.Core": {
+      "syscap": "SystemCapability.Security.Huks.Core",
+      "domain": "Huks.Core",
+      "modules": [
+        "security.huks"
+      ]
+    },
+    "SystemCapability.SelectionInput.Selection": {
+      "syscap": "SystemCapability.SelectionInput.Selection",
+      "domain": "Selection",
+      "modules": [
+        "selectionInput.SelectionExtensionAbility",
+        "selectionInput.SelectionExtensionContext",
+        "selectionInput.SelectionPanel",
+        "selectionInput.selectionManager"
+      ]
+    },
+    "SystemCapability.Sensors.Sensor": {
+      "syscap": "SystemCapability.Sensors.Sensor",
+      "domain": "Sensor",
+      "modules": [
+        "sensor"
+      ]
+    },
+    "SystemCapability.Applications.Settings.Core": {
+      "syscap": "SystemCapability.Applications.Settings.Core",
+      "domain": "Settings.Core",
+      "modules": [
+        "settings"
+      ]
+    },
+    "SystemCapability.Applications.Settings.Core.Lite": {
+      "syscap": "SystemCapability.Applications.Settings.Core.Lite",
+      "domain": "Settings.Core.Lite",
+      "modules": [
+        "settingsLite"
+      ]
+    },
+    "SystemCapability.Msdp.DeviceStatus.Stationary": {
+      "syscap": "SystemCapability.Msdp.DeviceStatus.Stationary",
+      "domain": "DeviceStatus.Stationary",
+      "modules": [
+        "stationary"
+      ]
+    },
+    "SystemCapability.MiscServices.Time": {
+      "syscap": "SystemCapability.MiscServices.Time",
+      "domain": "Time",
+      "modules": [
+        "systemDateTime",
+        "systemTime"
+      ]
+    },
+    "SystemCapability.Telephony.CallManager": {
+      "syscap": "SystemCapability.Telephony.CallManager",
+      "domain": "CallManager",
+      "modules": [
+        "telephony.call"
+      ]
+    },
+    "SystemCapability.Telephony.CellularData": {
+      "syscap": "SystemCapability.Telephony.CellularData",
+      "domain": "CellularData",
+      "modules": [
+        "telephony.data"
+      ]
+    },
+    "SystemCapability.Telephony.CoreService.Esim": {
+      "syscap": "SystemCapability.Telephony.CoreService.Esim",
+      "domain": "CoreService.Esim",
+      "modules": [
+        "telephony.esim"
+      ]
+    },
+    "SystemCapability.Telephony.StateRegistry": {
+      "syscap": "SystemCapability.Telephony.StateRegistry",
+      "domain": "StateRegistry",
+      "modules": [
+        "telephony.observer"
+      ]
+    },
+    "SystemCapability.Telephony.CoreService": {
+      "syscap": "SystemCapability.Telephony.CoreService",
+      "domain": "CoreService",
+      "modules": [
+        "telephony.radio",
+        "telephony.sim",
+        "telephony.vcard"
+      ]
+    },
+    "SystemCapability.Telephony.SmsMms": {
+      "syscap": "SystemCapability.Telephony.SmsMms",
+      "domain": "SmsMms",
+      "modules": [
+        "telephony.sms"
+      ]
+    },
+    "SystemCapability.Test.PerfTest": {
+      "syscap": "SystemCapability.Test.PerfTest",
+      "domain": "PerfTest",
+      "modules": [
+        "test.PerfTest"
+      ]
+    },
+    "SystemCapability.PowerManager.ThermalManager": {
+      "syscap": "SystemCapability.PowerManager.ThermalManager",
+      "domain": "ThermalManager",
+      "modules": [
+        "thermal"
+      ]
+    },
+    "SystemCapability.ArkUI.UiAppearance": {
+      "syscap": "SystemCapability.ArkUI.UiAppearance",
+      "domain": "UiAppearance",
+      "modules": [
+        "uiAppearance"
+      ]
+    },
+    "SystemCapability.USB.USBManager": {
+      "syscap": "SystemCapability.USB.USBManager",
+      "domain": "USBManager",
+      "modules": [
+        "usb",
+        "usbManager"
+      ]
+    },
+    "SystemCapability.USB.USBManager.Serial": {
+      "syscap": "SystemCapability.USB.USBManager.Serial",
+      "domain": "USBManager.Serial",
+      "modules": [
+        "usbManager.serial"
+      ]
+    },
+    "SystemCapability.UserIAM.UserAuth.Core": {
+      "syscap": "SystemCapability.UserIAM.UserAuth.Core",
+      "domain": "UserAuth.Core",
+      "modules": [
+        "userIAM.userAuth"
+      ]
+    },
+    "SystemCapability.Sensors.MiscDevice": {
+      "syscap": "SystemCapability.Sensors.MiscDevice",
+      "domain": "MiscDevice",
+      "modules": [
+        "vibrator"
+      ]
+    },
+    "SystemCapability.MiscServices.Wallpaper": {
+      "syscap": "SystemCapability.MiscServices.Wallpaper",
+      "domain": "Wallpaper",
+      "modules": [
+        "wallpaper"
+      ]
+    },
+    "SystemCapability.Web.Webview.Core": {
+      "syscap": "SystemCapability.Web.Webview.Core",
+      "domain": "Webview.Core",
+      "modules": [
+        "web.WebNativeMessagingExtensionAbility",
+        "web.netErrorList",
+        "web.webNativeMessagingExtensionManager",
+        "web.webview"
+      ]
+    },
+    "SystemCapability.Communication.WiFi.STA": {
+      "syscap": "SystemCapability.Communication.WiFi.STA",
+      "domain": "WiFi.STA",
+      "modules": [
+        "wifi",
+        "wifiManager"
+      ]
+    },
+    "SystemCapability.Communication.WiFi.Core": {
+      "syscap": "SystemCapability.Communication.WiFi.Core",
+      "domain": "WiFi.Core",
+      "modules": [
+        "wifi",
+        "wifiManager"
+      ]
+    },
+    "SystemCapability.Communication.WiFi.P2P": {
+      "syscap": "SystemCapability.Communication.WiFi.P2P",
+      "domain": "WiFi.P2P",
+      "modules": [
+        "wifi",
+        "wifiManager"
+      ]
+    },
+    "SystemCapability.Communication.WiFi.AP.Core": {
+      "syscap": "SystemCapability.Communication.WiFi.AP.Core",
+      "domain": "WiFi.AP.Core",
+      "modules": [
+        "wifi",
+        "wifiManager"
+      ]
+    },
+    "SystemCapability.Communication.WiFi.AP.Extension": {
+      "syscap": "SystemCapability.Communication.WiFi.AP.Extension",
+      "domain": "WiFi.AP.Extension",
+      "modules": [
+        "wifiManagerExt",
+        "wifiext"
+      ]
+    },
+    "SystemCapability.BundleManager.Zlib": {
+      "syscap": "SystemCapability.BundleManager.Zlib",
+      "domain": "Zlib",
+      "modules": [
+        "zlib"
+      ]
+    },
+    "SystemCapability.PowerManager.BatteryManager.Lite": {
+      "syscap": "SystemCapability.PowerManager.BatteryManager.Lite",
+      "domain": "BatteryManager.Lite",
+      "modules": [
+        "@system.battery"
+      ]
+    },
+    "SystemCapability.Communication.Bluetooth.Lite": {
+      "syscap": "SystemCapability.Communication.Bluetooth.Lite",
+      "domain": "Bluetooth.Lite",
+      "modules": [
+        "@system.bluetooth"
+      ]
+    },
+    "SystemCapability.PowerManager.DisplayPowerManager.Lite": {
+      "syscap": "SystemCapability.PowerManager.DisplayPowerManager.Lite",
+      "domain": "DisplayPowerManager.Lite",
+      "modules": [
+        "@system.brightness"
+      ]
+    },
+    "SystemCapability.Security.Cipher": {
+      "syscap": "SystemCapability.Security.Cipher",
+      "domain": "Cipher",
+      "modules": [
+        "@system.cipher"
+      ]
+    },
+    "SystemCapability.Startup.SystemInfo.Lite": {
+      "syscap": "SystemCapability.Startup.SystemInfo.Lite",
+      "domain": "SystemInfo.Lite",
+      "modules": [
+        "@system.device"
+      ]
+    },
+    "SystemCapability.FileManagement.File.FileIO.Lite": {
+      "syscap": "SystemCapability.FileManagement.File.FileIO.Lite",
+      "domain": "File.FileIO.Lite",
+      "modules": [
+        "@system.file"
+      ]
+    },
+    "SystemCapability.Location.Location.Lite": {
+      "syscap": "SystemCapability.Location.Location.Lite",
+      "domain": "Location.Lite",
+      "modules": [
+        "@system.geolocation"
+      ]
+    },
+    "SystemCapability.Sensors.Sensor.Lite": {
+      "syscap": "SystemCapability.Sensors.Sensor.Lite",
+      "domain": "Sensor.Lite",
+      "modules": [
+        "@system.sensor"
+      ]
+    },
+    "SystemCapability.DistributedDataManager.Preferences.Core.Lite": {
+      "syscap": "SystemCapability.DistributedDataManager.Preferences.Core.Lite",
+      "domain": "Preferences.Core.Lite",
+      "modules": [
+        "@system.storage"
+      ]
+    },
+    "SystemCapability.Sensors.MiscDevice.Lite": {
+      "syscap": "SystemCapability.Sensors.MiscDevice.Lite",
+      "domain": "MiscDevice.Lite",
+      "modules": [
+        "@system.vibrator"
+      ]
+    },
+    "SystemCapability.AI.Agent.AgentKit": {
+      "syscap": "SystemCapability.AI.Agent.AgentKit",
+      "domain": "Agent.AgentKit",
+      "modules": [
+        "ai.A2A"
+      ]
+    },
+    "SystemCapability.AI.Face.Comparator": {
+      "syscap": "SystemCapability.AI.Face.Comparator",
+      "domain": "Face.Comparator",
+      "modules": [
+        "ai.face.faceComparator"
+      ]
+    },
+    "SystemCapability.AI.Face.Detector": {
+      "syscap": "SystemCapability.AI.Face.Detector",
+      "domain": "Face.Detector",
+      "modules": [
+        "ai.face.faceDetector"
+      ]
+    },
+    "SystemCapability.AI.InsightIntent": {
+      "syscap": "SystemCapability.AI.InsightIntent",
+      "domain": "InsightIntent",
+      "modules": [
+        "ai.insightIntent"
+      ]
+    },
+    "SystemCapability.AI.Component.LivenessDetect": {
+      "syscap": "SystemCapability.AI.Component.LivenessDetect",
+      "domain": "Component.LivenessDetect",
+      "modules": [
+        "ai.interactiveLiveness"
+      ]
+    },
+    "SystemCapability.AI.NaturalLanguage.TextProcessing": {
+      "syscap": "SystemCapability.AI.NaturalLanguage.TextProcessing",
+      "domain": "NaturalLanguage.TextProcessing",
+      "modules": [
+        "ai.nlp.textProcessing"
+      ]
+    },
+    "SystemCapability.AI.OCR.TextRecognition": {
+      "syscap": "SystemCapability.AI.OCR.TextRecognition",
+      "domain": "OCR.TextRecognition",
+      "modules": [
+        "ai.ocr.textRecognition"
+      ]
+    },
+    "SystemCapability.AI.SpeechRecognizer": {
+      "syscap": "SystemCapability.AI.SpeechRecognizer",
+      "domain": "SpeechRecognizer",
+      "modules": [
+        "ai.speechRecognizer"
+      ]
+    },
+    "SystemCapability.AI.TextToSpeech": {
+      "syscap": "SystemCapability.AI.TextToSpeech",
+      "domain": "TextToSpeech",
+      "modules": [
+        "ai.textToSpeech"
+      ]
+    },
+    "SystemCapability.AI.Vision.VisionBase": {
+      "syscap": "SystemCapability.AI.Vision.VisionBase",
+      "domain": "Vision.VisionBase",
+      "modules": [
+        "ai.vision.imageSuperResolution",
+        "ai.vision.textSearchImage",
+        "ai.vision.visionBase"
+      ]
+    },
+    "SystemCapability.AI.Vision.ObjectDetection": {
+      "syscap": "SystemCapability.AI.Vision.ObjectDetection",
+      "domain": "Vision.ObjectDetection",
+      "modules": [
+        "ai.vision.objectDetection"
+      ]
+    },
+    "SystemCapability.AI.Vision.SkeletonDetection": {
+      "syscap": "SystemCapability.AI.Vision.SkeletonDetection",
+      "domain": "Vision.SkeletonDetection",
+      "modules": [
+        "ai.vision.skeletonDetection"
+      ]
+    },
+    "SystemCapability.AI.Vision.SubjectSegmentation": {
+      "syscap": "SystemCapability.AI.Vision.SubjectSegmentation",
+      "domain": "Vision.SubjectSegmentation",
+      "modules": [
+        "ai.vision.subjectSegmentation"
+      ]
+    },
+    "SystemCapability.BundleManager.AppLinking.DeferredLink": {
+      "syscap": "SystemCapability.BundleManager.AppLinking.DeferredLink",
+      "domain": "AppLinking.DeferredLink",
+      "modules": [
+        "bundle.applinking.deferredLink"
+      ]
+    },
+    "SystemCapability.BundleManager.EcologicalRuleManager.SceneManager": {
+      "syscap": "SystemCapability.BundleManager.EcologicalRuleManager.SceneManager",
+      "domain": "EcologicalRuleManager.SceneManager",
+      "modules": [
+        "bundle.sceneManager"
+      ]
+    },
+    "SystemCapability.CarService.NavigationInfo": {
+      "syscap": "SystemCapability.CarService.NavigationInfo",
+      "domain": "NavigationInfo",
+      "modules": [
+        "carService.navigationInfoMgr"
+      ]
+    },
+    "SystemCapability.CarService.DistributedEngine": {
+      "syscap": "SystemCapability.CarService.DistributedEngine",
+      "domain": "DistributedEngine",
+      "modules": [
+        "carService.smartMobilityCommon"
+      ]
+    },
+    "SystemCapability.Collaboration.Accessory.AccessManager": {
+      "syscap": "SystemCapability.Collaboration.Accessory.AccessManager",
+      "domain": "Accessory.AccessManager",
+      "modules": [
+        "collaboration.accessoryAccessManager"
+      ]
+    },
+    "SystemCapability.Collaboration.DevicePicker": {
+      "syscap": "SystemCapability.Collaboration.DevicePicker",
+      "domain": "DevicePicker",
+      "modules": [
+        "collaboration.devicePicker"
+      ]
+    },
+    "SystemCapability.Collaboration.HarmonyShare": {
+      "syscap": "SystemCapability.Collaboration.HarmonyShare",
+      "domain": "HarmonyShare",
+      "modules": [
+        "collaboration.harmonyShare"
+      ]
+    },
+    "SystemCapability.Collaboration.RemoteCommunication": {
+      "syscap": "SystemCapability.Collaboration.RemoteCommunication",
+      "domain": "RemoteCommunication",
+      "modules": [
+        "collaboration.rcp",
+        "collaboration.urpc"
+      ]
+    },
+    "SystemCapability.Collaboration.Connection": {
+      "syscap": "SystemCapability.Collaboration.Connection",
+      "domain": "Connection",
+      "modules": [
+        "collaboration.serviceInteraction"
+      ]
+    },
+    "SystemCapability.Collaboration.SystemShare": {
+      "syscap": "SystemCapability.Collaboration.SystemShare",
+      "domain": "SystemShare",
+      "modules": [
+        "collaboration.systemShare"
+      ]
+    },
+    "SystemCapability.Push.PushService": {
+      "syscap": "SystemCapability.Push.PushService",
+      "domain": "PushService",
+      "modules": [
+        "core.AAID",
+        "core.push.pushCommon",
+        "core.push.pushService",
+        "core.push.serviceNotification"
+      ]
+    },
+    "SystemCapability.AuthenticationServices.HuaweiID.ExtendService": {
+      "syscap": "SystemCapability.AuthenticationServices.HuaweiID.ExtendService",
+      "domain": "HuaweiID.ExtendService",
+      "modules": [
+        "core.account.extendservice"
+      ]
+    },
+    "SystemCapability.AuthenticationServices.HuaweiID.Intimate": {
+      "syscap": "SystemCapability.AuthenticationServices.HuaweiID.Intimate",
+      "domain": "HuaweiID.Intimate",
+      "modules": [
+        "core.account.intimate"
+      ]
+    },
+    "SystemCapability.HuaweiID.InvoiceAssistant": {
+      "syscap": "SystemCapability.HuaweiID.InvoiceAssistant",
+      "domain": "InvoiceAssistant",
+      "modules": [
+        "core.account.invoiceAssistant"
+      ]
+    },
+    "SystemCapability.AuthenticationServices.HuaweiID.MinorsProtection": {
+      "syscap": "SystemCapability.AuthenticationServices.HuaweiID.MinorsProtection",
+      "domain": "HuaweiID.MinorsProtection",
+      "modules": [
+        "core.account.minorsProtection"
+      ]
+    },
+    "SystemCapability.AuthenticationServices.HuaweiID.RealNameVerify": {
+      "syscap": "SystemCapability.AuthenticationServices.HuaweiID.RealNameVerify",
+      "domain": "HuaweiID.RealNameVerify",
+      "modules": [
+        "core.account.realname"
+      ]
+    },
+    "SystemCapability.AuthenticationServices.HuaweiID.ShippingAddress": {
+      "syscap": "SystemCapability.AuthenticationServices.HuaweiID.ShippingAddress",
+      "domain": "HuaweiID.ShippingAddress",
+      "modules": [
+        "core.account.shippingAddress"
+      ]
+    },
+    "SystemCapability.AppGalleryService.AppInfoManager": {
+      "syscap": "SystemCapability.AppGalleryService.AppInfoManager",
+      "domain": "AppInfoManager",
+      "modules": [
+        "core.appgalleryservice.appInfoManager"
+      ]
+    },
+    "SystemCapability.AppGalleryService.AttributionManager": {
+      "syscap": "SystemCapability.AppGalleryService.AttributionManager",
+      "domain": "AttributionManager",
+      "modules": [
+        "core.appgalleryservice.attributionManager",
+        "core.appgalleryservice.attributionTestManager"
+      ]
+    },
+    "SystemCapability.AppGalleryService.Distribution.Comment": {
+      "syscap": "SystemCapability.AppGalleryService.Distribution.Comment",
+      "domain": "Distribution.Comment",
+      "modules": [
+        "core.appgalleryservice.commentManager"
+      ]
+    },
+    "SystemCapability.AppGalleryService.Distribution.OnDemandInstall": {
+      "syscap": "SystemCapability.AppGalleryService.Distribution.OnDemandInstall",
+      "domain": "Distribution.OnDemandInstall",
+      "modules": [
+        "core.appgalleryservice.moduleInstallManager"
+      ]
+    },
+    "SystemCapability.AppGalleryService.PrivacyManager": {
+      "syscap": "SystemCapability.AppGalleryService.PrivacyManager",
+      "domain": "PrivacyManager",
+      "modules": [
+        "core.appgalleryservice.privacyManager"
+      ]
+    },
+    "SystemCapability.AppGalleryService.Distribution.Recommendations": {
+      "syscap": "SystemCapability.AppGalleryService.Distribution.Recommendations",
+      "domain": "Distribution.Recommendations",
+      "modules": [
+        "core.appgalleryservice.productViewManager"
+      ]
+    },
+    "SystemCapability.AppGalleryService.Distribution.Update": {
+      "syscap": "SystemCapability.AppGalleryService.Distribution.Update",
+      "domain": "Distribution.Update",
+      "modules": [
+        "core.appgalleryservice.updateManager"
+      ]
+    },
+    "SystemCapability.AREngine.Core": {
+      "syscap": "SystemCapability.AREngine.Core",
+      "domain": "Core",
+      "modules": [
+        "core.ar.arengine"
+      ]
+    },
+    "SystemCapability.AuthenticationServices.HuaweiID.Auth": {
+      "syscap": "SystemCapability.AuthenticationServices.HuaweiID.Auth",
+      "domain": "HuaweiID.Auth",
+      "modules": [
+        "core.authentication"
+      ]
+    },
+    "SystemCapability.DeviceCloudGateway.CloudFoundation": {
+      "syscap": "SystemCapability.DeviceCloudGateway.CloudFoundation",
+      "domain": "CloudFoundation",
+      "modules": [
+        "core.deviceCloudGateway.cloudCommon",
+        "core.deviceCloudGateway.cloudDatabase",
+        "core.deviceCloudGateway.cloudFunction",
+        "core.deviceCloudGateway.cloudStorage"
+      ]
+    },
+    "SystemCapability.DeviceCloudGateway.CloudResPrefetch": {
+      "syscap": "SystemCapability.DeviceCloudGateway.CloudResPrefetch",
+      "domain": "CloudResPrefetch",
+      "modules": [
+        "core.deviceCloudGateway.cloudResPrefetch"
+      ]
+    },
+    "SystemCapability.GameService.GameNearby": {
+      "syscap": "SystemCapability.GameService.GameNearby",
+      "domain": "GameNearby",
+      "modules": [
+        "core.gameservice.gamenearbytransfer"
+      ]
+    },
+    "SystemCapability.GameService.GamePerformance": {
+      "syscap": "SystemCapability.GameService.GamePerformance",
+      "domain": "GamePerformance",
+      "modules": [
+        "core.gameservice.gameperformance"
+      ]
+    },
+    "SystemCapability.Game.GameService.GamePlayer": {
+      "syscap": "SystemCapability.Game.GameService.GamePlayer",
+      "domain": "GameService.GamePlayer",
+      "modules": [
+        "core.gameservice.gameplayer"
+      ]
+    },
+    "SystemCapability.Payment.IAP": {
+      "syscap": "SystemCapability.Payment.IAP",
+      "domain": "IAP",
+      "modules": [
+        "core.iap"
+      ]
+    },
+    "SystemCapability.Payment.IAP.Extension": {
+      "syscap": "SystemCapability.Payment.IAP.Extension",
+      "domain": "IAP.Extension",
+      "modules": [
+        "core.iap"
+      ]
+    },
+    "SystemCapability.LiveView.LiveViewService": {
+      "syscap": "SystemCapability.LiveView.LiveViewService",
+      "domain": "LiveViewService",
+      "modules": [
+        "core.liveview.LiveViewCardExtensionAbility",
+        "core.liveview.liveViewManager"
+      ]
+    },
+    "SystemCapability.Map.Core": {
+      "syscap": "SystemCapability.Map.Core",
+      "domain": "Core",
+      "modules": [
+        "core.map.map",
+        "core.map.mapCommon",
+        "core.map.navi",
+        "core.map.petalMaps",
+        "core.map.sceneMap",
+        "core.map.site",
+        "core.map.staticMap"
+      ]
+    },
+    "SystemCapability.Map.Core.EnhancedOverlay": {
+      "syscap": "SystemCapability.Map.Core.EnhancedOverlay",
+      "domain": "Core.EnhancedOverlay",
+      "modules": [
+        "core.map.map",
+        "core.map.mapCommon"
+      ]
+    },
+    "SystemCapability.Map.Core.OfflineMapData": {
+      "syscap": "SystemCapability.Map.Core.OfflineMapData",
+      "domain": "Core.OfflineMapData",
+      "modules": [
+        "core.map.offlineMapData"
+      ]
+    },
+    "SystemCapability.Payment.ECNYPaymentService": {
+      "syscap": "SystemCapability.Payment.ECNYPaymentService",
+      "domain": "ECNYPaymentService",
+      "modules": [
+        "core.payment.ecnyPaymentService"
+      ]
+    },
+    "SystemCapability.Payment.PaymentService": {
+      "syscap": "SystemCapability.Payment.PaymentService",
+      "domain": "PaymentService",
+      "modules": [
+        "core.payment.paymentService"
+      ]
+    },
+    "SystemCapability.Payment.RealNameService": {
+      "syscap": "SystemCapability.Payment.RealNameService",
+      "domain": "RealNameService",
+      "modules": [
+        "core.payment.realNameService"
+      ]
+    },
+    "SystemCapability.Payment.ThirdPaymentService": {
+      "syscap": "SystemCapability.Payment.ThirdPaymentService",
+      "domain": "ThirdPaymentService",
+      "modules": [
+        "core.payment.thirdPaymentService"
+      ]
+    },
+    "SystemCapability.Payment.Wallet": {
+      "syscap": "SystemCapability.Payment.Wallet",
+      "domain": "Wallet",
+      "modules": [
+        "core.payment.walletPass",
+        "core.payment.walletTransitCard"
+      ]
+    },
+    "SystemCapability.Reader.ReaderService.BookParser": {
+      "syscap": "SystemCapability.Reader.ReaderService.BookParser",
+      "domain": "ReaderService.BookParser",
+      "modules": [
+        "core.readerservice.bookParser"
+      ]
+    },
+    "SystemCapability.Ringtone.Core": {
+      "syscap": "SystemCapability.Ringtone.Core",
+      "domain": "Core",
+      "modules": [
+        "core.ringtone"
+      ]
+    },
+    "SystemCapability.Multimedia.Scan.ScanBarcode": {
+      "syscap": "SystemCapability.Multimedia.Scan.ScanBarcode",
+      "domain": "Scan.ScanBarcode",
+      "modules": [
+        "core.scan.customScan",
+        "core.scan.detectBarcode",
+        "core.scan.scanBarcode"
+      ]
+    },
+    "SystemCapability.Multimedia.Scan.GenerateBarcode": {
+      "syscap": "SystemCapability.Multimedia.Scan.GenerateBarcode",
+      "domain": "Scan.GenerateBarcode",
+      "modules": [
+        "core.scan.generateBarcode"
+      ]
+    },
+    "SystemCapability.Multimedia.Scan.Core": {
+      "syscap": "SystemCapability.Multimedia.Scan.Core",
+      "domain": "Scan.Core",
+      "modules": [
+        "core.scan.scanCore"
+      ]
+    },
+    "SystemCapability.ScenarioFusionComponent.FileUriService": {
+      "syscap": "SystemCapability.ScenarioFusionComponent.FileUriService",
+      "domain": "FileUriService",
+      "modules": [
+        "core.scenarioFusionComponent.fileUriService"
+      ]
+    },
+    "SystemCapability.Weather.Core": {
+      "syscap": "SystemCapability.Weather.Core",
+      "domain": "Core",
+      "modules": [
+        "core.weather"
+      ]
+    },
+    "SystemCapability.DataAugmentation.KnowledgeProcessor": {
+      "syscap": "SystemCapability.DataAugmentation.KnowledgeProcessor",
+      "domain": "KnowledgeProcessor",
+      "modules": [
+        "data.knowledgeProcessor"
+      ]
+    },
+    "SystemCapability.DataAugmentation.LocalChatModel": {
+      "syscap": "SystemCapability.DataAugmentation.LocalChatModel",
+      "domain": "LocalChatModel",
+      "modules": [
+        "data.localChatModel"
+      ]
+    },
+    "SystemCapability.DataAugmentation.RAG": {
+      "syscap": "SystemCapability.DataAugmentation.RAG",
+      "domain": "RAG",
+      "modules": [
+        "data.rag"
+      ]
+    },
+    "SystemCapability.DataAugmentation.Retrieval": {
+      "syscap": "SystemCapability.DataAugmentation.Retrieval",
+      "domain": "Retrieval",
+      "modules": [
+        "data.retrieval"
+      ]
+    },
+    "SystemCapability.EnterpriseSpace.SpaceDataTransfer": {
+      "syscap": "SystemCapability.EnterpriseSpace.SpaceDataTransfer",
+      "domain": "SpaceDataTransfer",
+      "modules": [
+        "enterpriseSpaceService.fileTransfer"
+      ]
+    },
+    "SystemCapability.EnterpriseSpace.ServiceManage": {
+      "syscap": "SystemCapability.EnterpriseSpace.ServiceManage",
+      "domain": "ServiceManage",
+      "modules": [
+        "enterpriseSpaceService.spaceManager"
+      ]
+    },
+    "SystemCapability.FAST.Core": {
+      "syscap": "SystemCapability.FAST.Core",
+      "domain": "Core",
+      "modules": [
+        "fast.mathPrediction"
+      ]
+    },
+    "SystemCapability.FAST.SchedulingOptimization": {
+      "syscap": "SystemCapability.FAST.SchedulingOptimization",
+      "domain": "SchedulingOptimization",
+      "modules": [
+        "fast.schedulingOptimization"
+      ]
+    },
+    "SystemCapability.FileManagement.FileManagerService.Core": {
+      "syscap": "SystemCapability.FileManagement.FileManagerService.Core",
+      "domain": "FileManagerService.Core",
+      "modules": [
+        "filemanagement.fileManagerService"
+      ]
+    },
+    "SystemCapability.FileManagement.FilePreview.Core": {
+      "syscap": "SystemCapability.FileManagement.FilePreview.Core",
+      "domain": "FilePreview.Core",
+      "modules": [
+        "filemanagement.filepreview"
+      ]
+    },
+    "SystemCapability.GraphicsGame.AssetAcceleration": {
+      "syscap": "SystemCapability.GraphicsGame.AssetAcceleration",
+      "domain": "AssetAcceleration",
+      "modules": [
+        "gameAcceleration.AssetAccelerationExtensionAbility",
+        "gameAcceleration.assetDownloadManager"
+      ]
+    },
+    "SystemCapability.GraphicsGame.RenderAccelerate": {
+      "syscap": "SystemCapability.GraphicsGame.RenderAccelerate",
+      "domain": "RenderAccelerate",
+      "modules": [
+        "gameAcceleration.gameBuddyService"
+      ]
+    },
+    "SystemCapability.GraphicsGame.LaunchAcceleration": {
+      "syscap": "SystemCapability.GraphicsGame.LaunchAcceleration",
+      "domain": "LaunchAcceleration",
+      "modules": [
+        "gameAcceleration.launchAcceleration"
+      ]
+    },
+    "SystemCapability.Graphics.SpatialEdit": {
+      "syscap": "SystemCapability.Graphics.SpatialEdit",
+      "domain": "SpatialEdit",
+      "modules": [
+        "graphics.spatialEdit"
+      ]
+    },
+    "SystemCapability.Graphics.SpatialRender": {
+      "syscap": "SystemCapability.Graphics.SpatialRender",
+      "domain": "SpatialRender",
+      "modules": [
+        "graphics.spatialRender"
+      ]
+    },
+    "SystemCapability.UIDesign.Core": {
+      "syscap": "SystemCapability.UIDesign.Core",
+      "domain": "Core",
+      "modules": [
+        "hds.hdsDrawable",
+        "hds.symbolRegister"
+      ]
+    },
+    "SystemCapability.Health.HealthService": {
+      "syscap": "SystemCapability.Health.HealthService",
+      "domain": "HealthService",
+      "modules": [
+        "health.service"
+      ]
+    },
+    "SystemCapability.Health.HealthStore": {
+      "syscap": "SystemCapability.Health.HealthStore",
+      "domain": "HealthStore",
+      "modules": [
+        "health.store"
+      ]
+    },
+    "SystemCapability.Health.WearEngine": {
+      "syscap": "SystemCapability.Health.WearEngine",
+      "domain": "WearEngine",
+      "modules": [
+        "health.wearEngine"
+      ]
+    },
+    "SystemCapability.HiViewDFX.DeviceDetection": {
+      "syscap": "SystemCapability.HiViewDFX.DeviceDetection",
+      "domain": "DeviceDetection",
+      "modules": [
+        "hiviewdfx.deviceDetection"
+      ]
+    },
+    "SystemCapability.Communication.NearLink.Core": {
+      "syscap": "SystemCapability.Communication.NearLink.Core",
+      "domain": "NearLink.Core",
+      "modules": [
+        "nearlink.advertising",
+        "nearlink.cdsm",
+        "nearlink.constant",
+        "nearlink.dataTransfer",
+        "nearlink.manager",
+        "nearlink.remoteDevice",
+        "nearlink.scan",
+        "nearlink.ssap"
+      ]
+    },
+    "SystemCapability.Communication.NetworkBoost.Core": {
+      "syscap": "SystemCapability.Communication.NetworkBoost.Core",
+      "domain": "NetworkBoost.Core",
+      "modules": [
+        "networkboost.handover",
+        "networkboost.netBoost",
+        "networkboost.netquality"
+      ]
+    },
+    "SystemCapability.Stylus.ColorPicker": {
+      "syscap": "SystemCapability.Stylus.ColorPicker",
+      "domain": "ColorPicker",
+      "modules": [
+        "officeservice.imageFeaturePicker"
+      ]
+    },
+    "SystemCapability.OfficeService.PDFService.Core": {
+      "syscap": "SystemCapability.OfficeService.PDFService.Core",
+      "domain": "PDFService.Core",
+      "modules": [
+        "officeservice.pdfservice"
+      ]
+    },
+    "SystemCapability.Stylus.StylusService": {
+      "syscap": "SystemCapability.Stylus.StylusService",
+      "domain": "StylusService",
+      "modules": [
+        "officeservice.stylusInteraction"
+      ]
+    },
+    "SystemCapability.PCService.FileGuard": {
+      "syscap": "SystemCapability.PCService.FileGuard",
+      "domain": "FileGuard",
+      "modules": [
+        "pcService.fileGuard"
+      ]
+    },
+    "SystemCapability.PCService.OpenFileBoost": {
+      "syscap": "SystemCapability.PCService.OpenFileBoost",
+      "domain": "OpenFileBoost",
+      "modules": [
+        "pcService.openFileBoost"
+      ]
+    },
+    "SystemCapability.PCService.RecoveryKeyService": {
+      "syscap": "SystemCapability.PCService.RecoveryKeyService",
+      "domain": "RecoveryKeyService",
+      "modules": [
+        "pcService.recoveryKeyService"
+      ]
+    },
+    "SystemCapability.PCService.StatusBarManager": {
+      "syscap": "SystemCapability.PCService.StatusBarManager",
+      "domain": "StatusBarManager",
+      "modules": [
+        "pcService.statusBarManager"
+      ]
+    },
+    "SystemCapability.PCService.VirusRemediation": {
+      "syscap": "SystemCapability.PCService.VirusRemediation",
+      "domain": "VirusRemediation",
+      "modules": [
+        "pcService.virusRemediation"
+      ]
+    },
+    "SystemCapability.PhoneService.AodNaviService": {
+      "syscap": "SystemCapability.PhoneService.AodNaviService",
+      "domain": "AodNaviService",
+      "modules": [
+        "phoneService.aod.aodNaviManager"
+      ]
+    },
+    "SystemCapability.Security.Antifraud": {
+      "syscap": "SystemCapability.Security.Antifraud",
+      "domain": "Antifraud",
+      "modules": [
+        "security.antifraudPicker"
+      ]
+    },
+    "SystemCapability.Security.BusinessRiskIntelligentDetection": {
+      "syscap": "SystemCapability.Security.BusinessRiskIntelligentDetection",
+      "domain": "BusinessRiskIntelligentDetection",
+      "modules": [
+        "security.businessRiskIntelligentDetection"
+      ]
+    },
+    "SystemCapability.Security.ConfidentialSpace": {
+      "syscap": "SystemCapability.Security.ConfidentialSpace",
+      "domain": "ConfidentialSpace",
+      "modules": [
+        "security.confidentialSpace"
+      ]
+    },
+    "SystemCapability.Security.DeviceCertificate": {
+      "syscap": "SystemCapability.Security.DeviceCertificate",
+      "domain": "DeviceCertificate",
+      "modules": [
+        "security.deviceCertificate"
+      ]
+    },
+    "SystemCapability.Security.DID": {
+      "syscap": "SystemCapability.Security.DID",
+      "domain": "DID",
+      "modules": [
+        "security.did"
+      ]
+    },
+    "SystemCapability.Security.DlpAntiPeep": {
+      "syscap": "SystemCapability.Security.DlpAntiPeep",
+      "domain": "DlpAntiPeep",
+      "modules": [
+        "security.dlpAntiPeep"
+      ]
+    },
+    "SystemCapability.Security.FIDO": {
+      "syscap": "SystemCapability.Security.FIDO",
+      "domain": "FIDO",
+      "modules": [
+        "security.fido"
+      ]
+    },
+    "SystemCapability.Security.FIDO2": {
+      "syscap": "SystemCapability.Security.FIDO2",
+      "domain": "FIDO2",
+      "modules": [
+        "security.fido2"
+      ]
+    },
+    "SystemCapability.Security.Ifaa": {
+      "syscap": "SystemCapability.Security.Ifaa",
+      "domain": "Ifaa",
+      "modules": [
+        "security.ifaa"
+      ]
+    },
+    "SystemCapability.Security.TrustedAppService.ContentTrustCredentials": {
+      "syscap": "SystemCapability.Security.TrustedAppService.ContentTrustCredentials",
+      "domain": "TrustedAppService.ContentTrustCredentials",
+      "modules": [
+        "security.mediaAuthVerify"
+      ]
+    },
+    "SystemCapability.Security.SafetyDetect": {
+      "syscap": "SystemCapability.Security.SafetyDetect",
+      "domain": "SafetyDetect",
+      "modules": [
+        "security.riskControlEngine",
+        "security.safetyDetect"
+      ]
+    },
+    "SystemCapability.Security.SecurityAudit": {
+      "syscap": "SystemCapability.Security.SecurityAudit",
+      "domain": "SecurityAudit",
+      "modules": [
+        "security.securityAudit"
+      ]
+    },
+    "SystemCapability.Security.SOTER": {
+      "syscap": "SystemCapability.Security.SOTER",
+      "domain": "SOTER",
+      "modules": [
+        "security.soter"
+      ]
+    },
+    "SystemCapability.Security.SecurityPrivacyServer": {
+      "syscap": "SystemCapability.Security.SecurityPrivacyServer",
+      "domain": "SecurityPrivacyServer",
+      "modules": [
+        "security.superPrivacyMode"
+      ]
+    },
+    "SystemCapability.Security.TrustedAppService.Core": {
+      "syscap": "SystemCapability.Security.TrustedAppService.Core",
+      "domain": "TrustedAppService.Core",
+      "modules": [
+        "security.trustedAppService"
+      ]
+    },
+    "SystemCapability.Security.TrustedAppService.Location": {
+      "syscap": "SystemCapability.Security.TrustedAppService.Location",
+      "domain": "TrustedAppService.Location",
+      "modules": [
+        "security.trustedAppService"
+      ]
+    },
+    "SystemCapability.Security.TrustedAuthentication": {
+      "syscap": "SystemCapability.Security.TrustedAuthentication",
+      "domain": "TrustedAuthentication",
+      "modules": [
+        "security.trustedAuthentication"
+      ]
+    },
+    "SystemCapability.Stylus.Handwrite": {
+      "syscap": "SystemCapability.Stylus.Handwrite",
+      "domain": "Handwrite",
+      "modules": [
+        "stylus.handwrite"
+      ]
+    },
+    "SystemCapability.Telephony.NumberIdentifyService": {
+      "syscap": "SystemCapability.Telephony.NumberIdentifyService",
+      "domain": "NumberIdentifyService",
+      "modules": [
+        "telephony.CallerInfoQueryExtensionAbility",
+        "telephony.numberIdentify"
+      ]
+    },
+    "SystemCapability.Telephony.VoipCallManager": {
+      "syscap": "SystemCapability.Telephony.VoipCallManager",
+      "domain": "VoipCallManager",
+      "modules": [
+        "telephony.voipCall"
+      ]
+    },
+    "SystemCapability.ScreenTimeGuard.GuardService": {
+      "syscap": "SystemCapability.ScreenTimeGuard.GuardService",
+      "domain": "GuardService",
+      "modules": [
+        "utilityApplication.screenTimeGuard.appPicker",
+        "utilityApplication.screenTimeGuard.guardService"
+      ]
+    }
+  }
+}

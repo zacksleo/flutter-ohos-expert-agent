@@ -1,0 +1,132 @@
+{
+  "schema": "flutter-ohos-expert/api-index/names-zh@1",
+  "_maintained": "人工维护。本文件是唯一非自动项；脚本只在缺失时生成种子，已存在则绝不覆盖。",
+  "_why": [
+    "SDK 的 .d.ts 注释全英文（含中文文件数 = 0）",
+    "build-info.json 的 zh 字段只有 54 个 key，且只是模块级一句描述",
+    "pid-enum-zh 里全是 syscap/ability/arkui 这类开发术语，没有业务词汇",
+    "所以「闪光灯 → FlashMode」这一步只能靠人"
+  ],
+  "seeds": {
+    "闪光灯": [
+      "flash",
+      "torch",
+      "FlashMode"
+    ],
+    "扫码": [
+      "camera",
+      "barcode",
+      "scan"
+    ],
+    "剪贴板": [
+      "pasteboard"
+    ],
+    "振动": [
+      "vibrator"
+    ],
+    "定位": [
+      "geoLocationManager",
+      "geolocation",
+      "location"
+    ],
+    "设备型号": [
+      "deviceInfo",
+      "MODEL"
+    ],
+    "设备信息": [
+      "deviceInfo"
+    ],
+    "存储": [
+      "preferences",
+      "storage",
+      "dataStorage"
+    ],
+    "文件": [
+      "file",
+      "fs",
+      "fileIo"
+    ],
+    "路径": [
+      "file",
+      "fs",
+      "Context"
+    ],
+    "网络": [
+      "http",
+      "net",
+      "connection"
+    ],
+    "相机": [
+      "camera"
+    ],
+    "拍照": [
+      "camera",
+      "photo"
+    ],
+    "录像": [
+      "camera",
+      "video"
+    ],
+    "音频": [
+      "audio",
+      "media",
+      "avPlayer"
+    ],
+    "视频": [
+      "video",
+      "media",
+      "avPlayer"
+    ],
+    "图片": [
+      "image",
+      "photoAccessHelper"
+    ],
+    "通知": [
+      "notificationManager",
+      "notification"
+    ],
+    "权限": [
+      "abilityAccessCtrl",
+      "permission"
+    ],
+    "蓝牙": [
+      "bluetooth"
+    ],
+    "电池": [
+      "batteryInfo",
+      "batteryStats"
+    ],
+    "屏幕": [
+      "display",
+      "window"
+    ],
+    "传感器": [
+      "sensor",
+      "vibrator"
+    ],
+    "包信息": [
+      "bundleManager"
+    ],
+    "应用信息": [
+      "bundleManager",
+      "appManager"
+    ],
+    "分布式": [
+      "distributedKVStore",
+      "distributedDataObject"
+    ],
+    "数据库": [
+      "relationalStore",
+      "preferences"
+    ],
+    "键盘": [
+      "inputMethod"
+    ],
+    "字体": [
+      "font"
+    ],
+    "主题": [
+      "themeSystem"
+    ]
+  }
+}

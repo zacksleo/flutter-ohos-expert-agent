@@ -1,0 +1,75 @@
+# 文件清单
+
+@note 本文件由 Skill 加载器解析（`FILES.md` 是官方白名单机制，`skill.ts:10`）。按需读取，**不要整读 references/**。
+
+## 入口
+
+- `SKILL.md` — 四阶段流程、闸门判据、ArkTS 契约速查。**先读这个。**
+- `FILES.md` — 本文件。
+
+## scripts/ — 确定性工具（全部 .mjs，零外部依赖，Node ≥ 22）
+
+@note 能用脚本做的绝不交给模型。凡有确定答案的判断（文件在不在、字段对不对、通道名一致不一致），一律走这里。
+
+### shared/
+
+- `scripts/shared/utils.mjs` — 公共底座：不用 shell 的 `run()`、带 evidence 的 `ProbeReport`、SDK 路径分级解析 `resolveSdkRoot()`、`sdk-pkg.json` 读取、报错归一化与指纹。
+
+### 阶段 1 · 环境就绪
+
+- `scripts/doctor.mjs` — 九类检测 + 5 项 ★ 判据，输出 `doctor.json`。Gate 1 的执行者。
+
+### 阶段 2 · 形态判定
+
+- `scripts/scan_project.mjs` — 扫工程 → `project-graph.json`（唯一事实源）。
+- `scripts/triage_plugins.mjs` — 三级判定链 → `triage.json`。内含 8 条 `NEVER` 断言与负向单测。
+
+### 阶段 2′ · 脚手架
+
+- `scripts/patch_ohos.mjs` — `ohos/` 生成与补丁：build-profile / module.json5 / har 归集校验 / 签名前置。
+
+### 阶段 3 · 桥接生成
+
+- `scripts/build_api_index.mjs` — 扫 SDK `.d.ts` → `api-index/`（by-capability / by-module / symbols.jsonl）。离线、秒级、可复现。
+- `scripts/gen_bridge.mjs` — 3a 提取 `native-surface.json` → 3b 映射（带 `confidence`）→ 3c 生成 ArkTS 桥接 + pubspec 补丁。内含 `ANCHORS` 锚表（14 条人工知识）、`--self-test`（34 条锚表断言 + 6 条绑定负向单测）、Gate 3 的 C1–C9 检查。
+
+### 阶段 4 · 验证收敛
+
+- `scripts/build.mjs` — S1–S8 分阶段构建，S4 默认带 `--no-tree-shake-icons`。
+- `scripts/parse_errors.mjs` — 报错归一化 → 指纹匹配 → 声明式修复算子。
+- `scripts/verify_device.mjs` — 安装 / 冷启 / 控件树遍历 / 日志免疫 / SPKI 签名校验。
+- `scripts/eval_report.mjs` — 指标聚合 → 验收报告。
+
+## references/ — 领域知识（按需 Grep）
+
+@note 加起来远超一次对话预算。先看下面的"什么时候读哪个"，再定向 Grep。
+
+- `references/env-matrix.md` — **动手前读**。Flutter-ohos × DevEco × SDK × API 支持矩阵；本机已验证组合；ohos-3.22+ 必须 ARM 模拟器。
+- `references/ohos-project-anatomy.md` — **改 `ohos/` 前读**。逐文件职责 + 必改点清单。
+- `references/plugin-triage.md` — **判型有疑问时读**。四型可执行规则 + 误判反例。
+- `references/arkts-bridge-contract.md` — **写 ArkTS 桥接前必读**。逐字取自 embedding har 源码与官方模板的接口契约。含"怎么自己复核"命令、9 条易错契约点、以及§10 已知未覆盖清单。
+- `references/dependency-strategies.md` — **处理 T0 时读**。联合插件三形态 + `dependency_overrides` 陷阱。
+- `references/pitfall-catalog.md` — **遇到怪现象时先 Grep 这里**。只收真机实测过的条目。
+- `references/error-fingerprints.jsonl` — 构建报错时查指纹 → 修复算子。
+- `references/criteria-sources.md` — **被质疑判据时读**。每条判据的出处、核实方式、复现命令。
+- `references/verification-protocol.md` — 真机验证协议与留证格式。
+
+### references/capability-map/
+
+- `_schema.md` — 映射表 YAML schema。
+- `_index.md` — 能力域总索引。
+- `storage.yaml` `path.yaml` `device.yaml` `network.yaml` `media.yaml` `permission.yaml` — 六大能力族的映射与 ArkTS 片段。
+- `api-index/by-capability.json` — syscap → 模块列表（约 300 个能力域）。
+- `api-index/by-module.json` — 模块 → kit / syscap / permission / since / 导出符号。
+- `api-index/symbols.jsonl` — 每个导出符号一行，含签名、since、permission、throws。
+- `api-index/names.zh.json` — ★ 中文语义桥（人工维护，唯一非自动项）。查"闪光灯"这类业务词先查这里。
+
+## assets/templates/
+
+- `assets/templates/ohos-app/` — `ohos/` 工程骨架（API20 / API26 两套）。优先用 `flutter create . --platforms ohos` 生成，此处供对照与补丁基线。
+- `assets/templates/plugin-bridge/` — 插件桥接骨架（ArkTS 三接口，已与 embedding har 源码互证）。
+- `assets/templates/ability/` — EntryAbility 变体（单 Ability / 混合开发）。
+
+## evals/
+
+- `evals/evals.json` — 官方事实标准格式的用例集。10 条，含 1 条负向用例（验证不越界抢官方 Skill 的活）。

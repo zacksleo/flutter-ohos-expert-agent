@@ -1,0 +1,466 @@
+#!/usr/bin/env node
+/**
+ * 阶段 4a：构建（S1–S8）
+ *
+ * 职责边界（★ 这个边界是从真实失败里划出来的）：
+ *   本脚本**只负责"把命令跑对"**——按正确顺序、带正确参数、在正确目录、给出可读证据。
+ *   它**不负责"猜怎么修"**。修错属于 parse_errors.mjs + 指纹库 + build-fixer 子智能体。
+ *   混在一起会出现最坏的结果：构建器"顺手"改了几处文件，构建过了，
+ *   但没人知道改了什么、下次换个项目又在同一处栽倒。
+ *
+ * 为什么 S4 默认带 --no-tree-shake-icons：
+ *   字体 tree-shaking 在鸿蒙 target 上会报
+ *   "tree-shake-icons is not supported for target ..." 或静默产出空字体导致图标全白。
+ *   这不是用户项目的错，是构建参数的默认值不适合。第一版不带这个参数，
+ *   结果是每个项目都要人工加一次，违反 Gate 4「人工修复数为 0」。
+ *
+ * 为什么每步都要单独留证据：
+ *   Gate 4 要求"三个数字可被第三方重跑复现"。如果只留最后一行的 "BUILD SUCCESSFUL"，
+ *   第三方无法知道用的是哪个 flutter、哪个 SDK、哪份 pubspec.lock。
+ *   所以每步都记 command + exit + 关键输出，且记 flutter --version 全文。
+ */
+
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  ARTIFACTS,
+  ProbeReport,
+  emit,
+  ensureDir,
+  evidenceFromRun,
+  exists,
+  isDir,
+  isFile,
+  parseArgs,
+  readJson,
+  readText,
+  resolveSdkRoot,
+  resolveFlutter,
+  run,
+  writeJson,
+} from './shared/utils.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+
+/** 构建超时：首次构建要下 har、跑 hvigor、编译 ArkTS，5 分钟不够。 */
+const BUILD_TIMEOUT_MS = 15 * 60 * 1000;
+
+/**
+ * 构建步骤定义。
+ *
+ * `stage` 有两层含义，容易混：
+ *   - 'flutter'：在**项目根**跑 flutter 命令（pub get / build hap）
+ *   - 'ohos'   ：在**ohos/ 目录**跑 hvigor 命令
+ * 目录错了的表现是 "No pubspec.yaml found" 或 "hvigorfile.ts not found"，
+ * 这类错看起来像项目坏了，其实只是 cwd 不对，所以必须显式建模。
+ */
+const STEPS = [
+  {
+    id: 'S1',
+    name: 'flutter pub get',
+    stage: 'flutter',
+    cwd: (p) => p.project,
+    build: (ctx) => ({ args: ['pub', 'get'] }),
+    critical: true,
+    skipIf: null,
+  },
+  {
+    id: 'S2',
+    name: 'har 归集确认（flutter.har / flutter_embedding.har 可解析）',
+    stage: 'internal',
+    critical: true,
+  },
+  {
+    id: 'S3',
+    name: 'ohpm install',
+    stage: 'ohos',
+    cwd: (p) => p.ohos,
+    build: (ctx) => ({ args: ['install', '--all'] }),
+    // ohpm 首次会从远端拉 @ohos/flutter_ohos，网络不通是环境问题不是项目问题，
+    // 所以 critical=false，但要 warn —— 它几乎必然导致 S4 失败。
+    critical: false,
+    skipIf: (ctx) => (ctx.tools.ohpm ? null : '找不到 ohpm 可执行文件'),
+  },
+  {
+    id: 'S4',
+    name: 'flutter build hap（含 --no-tree-shake-icons）',
+    stage: 'flutter',
+    cwd: (p) => p.project,
+    build: (ctx) => {
+      const args = ['build', 'hap'];
+      const mode = ctx.mode;
+      if (mode === 'debug') args.push('--debug');
+      else if (mode === 'profile') args.push('--profile');
+      else args.push('--release');
+      // ★ 见文件头注释：不加这条会出现"图标全白"或直接报不支持
+      args.push('--no-tree-shake-icons');
+      // 只在显式给了 target-platform 时才传，否则用项目默认
+      if (ctx.targetPlatform) args.push('--target-platform', ctx.targetPlatform);
+      return { args };
+    },
+    critical: true,
+    skipIf: null,
+  },
+  {
+    id: 'S5',
+    name: 'hap 产物存在性',
+    stage: 'internal',
+    critical: true,
+  },
+  {
+    id: 'S6',
+    name: '产物可解析（未签名的 hap 也是合法 zip）',
+    stage: 'internal',
+    critical: false,
+  },
+  {
+    id: 'S7',
+    name: '构建产物清单落盘（供 parse_errors / verify_device 复用）',
+    stage: 'internal',
+    critical: false,
+  },
+];
+
+/**
+ * 在 ohos/ 下找 hap 产物。
+ *
+ * 真实布局有三种（版本与构建方式不同）：
+ *   ohos/entry/build/default/outputs/default/entry-default-signed.hap
+ *   ohos/entry/build/default/outputs/default/entry-default-unsigned.hap
+ *   ohos/build/default/outputs/default/*.hap
+ * 所以不能用固定路径，只能按目录扫。
+ */
+async function findHapArtifacts(ohosDir) {
+  const { walk } = await import('./shared/utils.mjs');
+  const all = await walk(ohosDir, { maxDepth: 8 });
+  return all
+    .filter((f) => f.endsWith('.hap'))
+    .map((f) => ({
+      path: f,
+      rel: path.relative(ohosDir, f),
+      bytes: 0, // 下面补
+      signed: /-signed\.hap$/.test(f),
+    }))
+    .sort((a, b) => (a.signed === b.signed ? 0 : a.signed ? -1 : 1));
+}
+
+/** 读文件大小，失败返回 0（不因为拿不到 size 就把整步判失败）。 */
+async function sizeOf(p) {
+  try {
+    const { stat } = await import('node:fs/promises');
+    const st = await stat(p);
+    return st.size;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * 校验 har 是否可被解包。
+ *
+ * ★ 为什么不能只看文件在不在：
+ *   har 是 gzip tar（不是 zip）。`unzip` 对它会静默产出空目录且**不报失败**，
+ *   于是"har 在、但里面是空的"这种状态会一路传到编译期，报一个毫不相关的错。
+ *   这里用 tar -tzf 真的列一遍内容，能列出 entry 才算数。
+ */
+async function checkHarReadable(harPath) {
+  if (!(await isFile(harPath))) {
+    return { ok: false, detail: `文件不存在：${harPath}`, entries: 0 };
+  }
+  const r = await run('tar', ['-tzf', harPath], { timeoutMs: 20_000 });
+  if (!r.ok) {
+    return {
+      ok: false,
+      detail: `tar -tzf 失败（exit=${r.code}）—— 可能不是合法的 gzip tar，或文件损坏`,
+      entries: 0,
+      evidence: evidenceFromRun(r, { maxLines: 6 }),
+    };
+  }
+  const entries = r.stdout.split('\n').filter((l) => l.trim()).length;
+  return {
+    ok: entries > 0,
+    detail: `tar 可列出 ${entries} 个条目`,
+    entries,
+  };
+}
+
+async function mainFn() {
+  const args = parseArgs();
+  const projectDir = path.resolve(args.project ?? '.');
+  const outDir = path.resolve(args.out ?? path.join(projectDir, '.flutter-ohos'));
+  const mode = args.mode ?? 'release';
+  const targetPlatform = args['target-platform'] ?? null;
+  const dryRun = args['dry-run'] === true;
+  const only = args.only ? String(args.only).split(',').map((s) => s.trim().toUpperCase()) : null;
+
+  const ohosDir = path.join(projectDir, 'ohos');
+  const paths = { project: projectDir, ohos: ohosDir };
+
+  const report = new ProbeReport({
+    schema: 'flutter-ohos-expert/build@1',
+    project: projectDir,
+    mode,
+    targetPlatform,
+    dryRun,
+  });
+
+  // ── 前置：flutter / ohpm 是否可用 ──
+  // 这里不用 doctors 的完整探测，只要"能不能跑"。完整探测是阶段 1 的事。
+  //
+  // ★ 字段名易错（同类事故第二次）：resolveFlutter 返回 `{ path, sdkRoot, source }`，
+  //   **不是** `{ command }`；resolveTool 返回 `{ command, ... }`。
+  //   第一版统一写成 `.command`，导致 flutter 恒判"未解析"、实际用的是系统默认 flutter，
+  //   而系统默认的那个很可能不是 oh-flutter 分叉 —— 构建会以一个毫不相关的错失败。
+  //   两个函数的返回形状不同，这里分开取。
+  const flutterRes = await resolveFlutter({ cwd: projectDir });
+  const flutterCmd = flutterRes?.path ?? 'flutter';
+  const ohpmRes = await resolveTool('ohpm', { cwd: projectDir });
+  const ohpmCmd = ohpmRes?.command ?? null;
+  const ctx = {
+    mode,
+    targetPlatform,
+    project: projectDir,
+    ohos: ohosDir,
+    tools: { flutter: flutterCmd, ohpm: ohpmCmd },
+  };
+
+  report.meta.tools = {
+    flutter: {
+      command: flutterCmd,
+      resolved: Boolean(flutterRes?.path),
+      source: flutterRes?.source ?? null,
+    },
+    ohpm: { command: ohpmCmd, resolved: Boolean(ohpmCmd) },
+  };
+
+  if (!(await isDir(ohosDir))) {
+    await emit({
+      schema: 'flutter-ohos-expert/build@1',
+      ok: false,
+      error: `找不到 ${ohosDir}。先跑阶段 2′：node scripts/patch_ohos.mjs --project ${projectDir}`,
+      project: projectDir,
+    }, { exitCode: 2 });
+    return;
+  }
+
+  // flutter --version 全文留证：Gate 4 要求第三方能复现同样的数字
+  const verRun = await run(flutterCmd, ['--version'], { cwd: projectDir, timeoutMs: 60_000 });
+  report.meta.flutterVersion = verRun.stdout.trim() || verRun.stderr.trim() || '(取不到)';
+
+  // SDK 版本也留证（compatibleSdkVersion 的取值源自它）
+  const sdk = await resolveSdkRoot({ cwd: projectDir });
+  report.meta.sdk = {
+    root: sdk.resolved ?? null,
+    hitLayer: sdk.hitLayer ?? null,
+  };
+
+  const stepResults = [];
+  const hapArtifacts = [];
+
+  for (const step of STEPS) {
+    if (only && !only.includes(step.id)) {
+      stepResults.push({ id: step.id, name: step.name, status: 'skip', detail: '未在 --only 列表中' });
+      continue;
+    }
+
+    // 内部步骤直接内联处理
+    if (step.stage === 'internal') {
+      // ★ dry-run 也要跳过内部检查，否则预演会必然报失败：
+      //   内部检查读的是"上一步的产物"（har、hap），dry-run 根本没跑构建，
+      //   产物必然不存在，于是 S2/S5 全红 —— 预演输出的全是假失败信号。
+      //   预演的目的只是让人看清"会按什么顺序跑哪些命令"，不该产出任何结论。
+      if (dryRun) {
+        const r = report.add({
+          id: step.id, cls: 'build', title: step.name,
+          status: 'skip', critical: false,
+          detail: 'dry-run：跳过产物检查（产物由前置命令生成，预演时必然不存在）',
+        });
+        stepResults.push({ id: step.id, name: step.name, status: 'skip', detail: r.detail });
+        continue;
+      }
+
+      const r = await report.guarded(step.id, 'build', step.name, async () => {
+        if (step.id === 'S2') {
+          const harDir = path.join(ohosDir, 'har');
+          const candidates = ['flutter.har', 'flutter_embedding.har', 'arm64_v8a_debug.har', 'arm64_v8a_release.har'];
+          const found = [];
+          for (const c of candidates) {
+            const p = path.join(harDir, c);
+            if (await isFile(p)) found.push({ name: c, ...(await checkHarReadable(p)) });
+          }
+          if (found.length === 0) {
+            return {
+              status: 'fail',
+              critical: true,
+              detail: `ohos/har/ 下没有可用的 har。检查 pub get 是否成功、以及 ohos/oh-package.json5 的 dependencies 是否声明了 @ohos/flutter_ohos`,
+              evidence: `目录：${harDir}`,
+            };
+          }
+          const bad = found.filter((f) => !f.ok);
+          return {
+            status: bad.length === 0 ? 'pass' : 'fail',
+            critical: true,
+            detail: `${found.length} 个 har：${found.map((f) => `${f.name}(${f.entries} 项)`).join('、')}${bad.length ? `；${bad.length} 个不可解析` : ''}`,
+            evidence: bad.map((b) => `${b.name}: ${b.detail}`).join('\n'),
+          };
+        }
+
+        if (step.id === 'S5') {
+          const found = await findHapArtifacts(ohosDir);
+          if (found.length === 0) {
+            return {
+              status: 'fail',
+              critical: true,
+              detail: 'ohos/ 下没有任何 .hap 产物。看 S4 的输出，或确认 hvigor 的 outputs 路径',
+              evidence: `扫描目录：${ohosDir}`,
+            };
+          }
+          for (const f of found) f.bytes = await sizeOf(f.path);
+          hapArtifacts.push(...found);
+          return {
+            status: 'pass',
+            critical: true,
+            detail: `${found.length} 个产物：${found.map((f) => `${f.rel}(${Math.round(f.bytes / 1024)}KB${f.signed ? ',已签' : ',未签'})`).join('、')}`,
+            evidence: found.map((f) => f.path).join('\n'),
+          };
+        }
+
+        if (step.id === 'S6') {
+          if (hapArtifacts.length === 0) {
+            return { status: 'skip', detail: 'S5 没产出可校验的文件' };
+          }
+          // hap 是 zip，用 unzip -l 列内容。签名过的能列出更多条目。
+          const r2 = await run('unzip', ['-l', hapArtifacts[0].path], { timeoutMs: 30_000 });
+          const entries = (r2.stdout.match(/^\s+\d+\s+/gm) ?? []).length;
+          return {
+            status: r2.ok ? 'pass' : 'warn',
+            critical: false,
+            detail: r2.ok ? `可解析，${entries} 个条目` : `unzip 失败（exit=${r2.code}）—— 产物可能损坏`,
+            evidence: evidenceFromRun(r2, { maxLines: 8 }),
+          };
+        }
+
+        if (step.id === 'S7') {
+          const outPath = path.join(outDir, ARTIFACTS.buildResult ?? 'build-result.json');
+          await ensureDir(outDir);
+          await writeJson(outPath, {
+            schema: 'flutter-ohos-expert/build-artifacts@1',
+            generatedAt: new Date().toISOString(),
+            project: projectDir,
+            mode,
+            flutterVersion: report.meta.flutterVersion,
+            sdk: report.meta.sdk,
+            hapArtifacts,
+          });
+          return {
+            status: 'pass',
+            detail: `产物清单写入 ${path.relative(projectDir, outPath)}`,
+            evidence: outPath,
+          };
+        }
+
+        return { status: 'skip', detail: '未实现的内部步骤' };
+      }, { critical: step.critical });
+      stepResults.push({ id: step.id, name: step.name, status: r.status, detail: r.detail });
+      if (r.status === 'fail' && step.critical) break;
+      continue;
+    }
+
+    // 外部命令步骤
+    const skipReason = step.skipIf?.(ctx);
+    if (skipReason) {
+      const r = report.add({
+        id: step.id, cls: 'build', title: step.name,
+        status: 'skip', critical: false, detail: skipReason,
+      });
+      stepResults.push({ id: step.id, name: step.name, status: 'skip', detail: skipReason });
+      continue;
+    }
+
+    const cwd = step.cwd(paths);
+    const { args: cmdArgs } = step.build(ctx);
+
+    if (dryRun) {
+      const r = report.add({
+        id: step.id, cls: 'build', title: step.name,
+        status: 'skip', critical: false,
+        detail: `dry-run：将执行 cd ${cwd} && ${ctx.tools[step.stage === 'ohos' ? 'ohpm' : 'flutter']} ${cmdArgs.join(' ')}`,
+      });
+      stepResults.push({ id: step.id, name: step.name, status: 'skip', detail: r.detail });
+      continue;
+    }
+
+    const r = await report.guarded(step.id, 'build', step.name, async () => {
+      const bin = step.stage === 'ohos' ? ctx.tools.ohpm : ctx.tools.flutter;
+      if (!bin) {
+        return { status: 'fail', critical: step.critical, detail: `找不到 ${step.stage === 'ohos' ? 'ohpm' : 'flutter'} 可执行文件` };
+      }
+      const started = Date.now();
+      const rr = await run(bin, cmdArgs, { cwd, timeoutMs: BUILD_TIMEOUT_MS });
+      const dur = Date.now() - started;
+
+      // ★ 只截前 40 行 + 后 20 行：全量输出可能几千行，塞进 JSON 会让报告不可读，
+      //   但只看开头会漏掉最后的错误汇总（hvigor 的错都在结尾）。
+      const keep = (t) => {
+        if (!t) return '';
+        const ls = t.split(/\r?\n/);
+        if (ls.length <= 60) return t;
+        return [...ls.slice(0, 40), `... (省略 ${ls.length - 60} 行) ...`, ...ls.slice(-20)].join('\n');
+      };
+
+      return {
+        status: rr.ok ? 'pass' : 'fail',
+        critical: step.critical,
+        detail: rr.ok
+          ? `exit=0，耗时 ${(dur / 1000).toFixed(1)}s`
+          : `exit=${rr.code}${rr.timedOut ? '（超时）' : ''}，耗时 ${(dur / 1000).toFixed(1)}s；后续用 parse_errors.mjs 解析`,
+        evidence: `${evidenceFromRun(rr, { maxLines: 40 })}\n--- 完整输出尾部 ---\n${keep(rr.stderr || rr.stdout)}`,
+        durationMs: dur,
+      };
+    }, { critical: step.critical });
+
+    stepResults.push({ id: step.id, name: step.name, status: r.status, detail: r.detail });
+
+    // 关键步骤失败就停：继续跑后面的步骤只会产生一串从属错误，把真正的首错埋掉
+    if (r.status === 'fail' && step.critical) {
+      stepResults.push({
+        id: 'STOP', name: '(中止)', status: 'skip',
+        detail: `${step.id} 是关键步骤，失败后不再执行后续步骤 —— 从属错误会掩盖首错`,
+      });
+      break;
+    }
+  }
+
+  const summary = report.summary();
+  const payload = {
+    ...report.toJSON(),
+    steps: stepResults,
+    hapArtifacts,
+    gate: {
+      id: 'Gate4(build)',
+      name: '构建',
+      open: summary.gateOpen,
+      reason: summary.gateOpen
+        ? '关键步骤全部通过'
+        : `关键步骤失败：${summary.criticalFailed.join('、')}。下一步：node scripts/parse_errors.mjs --build <本文件>`,
+      nextAction: summary.gateOpen
+        ? `进入设备验证：node scripts/verify_device.mjs --project ${projectDir}`
+        : `node scripts/parse_errors.mjs --build ${path.join(outDir, 'build.json')}`,
+    },
+  };
+
+  const outPath = args.output ?? path.join(outDir, 'build.json');
+  await ensureDir(path.dirname(outPath));
+  await writeJson(outPath, payload);
+
+  await emit(payload, { exitCode: summary.gateOpen ? 0 : 1 });
+}
+
+mainFn().catch(async (e) => {
+  await emit({
+    schema: 'flutter-ohos-expert/build@1',
+    ok: false,
+    error: e?.message ?? String(e),
+    stack: e?.stack ?? '',
+  }, { exitCode: 2 });
+});

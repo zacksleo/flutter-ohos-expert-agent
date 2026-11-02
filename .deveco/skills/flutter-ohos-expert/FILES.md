@@ -11,6 +11,13 @@
 
 @note 能用脚本做的绝不交给模型。凡有确定答案的判断（文件在不在、字段对不对、通道名一致不一致），一律走这里。
 
+@note **改了脚本先跑自检**（全部零依赖、离线、秒级）：
+`node scripts/shared/utils.mjs --self-test`（6 条：含超时必须返回的回归）
+`node scripts/gen_bridge.mjs --self-test`（34 条锚表 + 10 条绑定/幂等）
+`node scripts/patch_ohos.mjs --self-test`（7 条纯函数）
+`node scripts/parse_errors.mjs --self-test`（8 条：指纹稳定性为主）
+合计 43 条断言，全绿才算可提交。
+
 ### shared/
 
 - `scripts/shared/utils.mjs` — 公共底座：不用 shell 的 `run()`、带 evidence 的 `ProbeReport`、SDK 路径分级解析 `resolveSdkRoot()`、`sdk-pkg.json` 读取、报错归一化与指纹。
@@ -26,19 +33,19 @@
 
 ### 阶段 2′ · 脚手架
 
-- `scripts/patch_ohos.mjs` — `ohos/` 生成与补丁：build-profile / module.json5 / har 归集校验 / 签名前置。
+- `scripts/patch_ohos.mjs` — `ohos/` 生成与补丁：build-profile / module.json5 / har 归集校验 / 签名前置。优先 `flutter create . --platforms ohos`（版本自洽），失败且骨架不完整才降级内置模板并**显式标注代价**。含 `--self-test`（7 条纯函数单测）与 H1–H3 / S1–S3 检查。
 
 ### 阶段 3 · 桥接生成
 
 - `scripts/build_api_index.mjs` — 扫 SDK `.d.ts` → `api-index/`（by-capability / by-module / symbols.jsonl）。离线、秒级、可复现。
-- `scripts/gen_bridge.mjs` — 3a 提取 `native-surface.json` → 3b 映射（带 `confidence`）→ 3c 生成 ArkTS 桥接 + pubspec 补丁。内含 `ANCHORS` 锚表（14 条人工知识）、`--self-test`（34 条锚表断言 + 6 条绑定负向单测）、Gate 3 的 C1–C9 检查。
+- `scripts/gen_bridge.mjs` — 3a 提取 `native-surface.json` → 3b 映射（带 `confidence`）→ 3c 生成 ArkTS 桥接 + pubspec 补丁。内含 `ANCHORS` 锚表（14 条人工知识）、`--self-test`（34 条锚表断言 + 10 条绑定/幂等负向单测）、Gate 3 的 C1–C9 检查。**pubspec 补丁是幂等的**（连跑多次只留一个 `ohos:` 键）。
 
 ### 阶段 4 · 验证收敛
 
-- `scripts/build.mjs` — S1–S8 分阶段构建，S4 默认带 `--no-tree-shake-icons`。
-- `scripts/parse_errors.mjs` — 报错归一化 → 指纹匹配 → 声明式修复算子。
-- `scripts/verify_device.mjs` — 安装 / 冷启 / 控件树遍历 / 日志免疫 / SPKI 签名校验。
-- `scripts/eval_report.mjs` — 指标聚合 → 验收报告。
+- `scripts/build.mjs` — S1–S7 分步构建，S4 默认带 `--no-tree-shake-icons`。**只跑命令不猜怎么修**；关键步骤失败即停（从属错误会掩盖首错）。留 `flutter --version` 全文与 SDK 命中层级，供 Gate 4 复现。
+- `scripts/parse_errors.mjs` — 报错归一化 → 指纹 → 查指纹库。14 条错误模式（最具体优先）。`--self-test` 含 8 条断言，其中 P1/P2/P3 专测**指纹稳定性**（换路径、换行号、换构建时长后指纹必须不变）。注意 `normalizeMessage` 里时间戳必须先于行号规则处理。
+- `scripts/verify_device.mjs` — V1 设备连接 / V2 **SPKI 公钥比对**（不是证书指纹）/ V3 安装 / V4-V5 冷启+进程存活 / V6 **日志免疫（命中即失败，即使 UI 正常）** / V7 控件树含 XComponent（白屏判定）/ V8 截图留证。
+- `scripts/eval_report.mjs` — 三个验收数字聚合，每个数字都带 `source: {file, field}` 可追溯；算不出的写"无法计算"，不写满分。附 `reproduce` 复现指令链。
 
 ## references/ — 领域知识（按需 Grep）
 

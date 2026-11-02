@@ -1,0 +1,633 @@
+#!/usr/bin/env node
+/**
+ * 阶段 4b：错误解析与指纹化
+ *
+ * 核心命题（这是整个"越用越快"承诺的物理基础）：
+ *   第 1 个项目踩到 20 个坑，人工解决；第 10 个项目应该只剩 3 个新坑。
+ *   做不到的唯一原因是——**错误没被归一化**，同一个错在不同机器上长得不一样，
+ *   于是"见过"这件事在系统里不存在。
+ *
+ * 所以本脚本唯一的职责是：把构建输出切成一条条错误，给每条算一个稳定指纹，
+ * 然后**去指纹库里查**。查到 → 直接给已验证的修法；查不到 → 标成 new，等人解决，
+ * 解决后写回库。库是资产，脚本是账本。
+ *
+ * 指纹算法（见 utils.fingerprint）：
+ *   sha1(stage | error_code | normalized_message | file_pattern)
+ * 归一化必须去掉：绝对路径、行号列号、随机 hash、时间戳、耗时。
+ *   去掉行号是关键——同一个 null 检查错误在文件挪了 5 行之后仍然是同一个坑。
+ *
+ * ★ 一个必须说清的边界：
+ *   本脚本**不修**任何东西。它产出的是"诊断 + 建议"。
+ *   修法由 build-fixer 子智能体执行，且必须 `steps: 24` 硬护栏（见 agents/build-fixer.md）。
+ *   让解析脚本自己改文件，会出现"改了但不知道改了什么"的黑箱，
+ *   下一轮 Gate 4 的"人工修复数为 0"就无法自证。
+ */
+
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  ARTIFACTS,
+  emit,
+  ensureDir,
+  exists,
+  fingerprint,
+  isFile,
+  normalizeMessage,
+  parseArgs,
+  readJson,
+  readText,
+  sha1,
+  writeJson,
+} from './shared/utils.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+
+/**
+ * 错误模式库 —— 按"最具体优先"排列。
+ *
+ * 为什么顺序重要：`Cannot find name 'X'` 会被 ArkTS 规则也匹配到，
+ * 如果 ArkTS 规则排在前面，一条真正的 TS 类型错会被误分类成 ArkTS 语法错，
+ * 给出的修法就完全跑偏。所以：越具体的模式越靠前。
+ *
+ * 每条 pattern 的字段：
+ *   id         稳定标识，进指纹
+ *   stage      dart | ohos | ohpm | hvigor | arkts | link | sign | runtime
+ *   re         正则（对归一化后的消息匹配）
+ *   code       错误码提取（可选，从原始文本抓，如 ArkTS 的 00303083）
+ *   filePattern 从消息里推断的文件类型，进指纹（.ets / .dart / oh-package.json5 ...）
+ *   cause      人话解释"为什么"
+ *   fix        已验证的修法（可执行的具体动作，不是"检查一下"）
+ */
+const PATTERNS = [
+  // ── 签名 / 设备（最具体，优先）──
+  {
+    id: 'sign-no-profile',
+    stage: 'sign',
+    re: /(?:signingConfigs?[^.]*?(?:is )?(?:empty|null|not (?:set|configured))|没有配置签名|The signingConfig is not configured)/i,
+    filePattern: 'build-profile.json5',
+    cause: 'build-profile.json5 缺 signingConfigs。鸿蒙装真机必须签名，debug 也要。',
+    fix: '在 build-profile.json5 的 app.signingConfigs 里补 name/type/material；material 指向 ~/.ohos/config 下的 p7b/cer。DevEco 里 File > Project Structure > Signing Configs 勾 Automatically generate signature 会写进去。',
+  },
+  {
+    id: 'sign-cert-expired',
+    stage: 'sign',
+    re: /(?:certificate|profile)[^.]*?(?:expired|has expired|not valid)/i,
+    filePattern: 'build-profile.json5',
+    cause: '调试证书/Profile 过期（默认 90 天）。',
+    fix: '删掉 ~/.ohos/config 下对应的 p7b/cer 后重新自动签名；或用 DevEco 重新申请调试证书。',
+  },
+  {
+    id: 'device-not-found',
+    stage: 'runtime',
+    re: /(?:no (?:device|target) (?:found|connected)|device[^.]*?not found|hdc[^.]*?(?:error|fail)[^.]*?device)/i,
+    cause: 'hdc 看不到设备。',
+    fix: 'hdc list targets 确认；真机需开发者模式 + USB 调试授权；模拟器需先启动。',
+  },
+
+  // ── ArkTS 语法 / 类型（0030xxxx 系列）──
+  {
+    id: 'arkts-syntax',
+    stage: 'arkts',
+    re: /(?:ArkTS:ERROR|arkts[^.]*?error|is not assignable to type|Property '[^']+' does not exist on type|Object literal must correspond to some explicitly declared class or interface|Use explicit types instead of "any")/i,
+    code: /(00\d{6})/,
+    filePattern: '.ets',
+    cause: 'ArkTS 比 TypeScript 严格得多：不许 any、不许对象字面量隐式转接口、不许结构化类型。照抄 TS 写法几乎必然报错。',
+    fix: '按报错给的类/接口显式声明；对象字面量前加 `as SomeInterface` 不够（ArkTS 不认），要么改成 `new SomeClass()`，要么显式标注变量类型让编译器按接口检查。',
+  },
+  {
+    id: 'arkts-restricted-import',
+    stage: 'arkts',
+    re: /(?:Cannot find module '@ohos\/|Cannot find name 'BusinessError'|Module '"@ohos\/[^"]+"' has no exported member)/i,
+    filePattern: '.ets',
+    cause: '导入的 @ohos.* 模块名或导出成员与当前 SDK 版本不符（模块在某个 API level 才出现，或成员名记错了）。',
+    fix: '用 references/capability-map/api-index 查该符号实际挂在哪个模块/接口上、since 是多少。典型：checkAccessToken 挂在 AtManager 上，不是 abilityAccessCtrl 顶层。',
+  },
+
+  // ── har / ohpm 依赖 ──
+  {
+    id: 'har-missing',
+    stage: 'ohpm',
+    re: /(?:Cannot find module '@ohos\/flutter_ohos'|Failed to resolve[^.]*@ohos\/flutter_ohos|dependency[^.]*?flutter_ohos[^.]*?not found)/i,
+    filePattern: 'oh-package.json5',
+    cause: 'ohos/oh-package.json5 没声明 @ohos/flutter_ohos，或 har/ 里没有对应文件。',
+    fix: '先 flutter pub get 让 har 归集到 ohos/har/；再在 oh-package.json5 的 dependencies 里加 "@ohos/flutter_ohos": "file:./har/flutter.har"。不要手写路径到全局 SDK。',
+  },
+  {
+    id: 'ohpm-network',
+    stage: 'ohpm',
+    re: /(?:ohpm[^.]*?(?:network|ETIMEDOUT|ENOTFOUND|registry)|registry[^.]*?(?:unreachable|timeout))/i,
+    cause: 'ohpm 拉不到远端包。',
+    fix: '检查 ohpm config 的 registry；离线环境需要先在联网机器上 ohpm install 后把 oh_modules 复制过来。这是环境问题，不是项目问题——不要改项目文件。',
+  },
+  {
+    id: 'har-corrupt',
+    stage: 'ohos',
+    re: /(?:Failed to (?:read|unzip|extract)[^.]*\.har|Invalid (?:archive|har)[^.]*\.har|archive[^.]*?is not a valid)/i,
+    filePattern: '.har',
+    cause: 'har 损坏或为空。★ 高发原因：把 har 当 zip 用 unzip 解过（它是 gzip tar），unzip 会静默产出空目录。',
+    fix: '删除 ohos/har/ 后重新 flutter pub get 让它重新归集。校验用 tar -tzf，不要用 unzip。',
+  },
+
+  // ── Dart / Flutter ──
+  {
+    id: 'dart-missing-plugin',
+    stage: 'runtime',
+    re: /MissingPluginException/,
+    filePattern: '.dart',
+    cause: 'Dart 侧调了 MethodChannel，但鸿蒙侧没有注册对应的 Plugin。编译能过，运行时才炸。',
+    fix: '三处缺一不可：① 插件 pubspec.yaml 的 flutter.plugin.platforms.ohos 段有 package+pluginClass；② ohos/index.ets 导出该 Plugin 类；③ 插件 ohos/ 被主工程 oh-package.json5 依赖。跑 gen_bridge.mjs 会自动做 ①②，③ 需确认。',
+  },
+  {
+    id: 'dart-compile',
+    stage: 'dart',
+    re: /(?:Error: [^.]*?(?:isn't defined|not found|is not a subtype)|Compiler message:)/i,
+    filePattern: '.dart',
+    cause: 'Dart 编译错。若迁移前能编译，多半是改了 pubspec 的平台约束或依赖版本。',
+    fix: '先 git diff pubspec.yaml 确认没动过版本；再 flutter pub get && flutter analyze 定位。',
+  },
+  {
+    id: 'icon-treeshake',
+    stage: 'dart',
+    re: /tree[- ]shake[- ]icons/i,
+    cause: '鸿蒙 target 不支持字体 tree-shaking。',
+    fix: 'flutter build hap 加 --no-tree-shake-icons。build.mjs 已默认带此参数。',
+  },
+
+  // ── hvigor ──
+  {
+    id: 'hvigor-sdk-version',
+    stage: 'hvigor',
+    re: /(?:compatibleSdkVersion[^.]*?(?:cannot be lower|invalid|not supported)|version[^.]*?is not (?:supported|installed)|00303083)/i,
+    filePattern: 'build-profile.json5',
+    cause: 'compatibleSdkVersion 与本地 SDK 不匹配。★ 这个字段不可猜——它要的格式是 "26.0.0(26)" 这种带括号 API level 的，单纯写 "26.0.0" 或 "18" 都报错。',
+    fix: `从 $SDK/default/sdk-pkg.json 的 platformVersion 字段取原文（patch_ohos.mjs 已自动做）。当前机器解析出：见 build.json 的 meta.sdk。`,
+  },
+  {
+    id: 'hvigor-module-dup',
+    stage: 'hvigor',
+    re: /(?:[Mm]odule[^.]*?already exists|duplicate module|modules[^.]*?duplicated)/i,
+    filePattern: 'build-profile.json5',
+    cause: 'build-profile.json5 的 modules 数组里有重复条目（多次跑脚手架脚本的常见后果）。',
+    fix: '按 name 去重，只留一份。patch_ohos.mjs 的 H3 检测会报这个。',
+  },
+  {
+    id: 'hvigor-task-fail',
+    stage: 'hvigor',
+    re: /(?:hvigor[^.]*?(?:ERROR|FAILURE)[^.]*?task|BUILD FAILED)/i,
+    cause: 'hvigor 任务失败。这条是兜底——真正的错在它上面几行。',
+    fix: '往上看第一条 ERROR。本脚本按"最具体优先"匹配，如果落到这条说明前面的模式都没覆盖，需要把真实错误补进 PATTERNS。',
+  },
+];
+
+/**
+ * 从构建输出里切出错误块。
+ *
+ * 为什么不能按行匹配：
+ *   ArkTS / hvigor 的错是**多行块**（错误行 + 代码片段 + 箭头 + 建议修法），
+ *   只抓错误行会丢掉"建议的修法"，而那往往是最有价值的部分。
+ *   Dart 的错则是单行 + 缩进的代码片段。
+ *   所以按"错误起始行"切块，块边界是下一条错误起始行。
+ */
+function splitErrorBlocks(text) {
+  if (!text) return [];
+  const lines = text.split(/\r?\n/);
+  const starts = [];
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const l = lines[i];
+    if (
+      /ERROR:|error:|Error:/.test(l)
+      || /ArkTS:ERROR/.test(l)
+      || /^FAILURE:/.test(l)
+      || /\.(?:ets|ts|dart|json5?):\d+:\d+/.test(l) // file:line:col 形式
+    ) {
+      starts.push(i);
+    }
+  }
+
+  if (starts.length === 0) {
+    // 没有任何可识别的错误行：把末尾 40 行当成一个匿名块，至少让人看到原文
+    const tail = lines.slice(-40).join('\n').trim();
+    return tail ? [{ text: tail, startLine: Math.max(0, lines.length - 40), anonymous: true }] : [];
+  }
+
+  const blocks = [];
+  for (let k = 0; k < starts.length; k += 1) {
+    const start = starts[k];
+    const end = k + 1 < starts.length ? starts[k + 1] : Math.min(lines.length, start + 30);
+    const chunk = lines.slice(start, end).join('\n').trim();
+    if (chunk) blocks.push({ text: chunk, startLine: start + 1, anonymous: false });
+  }
+  return blocks;
+}
+
+/** 提取 file:line:col，用于 filePattern 与定位。 */
+function extractLocation(blockText) {
+  const m = blockText.match(/([^\s()]+\.(?:ets|ts|dart|json5?|yaml|har)):(\d+):(\d+)/);
+  if (m) return { file: m[1], line: Number(m[2]), col: Number(m[3]) };
+  const m2 = blockText.match(/([^\s()]+\.(?:ets|ts|dart|json5?|yaml|har))/);
+  return m2 ? { file: m2[1], line: null, col: null } : null;
+}
+
+/** 从错误块里摘出 ArkTS/hvigor 的 6 位错误码。 */
+function extractCode(blockText) {
+  const m = blockText.match(/\b(00\d{6})\b/) ?? blockText.match(/\[([A-Z_]{3,})\]/);
+  return m ? m[1] : '';
+}
+
+/** 按 filePattern 归类文件类型，让指纹不因具体文件名而漂移。 */
+function filePatternOf(file) {
+  if (!file) return '';
+  const m = file.match(/\.(ets|ts|dart|json5|json|yaml|har)$/);
+  if (m) return `.${m[1]}`;
+  if (/oh-package\.json5$/.test(file)) return 'oh-package.json5';
+  return '';
+}
+
+/** 分类一条错误块。 */
+function classify(blockText, loc) {
+  const norm = normalizeMessage(blockText);
+  for (const p of PATTERNS) {
+    if (p.re.test(norm) || p.re.test(blockText)) {
+      return {
+        pattern: p,
+        code: extractCode(blockText) || (p.code ? (blockText.match(p.code)?.[1] ?? '') : ''),
+      };
+    }
+  }
+  return { pattern: null, code: extractCode(blockText) };
+}
+
+/**
+ * 载入指纹库（jsonl，一行一条）。
+ *
+ * ★ 为什么用 jsonl 而不是 json 数组：
+ *   库会随项目数增长，json 数组每次都要整体读写，多人协作时冲突面是整文件；
+ *   jsonl 一行一条，追加不冲突，还能直接 grep。缺行/坏行只丢那一行。
+ */
+async function loadFingerprintLib(libPath) {
+  if (!(await isFile(libPath))) return { entries: [], path: libPath, loaded: false };
+  const text = await readText(libPath);
+  const entries = [];
+  for (const line of (text ?? '').split('\n')) {
+    const t = line.trim();
+    if (!t || t.startsWith('#')) continue;
+    try {
+      entries.push(JSON.parse(t));
+    } catch {
+      // 坏行跳过：库是长期资产，不能因为一行手抖就整个不可用
+    }
+  }
+  return { entries, path: libPath, loaded: true };
+}
+
+async function mainFn() {
+  const args = parseArgs();
+
+  if (args['self-test'] === true) {
+    const cases = runSelfTest();
+    const failed = cases.filter((c) => !c.pass);
+    await emit({
+      schema: 'flutter-ohos-expert/parse-errors-selftest@1',
+      ok: failed.length === 0,
+      patterns: PATTERNS.length,
+      assertions: cases.length,
+      pass: cases.length - failed.length,
+      failures: failed,
+      results: cases,
+    }, { exitCode: failed.length === 0 ? 0 : 2 });
+    return;
+  }
+
+  const buildPath = args.build ?? args._[0];
+  const outDir = path.resolve(args.out ?? '.flutter-ohos');
+  const libPath = path.resolve(args.lib ?? path.join(HERE, '..', 'references', 'error-fingerprints.jsonl'));
+  const append = args.append === true;
+  const dryRun = args['dry-run'] === true;
+
+  if (!buildPath) {
+    await emit({
+      schema: 'flutter-ohos-expert/parse-errors@1',
+      ok: false,
+      error: '缺少 --build 参数（指向 build.json）',
+      usage: 'node scripts/parse_errors.mjs --build .flutter-ohos/build.json [--lib references/error-fingerprints.jsonl] [--append]',
+    }, { exitCode: 2 });
+    return;
+  }
+
+  const buildRes = await readJson(buildPath);
+  if (!buildRes.value) {
+    await emit({ schema: 'flutter-ohos-expert/parse-errors@1', ok: false, error: `读不到 build.json：${buildRes.error}` }, { exitCode: 2 });
+    return;
+  }
+  const build = buildRes.value;
+
+  // 从 build.json 里收集所有失败步骤的输出
+  const failedChecks = (build.checks ?? []).filter((c) => c.status === 'fail');
+  const rawChunks = failedChecks.map((c) => ({
+    stepId: c.id,
+    title: c.title,
+    text: c.evidence ?? c.detail ?? '',
+  }));
+
+  if (rawChunks.length === 0) {
+    await emit({
+      schema: 'flutter-ohos-expert/parse-errors@1',
+      ok: true,
+      project: build.project ?? null,
+      errors: [],
+      summary: { total: 0, matched: 0, unknown: 0, known: 0, new: 0 },
+      note: 'build.json 里没有失败的检测项 —— 构建是通的，无需解析。',
+    }, { exitCode: 0 });
+    return;
+  }
+
+  const lib = await loadFingerprintLib(libPath);
+  const libIndex = new Map(lib.entries.map((e) => [e.fp, e]));
+
+  const errors = [];
+  const seen = new Set();
+
+  for (const chunk of rawChunks) {
+    const blocks = splitErrorBlocks(chunk.text);
+    for (const b of blocks) {
+      const loc = extractLocation(b.text);
+      const { pattern, code } = classify(b.text, loc);
+      const stage = pattern?.stage ?? guessStage(b.text, chunk.stepId);
+      const fp = fingerprint({
+        stage,
+        code,
+        message: b.text,
+        filePattern: filePatternOf(loc?.file ?? ''),
+      });
+
+      // 同一份输出里同一个指纹只报一次：重复条目会让"错误数"这个数字失真
+      if (seen.has(fp)) continue;
+      seen.add(fp);
+
+      const known = libIndex.get(fp);
+      errors.push({
+        fp,
+        stage,
+        code,
+        patternId: pattern?.id ?? null,
+        confidence: pattern ? 'high' : 'low',
+        file: loc?.file ?? null,
+        // ★ 行号只做展示，不进指纹 —— 文件挪 5 行不该变成"新坑"
+        line: loc?.line ?? null,
+        col: loc?.col ?? null,
+        message: collapseWs(b.text).slice(0, 600),
+        normalized: normalizeMessage(b.text).slice(0, 400),
+        cause: pattern?.cause ?? null,
+        fix: pattern?.fix ?? null,
+        stepId: chunk.stepId,
+        library: known
+          ? { known: true, resolvedAt: known.resolvedAt ?? null, verified: known.verified ?? false, fix: known.fix ?? null, hits: known.hits ?? 1 }
+          : { known: false },
+      });
+    }
+  }
+
+  // 统计三个数字（Gate 4 要求可复现的那三个）
+  const summary = {
+    total: errors.length,
+    matched: errors.filter((e) => e.patternId).length,
+    unknown: errors.filter((e) => !e.patternId).length,
+    known: errors.filter((e) => e.library.known).length,
+    new: errors.filter((e) => !e.library.known).length,
+    byStage: countBy(errors, (e) => e.stage),
+    byPattern: countBy(errors.filter((e) => e.patternId), (e) => e.patternId),
+  };
+
+  // 写回库：只写"已验证过"的条目，未验证的不进库（否则库会被猜测污染）
+  let appended = 0;
+  if (append && !dryRun) {
+    await ensureDir(path.dirname(libPath));
+    const { appendFile } = await import('node:fs/promises');
+    const lines = [];
+    for (const e of errors) {
+      if (e.library.known) continue;
+      if (!e.patternId) continue; // 未归类的不能进库：没有可复用的修法
+      lines.push(JSON.stringify({
+        fp: e.fp,
+        stage: e.stage,
+        code: e.code,
+        patternId: e.patternId,
+        filePattern: filePatternOf(e.file ?? ''),
+        message: e.normalized,
+        cause: e.cause,
+        fix: e.fix,
+        verified: false,        // ★ 默认未验证，必须人工确认后才改 true
+        hits: 1,
+        firstSeen: new Date().toISOString(),
+        resolvedAt: null,
+      }));
+      appended += 1;
+    }
+    if (lines.length) await appendFile(libPath, `${lines.join('\n')}\n`, 'utf8');
+  }
+
+  // 库命中统计：这是"越用越快"是否成立的唯一证据
+  const libStats = {
+    path: path.relative(process.cwd(), libPath),
+    loaded: lib.loaded,
+    entries: lib.entries.length,
+    hitRate: summary.total ? Number((summary.known / summary.total).toFixed(3)) : null,
+    appended: appended || 0,
+    note: lib.loaded
+      ? `库内 ${lib.entries.length} 条，本次命中 ${summary.known}/${summary.total}`
+      : '指纹库不存在，本次全部按 new 处理（首次跑项目正常）',
+  };
+
+  const payload = {
+    schema: 'flutter-ohos-expert/parse-errors@1',
+    ok: true,
+    generatedAt: new Date().toISOString(),
+    project: build.project ?? null,
+    buildPath,
+    mode: build.mode ?? null,
+    errors,
+    summary,
+    library: libStats,
+    nextAction: buildNextAction(errors, summary),
+  };
+
+  await ensureDir(outDir);
+  await writeJson(path.join(outDir, ARTIFACTS.errorReport ?? 'error-report.json'), payload);
+  await emit(payload, { exitCode: 0 });
+}
+
+function collapseWs(s) {
+  return (s ?? '').replace(/\s+/g, ' ').trim();
+}
+
+function countBy(arr, fn) {
+  const m = {};
+  for (const x of arr) {
+    const k = fn(x) ?? '(none)';
+    m[k] = (m[k] ?? 0) + 1;
+  }
+  return m;
+}
+
+/** 模式库没覆盖时，按文本里出现的工具名猜阶段，让指纹至少分得开。 */
+function guessStage(text, stepId) {
+  if (/ArkTS|\.ets\b|arkts/i.test(text)) return 'arkts';
+  if (/hvigor|BUILD FAILED/i.test(text)) return 'hvigor';
+  if (/ohpm|oh_modules/i.test(text)) return 'ohpm';
+  if (/\.dart\b|Dart/i.test(text)) return 'dart';
+  if (/\.har\b/.test(text)) return 'ohos';
+  return stepId ? `step:${stepId}` : 'unknown';
+}
+
+function buildNextAction(errors, summary) {
+  if (errors.length === 0) return '无错误。进入设备验证：node scripts/verify_device.mjs';
+  const newOnes = errors.filter((e) => !e.library.known && e.patternId);
+  const unknown = errors.filter((e) => !e.patternId);
+  const parts = [];
+  if (newOnes.length) parts.push(`${newOnes.length} 条新模式（有建议修法），确认后可 --append 入库`);
+  if (unknown.length) parts.push(`${unknown.length} 条未归类 —— 需要人工看原文，然后把模式补进 parse_errors.mjs 的 PATTERNS`);
+  parts.push('修完重跑 node scripts/build.mjs，直到本脚本返回 0 条错误');
+  return parts.join('；');
+}
+
+// ─────────────────────────────────────────────────────────────
+// 自检
+// ─────────────────────────────────────────────────────────────
+
+/**
+ * 自检的重点不是"正则能不能匹配"，而是**指纹稳不稳**。
+ *
+ * 指纹不稳的后果是隐蔽的：库看起来在长大，但永远不命中，
+ * 于是"第 10 个项目提速"这个承诺静默失效，而没有任何报错提示。
+ * 所以 P 系列用例专门测这件事：同一个错，换了路径/行号/耗时之后，指纹必须不变。
+ */
+export function runSelfTest() {
+  const cases = [];
+  const fpOf = (text, stage = 'arkts', code = '') => fingerprint({
+    stage, code, message: text, filePattern: filePatternOf(extractLocation(text)?.file ?? ''),
+  });
+
+  // P1 ★ 核心：同一错误挪了行号、换了项目路径，指纹必须一致
+  {
+    const a = `ERROR: ArkTS:ERROR File: /Users/alice/proj/ohos/entry/src/main/ets/Foo.ets:12:5\nObject literal must correspond to some explicitly declared class or interface`;
+    const b = `ERROR: ArkTS:ERROR File: /home/bob/other/ohos/entry/src/main/ets/Foo.ets:87:5\nObject literal must correspond to some explicitly declared class or interface`;
+    cases.push({
+      id: 'P1',
+      name: '指纹稳定：换路径 + 换行号后同一错误指纹不变',
+      pass: fpOf(a, 'arkts', '00303083') === fpOf(b, 'arkts', '00303083'),
+      got: `${fpOf(a, 'arkts', '00303083').slice(0, 8)} vs ${fpOf(b, 'arkts', '00303083').slice(0, 8)}`,
+    });
+  }
+
+  // P2 ★ 反向：不同错误必须指纹不同，否则库会把两个坑合成一个
+  {
+    const a = `ERROR: Cannot find module '@ohos/flutter_ohos'`;
+    const b = `ERROR: MissingPluginException(No implementation found for method getPlatformVersion)`;
+    cases.push({
+      id: 'P2',
+      name: '指纹区分：不同错误指纹必须不同',
+      pass: fpOf(a, 'ohpm') !== fpOf(b, 'runtime'),
+      got: 'distinct',
+    });
+  }
+
+  // P3 归一化必须吃掉耗时与时间戳（否则每次构建都是"新错误"）
+  {
+    const a = 'BUILD FAILED in 12s at 2026-01-02T03:04:05.678Z';
+    const b = 'BUILD FAILED in 240s at 2026-11-30T19:44:01.002Z';
+    cases.push({
+      id: 'P3',
+      name: '归一化吃掉耗时/时间戳：指纹不随构建时长变化',
+      pass: normalizeMessage(a) === normalizeMessage(b),
+      got: normalizeMessage(a),
+    });
+  }
+
+  // P4 每个模式都能匹配至少一条它自己的样例（防止改正则时改坏）
+  {
+    const samples = {
+      'sign-no-profile': 'ERROR: The signingConfig is not configured',
+      'arkts-syntax': 'ArkTS:ERROR Property \'foo\' does not exist on type \'Bar\'',
+      'har-missing': "Cannot find module '@ohos/flutter_ohos'",
+      'icon-treeshake': 'Error: tree-shake-icons is not supported for target ohos',
+      'hvigor-sdk-version': 'ERROR: compatibleSdkVersion 18 cannot be lower than 24',
+      'dart-missing-plugin': 'MissingPluginException(No implementation found for method getPlatformVersion)',
+      'har-corrupt': 'Failed to read /tmp/x/flutter.har: archive is not a valid',
+      'hvigor-module-dup': 'ERROR: module entry already exists',
+    };
+    let bad = [];
+    for (const p of PATTERNS) {
+      const s = samples[p.id];
+      if (!s) continue; // 没给样例的模式不强制
+      if (!(p.re.test(s) || p.re.test(normalizeMessage(s)))) bad.push(p.id);
+    }
+    cases.push({
+      id: 'P4',
+      name: '每个有样例的模式都能匹配到自己的样例',
+      pass: bad.length === 0,
+      got: bad.length ? `未匹配：${bad.join(', ')}` : `${Object.keys(samples).length} 个样例全中`,
+    });
+  }
+
+  // P5 ★ 顺序正确性：ArkTS 的类型错不得被 hvigor 兜底模式抢走
+  {
+    const text = 'ArkTS:ERROR Property \'x\' does not exist on type \'Y\'';
+    const { pattern } = classify(text, null);
+    cases.push({
+      id: 'P5',
+      name: '分类优先级：具体模式优先于兜底模式',
+      pass: pattern?.id === 'arkts-syntax',
+      got: pattern?.id ?? '(未分类)',
+    });
+  }
+
+  // P6 错误块切分能切开两条连续错误（否则两条会被算成一条，错误数失真）
+  {
+    const text = [
+      'ERROR: ArkTS:ERROR File: /a/Foo.ets:10:3',
+      'Object literal must correspond',
+      'ERROR: Cannot find module \'@ohos/flutter_ohos\'',
+    ].join('\n');
+    const blocks = splitErrorBlocks(text);
+    cases.push({
+      id: 'P6',
+      name: '错误块切分：连续两条错误必须切成两块',
+      pass: blocks.length === 2,
+      got: `${blocks.length} 块`,
+    });
+  }
+
+  // P7 filePattern 归类：.ets/.dart 要能识别，未知文件不臆造
+  {
+    const ok = filePatternOf('a/Foo.ets') === '.ets'
+      && filePatternOf('lib/main.dart') === '.dart'
+      && filePatternOf('ohos/oh-package.json5') === '.json5'
+      && filePatternOf('README') === '';
+    cases.push({ id: 'P7', name: 'filePattern 归类正确且不臆造', pass: ok, got: 'checked 4' });
+  }
+
+  // P8 完全无法识别的输出不得静默返回空（否则"0 条错误"会是假通过）
+  {
+    const blocks = splitErrorBlocks('some totally unrelated noise\nline2\nline3');
+    cases.push({
+      id: 'P8',
+      name: '不可识别输出也必须有匿名块（否则 0 错误是假通过）',
+      pass: blocks.length === 1 && blocks[0].anonymous === true,
+      got: `${blocks.length} 块，anonymous=${blocks[0]?.anonymous}`,
+    });
+  }
+
+  return cases;
+}
+
+
+mainFn().catch(async (e) => {
+  await emit({
+    schema: 'flutter-ohos-expert/parse-errors@1',
+    ok: false,
+    error: e?.message ?? String(e),
+    stack: e?.stack ?? '',
+  }, { exitCode: 2 });
+});

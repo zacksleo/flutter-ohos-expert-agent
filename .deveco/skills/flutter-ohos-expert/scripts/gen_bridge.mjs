@@ -1163,46 +1163,131 @@ export function checkArktsSyntax(code) {
  *   flutter 工具靠 `flutter.plugin.platforms.ohos` 判断该包是"鸿蒙插件"，
  *   进而把它写进 GeneratedPluginRegistrant.ets（flutter_plugins.dart:1054）。
  *   代码放了但 pubspec 没改 → 编译通过、注册表里没有它 → 运行必 MissingPluginException。
+ *
+ * ★ 必须是幂等的（这是被真实事故推翻的一版）：
+ *   第一版每跑一次就追加一个 `ohos:` 块，连跑 5 次后 pubspec 里有 5 个重复键，
+ *   `flutter pub get` 直接报 "Duplicate mapping key"。
+ *   更糟的是这个错看起来像"用户手改坏了 pubspec"，不像生成器的 bug。
+ *   现在：已存在 ohos 段则**原地更新字段**（包名/类名变了要能跟上），不追加。
  */
 export function patchPubspec(text, { pluginClass, packageName }) {
   const lines = text.split(/\r?\n/);
-  const out = [];
-  let inPlugin = false;
-  let inPlatforms = false;
+  const indentOf = (s) => s.match(/^\s*/)[0].length;
+
+  // ── 1) 定位 platforms 段 ──
   let platformsIndent = -1;
-  let inserted = false;
-
+  let platformsStart = -1;
   for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
-    const indent = line.match(/^\s*/)[0].length;
-
-    if (/^flutter\s*:/.test(line)) inPlugin = true;
-    else if (inPlugin && /^\s+plugin\s*:/.test(line)) { /* marker */ }
-    else if (inPlugin && /^\s+platforms\s*:/.test(line)) {
-      inPlatforms = true;
-      platformsIndent = indent;
-      out.push(line);
-      continue;
-    } else if (inPlatforms && indent <= platformsIndent && line.trim() !== '') {
-      // platforms 段结束
-      if (!inserted) {
-        out.push(`${' '.repeat(platformsIndent + 2)}ohos:`);
-        out.push(`${' '.repeat(platformsIndent + 4)}package: ${packageName}`);
-        out.push(`${' '.repeat(platformsIndent + 4)}pluginClass: ${pluginClass}`);
-        inserted = true;
-      }
-      inPlatforms = false;
+    if (/^\s*platforms\s*:/.test(lines[i])) {
+      platformsIndent = indentOf(lines[i]);
+      platformsStart = i;
+      break;
     }
-    out.push(line);
   }
-  if (inPlatforms && !inserted) {
-    out.push(`${' '.repeat(platformsIndent + 2)}ohos:`);
-    out.push(`${' '.repeat(platformsIndent + 4)}package: ${packageName}`);
-    out.push(`${' '.repeat(platformsIndent + 4)}pluginClass: ${pluginClass}`);
-    inserted = true;
+  if (platformsStart < 0) {
+    // 没有 platforms 段说明这压根不是插件包（或是模板还没长出来），不改。
+    return { text, inserted: false, alreadyPresent: false, reason: '无 flutter.plugin.platforms 段' };
   }
 
-  return { text: out.join('\n'), inserted };
+  // ── 2) platforms 段边界 ──
+  let platformsEnd = lines.length;
+  for (let i = platformsStart + 1; i < lines.length; i += 1) {
+    if (lines[i].trim() === '') continue;
+    if (indentOf(lines[i]) <= platformsIndent) { platformsEnd = i; break; }
+  }
+
+  const childIndent = platformsIndent + 2;
+  const fieldIndent = childIndent + 2;
+
+  // ── 3) 把 platforms 子键切块 ──
+  // ★ 这是被 B9/B10 两条单测推翻后重写的版本。
+  //   上一版是单遍状态机：先在 platforms 下"预插" ohos，再在遇到真实 `ohos:` 键时又进一次段，
+  //   于是 android 在前、ohos 在后的 pubspec 会被写成两个 ohos 键；
+  //   段内空行还会把补齐字段顶到空行之后。
+  //   切成块再重建，这些情况一次消失。
+  const blocks = [];
+  for (let i = platformsStart + 1; i < platformsEnd; i += 1) {
+    const line = lines[i];
+    if (line.trim() === '') {
+      // 空行归属于当前块（尾部空行），没有当前块就丢弃
+      if (blocks.length) blocks[blocks.length - 1].end = i + 1;
+      continue;
+    }
+    if (indentOf(line) === childIndent) {
+      const key = line.trim().match(/^([A-Za-z0-9_-]+)\s*:/)?.[1] ?? null;
+      blocks.push({ key, start: i, end: i + 1, head: line });
+      continue;
+    }
+    if (blocks.length) blocks[blocks.length - 1].end = i + 1;
+  }
+
+  const ohosBlocks = blocks.filter((b) => b.key === 'ohos');
+  const renderOhosBlock = (src) => {
+    const body = [];
+    let wrotePackage = false;
+    let wroteClass = false;
+    if (src) {
+      for (let i = src.start + 1; i < src.end; i += 1) {
+        const line = lines[i];
+        const trimmed = line.trim();
+        if (trimmed === '') continue; // 段内空行不留，避免补齐字段落到空行之后
+        const ind = indentOf(line);
+        if (/^package\s*:/.test(trimmed)) {
+          body.push(`${' '.repeat(ind)}package: ${packageName}`);
+          wrotePackage = true;
+          continue;
+        }
+        if (/^pluginClass\s*:/.test(trimmed)) {
+          body.push(`${' '.repeat(ind)}pluginClass: ${pluginClass}`);
+          wroteClass = true;
+          continue;
+        }
+        body.push(line); // 其余字段（dartPluginClass / ffiPlugin 等）原样保留
+      }
+    }
+    // ★ 补齐顺序固定为 package 在前、pluginClass 在后，与 Dart 侧模板一致
+    if (!wrotePackage) body.unshift(`${' '.repeat(fieldIndent)}package: ${packageName}`);
+    if (!wroteClass) body.push(`${' '.repeat(fieldIndent)}pluginClass: ${pluginClass}`);
+    return [`${' '.repeat(childIndent)}ohos:`, ...body];
+  };
+
+  // ── 4) 重建 platforms 子树 ──
+  // ★ ohos 统一放到 platforms 子树的**首位**：位置固定，重复跑不会漂移；
+  //   已存在时按原来的相对位置不动，避免无意义 diff。
+  const rebuilt = [];
+  const dropped = Math.max(0, ohosBlocks.length - 1);
+  let ohosEmitted = false;
+  if (ohosBlocks.length === 0) {
+    rebuilt.push(...renderOhosBlock(null));
+    ohosEmitted = true;
+  }
+  for (const b of blocks) {
+    if (b.key === 'ohos') {
+      if (ohosEmitted) continue; // 多余的重复键直接丢弃（重复键本身就让 pub get 失败）
+      rebuilt.push(...renderOhosBlock(b));
+      ohosEmitted = true;
+      continue;
+    }
+    rebuilt.push(...lines.slice(b.start, b.end));
+  }
+  if (!ohosEmitted) {
+    // 兜底：切块没覆盖到（理论上不该发生），也要保证有一条
+    rebuilt.unshift(...renderOhosBlock(null));
+  }
+
+  const out = [
+    ...lines.slice(0, platformsStart + 1),
+    ...rebuilt,
+    ...lines.slice(platformsEnd),
+  ];
+  const next = out.join('\n');
+  return {
+    text: next,
+    inserted: true,
+    alreadyPresent: next === text,
+    replaced: ohosBlocks.length > 0,
+    dropped,
+  };
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -1301,6 +1386,74 @@ export function runBindSelfTest() {
       pass: ets.includes("result.error('UnimplementedError'") && /capability:\s*'foo'/.test(ets),
       got: ets.split('\n').filter((l) => l.includes('UnimplementedError')).length + ' 处',
     });
+  }
+
+  // ── 用例 7–10：patchPubspec 幂等性（★ 真实事故回归）──
+  // 事故现场：连跑 5 次后 pubspec 里有 5 个重复 `ohos:` 键，
+  //   `flutter pub get` 报 "Duplicate mapping key"，`flutter create` 因此 exit 65。
+  //   更糟的是这个错看起来像"用户手改坏了 pubspec"，不像生成器的 bug ——
+  //   所以必须有一条断言把它钉死，而不能只在注释里写"现在是幂等的"。
+  {
+    const base = [
+      'name: p',
+      'flutter:',
+      '  plugin:',
+      '    platforms:',
+      '      android:',
+      '        package: com.example.p',
+      '        pluginClass: P',
+      '',
+    ].join('\n');
+
+    const once = patchPubspec(base, { pluginClass: 'P', packageName: 'com.example.p' });
+    const twice = patchPubspec(once.text, { pluginClass: 'P', packageName: 'com.example.p' });
+    const thrice = patchPubspec(twice.text, { pluginClass: 'P', packageName: 'com.example.p' });
+
+    const countOhos = (t) => (t.match(/^\s*ohos\s*:/gm) ?? []).length;
+
+    cases.push({
+      id: 'B7',
+      name: 'patchPubspec 幂等：连跑三次得到同一份文本，且只有一个 ohos 键',
+      pass: countOhos(once.text) === 1 && twice.text === once.text && thrice.text === once.text,
+      got: `ohos 键=${countOhos(once.text)} 二次一致=${twice.text === once.text} 三次一致=${thrice.text === once.text}`,
+    });
+
+    // 用例 8：已存在 ohos 段时，必须原地更新而不是追加（包名/类名变了要能跟上）
+    {
+      const changed = patchPubspec(once.text, { pluginClass: 'CustomPlugin', packageName: 'com.example.custom' });
+      cases.push({
+        id: 'B8',
+        name: 'patchPubspec 原地更新：包名/类名变更后仍只有一个 ohos 键且字段已刷新',
+        pass: countOhos(changed.text) === 1
+          && changed.text.includes('package: com.example.custom')
+          && changed.text.includes('pluginClass: CustomPlugin'),
+        got: `ohos 键=${countOhos(changed.text)} 含新包名=${changed.text.includes('package: com.example.custom')}`,
+      });
+    }
+
+    // 用例 9：破损输入（已经存在重复键）不得再叠加，至少要能被识别成"已有 ohos"
+    {
+      const broken = `${base}      ohos:\n        package: a\n        pluginClass: A\n      ohos:\n        package: b\n        pluginClass: B\n`;
+      const fixed = patchPubspec(broken, { pluginClass: 'P', packageName: 'com.example.p' });
+      cases.push({
+        id: 'B9',
+        name: 'patchPubspec 不放大破损输入：重复键数量不得增加',
+        pass: countOhos(fixed.text) <= countOhos(broken),
+        got: `处理前 ${countOhos(broken)} → 处理后 ${countOhos(fixed.text)}`,
+      });
+    }
+
+    // 用例 10：字段缺失要补齐（原段只有 package 时，pluginClass 必须被补上）
+    {
+      const onlyPkg = `${base}      ohos:\n        package: com.example.p\n`;
+      const filled = patchPubspec(onlyPkg, { pluginClass: 'P', packageName: 'com.example.p' });
+      cases.push({
+        id: 'B10',
+        name: 'patchPubspec 补齐字段：原段缺 pluginClass 时必须补上',
+        pass: countOhos(filled.text) === 1 && /pluginClass:\s*P/.test(filled.text),
+        got: `ohos 键=${countOhos(filled.text)} 含 pluginClass=${/pluginClass:\s*P/.test(filled.text)}`,
+      });
+    }
   }
 
   return cases;
@@ -1512,13 +1665,17 @@ async function mainFn() {
       await put('src/main/module.json5', generated.moduleJson5);
 
       // pubspec 补丁
+      // ★ 只在内容真的变了才写盘：写盘会改 mtime，进而触发不必要的 pub get。
+      //   patchPubspec 现在是幂等的，重复跑得到同一份文本。
       const pubPath = path.join(srcDir, 'pubspec.yaml');
       const pub = await readText(pubPath);
       if (pub != null) {
         const patched = patchPubspec(pub, { pluginClass, packageName: androidPkg });
-        if (patched.inserted) {
+        if (patched.inserted && patched.text !== pub) {
           await writeFile(pubPath, patched.text, 'utf8');
           outFiles.push('pubspec.yaml');
+        } else if (patched.inserted) {
+          outFiles.push('pubspec.yaml(unchanged)');
         }
       }
     }

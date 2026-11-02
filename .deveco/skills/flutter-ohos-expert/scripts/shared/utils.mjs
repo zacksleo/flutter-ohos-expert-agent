@@ -35,7 +35,14 @@ export const ARTIFACTS = {
   migrationPlan: 'migration-plan.json',
   nativeSurface: 'native-surface.json',
   apiIndex: 'api-index',
+  // 阶段 3
+  bridgeManifest: 'bridge-manifest.json',
+  // 阶段 4
+  build: 'build.json',
+  buildResult: 'build-artifacts.json',
+  errorReport: 'error-report.json',
   verification: 'verification-report.json',
+  evalReport: 'eval-report.json',
   buildLog: 'build-log',
 };
 
@@ -98,25 +105,34 @@ export async function run(command, args = [], opts = {}) {
     let timedOut = false;
     let settled = false;
 
+    // ★ detached 是必需的，不是可选项（这是被一次真实挂起推翻的）：
+    //   超时时只 `child.kill()` 杀掉的是**直接子进程**。而 `flutter` 是个 shell wrapper，
+    //   真正干活的是它派生出来的 dart 进程。父进程被杀后 dart 变孤儿**继续运行**，
+    //   stdout/stderr 管道仍被它持有 → 'close' 事件永远不触发 → Promise 永不 resolve。
+    //   表现为：设了 120s 超时，脚本实际挂 10 分钟以上，且没有任何日志。
+    //   置 detached 让子进程自成进程组，超时时可以用负 pid 一次性干掉整组。
     const child = spawn(command, argv, {
       cwd,
       shell: false,                       // ← 硬约束：绝不经过 shell
       env: { ...process.env, ...env },
       windowsHide: true,
+      detached: process.platform !== 'win32',
     });
 
-    const timer = setTimeout(() => {
-      timedOut = true;
-      try { child.kill('SIGKILL'); } catch { /* 已退出则忽略 */ }
-    }, timeoutMs);
+    /** 杀掉整棵进程树。先试进程组，失败再退回单进程。 */
+    const killTree = (sig) => {
+      try {
+        if (process.platform !== 'win32' && child.pid) {
+          // 负 pid = 整个进程组（含 flutter wrapper 派生出的 dart）
+          process.kill(-child.pid, sig);
+          return;
+        }
+      } catch { /* 组不存在，退回单进程 */ }
+      try { child.kill(sig); } catch { /* 已退出则忽略 */ }
+    };
 
-    child.stdout?.on('data', (d) => { stdout += d.toString(); });
-    child.stderr?.on('data', (d) => { stderr += d.toString(); });
-
-    if (stdin != null) {
-      try { child.stdin?.end(stdin); } catch { /* 管道已关闭 */ }
-    }
-
+    // finish 必须在 timer 之前定义：timer 的回调里要调用它，
+    // 而 const 有 TDZ，写在后面会在超时时抛 ReferenceError（比挂起更难查）。
     const finish = (code, signal, spawnError) => {
       if (settled) return;
       settled = true;
@@ -134,6 +150,23 @@ export async function run(command, args = [], opts = {}) {
         spawnError: spawnError ?? null,
       });
     };
+
+    const timer = setTimeout(() => {
+      timedOut = true;
+      killTree('SIGKILL');
+      // 兜底：即便 kill 没生效，也不能让 Promise 永远挂着。
+      // 这里主动 resolve，把已经收集到的输出交出去 —— 超时也是有价值的证据。
+      setTimeout(() => {
+        if (!settled) finish(null, 'SIGKILL', null);
+      }, 2000).unref?.();
+    }, timeoutMs);
+
+    child.stdout?.on('data', (d) => { stdout += d.toString(); });
+    child.stderr?.on('data', (d) => { stderr += d.toString(); });
+
+    if (stdin != null) {
+      try { child.stdin?.end(stdin); } catch { /* 管道已关闭 */ }
+    }
 
     child.on('error', (err) => finish(null, null, `${err.code || 'ERROR'}: ${err.message}`));
     child.on('close', (code, signal) => finish(code, signal, null));
@@ -244,14 +277,21 @@ export function sha1(text) {
 export function normalizeMessage(text, { cwd = process.cwd() } = {}) {
   if (!text) return '';
   let s = text;
+
+  // ★ 顺序是有讲究的，踩过一次：时间戳必须**先于** `:\d+:\d+` 规则处理。
+  //   否则 "2026-01-02T03:04:05" 会被行号规则先啃掉中间，变成 "2026-01-02T03:<line>:<col>.678Z"，
+  //   时间戳规则再也匹配不上 —— 同一错误换次构建就是"新指纹"，指纹库永远不命中。
+  //   表现极其隐蔽：库在长，命中率始终 0，没有任何报错。
+  s = s.replace(/\b\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?/g, '<ts>');
+
   // 绝对路径 → <path>（先后处理 cwd 与常见根，避免被通用规则吃掉）
   if (cwd) s = s.split(cwd).join('<cwd>');
   s = s.replace(/(?:[A-Za-z]:\\|\/)(?:[\w.@-]+[\\/]){2,}[\w.@-]+/g, '<path>');
   s = s.replace(/\b[0-9a-f]{8,}\b/gi, '<hex>');            // 随机 hash / build id
   s = s.replace(/:\d+:\d+/g, ':<line>:<col>');             // file:line:col
   s = s.replace(/\bline \d+\b/gi, 'line <n>');
-  s = s.replace(/\b\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?/g, '<ts>');
-  s = s.replace(/\b\d+ms\b/g, '<n>ms');
+  s = s.replace(/\b\d+(?:\.\d+)?\s?ms\b/g, '<n>ms');      // 耗时：12ms / 12.5 ms
+  s = s.replace(/\b\d+(?:\.\d+)?\s?s\b(?!\w)/g, '<n>s');  // 秒：12s / 12.5 s（"12s" 也是每次不同）
   s = s.replace(/\s+/g, ' ').trim();
   return s;
 }
@@ -335,6 +375,12 @@ export class ProbeReport {
   summary() {
     const by = (s) => this.checks.filter((c) => c.status === s).length;
     const failedCritical = this.checks.filter((c) => c.status === 'fail' && c.critical);
+    // ★ critical 项 skip 也必须卡闸门。
+    //   这是"skip 不等于 pass"在闸门层面的落地：一个关键检查没做，
+    //   和它失败了，对"能不能进下一阶段"是同一个答案 —— 不知道就是不能过。
+    //   第一版只卡 fail，于是 V2（签名 SPKI，无 p12 密码时必然 skip）
+    //   会让闸门在"签名完全没验"的情况下显示 open=true。
+    const skippedCritical = this.checks.filter((c) => c.status === 'skip' && c.critical);
     return {
       total: this.checks.length,
       pass: by('pass'),
@@ -342,8 +388,9 @@ export class ProbeReport {
       fail: by('fail'),
       skip: by('skip'),
       criticalFailed: failedCritical.map((c) => c.id),
-      // 阶段闸门：任一 critical 项 fail 即不允许进入下一阶段
-      gateOpen: failedCritical.length === 0,
+      criticalSkipped: skippedCritical.map((c) => c.id),
+      // 阶段闸门：任一 critical 项 fail 或 skip 即不允许进入下一阶段
+      gateOpen: failedCritical.length === 0 && skippedCritical.length === 0,
     };
   }
 
@@ -579,7 +626,8 @@ export async function resolveTool(name, opts = {}) {
   const where = await run(process.platform === 'win32' ? 'where' : 'which', [name], { timeoutMs: 6_000 });
   tried.push(`PATH (${process.platform === 'win32' ? 'where' : 'which'} ${name})`);
   if (where.ok && where.stdout.trim()) {
-    return { path: where.stdout.trim().split(/\r?\n/)[0], source: 'PATH', tried };
+    const p = where.stdout.trim().split(/\r?\n/)[0];
+    return { path: p, command: p, source: 'PATH', tried };
   }
 
   // 第 2 级：DevEco 内置工具目录
@@ -604,10 +652,15 @@ export async function resolveTool(name, opts = {}) {
     tried.push(c);
     if (await isFile(c)) {
       try { await access(c, FS.X_OK); } catch { /* 不具可执行位也返回，交由调用方判定 */ }
-      return { path: c, source: 'deveco-builtin', tried };
+      // ★ 同时给 path 与 command 两个键，且值相同。
+      //   这是被三次同类事故逼出来的兼容做法：调用方一会儿写 `.path`、一会儿写 `.command`，
+      //   取错就是 null，而 null 的表现是"工具不存在"——会把人引向完全错误的方向
+      //   （去查 PATH、去重装 DevEco，而工具其实就在那儿）。
+      //   与其靠记忆记住哪个函数返回哪个键，不如让两个键都在。
+      return { path: c, command: c, source: 'deveco-builtin', tried };
     }
   }
-  return { path: null, source: 'not-found', tried };
+  return { path: null, command: null, source: 'not-found', tried };
 }
 
 /**
@@ -799,6 +852,97 @@ export async function main(scriptName, fn) {
 
 export const HOME = os.homedir();
 
+// ─────────────────────────────────────────────────────────────
+// 自检
+// ─────────────────────────────────────────────────────────────
+
+/**
+ * 公共底座的自检。用 `node scripts/shared/utils.mjs --self-test` 跑。
+ *
+ * ★ 为什么底座也要自检：
+ *   底座出错的后果是**所有脚本一起错**，而且错的样子往往很隐蔽。
+ *   U1 这条尤其重要 —— 它测的是"超时真的会返回吗"。
+ *   在修复之前，run() 超时后会永久挂起（只杀了 flutter wrapper，
+ *   它派生的 dart 进程变孤儿持着管道，close 事件永不触发）。
+ *   这个 bug 的外在表现只是"脚本卡住"，没有任何报错，靠肉眼极难发现。
+ */
+export async function runUtilsSelfTest() {
+  const cases = [];
+
+  // U1 ★ 超时必须真的返回（回归测试：曾经永久挂起）
+  {
+    const t0 = Date.now();
+    const r = await run('sh', ['-c', 'echo START; sleep 30; echo DONE'], { timeoutMs: 1500 });
+    const dur = Date.now() - t0;
+    cases.push({
+      id: 'U1',
+      name: 'run() 超时必须返回，且保留已收集的输出（防孤儿进程挂起）',
+      pass: r.timedOut === true && dur < 10_000 && r.stdout.includes('START'),
+      got: `timedOut=${r.timedOut} 耗时=${dur}ms stdout=${JSON.stringify(r.stdout.trim())}`,
+    });
+  }
+
+  // U2 正常命令不受影响：detached 不能把正常路径搞坏
+  {
+    const r = await run('sh', ['-c', 'echo hello'], { timeoutMs: 10_000 });
+    cases.push({
+      id: 'U2',
+      name: '正常命令仍能正确收集输出与退出码',
+      pass: r.ok === true && r.code === 0 && r.stdout.trim() === 'hello' && r.timedOut === false,
+      got: `ok=${r.ok} code=${r.code} out=${JSON.stringify(r.stdout.trim())}`,
+    });
+  }
+
+  // U3 非零退出码必须如实报告（不能吞成 ok=true）
+  {
+    const r = await run('sh', ['-c', 'echo bad >&2; exit 7'], { timeoutMs: 10_000 });
+    cases.push({
+      id: 'U3',
+      name: '非零退出码如实上报',
+      pass: r.ok === false && r.code === 7 && r.stderr.includes('bad'),
+      got: `ok=${r.ok} code=${r.code}`,
+    });
+  }
+
+  // U4 命令不存在时不得抛出未捕获异常
+  {
+    const r = await run('this-command-does-not-exist-xyz', [], { timeoutMs: 5000 });
+    cases.push({
+      id: 'U4',
+      name: '命令不存在时返回 spawnError 而不是抛异常',
+      pass: r.ok === false && Boolean(r.spawnError),
+      got: `ok=${r.ok} spawnError=${(r.spawnError ?? '').slice(0, 40)}`,
+    });
+  }
+
+  // U5 归一化顺序：时间戳不能被行号规则吃掉（★ 曾导致指纹永远不命中）
+  {
+    const a = normalizeMessage('BUILD FAILED in 12s at 2026-01-02T03:04:05.678Z');
+    const b = normalizeMessage('BUILD FAILED in 240s at 2026-11-30T19:44:01.002Z');
+    cases.push({
+      id: 'U5',
+      name: '时间戳先于行号规则被归一化（否则指纹永远不命中）',
+      pass: a === b && !a.includes(':04:05'),
+      got: a,
+    });
+  }
+
+  // U6 指纹：换路径换行号不变
+  {
+    const f = (t) => fingerprint({ stage: 'arkts', code: '00303083', message: t, filePattern: '.ets' });
+    const x = f('ERROR File: /Users/a/p/Foo.ets:12:5 bad thing');
+    const y = f('ERROR File: /home/b/q/Foo.ets:99:1 bad thing');
+    cases.push({
+      id: 'U6',
+      name: '指纹对路径与行号不敏感',
+      pass: x === y,
+      got: `${x.slice(0, 8)} vs ${y.slice(0, 8)}`,
+    });
+  }
+
+  return cases;
+}
+
 export default {
   ARTIFACTS, DEFAULT_TIMEOUT_MS, HOME,
   probePlatform, run, headLines, evidenceFromRun,
@@ -806,5 +950,21 @@ export default {
   sha1, normalizeMessage, fingerprint,
   ProbeReport, resolveSdkRoot, readSdkPkgVersions,
   resolveTool, resolveFlutter,
-  emit, parseArgs, main,
+  emit, parseArgs, main, runUtilsSelfTest,
 };
+
+// 允许直接 `node scripts/shared/utils.mjs --self-test`
+if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
+  if (process.argv.includes('--self-test')) {
+    const cases = await runUtilsSelfTest();
+    const failed = cases.filter((c) => !c.pass);
+    await emit({
+      schema: 'flutter-ohos-expert/utils-selftest@1',
+      ok: failed.length === 0,
+      assertions: cases.length,
+      pass: cases.length - failed.length,
+      failures: failed,
+      results: cases,
+    }, { exitCode: failed.length === 0 ? 0 : 2 });
+  }
+}

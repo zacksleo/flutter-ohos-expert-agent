@@ -93,33 +93,47 @@ hdc shell cat /data/local/tmp/layout.json
 
 ### 2.4 签名材料一致性（SPKI）
 
-**这一节纠正一个流传较广的错误做法。**
+想验证 `.p12` 与 `.cer` 是否配套，**要比 SPKI（Subject Public Key Info）公钥，不能比证书指纹**：同一对密钥派生出的自签名证书与 CA 签发证书，公钥必然一致，指纹必然不同。
 
-想验证 `.p12` 与 `.cer` 是否配套，**不能用 `keytool` 比证书指纹**：
+**但只做到"比 SPKI"还不够——有两个更深的坑，都是实测踩出来的。**
 
-- `.p12` 里是**自签名**证书
-- `.cer` 是由 **AGC CA 签发**的证书
-- 两者**签发者不同 → 指纹永远不可能相等**
+#### 坑 1：`.cer` 是整条链，不是一张证书
 
-拿指纹去比，结论永远是"不配套"，而这个结论是错的。原话很贴切：
-这是"拿两张不同银行发的身份证比照片尺寸"。
+AGC 下载的 `.cer` 实测包含 **3 张证书**：
 
-**正确做法：比 SPKI（Subject Public Key Info）公钥。**
-
-同一对密钥派生出的自签名证书与 CA 签发证书，**公钥必须一致**。
-
-```bash
-# 证书侧
-openssl x509 -in ~/.ohos/config/*.cer -pubkey -noout -outform DER | shasum -a 256
-
-# p12 侧（需密码）
-openssl pkcs12 -in ~/.ohos/config/*.p12 -clcerts -nokeys -passin pass:$OHOS_P12_PASSWORD -out /tmp/x.pem
-openssl x509 -in /tmp/x.pem -pubkey -noout -outform DER | shasum -a 256
+```
+[0] CN=Huawei CBG Root CA G2                      ← 根
+[1] CN=Huawei CBG Developer Relations CA G2       ← 中间
+[2] CN=杭州鸿安…(1548827790105671745), Development ← 叶子，这张才由 p12 那把密钥派生
 ```
 
-两个 sha256 相等 → 配套。
+而 `openssl x509 -in file.cer -pubkey` **只读第一张**（根 CA）。于是"p12 的公钥"被拿去和"根 CA 的公钥"比 —— 恒不相等，在一个**完全合法的签名配置**上误报"签名材料不配套，装机会失败"，把人赶去重新申请签名材料。真正有问题的是比对代码。
 
-**没有 p12 密码时，本项必须报 `skip`，不许报 `pass`。** 没验就是没验。
+**这个错的隐蔽之处**：9 个 `.cer` 算出来的 SPKI 全都一样（`9c7731c3…`，都是同一个根 CA 的公钥），非常容易被误读成"同密钥派生所以必然一致"，从而以为判据得到了验证。**实际上那 9 个值相同只是因为它们读的是同一张根 CA，与 p12 毫无关系。**
+
+正确做法：先把链拆开，再逐张比。
+
+```bash
+# 拆链（cer 可能是 PEM 拼装，也可能是 PKCS#7）
+openssl crl2pkcs7 -nocrl -certfile x.cer | openssl pkcs7 -print_certs -out chain.pem
+
+# 逐张算 SPKI，与 p12 侧比对
+csplit -s -z -f /tmp/c- chain.pem '/BEGIN CERTIFICATE/' '{*}'
+for c in /tmp/c-*; do openssl x509 -in "$c" -pubkey -noout -outform DER | shasum -a 256; done
+```
+
+判定：**只要链里有任意一张的 SPKI 与 p12 一致，就是配套**（并记录匹配到哪一张的 subject，便于人工复核）。
+
+#### 坑 2：判据本身要用"不同密钥的 CA"验证
+
+如果只用本机现有证书测，很可能 CA 与叶子恰好同钥，两种实现都"通过"，缺陷被掩盖。**必须构造一个 CA 密钥 ≠ 开发者密钥的最小样例**（自签 CA 签一张由另一把 key 生成的 CSR），才能复现"只读第一张必然误报"。
+
+#### 结论与纪律
+
+- 比 SPKI 而非指纹 —— 这是必要条件，不是充分条件。
+- **比链内全部证书的所有 SPKI，而不是第一张。**
+- 没有 p12 密码时本项必须报 `skip`，**不许报 `pass`**。没验就是没验。
+- 报告里要写清"链长 N 张、逐张 SPKI 前 8 位、匹配到哪一张"，让读报告的人能自己判断。
 
 ---
 

@@ -6,6 +6,45 @@
 
 ---
 
+## 交付状态
+
+| | |
+|---|---|
+| **交付时间** | **2026-12-23** |
+| **当前进度（自行估算）** | **约 42%** |
+| 封版口径 | 剩余 50 天（今日 2026-11-03），对应设计方案 §八 的 W1–W7 排期 |
+| 估算口径 | 按**可被第三方重跑验证的端到端能力**加权，**不按文件数、不按代码行数** |
+| 上次更新 | 2026-11-03 |
+
+**为什么不填更高。** 四阶段流水线的 10 个脚本已经能跑（8621 行、**83 条自检断言全绿**、真机模拟器上 V6/V7/V8 实跑通过），但**验收要看的那三件事还一件都没有**：没有基准集、没有评测用例集、没有一个真实项目从 `build hap` 跑到冷启。工具面做完了不等于链路证明过了 —— 后者才是剩下的 58%。
+
+### 进度明细
+
+| 模块 | 权重 | 完成度 | 折合 | 现状 |
+|---|---|---|---|---|
+| 阶段 1–4 脚本（确定性工具链） | 25 | 87% | 21.8 | 10 个 `.mjs` 全部可执行；**6 个脚本有自检共 83 条断言**；`doctor` / `scan` / `build` / `eval` 4 个编排型脚本尚无断言 |
+| 真实项目压测与三个验收数字 | 20 | 0% | 0 | **最大缺口**：0/10 个基准项目跑过，`build` 成功率 / 完备度 / 人工修复数**目前无法计算** |
+| references 知识库 | 10 | 40% | 4.0 | 已落 4 份（env-matrix / arkts-bridge-contract / verification-protocol / capability-map）；缺 6 份 |
+| 文档（SKILL / FILES / README / 验收清单） | 10 | 80% | 8.0 | 缺 `docs/delivery-checklist.md`（`AGENTS.md` 已引用）；`SKILL.md` 阶段 4 章节缺实际命令与判据 |
+| benchmarks 基准集 | 10 | 5% | 0.5 | 仅空目录骨架，缺 `projects.yaml`（10 项目）、commit 快照、结果落盘 |
+| capability-map 能力族映射 | 8 | 35% | 2.8 | API 索引已建（634 个顶层 API 模块 → 10447 个符号，4 文件 9 MB）；**6 个能力族 yaml、`_schema.md`、`_index.md` 全缺** |
+| assets/templates | 7 | 0% | 0 | `ohos-app/` `plugin-bridge/` `ability/` 三个子目录**均为空** |
+| evals 用例集 | 5 | 0% | 0 | `evals/evals.json` 未建（设计 10 条，含 1 条负向） |
+| 子智能体定义 | 5 | 100% | 5.0 | 4 个（scaffold-engineer / bridge-generator / build-fixer / device-verifier），含硬护栏与 NEVER 断言 |
+| **合计** | **100** | — | **≈42.1 → 42%** | |
+
+> 权重按"缺了它验收就过不了"的程度分：基准集与压测合计 30%，是当前唯一能让数字从"无法计算"变成"可复现"的路径，所以权重给得最高。
+
+### 维护约定
+
+**本表随每次提交更新。** 规则：
+
+1. 完成度只在**有可执行证据**时上调 —— 脚本通过自检、或真机实跑通过、或基准项目跑通。**写完文件不算完成。**
+2. 新增模块时同步加行，不同步调总权重；`合计` 必须仍为 100%。
+3. 下一次预计在基准集与 `evals.json` 落盘后（目标 60%），再下一次在首个真实项目端到端跑通后（目标 75%）。
+
+---
+
 ## 为什么需要它
 
 官方鸿蒙智能体（DevEco Code）主攻 ArkTS / ArkUI 原生开发，对 **Flutter 鸿蒙版这套独立工具链**覆盖为零。这不是推测——把官方内置的 7 个 Skill 全量普查一遍，`flutter` 关键词命中只有 2 处：一个文件图标名（`FolderFlutter`），一句设计规范（"若 SDK 需支持 Flutter/React Native 等跨平台环境，需设计桥接层架构"）。**零能力覆盖。**
@@ -16,8 +55,8 @@
 |---|---|---|
 | 海量插件直接 `MissingPluginException` | 运行时才炸，无归因 | T3 生成**可诊断空实现**（抛带能力名的 `UnimplementedError`），进缺口清单 |
 | 编译通过、真机不可用 | 最难发现的一类 | 语义映射表 + `// TODO(bridge)` 代码内标记 + 真机逐条裁决 |
-| 环境问题爆发点离根因太远 | 报错信息指错方向 | 九类探针 + 5 项 ★ 判据，每项带 `evidence` 原始证据 |
-| 全靠人工查 API 文档 | 慢、不可复现、会滞后 | 本地 API 索引（4174 个 `.d.ts` 的元数据全可机器提取） |
+| 环境问题爆发点离根因太远 | 报错信息指错方向 | 9 类探针共 21 项检查 + 6 项 ★ 判据，每项带 `evidence` 原始证据 |
+| 全靠人工查 API 文档 | 慢、不可复现、会滞后 | 本地 API 索引（634 个顶层 API 模块、10447 个符号的元数据全可机器提取） |
 | "迁移完成"没有客观口径 | 只能靠自我声称 | 三个数字可被第三方重跑复现 |
 
 ---
@@ -63,12 +102,20 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
 
 | 事实 | 数据 |
 |---|---|
-| `.d.ts` 类型声明文件 | 4174 个 |
-| `js/api/` 顶层 API 模块 | 470 个 |
-| `@syscap` 能力域标注 | 31070 处 |
-| `@permission` 权限标注 | 2136 处 |
-| `@since` 版本标注 | 31620 处 |
-| `@throws` 错误码说明 | 23350 处 |
+| SDK 内 `.d.ts` 声明文件（全部） | 4174 个 |
+| 其中 `build-tools/` 下的编译期内部类型 | 2421 个（非公开 API 面） |
+| `ets/api` 顶层 API 模块 | 470 个（`@ohos.*.d.ts`） |
+| `hms/ets/api` 顶层模块 | 164 个 |
+| **实际索引进 `api-index` 的文件** | **634 个**（= 470 + 164） |
+| 索引出的符号 | 10447 个（1476 枚举 / 2683 接口） |
+| 覆盖 `@kit` / `@syscap` / `@permission` | 98 Kit / 337 能力域 / 193 权限 |
+| 声明里带 `@since` / `@throws` / `@deprecated` | 10447 / 3009 / 1391 条 |
+
+> **口径说明**：4174 的完整构成是 `build-tools` 2421 + `openharmony/ets/api` 677 + `openharmony/js/api` 685 + `openharmony/ets/component` 121 + `openharmony/ets/kits` 47 + `hms/ets/api` 164 + `hms/ets/kits` 56 + `hms/js/api` 3，**加总恰为 4174**，可由 `find $DEVECO_SDK_HOME -name '*.d.ts' | wc -l` 重跑核对。
+>
+> **`build-tools` 那 2421 个不是鸿蒙 API**（是 tsc 之类编译期内部声明），所以索引只扫顶层 `@ohos.*` / `@hms.*` 模块 —— `build_api_index.mjs` 用 `readdir` 不递归，正好命中 634 个（470 + 164）。符号数与注解条数全部来自 `api-index/_index-manifest.json`。
+>
+> **本表只写索引实际覆盖的 634 个文件的口径。** 全 SDK 的注解总条数（`@syscap` 约 3.1 万处、`@since` 约 3.2 万处）不是这里的分母，混进同一张表会让人误读成"索引里有 3 万条 syscap"。**规矩：每个数字都要能重跑出来，且必须标明分母。**
 
 检索是三步收敛而非全库 grep：能力域定位 → 模块内查符号 → 签名核对。唯一无法自动化的是**中文语义桥**（用户说"闪光灯"，SDK 里叫 `FlashMode`）——这张表人工维护，初版 120–200 条，约 2 人日，这是如实说明的固定成本。
 
@@ -76,9 +123,9 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
 
 三层拦截，缺一不可：
 
-- **语义映射表**拦语义差异。标准样本：Android `TORCH_MODE_ON` 是"手电筒常亮"，对应鸿蒙 `FLASH_MODE_ALWAYS_OPEN = 3`，**不是** `FLASH_MODE_OPEN = 1`。数值碰巧相同，语义完全不同——按数值对齐会得到"拍照时闪一下"而不是"一直亮"。
+- **语义映射表**拦语义差异。标准样本：Android `TORCH_MODE_ON = 1` 是"手电筒常亮"，对应鸿蒙 **`CameraManager.setTorchMode(TorchMode.ON = 1)`**，**不是** `Flash.setFlashMode(FLASH_MODE_OPEN = 1)`——后者只在拍照瞬间闪一下。两边数值都是 `1`，名字也都像"打开"，语义却完全不同：按数值或按名字对齐，都会得到"编译通过、类型正确、运行不报错、行为错"。这类只有语义表能拦。
 - **代码内 `// TODO(bridge)` 标记**拦遗忘。L2 近似映射必须在生成位置打标，报告没人读，代码才有人读。
-- **真机探针**拦判断失误。`uitest dumpLayout` 能穿透 Flutter 自绘层拿语义控件树（实测取到 51 个节点），配合 `hilog` 模式拦截，让"UI 看着正常但通道已炸"也能被判失败。
+- **真机探针**拦判断失误。`uitest dumpLayout` 能穿透 Flutter 自绘层拿语义控件树（实测取到 53 个节点，含 `XComponent`），配合 `hilog` 模式拦截，让"UI 看着正常但通道已炸"也能被判失败。
 
 **③ 构建报错怎么收敛**
 
@@ -93,24 +140,32 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
 
 ## 仓库结构
 
+`✓` = 已落盘，`○` = 计划中（进度见上方明细）。
+
 ```
 .deveco/skills/flutter-ohos-expert/   ← 主交付（DevEco Code project 级 Skill）
-├── SKILL.md                          入口：四阶段流程、闸门判据、ArkTS 契约速查
-├── FILES.md                          文件清单（官方白名单机制）
-├── references/                       领域知识，按需 Grep
-│   ├── env-matrix.md                 环境支持矩阵
-│   ├── arkts-bridge-contract.md      ArkTS 桥接真实契约（源码级）
-│   ├── plugin-triage.md              四型判定可执行规则
-│   ├── capability-map/               能力映射 + 本地 API 索引
-│   ├── pitfall-catalog.md            真机踩坑（只收实测过的）
-│   └── criteria-sources.md           判据溯源
-├── scripts/                          确定性工具，全 .mjs，零依赖
-├── assets/templates/                 ohos 工程 / 桥接 / Ability 骨架
-└── evals/evals.json                  官方事实标准用例集
-agents/                               4 个子智能体定义
-benchmarks/                           10 项目评测基准集
-docs/                                 设计方案、课题原文、验收文档
+├── SKILL.md                         ✓ 入口：四阶段流程、闸门判据、ArkTS 契约速查
+├── FILES.md                         ✓ 文件清单（官方白名单机制）
+├── references/                      领域知识，按需 Grep
+│   ├── env-matrix.md                ✓ 环境支持矩阵
+│   ├── arkts-bridge-contract.md     ✓ ArkTS 桥接真实契约（源码级）
+│   ├── verification-protocol.md     ✓ 四类失败的观测与裁决
+│   ├── capability-map/
+│   │   └── api-index/               ✓ 634 个顶层 API 模块的索引（10447 符号，9 MB，4 文件）
+│   ├── ohos-project-anatomy.md      ○ 鸿蒙工程解剖
+│   ├── plugin-triage.md             ○ 四型判定可执行规则
+│   ├── dependency-strategies.md     ○ 依赖处置策略
+│   ├── pitfall-catalog.md           ○ 真机踩坑（只收实测过的）
+│   └── criteria-sources.md          ○ 判据溯源
+├── scripts/                         ✓ 确定性工具，10 个 .mjs + 共享库，零依赖（8621 行）
+├── agents/                          ✓ 4 个子智能体定义
+├── assets/templates/                ○ ohos 工程 / 桥接 / Ability 骨架
+└── evals/evals.json                 ○ 事实标准用例集
+benchmarks/                          ○ 10 项目评测基准集
+docs/                                ✓ 设计方案、课题原文、社区核实台账
 ```
+
+> 上表只列主干。`agents/` 实际位于 Skill 目录内（`agents/` 顶层目录为预留，当前为空），因为 DevEco Code 的子智能体须随 Skill 一起被发现。
 
 ---
 

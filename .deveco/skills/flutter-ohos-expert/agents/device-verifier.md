@@ -56,27 +56,32 @@ Dart 侧经常把它 `catch` 掉然后静默降级，用户看到的是"按钮�
 桥接代码里访问 `undefined` 成员（典型是 `getUniqueClassName` 或 `call.argument` 取值），
 后续行为不可预测。这类错误不会自愈。
 
-### V2 SPKI：为什么不能比证书指纹
+### V2 SPKI：比什么、以及两个必须避开的坑
 
-这是一个**必须纠正的常见错误做法**：
+想验证"签名材料是否配套"，**不能用证书指纹比**（自签名证书与 CA 签发证书签发者不同，指纹不该相等）。要比 **SPKI（Subject Public Key Info）公钥**——同一对密钥派生出的证书，公钥必然一致。
 
-想验证"签名材料是否配套"，**不能用 `keytool` 比证书指纹**。
+但"比 SPKI"只是必要条件，实际操作还有两个坑，**都会让判据静默失效**：
 
-- `.p12` 里是**自签名**证书
-- `.cer` 是 **AGC CA 签发**的证书
-- 两者**签发者不同，指纹永远不可能相等**
+**坑 1：`.cer` 是整条链（实测 3 张），不能只读第一张。**
 
-拿它比就是"拿两张不同银行发的身份证比照片尺寸"——永远不匹配，但结论是错的。
-
-**正确做法**：比 **SPKI（Subject Public Key Info）公钥**。
-同一对密钥派生出的自签名证书与 CA 签发证书，**公钥必须一致**。
-
-```bash
-openssl x509 -in cert.cer -pubkey -noout -outform DER | shasum -a 256
+```
+[0] Huawei CBG Root CA G2                        ← openssl x509 只读这张
+[1] Huawei CBG Developer Relations CA G2
+[2] CN=杭州鸿安…(Development)                     ← 这张才由 p12 那把密钥派生
 ```
 
-`verify_device.mjs` 已按此实现。**如果 p12 没有密码（`$OHOS_P12_PASSWORD` 未设），
-该项必须报 `skip` 而不是 `pass`** —— 没验就是没验，不许显示成绿。
+只用 `openssl x509 -in file.cer -pubkey` 会把"p12 公钥"和"根 CA 公钥"比，恒不相等 → 在合法配置上误报"签名材料不配套"。**必须先拆链再逐张比**：
+
+```bash
+openssl crl2pkcs7 -nocrl -certfile x.cer | openssl pkcs7 -print_certs -out chain.pem
+# 再对 chain.pem 里每张证书算 SPKI；任意一张与 p12 一致即为配套
+```
+
+**坑 2：本机 9 个 `.cer` 的 SPKI 全都相同（`9c7731c3…`），极易被误读成"判据已验证"。**
+
+它们相同是因为**读的都是同一张根 CA**，与 p12 无关。**判据必须用一个"CA 密钥 ≠ 开发者密钥"的样例来验**，否则两种实现（只读第一张 / 逐张读）都会"通过"，缺陷被掩盖。
+
+`verify_device.mjs` 的 `spkiAllOf()` 已按上述实现：拆链、逐张算 SPKI、记录匹配到哪一张的 subject。**如果 p12 没有密码（`$OHOS_P12_PASSWORD` 未设），该项必须报 `skip` 而不是 `pass`** —— 没验就是没验，不许显示成绿。
 
 ## 失败归因（你的核心价值在这里）
 

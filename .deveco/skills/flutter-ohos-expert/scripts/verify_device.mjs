@@ -14,11 +14,15 @@
  *     ③ uitest dumpLayout → 抓"白屏 / 页面没到位"
  *     ④ SPKI 比对 → 抓"签名材料不配套"（装不上时最容易被误判成设备问题）
  *
- * ★ 关于 SPKI（这条是设计评审时纠正过的关键判据）：
- *   想验证"签名材料是否配套"，**不能用 keytool 比证书指纹**。
- *   .p12 里是自签名证书，.cer 是 AGC CA 签发的，签发者不同，
- *   指纹**永远不可能相等** —— 拿它比就是"拿两张不同银行发的身份证比照片尺寸"。
- *   正确做法是比 SPKI 公钥：同一对密钥派生出的两种证书，公钥必须一致。
+ * ★ 关于 SPKI（这条被实测纠正过两次，第二次才是真问题）：
+ *   ① 不能用证书指纹比 —— .p12 里是自签名证书，.cer 是 AGC CA 签发的，
+ *      签发者不同，指纹不该相等。
+ *   ② **只"比 SPKI"还不够**：AGC 的 .cer 是**整条链**（实测 3 张：
+ *      Root CA → Developer Relations CA → 叶子），而 `openssl x509 -in file.cer`
+ *      **只读第一张（根 CA）**。拿 p12 公钥去和根 CA 公钥比，恒不相等，
+ *      在完全合法的配置上误报"签名材料不配套"，把人赶去重签。
+ *      必须先拆链、逐张算 SPKI、任意一张匹配即为配套。
+ *   见 spkiAllOf() 的注释与 references/verification-protocol.md §2.4。
  *
  * ★ 关于 hilog 免疫检查（这是本脚本存在的主要理由）：
  *   命中即判失败，**即使 UI 看起来完全正常**。
@@ -95,6 +99,63 @@ async function spkiOf(certPath) {
 }
 
 /**
+ * 取出一个证书文件里**所有**证书的 SPKI。
+ *
+ * ★ 这是被一次实测推翻后补的，坑很隐蔽：
+ *   AGC 下载的 `.cer` 不是单张证书，而是**整条链**（实测 3 张）：
+ *     [0] Huawei CBG Root CA G2            ← 根
+ *     [1] Huawei CBG Developer Relations CA G2  ← 中间
+ *     [2] CN=杭州鸿安…(Developer)          ← 叶子，**这张才是由 p12 那把密钥派生的**
+ *   而 `openssl x509 -in file.cer` 只读**第一张**（= 根 CA）。
+ *   于是「p12 的公钥」永远拿去和「根 CA 的公钥」比 → 恒不相等 →
+ *   在一个完全合法的签名配置上报 `fail: 签名材料不配套，装机会失败`，
+ *   把人赶去重新申请签名材料 —— 而真正有问题的是这段比对代码。
+ *
+ *   更糟的是这个错**看起来像正确**：9 个 `.cer` 算出来的 SPKI 全都一样（都是根 CA 的公钥），
+ *   很容易被误读成"同密钥派生所以必然一致"，从而以为判据得到了验证。
+ */
+async function spkiAllOf(certPath) {
+  const { readFile } = await import('node:fs/promises');
+  let text = '';
+  try {
+    text = await readFile(certPath, 'utf8');
+  } catch { /* 二进制 DER，下面走单张路径 */ }
+
+  const pems = text.match(/-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/g) ?? [];
+
+  // 单张 PEM 或二进制 DER：沿用单张逻辑
+  if (pems.length <= 1) {
+    const one = await spkiOf(certPath);
+    return { ...one, digests: one.ok ? [{ spki: one.digest, subject: null }] : [], count: one.ok ? 1 : 0 };
+  }
+
+  // 多张：逐张拆出算 SPKI，并取 subject 便于报告里指明是哪一张匹配上
+  const { tmpdir } = await import('node:os');
+  const { writeFile, unlink } = await import('node:fs/promises');
+  const digests = [];
+  for (let i = 0; i < pems.length; i++) {
+    const tmp = path.join(tmpdir(), `.spki-${process.pid}-${i}-${Date.now()}.pem`);
+    try {
+      await writeFile(tmp, pems[i], 'utf8');
+      const one = await spkiOf(tmp);
+      if (one.ok) {
+        const subj = await run('openssl', ['x509', '-in', tmp, '-noout', '-subject'], { timeoutMs: 15_000 });
+        digests.push({ spki: one.digest, subject: subj.ok ? subj.stdout.trim().replace(/^subject=/, '') : null });
+      }
+    } finally {
+      try { await unlink(tmp); } catch { /* 忽略 */ }
+    }
+  }
+  return {
+    ok: digests.length > 0,
+    digest: digests[0]?.spki ?? null,
+    digests,
+    count: pems.length,
+    detail: `链内 ${pems.length} 张证书，SPKI=${digests.map((d) => d.spki.slice(0, 8)).join('/')}`,
+  };
+}
+
+/**
  * 从 p12 导出公钥再算 SPKI。
  * p12 需要密码；没有密码就无法验，这种情况必须**明确报 skip 而不是 pass**。
  */
@@ -114,6 +175,82 @@ async function spkiOfP12(p12Path, password) {
 }
 
 async function mainFn() {
+  // ── 自检：证书链 SPKI 判定 ──
+  // 这是一条**回归断言**，不是示例：曾经只用 openssl 读第一张证书，
+  // 导致合法配置被误判 fail。本断言现场造一个"CA 密钥 ≠ 叶子密钥"的链，
+  // 强制要求"逐张比"实现能匹配到叶子、而"只读第一张"实现必须匹配不到。
+  if (process.argv.includes('--self-test')) {
+    const results = [];
+    const push = (name, pass, got) => results.push({ name, pass, got });
+
+    const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
+    const { tmpdir } = await import('node:os');
+    const tmp = await mkdtemp(path.join(tmpdir(), 'vself-'));
+    try {
+      // 1) 开发者密钥 + 自签证书 → p12
+      const devKey = path.join(tmp, 'dev.key');
+      const devCrt = path.join(tmp, 'dev.crt');
+      await run('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-keyout', devKey,
+        '-out', devCrt, '-days', '1', '-nodes', '-subj', '/CN=DevLeaf'], { timeoutMs: 60_000 });
+      const p12 = path.join(tmp, 'dev.p12');
+      await run('openssl', ['pkcs12', '-export', '-inkey', devKey, '-in', devCrt,
+        '-out', p12, '-passout', 'pass:selfpw'], { timeoutMs: 60_000 });
+
+      // 2) 另一把密钥当 CA，给 devKey 签一张叶子（模拟 AGC 签发链）
+      const caKey = path.join(tmp, 'ca.key');
+      const caCrt = path.join(tmp, 'ca.crt');
+      await run('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-keyout', caKey,
+        '-out', caCrt, '-days', '1', '-nodes', '-subj', '/CN=RealCA'], { timeoutMs: 60_000 });
+      const csr = path.join(tmp, 'dev.csr');
+      await run('openssl', ['req', '-new', '-key', devKey, '-out', csr, '-subj', '/CN=DevLeaf'], { timeoutMs: 60_000 });
+      const leaf = path.join(tmp, 'leaf.crt');
+      await run('openssl', ['x509', '-req', '-in', csr, '-CA', caCrt, '-CAkey', caKey,
+        '-CAcreateserial', '-out', leaf, '-days', '1'], { timeoutMs: 60_000 });
+
+      // 3) 拼成链：CA 在前、叶子在后（这正是 AGC 的排布）
+      const [caPem, leafPem] = await Promise.all([readText(caCrt), readText(leaf)]);
+      const chain = path.join(tmp, 'chain.cer');
+      await writeFile(chain, `${caPem}\n${leafPem}\n`, 'utf8');
+
+      // 4) p12 侧公钥
+      const p12Crt = path.join(tmp, 'p12.crt');
+      const ex = await run('openssl', ['pkcs12', '-in', p12, '-clcerts', '-nokeys',
+        '-passin', 'pass:selfpw', '-out', p12Crt], { timeoutMs: 60_000 });
+      push('S1 p12 可导出证书', ex.ok, ex.ok ? 'ok' : ex.stderr.slice(0, 80));
+      const p12Spki = (await spkiOf(p12Crt)).digest;
+
+      // 5) 关键断言：逐张比能命中叶子
+      const all = await spkiAllOf(chain);
+      push('S2 链被识别为多张（应 = 2）', all.count === 2, `count=${all.count}`);
+      push('S3 逐张比能找到与 p12 匹配的叶子',
+        all.digests.some((d) => d.spki === p12Spki),
+        `matched=${all.digests.some((d) => d.spki === p12Spki)}`);
+
+      // 6) 反证：只读第一张（CA）必然匹配不到 —— 这条证明缺陷真实存在
+      const firstOnly = (await spkiOf(chain)).digest;
+      push('S4【反证】只读第一张(CA)必然不匹配 p12',
+        firstOnly !== p12Spki,
+        `first=${firstOnly.slice(0, 8)} p12=${p12Spki.slice(0, 8)}`);
+
+      // 7) 单张证书仍走通旧路径
+      const single = await spkiAllOf(leaf);
+      push('S5 单张证书也能正确解析', single.ok && single.count === 1, `count=${single.count}`);
+    } finally {
+      try { await rm(tmp, { recursive: true, force: true }); } catch { /* 忽略 */ }
+    }
+
+    const pass = results.filter((r) => r.pass).length;
+    await emit({
+      schema: 'flutter-ohos-expert/verify-device-selftest@1',
+      ok: pass === results.length,
+      assertions: results.length,
+      pass,
+      failures: results.filter((r) => !r.pass),
+      results,
+    }, { exitCode: pass === results.length ? 0 : 1 });
+    return;
+  }
+
   const args = parseArgs();
   const projectDir = path.resolve(args.project ?? '.');
   const outDir = path.resolve(args.out ?? path.join(projectDir, '.flutter-ohos'));
@@ -189,7 +326,7 @@ async function mainFn() {
       return { status: 'skip', detail: '没有 .cer，无法比对（首次构建前正常）' };
     }
     const certSpkis = [];
-    for (const c of certs) certSpkis.push({ file: path.basename(c), ...(await spkiOf(c)) });
+    for (const c of certs) certSpkis.push({ file: path.basename(c), ...(await spkiAllOf(c)) });
     const okCerts = certSpkis.filter((c) => c.ok);
     if (okCerts.length === 0) {
       return { status: 'warn', detail: `证书都无法解析：${certSpkis.map((c) => c.detail).join('；')}` };
@@ -201,17 +338,32 @@ async function mainFn() {
     if (okP12.length === 0) {
       return {
         status: 'skip',
-        detail: `无法导出 p12 公钥，SPKI 比对跳过（不判通过）。证书侧：${okCerts.map((c) => `${c.file}=${c.digest.slice(0, 12)}`).join('、')}。设 $OHOS_P12_PASSWORD 后可完成比对。`,
+        detail: `无法导出 p12 公钥，SPKI 比对跳过（不判通过）。证书侧：${okCerts.map((c) => `${c.file}=${c.digests.map((d) => d.spki.slice(0, 8)).join('/')}`).join('、')}。设 $OHOS_P12_PASSWORD 后可完成比对。`,
       };
     }
-    const matched = okCerts.some((c) => okP12.some((p) => p.digest === c.digest));
+    // ★ 必须对**证书链里的每一张**都比，不能只比第一张。
+    //   `.cer` 是链（实测 3 张：Root CA → Developer Relations CA → 叶子），
+    //   `openssl x509 -in file` 只读第一张（根 CA），拿它跟 p12 公钥比必然不等。
+    const allCertDigests = okCerts.flatMap((c) => c.digests.map((d) => ({ ...d, file: c.file, chainLen: c.count })));
+    const hits = [];
+    for (const c of allCertDigests) {
+      for (const p of okP12) {
+        if (c.spki === p.digest) hits.push({ cert: c.file, subject: c.subject, chainLen: c.chainLen, p12: p.file });
+      }
+    }
+    const matched = hits.length > 0;
     return {
       status: matched ? 'pass' : 'fail',
       critical: matched === false,
       detail: matched
-        ? `${okCerts.length} 张证书与 ${okP12.length} 个 p12 的公钥一致（SPKI 相同）`
-        : `公钥不一致！证书：${okCerts.map((c) => c.digest.slice(0, 12)).join('、')}；p12：${okP12.map((p) => p.digest.slice(0, 12)).join('、')}。签名材料不配套，装机会失败。`,
-      evidence: '注意：这里比的是 SPKI 公钥，不是证书指纹 —— 自签名证书与 CA 签发证书指纹必然不同。',
+        ? `p12 与证书链中的实体证书公钥一致（SPKI 相同）：${hits.map((h) => `${h.cert} 链内第 ${h.subject ? h.subject.slice(0, 40) : '?'} 张 ↔ ${h.p12}`).join('；')}`
+        : `公钥不一致！已比对 ${allCertDigests.length} 张链内证书：${allCertDigests.map((c) => `${c.file}[${c.spki.slice(0, 8)}]`).join('、')}；p12：${okP12.map((p) => `${p.file}[${p.digest.slice(0, 8)}]`).join('、')}。签名材料不配套，装机会失败。`,
+      evidence: [
+        '这里比的是 SPKI 公钥，不是证书指纹 —— 自签名证书与 CA 签发证书的指纹不应相等。',
+        `证书侧共 ${okCerts.length} 个 .cer，链内合计 ${allCertDigests.length} 张证书（AGC 的 .cer 是整条链，不是单张）。`,
+        ...allCertDigests.map((c) => `  ${c.file}（链长 ${c.chainLen}）SPKI=${c.spki.slice(0, 16)}… subject=${c.subject ?? '(未取到)'}`),
+        ...okP12.map((p) => `  ${p.file} SPKI=${p.digest.slice(0, 16)}…`),
+      ].join('\n'),
     };
   }, { critical: true });
 

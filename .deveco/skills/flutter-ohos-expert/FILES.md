@@ -13,10 +13,12 @@
 
 @note **改了脚本先跑自检**（全部零依赖、离线、秒级）：
 `node scripts/shared/utils.mjs --self-test`（6 条：含超时必须返回的回归）
+`node scripts/triage_plugins.mjs --self-test`（13 条：N1–N8 负向断言）
 `node scripts/gen_bridge.mjs --self-test`（34 条锚表 + 10 条绑定/幂等）
 `node scripts/patch_ohos.mjs --self-test`（7 条纯函数）
 `node scripts/parse_errors.mjs --self-test`（8 条：指纹稳定性为主）
-合计 43 条断言，全绿才算可提交。
+`node scripts/verify_device.mjs --self-test`（5 条：证书链 SPKI，含一条反证）
+合计 83 条断言，全绿才算可提交。
 
 ### shared/
 
@@ -44,7 +46,7 @@
 
 - `scripts/build.mjs` — S1–S7 分步构建，S4 默认带 `--no-tree-shake-icons`。**只跑命令不猜怎么修**；关键步骤失败即停（从属错误会掩盖首错）。留 `flutter --version` 全文与 SDK 命中层级，供 Gate 4 复现。
 - `scripts/parse_errors.mjs` — 报错归一化 → 指纹 → 查指纹库。14 条错误模式（最具体优先）。`--self-test` 含 8 条断言，其中 P1/P2/P3 专测**指纹稳定性**（换路径、换行号、换构建时长后指纹必须不变）。注意 `normalizeMessage` 里时间戳必须先于行号规则处理。
-- `scripts/verify_device.mjs` — V1 设备连接 / V2 **SPKI 公钥比对**（不是证书指纹）/ V3 安装 / V4-V5 冷启+进程存活 / V6 **日志免疫（命中即失败，即使 UI 正常）** / V7 控件树含 XComponent（白屏判定）/ V8 截图留证。
+- `scripts/verify_device.mjs` — V1 设备连接 / V2 **SPKI 公钥比对**（不是证书指纹，且**必须拆链逐张比** —— AGC 的 `.cer` 是 3 张的链，只读第一张会拿到根 CA 导致误报）/ V3 安装 / V4-V5 冷启+进程存活 / V6 **日志免疫（命中即失败，即使 UI 正常）** / V7 控件树含 XComponent（白屏判定）/ V8 截图留证。`--self-test` 含 5 条断言，其中 S4 是**反证**（构造"CA 密钥 ≠ 叶子密钥"的链，证明只读第一张必然不匹配）。
 - `scripts/eval_report.mjs` — 三个验收数字聚合，每个数字都带 `source: {file, field}` 可追溯；算不出的写"无法计算"，不写满分。附 `reproduce` 复现指令链。
 
 ## references/ — 领域知识（按需 Grep）

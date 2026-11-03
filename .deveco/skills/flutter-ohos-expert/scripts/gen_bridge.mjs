@@ -538,9 +538,11 @@ export function createIndex(apiIndexDir) {
  *
  * ★ 这是本项目最容易被忽略、代价最高的一步。
  *   「数值对得上」不等于「语义对得上」：
- *     Android TORCH_MODE_ON = 1     → 手电筒常亮
- *     HarmonyOS FLASH_MODE_OPEN = 1 → 拍照时闪一下
- *   按数值对齐生成，编译过、类型对、不报错、行为错。
+ *     Android TorchMode.TORCH_MODE_ON = 1  → 手电筒常亮
+ *     Android Camera.Parameters.FLASH_MODE_ON 也是 1，但那是「拍照时闪光」
+ *     HarmonyOS FlashMode.FLASH_MODE_OPEN = 1 → 同样只是拍照瞬间闪一下
+ *   两者数值同为 1、名字都像「开」，行为却不同 —— 按数值或按名字对齐都会错。
+ *   手电筒常亮在鸿蒙必须走 CameraManager.setTorchMode(TorchMode.ON)。
  *
  * 所以 L1 的判定**不只看符号是否命中**，还要看锚表有没有声明 semanticDiff。
  */

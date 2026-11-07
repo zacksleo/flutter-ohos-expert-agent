@@ -74,7 +74,23 @@ export const NEVER_ASSERTIONS = [
     rule: '禁止用 flutter_<库名> 去找鸿蒙兼容包',
     why: 'CPF 的命名约定是 fluttertpc_<库名>，不是 flutter_<库名>',
     correct: '按 fluttertpc_<name> 与 <name>_ohos 两种形态查',
-    violation: (evidence) => evidence?.searchedAs?.some?.((n) => n.startsWith('flutter_') && !n.startsWith('fluttertpc_')),
+    // ★ 这条谓词被一个真实的包打脸过一次（flutter_secure_storage）：
+    //   第一版写成「候选名以 flutter_ 开头就算违规」，但包名本身就以 `flutter_` 开头的
+    //   第三方包不少（flutter_secure_storage / flutter_svg / flutter_local_notifications…），
+    //   它们的合法联合插件形态 `<name>_ohos` 必然也以 `flutter_` 开头 ——
+    //   于是 triage 在这个包上**直接抛错中断**，整个工程判不了型。
+    //   真正的违规形态只有一种：把 flutter_ 硬加到**本来不以 flutter_ 开头**的基名前。
+    //   所以必须同时看 baseName；baseName 缺失时退回严格判定（宁严不误放）。
+    violation: (evidence) => {
+      const base = evidence?.baseName;
+      const list = evidence?.searchedAs ?? [];
+      return list.some((n) => {
+        if (!n.startsWith('flutter_')) return false;
+        if (n.startsWith('fluttertpc_')) return false;      // CPF 前缀合法
+        if (base && base.startsWith('flutter_')) return false; // 基名自带 flutter_，联合形态合法
+        return true;
+      });
+    },
   },
   {
     id: 'N5',
@@ -190,8 +206,9 @@ export async function detectEcosystem(pkg, opts = {}) {
   const names = candidateNamesFor(pkg.name);
   const searchedAs = [names.cpf, names.union, names.unionAlt];
 
-  // N4 自检：searchedAs 里不得出现 flutter_<name> 形态（除非是 fluttertpc_）
-  assertNever({ searchedAs }, 'N4');
+    // N4 自检：searchedAs 里不得出现「硬加 flutter_ 前缀」的形态（除非是 fluttertpc_）
+    // 必须带上 baseName —— 否则包名本身以 flutter_ 开头的包会被误判（见 N4 谓词注释）
+    assertNever({ searchedAs, baseName: pkg.name }, 'N4');
 
   if (opts.offline) {
     return {
@@ -344,6 +361,103 @@ export function inferPermissions(manifestText, plistText) {
 export async function triagePackage(pkg, ctx) {
   const chain = [];
   const { graph, opts } = ctx;
+
+  // ── 前置 0：不是"依赖"，不应进入判定 ──
+  //
+  // ★ 这一条是实跑撞出来的（demo 工程第一次跑 triage 就把 Gate 2 卡死）：
+  //   `flutter pub deps` 的包列表里混着两类**根本不是待迁移依赖**的条目：
+  //     source=root  → 应用工程自身（demo_app）
+  //     source=sdk   → Flutter SDK 内置包（sky_engine / flutter_web_plugins / flutter）
+  //   它们没有 pub cache 里的源码目录，于是按"假 T1 防线"被判成 T?（源码不可见）。
+  //   而 Gate 2 的判据是**零未判定** —— 结果就是：**任何真实工程都永远过不了 Gate 2**，
+  //   因为每个工程都有根包，且 sky_engine 是 flutter 包自身的依赖。
+  //
+  //   正确口径：这两类不是"看不到源码"，而是"不需要判定"——
+  //   根包是迁移主体（它的问题由阶段 3/4 暴露），SDK 包随 Flutter SDK 一起换，
+  //   都不存在"要不要鸿蒙化"这个问题。给 T-NA，并且**不计入**未判定。
+  //   注意不能把它们丢出列表：丢了就没法解释"为什么这个包没有结论"。
+  const src = pkg.source ?? null;
+  if (src === 'root' || src === 'sdk') {
+    const isRoot = src === 'root';
+    chain.push({
+      step: 'PRE0',
+      question: '这是待迁移的第三方依赖吗？',
+      answer: '不是',
+      reasons: [
+        isRoot
+          ? `source=root：这是应用工程自身（${pkg.name}），是迁移主体，不是依赖`
+          : `source=sdk：${pkg.name} 随 Flutter SDK 一起分发，鸿蒙化由 SDK 侧负责`,
+        '这两类不存在"要不要鸿蒙化"的问题，判 T1/T0/T2/T3 都不适用',
+        '按 N8 精神：不适用 ≠ 未知。标 T-NA 且不计入未判定',
+      ],
+    });
+    return {
+      package: pkg.name,
+      version: pkg.version,
+      type: 'T-NA',
+      typeLabel: isRoot ? '不适用（应用自身）' : '不适用（Flutter SDK 内置）',
+      confidence: 'high',
+      decidedBy: `source-${src}`,
+      chain,
+      actions: [],
+      gap: null,
+      blockers: [],
+      unresolved: false,
+      summary: isRoot
+        ? 'T-NA 应用工程自身，不参与依赖判定'
+        : `T-NA Flutter SDK 内置包（source=sdk），不参与依赖判定`,
+    };
+  }
+
+  // ── 前置 0.5：这是"某个平台的实现包"，不是待鸿蒙化的插件 ──
+  //
+  // ★ 同样是实跑撞出来的：permission_handler_android 被判成 T2，于是阶段 3
+  //   要给一个"只在 Android 上跑的包"生成鸿蒙桥接 —— 这在语义上就不成立。
+  //   同期 path_provider_android 却被判 T3，说明这一型此前是靠目录/系统 API 数量
+  //   偶然决定的，不是靠结构。
+  //
+  //   结构化依据：联邦插件的平台实现包会在 pubspec 里声明
+  //     flutter:
+  //       plugin:
+  //         implements: permission_handler
+  //   且 platforms 只有它自己那一个平台（android / ios / windows…），不含 ohos。
+  //   这类包的归宿是：父包在鸿蒙上用**另一个**实现（permission_handler_ohos），
+  //   它自己不进迁移范围。判 T-PLAT，不计入未判定，也不进阶段 3。
+  //
+  //   注意：不按包名后缀（_android/_ios）判断 —— 那正是 N1 禁止的"看名字下结论"。
+  //   这里只认 pubspec 的 implements 字段。
+  const implParent = pkg.pluginImplements ?? null;
+  if (implParent) {
+    const plats = Object.keys(pkg.pluginPlatforms ?? {});
+    chain.push({
+      step: 'PRE0.5',
+      question: '这是某个平台的专属实现包吗？',
+      answer: '是',
+      reasons: [
+        `pubspec 声明 plugin.implements=${implParent}，说明它是 ${implParent} 的平台实现包`,
+        `自带平台=${plats.join(',') || '(未声明)'}，不含 ohos`,
+        `真机只在 ${plats.join('/')} 生效；鸿蒙侧该由 ${implParent} 的 ohos 实现承担`,
+        '对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册',
+      ],
+    });
+    return {
+      package: pkg.name,
+      version: pkg.version,
+      type: 'T-PLAT',
+      typeLabel: `不适用（${implParent} 的平台实现包）`,
+      confidence: 'high',
+      decidedBy: 'plugin-implements',
+      chain,
+      actions: [{
+        op: 'no-op',
+        note: `不做鸿蒙化。${implParent} 在鸿蒙上的实现请看该父包的判定（T0/T2）`,
+      }],
+      gap: null,
+      blockers: [],
+      unresolved: false,
+      summary: `T-PLAT ${implParent} 的平台实现包（${plats.join('/')}），不参与鸿蒙化`,
+    };
+  }
 
   // ── 前置：证据完备性 ──
   //
@@ -713,6 +827,22 @@ export function runSelfTest() {
       shouldThrow: false,
     },
     {
+      id: 'N4',
+      desc: '（正例·回归）基名自带 flutter_ 时，<name>_ohos 形态不得误判',
+      // flutter_secure_storage 实测踩到：包名本身以 flutter_ 开头，
+      // 联合插件形态 flutter_secure_storage_ohos 也以 flutter_ 开头。
+      // 第一版谓词在这个包上直接抛错，导致整个工程判不了型。
+      evidence: {
+        baseName: 'flutter_secure_storage',
+        searchedAs: [
+          'fluttertpc_flutter_secure_storage',
+          'flutter_secure_storage_ohos',
+          'flutter_secure_storage_ohos_plugin',
+        ],
+      },
+      shouldThrow: false,
+    },
+    {
       id: 'N5',
       desc: '用 raw URL 取文件内容',
       evidence: { decidedBy: 'raw-url' },
@@ -831,9 +961,10 @@ async function mainFn() {
   }
 
   // ── Gate 2 判定 ──
-  // 零"未判定"：T2? 视为未判定，会拦住闸门
+  // 零"未判定"：T2? / T? 视为未判定，会拦住闸门
+  // T-NA（应用自身 / SDK 内置）**不计入**未判定 —— 它们不是"没判完"，而是"不适用"
   const unresolved = results.filter((r) => r.unresolved);
-  const byType = { T0: 0, T1: 0, T2: 0, T3: 0 };
+  const byType = { T0: 0, T1: 0, T2: 0, T3: 0, 'T-NA': 0, 'T-PLAT': 0 };
   for (const r of results) {
     if (byType[r.type] != null) byType[r.type] += 1;
   }
@@ -860,7 +991,7 @@ async function mainFn() {
       // 零"未判定"才开闸
       open: unresolved.length === 0 && results.length > 0,
       reason: unresolved.length === 0
-        ? `全部 ${results.length} 个依赖均有明确结论（T0=${byType.T0} T1=${byType.T1} T2=${byType.T2} T3=${byType.T3}）`
+        ? `全部 ${results.length} 个条目均有明确结论（T0=${byType.T0} T1=${byType.T1} T2=${byType.T2} T3=${byType.T3}，平台实现包=${byType['T-PLAT']}，不适用=${byType['T-NA']}）`
         : `${unresolved.length} 个依赖未判定：${unresolved.map((r) => r.package).join(', ')}`,
       nextAction: unresolved.length === 0
         ? 'node scripts/patch_ohos.mjs --project <dir> --plan <migration-plan.json>'

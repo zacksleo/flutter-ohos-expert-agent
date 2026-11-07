@@ -260,6 +260,49 @@ export async function writeJson(p, value) {
   return p;
 }
 
+/**
+ * 记录"哪些文件是脚本自己写的"。
+ *
+ * ★ 为什么必须有：eval_report 的「人工修复数」要区分
+ *   "agent 生成的改动" 和 "人手改的改动"，判据是 .flutter-ohos/provenance.json。
+ *   但这个文件此前**全项目无人写入**，于是那个指标永远是"无法计算"，
+ *   Gate 5 也就永远过不了 —— 指标变成了摆设。
+ *   这里补上：每次脚本落盘后调用一次，按 phase 归组，路径统一相对工程根。
+ *
+ * 只追加不覆盖，且同 (phase, path) 去重，重复跑不会把文件撑大。
+ */
+export async function recordProvenance(outDir, phase, files) {
+  // 过滤掉 `pubspec.yaml(unchanged)` 这类**状态标注**而不是真实路径的条目。
+  // 它们混进 provenance 会被当成"agent 写过这个文件"，
+  // 而那个路径根本不存在，git 对比时永远匹配不上，纯噪音。
+  const list = (Array.isArray(files) ? files : [files])
+    .filter((f) => typeof f === 'string' && f && !/\((unchanged|skipped|dry-run)\)$/.test(f));
+  if (!list.length) return null;
+  const p = path.join(outDir, 'provenance.json');
+  const existing = (await readJson(p))?.value ?? { written: [] };
+  const written = Array.isArray(existing.written) ? existing.written : [];
+  const seen = new Set(written.map((w) => `${w.phase}::${w.path}`));
+  const now = new Date().toISOString();
+  for (const f of list) {
+    const rel = path.isAbsolute(f) ? f : f;
+    const key = `${phase}::${rel}`;
+    if (seen.has(key)) {
+      // 已记录过就只刷新时间，不重复堆积
+      const hit = written.find((w) => `${w.phase}::${w.path}` === key);
+      if (hit) hit.lastSeenAt = now;
+      continue;
+    }
+    seen.add(key);
+    written.push({ phase, path: rel, firstSeenAt: now, lastSeenAt: now });
+  }
+  await writeJson(p, {
+    schema: 'flutter-ohos-expert/provenance@1',
+    updatedAt: now,
+    written,
+  });
+  return p;
+}
+
 // ─────────────────────────────────────────────────────────────
 // 哈希与归一化
 // ─────────────────────────────────────────────────────────────
@@ -340,6 +383,8 @@ export class ProbeReport {
       evidence: check.evidence ?? '',
       autofix: check.autofix ?? null,
       durationMs: check.durationMs ?? null,
+      // 等价替代声明：本项通过即认为 substitutes 里列出的项已被覆盖（见 summary()）
+      substitutes: check.substitutes ?? [],
     };
     this.checks.push(normalized);
     return normalized;
@@ -354,6 +399,7 @@ export class ProbeReport {
         id, cls, title,
         status: r.status ?? 'pass',
         critical: r.critical ?? opts.critical ?? false,
+        substitutes: r.substitutes ?? opts.substitutes ?? [],
         detail: r.detail ?? '',
         evidence: r.evidence ?? '',
         autofix: r.autofix ?? null,
@@ -380,7 +426,26 @@ export class ProbeReport {
     //   和它失败了，对"能不能进下一阶段"是同一个答案 —— 不知道就是不能过。
     //   第一版只卡 fail，于是 V2（签名 SPKI，无 p12 密码时必然 skip）
     //   会让闸门在"签名完全没验"的情况下显示 open=true。
-    const skippedCritical = this.checks.filter((c) => c.status === 'skip' && c.critical);
+    //
+    // ★ 但"没验"有两种：一种是真没手段验，另一种是**有等价手段已经验过了**。
+    //   前者必须卡，后者卡住就是误判。所以引入 substitutes 声明：
+    //   声明 `substitutes: ['V2']` 的检查一旦 pass，就认为 V2 已被等价覆盖。
+    //   例：V2 比对 p12 与证书的 SPKI，需口令，无口令必然 skip；
+    //   V2b 用 hap-sign-tool verify-app 验签名产物 + 比 profile 的 bundle-name，
+    //   不需要口令，且验的是**最终产物**而不是中间材料，证据其实更强。
+    const passedIds = new Set(this.checks.filter((c) => c.status === 'pass').map((c) => c.id));
+    const substitutedBy = new Map(); // 被替代项 id → 提供替代且已通过的 id
+    for (const c of this.checks) {
+      if (c.status !== 'pass') continue;
+      for (const target of c.substitutes ?? []) substitutedBy.set(target, c.id);
+    }
+    const skippedCritical = this.checks.filter(
+      (c) => c.status === 'skip' && c.critical && !substitutedBy.has(c.id),
+    );
+    // 被替代掉的 skip 项要**显式列出**，不能静默吞掉 —— 否则报告读者会以为它真跑过了
+    const substitutedSkips = this.checks
+      .filter((c) => c.status === 'skip' && c.critical && substitutedBy.has(c.id))
+      .map((c) => `${c.id}←${substitutedBy.get(c.id)}`);
     return {
       total: this.checks.length,
       pass: by('pass'),
@@ -389,7 +454,9 @@ export class ProbeReport {
       skip: by('skip'),
       criticalFailed: failedCritical.map((c) => c.id),
       criticalSkipped: skippedCritical.map((c) => c.id),
-      // 阶段闸门：任一 critical 项 fail 或 skip 即不允许进入下一阶段
+      // 被等价替代掉的 skip：不阻断闸门，但必须出现在报告里（透明化）
+      substitutedSkips,
+      // 阶段闸门：任一 critical 项 fail 或"未被替代的" skip 即不允许进入下一阶段
       gateOpen: failedCritical.length === 0 && skippedCritical.length === 0,
     };
   }
@@ -515,6 +582,44 @@ export async function resolveSdkRoot({ cwd = process.cwd(), env = process.env } 
  *
  * @param {string} sdkRoot `$TOOL_HOME/sdk` 这一层
  */
+/**
+ * 把 (platformVersion, apiVersion) 合成 hvigor 能接受的 `compatibleSdkVersion` 字面量。
+ *
+ * ════════════════════════════════════════════════════════════
+ * 为什么这里必须分档，不能"统一加括号"
+ * ════════════════════════════════════════════════════════════
+ * 第一版无条件拼 `${platformVersion}(${apiVersion})`，并注释"hvigor 两者都接受"。
+ * 这句是**错的**，代价是一次完整构建失败：
+ *
+ *   hvigor ERROR: api version parameter is illegal!
+ *   Expected format: <major>[.<minor>][.<patch>], e.g., "17", "17.2", "17.2.3"
+ *
+ * 依据 hvigor 源码（hvigor-ohos-plugin/src/common/version-regex.js）：
+ *   newDotSeparatedVersion = /^([2-9][0-9])\.[1-9]?[0-9]\.[1-9]?[0-9]$/   ← API≥26 走这条
+ *   oldVersionReg          = /\s*([1-9].[0-9].[0-9])\s*\(\s*(\d+)\s*\)\s*$/ ← API<26 走这条
+ *
+ * 也就是说：
+ *   · API < 26 → `5.0.5(17)`  括号形态（major 必须是 1 位数 1–9）
+ *   · API ≥ 26 → `26.0.0`     纯点分形态。写成 `26.0.0(26)` 会先落到 oldVersionReg，
+ *                而它要求 major 只有一位，于是从 "26.0.0(26)" 的第 2 个字符开始匹配，
+ *                得到 api="6.0.0"、fullVersion="26" —— 版本号被无声截断，
+ *                随后 `new ApiVersion("26.0.0(26)")` 直接抛非法版本异常。
+ *
+ * 与 DevEco 自己的实现一致：version-const.js 的 getHosCompileVersion() 就是
+ *   major >= API_VERSION_26 ? `${platformVersion}` : `${platformVersion}(${api})`
+ */
+export function formatSdkVersion(platformVersion, apiVersion) {
+  if (!platformVersion) return null;
+  const platform = String(platformVersion);
+  const api = apiVersion == null ? null : String(apiVersion).trim();
+  // apiVersion 缺失时无法判断档位；退化为纯点分（API≥26 形态），
+  // 因为新 SDK 一定走这条路，旧的缺失场景本来也写不出正确括号。
+  if (!api) return platform;
+  const major = Number.parseInt(api, 10);
+  if (!Number.isFinite(major)) return platform;
+  return major >= 26 ? platform : `${platform}(${api})`;
+}
+
 export async function readSdkPkgVersions(sdkRoot) {
   const results = [];
   if (!sdkRoot || !(await isDir(sdkRoot))) {
@@ -559,11 +664,11 @@ export async function readSdkPkgVersions(sdkRoot) {
     const buildVersion = d.version ?? d.sdkVersion ?? null;
 
     let compatible = null;
-    if (apiVersion && platformVersion) compatible = `${platformVersion}(${apiVersion})`;
+    if (apiVersion && platformVersion) compatible = formatSdkVersion(platformVersion, apiVersion);
     else if (apiVersion && buildVersion) {
       // 兜底：把四段版本砍成三段（26.0.0.105 → 26.0.0）
       const trimmed = String(buildVersion).split('.').slice(0, 3).join('.');
-      compatible = `${trimmed}(${apiVersion})`;
+      compatible = formatSdkVersion(trimmed, apiVersion);
     }
 
     results.push({
@@ -940,6 +1045,72 @@ export async function runUtilsSelfTest() {
     });
   }
 
+  // U7–U10 SDK 版本字面量分档（API 26 是格式分水岭，写错直接构建失败）
+  {
+    cases.push({
+      id: 'U7',
+      name: 'formatSdkVersion：API<26 用括号形态（旧规则 oldVersionReg）',
+      pass: formatSdkVersion('5.0.5', '17') === '5.0.5(17)',
+      got: formatSdkVersion('5.0.5', '17'),
+    });
+    cases.push({
+      id: 'U8',
+      name: 'formatSdkVersion：API=26 必须去掉括号（否则 new ApiVersion 抛非法版本）',
+      pass: formatSdkVersion('26.0.0', '26') === '26.0.0',
+      got: formatSdkVersion('26.0.0', '26'),
+    });
+    cases.push({
+      id: 'U9',
+      name: 'formatSdkVersion：API>26 同样纯点分（不回调成括号）',
+      pass: formatSdkVersion('30.1.2', '30') === '30.1.2',
+      got: formatSdkVersion('30.1.2', '30'),
+    });
+    cases.push({
+      id: 'U10',
+      name: '反证：API≥26 的输出不得过 oldVersionReg（该正则会把 major 截成单位数）',
+      pass: !/^\s*([1-9].[0-9].[0-9])\s*\(\s*(\d+)\s*\)\s*$/.test(formatSdkVersion('26.0.0', '26')),
+      got: `输出="${formatSdkVersion('26.0.0', '26')}"`,
+    });
+  }
+
+  // ── U11/U12：等价替代（substitutes）语义 ──
+  // 来自实测：V2（签名 SPKI）无 p12 口令必然 skip，而它是 critical，
+  // 于是 Gate4 在"签名其实验过了"的情况下被判死锁。
+  // 规则：声明 substitutes 的检查一旦 pass，被它替代的 skip 项不再阻断闸门，
+  //       但仍要出现在 substitutedSkips 里（不许静默吞掉）。
+  {
+    const mk = (checks) => {
+      const r = new ProbeReport({ schema: 't' });
+      for (const c of checks) r.add(c);
+      return r.summary();
+    };
+    const withSub = mk([
+      { id: 'V2', status: 'skip', critical: true },
+      { id: 'V2b', status: 'pass', critical: true, substitutes: ['V2'] },
+    ]);
+    cases.push({
+      id: 'U11',
+      name: 'critical 项 skip 但被已通过的等价项替代时，不阻断闸门且如实列出替代关系',
+      pass: withSub.gateOpen === true
+        && withSub.criticalSkipped.length === 0
+        && withSub.substitutedSkips.length === 1
+        && /V2←V2b/.test(withSub.substitutedSkips[0]),
+      got: `gate=${withSub.gateOpen} skipped=${JSON.stringify(withSub.criticalSkipped)} sub=${JSON.stringify(withSub.substitutedSkips)}`,
+    });
+
+    // 反证：替代者自己没通过时，绝不能豁免 —— 否则"两个都没验"会被判成通过
+    const subFailed = mk([
+      { id: 'V2', status: 'skip', critical: true },
+      { id: 'V2b', status: 'fail', critical: true, substitutes: ['V2'] },
+    ]);
+    cases.push({
+      id: 'U12',
+      name: '反证：替代者未通过时不得豁免（否则两项都没验会被判过）',
+      pass: subFailed.gateOpen === false && subFailed.criticalSkipped.includes('V2'),
+      got: `gate=${subFailed.gateOpen} skipped=${JSON.stringify(subFailed.criticalSkipped)}`,
+    });
+  }
+
   return cases;
 }
 
@@ -948,7 +1119,7 @@ export default {
   probePlatform, run, headLines, evidenceFromRun,
   exists, isDir, isFile, readText, readJson, walk, ensureDir, writeJson,
   sha1, normalizeMessage, fingerprint,
-  ProbeReport, resolveSdkRoot, readSdkPkgVersions,
+  ProbeReport, resolveSdkRoot, readSdkPkgVersions, formatSdkVersion,
   resolveTool, resolveFlutter,
   emit, parseArgs, main, runUtilsSelfTest,
 };

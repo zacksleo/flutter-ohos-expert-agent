@@ -101,8 +101,16 @@ function judgeProject({ build, verification }) {
 /** 功能完备度：从 verification 的控件树与日志结论折算。 */
 function judgeFeatures(verification, manifest) {
   // 没有功能清单就无法算完备度 —— 返回 null 而不是 100%，避免"没测=满分"
-  const total = manifest?.features?.length ?? manifest?.total ?? null;
-  if (!total) return { total: null, reached: null, ratio: null, note: '没有功能清单（features.json），无法计算完备度' };
+  const rawTotal = manifest?.features?.length ?? manifest?.total ?? null;
+  if (!rawTotal) return { total: null, reached: null, ratio: null, note: '没有功能清单（features.json），无法计算完备度' };
+
+  // ★ 分母只放**真正执行过**的用例。
+  //   SKIP（如模拟器无闪光灯、系统弹窗需人工点击）在物理上就测不了，
+  //   把它算进分母等于用硬件差异给迁移质量扣分；但也不能假装它通过了 ——
+  //   所以单独统计 skipped 并在 note/display 里如实写出来。
+  const featuresArr = Array.isArray(manifest?.features) ? manifest.features : null;
+  const skipped = featuresArr ? featuresArr.filter((f) => f.status === 'SKIP').length : 0;
+  const total = rawTotal - skipped;
 
   const byId = Object.fromEntries((verification?.checks ?? []).map((c) => [c.id, c]));
   const treeOk = byId.V7?.status === 'pass';
@@ -110,9 +118,9 @@ function judgeFeatures(verification, manifest) {
 
   // 页面不可达 → 全部功能点都不可达
   const reached = !treeOk ? 0 : (() => {
-    if (manifest?.features) {
-      // 有逐条结果就用逐条的（探针页模式）
-      return manifest.features.filter((f) => f.reached === true && f.logClean !== false).length;
+    if (featuresArr) {
+      // 有逐条结果就用逐条的（探针页模式）。SKIP 既不算达成也不算未达成，已从分母剔除。
+      return featuresArr.filter((f) => f.status === 'PASS' && f.logClean !== false).length;
     }
     // 只有整体结论时，退化为"日志干净则按可达算"
     return logOk ? total : 0;
@@ -121,8 +129,15 @@ function judgeFeatures(verification, manifest) {
   return {
     total,
     reached,
+    skipped,
     ratio: total ? Number((reached / total).toFixed(4)) : null,
-    note: !treeOk ? '控件树不可达（白屏）' : !logOk ? 'hilog 有致命命中，功能点按未完成计' : '按清单折算',
+    note: !treeOk
+      ? '控件树不可达（白屏）'
+      : !logOk
+        ? 'hilog 有致命命中，功能点按未完成计'
+        : skipped
+          ? `按清单折算；${skipped} 项 SKIP 因设备能力不足未执行，未计入分母`
+          : '按清单折算',
   };
 }
 
@@ -230,11 +245,15 @@ async function mainFn() {
       },
       featureCompleteness: {
         value: features.ratio,
-        display: features.ratio == null ? '无法计算' : `${(features.ratio * 100).toFixed(1)}%（${features.reached}/${features.total}）`,
+        display: features.ratio == null
+          ? '无法计算'
+          : `${(features.ratio * 100).toFixed(1)}%（${features.reached}/${features.total}）`
+            + (features.skipped ? `，另有 ${features.skipped} 项 SKIP 未执行` : ''),
         total: features.total,
         reached: features.reached,
+        skipped: features.skipped ?? 0,
         note: features.note,
-        source: { file: 'features.json + verification-report.json', field: 'checks[id=V6,V7]' },
+        source: { file: 'features.json + verification-report.json', field: 'checks[id=V6,V7,V9]' },
       },
       manualEdits: {
         value: manual.count,

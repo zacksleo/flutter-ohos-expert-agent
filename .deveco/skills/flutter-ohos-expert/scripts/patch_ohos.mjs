@@ -293,6 +293,56 @@ export function permissionReasonText(permission) {
 }
 
 /**
+ * 从 `openIdx` 处的 `[`（或 `{`）出发，找到与之配对的闭合括号下标。
+ *
+ * ★ 为什么不能用 `/\[([\s\S]*?)\]/` 这种惰性正则定位数组结尾：
+ *   惰性匹配遇到**第一个** `]` 就停，而 requestPermissions 的条目里天生
+ *   就有嵌套数组（`"abilities": ["EntryAbility"]`）。第一次跑只声明一个
+ *   无 usedScene 的权限时看不出问题，等第二次追加权限时定位点已经落在
+ *   abilities 数组内部，新条目被塞进 `["EntryAbility",` 后面 → JSON5 结构
+ *   被破坏 → hvigor 报 `Schema validate failed: usedScene.abilities[1]
+ *   must be string`。这个报错指向的是被写坏的那一位，完全看不出是 patch
+ *   脚本干的，排查成本极高。
+ *
+ * 扫描时跳过字符串字面量与注释，保证 `]` 出现在字符串里（如 `"a]b"`）不会误判。
+ */
+export function findMatchingBracket(text, openIdx) {
+  const stack = [];
+  let inStr = null;
+  for (let i = openIdx; i < text.length; i++) {
+    const ch = text[i];
+    if (inStr) {
+      if (ch === '\\') { i++; continue; }
+      if (ch === inStr) inStr = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === '`') { inStr = ch; continue; }
+    // JSON5 行注释
+    if (ch === '/' && text[i + 1] === '/') {
+      const nl = text.indexOf('\n', i);
+      if (nl === -1) return -1;
+      i = nl;
+      continue;
+    }
+    // JSON5 块注释
+    if (ch === '/' && text[i + 1] === '*') {
+      const end = text.indexOf('*/', i + 2);
+      if (end === -1) return -1;
+      i = end + 1;
+      continue;
+    }
+    if (ch === '[' || ch === '{') {
+      stack.push(ch);
+    } else if (ch === ']' || ch === '}') {
+      const want = ch === ']' ? '[' : '{';
+      if (stack.pop() !== want) return -1; // 括号交叉，结构已坏
+      if (stack.length === 0) return i;
+    }
+  }
+  return -1;
+}
+
+/**
  * 把权限列表写进 module.json5 的 requestPermissions。
  *
  * ★ 这是**合并**不是覆盖：已有的 INTERNET 不能因为"这次没传"就被删掉。
@@ -303,14 +353,33 @@ export function mergePermissions(moduleJsonText, permissions) {
   if (!permissions?.length) return { text: moduleJsonText, added: [], reasonKeys: [] };
 
   // module.json5 是 JSON5（允许尾逗号、注释）。这里做保守的文本级合并：
-  // 找到 requestPermissions 数组，在末尾追加缺失项。不用 JSON.parse 是因为
-  // 一旦 JSON5 里有注释/尾逗号，parse 会失败，而失败就无法幂等合并。
+  // 用括号配对扫描定位 requestPermissions 数组的真实范围，再在末尾追加缺失项。
+  // 不用 JSON.parse 是因为一旦 JSON5 里有注释/尾逗号，parse 会失败，
+  // 而失败就无法幂等合并。
+  const head = moduleJsonText.match(/"?requestPermissions"?\s*:\s*\[/);
+  let arrStart = -1;
+  let arrEnd = -1;
+  let body = null;
+  if (head) {
+    arrStart = head.index + head[0].length - 1; // 指向 '['
+    arrEnd = findMatchingBracket(moduleJsonText, arrStart);
+    if (arrEnd === -1) {
+      // 结构已经坏了：绝不能在上面继续拼字符串，否则越修越烂。
+      return {
+        text: moduleJsonText,
+        added: [],
+        reasonKeys: [],
+        error: 'module.json5 的 requestPermissions 数组括号不配对，已跳过权限写入（请先手工修复该文件）',
+      };
+    }
+    body = moduleJsonText.slice(arrStart + 1, arrEnd);
+  }
+
   const existing = new Set();
   const nameRe = /"?name"?\s*:\s*"([^"]+)"/g;
-  const blockMatch = moduleJsonText.match(/"?requestPermissions"?\s*:\s*\[([\s\S]*?)\]/);
-  if (blockMatch) {
+  if (body != null) {
     let m;
-    while ((m = nameRe.exec(blockMatch[1])) !== null) existing.add(m[1]);
+    while ((m = nameRe.exec(body)) !== null) existing.add(m[1]);
   }
 
   const added = [];
@@ -325,19 +394,37 @@ export function mergePermissions(moduleJsonText, permissions) {
   }
   if (!added.length) return { text: moduleJsonText, added, reasonKeys };
 
-  let text = moduleJsonText;
-  if (blockMatch) {
-    // 在已有数组末尾追加（保持原缩进风格：6 空格）
-    const arrBody = blockMatch[1].replace(/,\s*$/, '');
-    const newBody = `${arrBody}${arrBody.trim() ? ',' : ''}\n${entries.join(',\n')}\n    `;
-    text = text.replace(blockMatch[0], `"requestPermissions": [${newBody}]`);
+  let text;
+  if (body != null) {
+    // 去掉尾部空白与尾逗号后再补 `,`，避免生成 `\n    ,` 这种畸形排版
+    const trimmed = body.replace(/\s+$/, '').replace(/,$/, '');
+    const newBody = `${trimmed}${trimmed.trim() ? ',\n' : '\n'}${entries.join(',\n')}\n    `;
+    text = moduleJsonText.slice(0, arrStart + 1) + newBody + moduleJsonText.slice(arrEnd);
   } else {
-    // 没有 requestPermissions 字段：插在 module 对象里（abilities 之后、最后一个 } 之前）
+    // 没有 requestPermissions 字段：插在 module 对象末尾（最后一个 } 之前）
     const insert = `    "requestPermissions": [\n${entries.join(',\n')}\n    ],\n`;
-    const lastBrace = text.lastIndexOf('}');
-    const moduleClose = text.lastIndexOf('}', lastBrace - 1);
-    text = `${text.slice(0, moduleClose)}${insert}${text.slice(moduleClose)}`;
+    const lastBrace = moduleJsonText.lastIndexOf('}');
+    const moduleClose = moduleJsonText.lastIndexOf('}', lastBrace - 1);
+    if (moduleClose === -1) {
+      return { text: moduleJsonText, added: [], reasonKeys: [], error: 'module.json5 结构异常，找不到 module 对象闭合位置' };
+    }
+    text = `${moduleJsonText.slice(0, moduleClose)}${insert}${moduleJsonText.slice(moduleClose)}`;
   }
+
+  // ★ 写后自证：重新扫描一遍，确认数组能正确闭合，且新权限都在数组体内。
+  //   上面那段拼接逻辑一旦被后来的改动破坏，这里会立刻发现，不会把坏文件落盘。
+  const reHead = text.match(/"?requestPermissions"?\s*:\s*\[/);
+  const reEnd = reHead ? findMatchingBracket(text, reHead.index + reHead[0].length - 1) : -1;
+  if (reEnd === -1) {
+    return { text: moduleJsonText, added: [], reasonKeys: [], error: '写入后回读校验失败：requestPermissions 数组括号不配对' };
+  }
+  const reBody = text.slice(reHead.index + reHead[0].length, reEnd);
+  for (const p of added) {
+    if (!reBody.includes(`"${p}"`)) {
+      return { text: moduleJsonText, added: [], reasonKeys: [], error: `写入后回读校验失败：${p} 未落在 requestPermissions 数组体内` };
+    }
+  }
+
   return { text, added, reasonKeys };
 }
 
@@ -547,6 +634,43 @@ async function hasOhosSkeleton(ohosDir) {
 // 五、主流程
 // ─────────────────────────────────────────────────────────────
 
+/**
+ * 从 hvigor 的 ArkTS 编译告警里提取"这段代码需要哪些权限"。
+ *
+ * ════════════════════════════════════════════════════════════
+ * 为什么要做这件事
+ * ════════════════════════════════════════════════════════════
+ * ArkTS 编译器会对每个需要权限的 API 打一条告警：
+ *   "To use this API, you need to apply for the permissions: ohos.permission.GET_NETWORK_INFO"
+ * 这条信息是**机器可读且精确的**，但它混在几百条 WARN 里，
+ * 而构建只要 0 error 就算成功 —— 于是没人看，运行时才炸。
+ *
+ * 实测事故：加了 connectivity_plus_ohos 之后构建全绿、装机成功、界面正常，
+ * 但 checkConnectivity() **永久挂起**（Promise 永不 resolve），
+ * 表现为 E2E 流程卡在第 3 项、日志里一条错误都没有。
+ * 原因就是缺 ohos.permission.GET_NETWORK_INFO。
+ *
+ * ★ 为什么只"提取并报告"，不自动写进 module.json5：
+ *   同一份日志里还会出现 PRIVACY_WINDOW / READ_PASTEBOARD / VIBRATE 这类
+ *   来自框架（flutter_ohos 核心）的可选权限。全自动加会**过度声明**，
+ *   上架审核会因此被拒。所以默认只把提示列出来，由人决定加哪些。
+ */
+export function extractPermissionHints(logText) {
+  const hints = new Map();
+  if (!logText) return hints;
+  // 去掉 ANSI 颜色码，否则正则会被 \x1b[33m 之类打断
+  const clean = String(logText).replace(/\x1b\[[0-9;]*m/g, '');
+  const re = /need to apply for the permissions?:?\s*([A-Za-z0-9_. ,]+)/g;
+  let m;
+  while ((m = re.exec(clean)) !== null) {
+    for (const raw of m[1].split(/[,\s]+/)) {
+      const p = raw.trim();
+      if (p.startsWith('ohos.permission')) hints.set(p, (hints.get(p) ?? 0) + 1);
+    }
+  }
+  return hints;
+}
+
 async function mainFn() {
   const args = parseArgs();
   const projectDir = path.resolve(args.project ?? args._[0] ?? '.');
@@ -623,6 +747,15 @@ async function mainFn() {
     for (const perm of p.permissions ?? []) permissions.add(perm);
   }
 
+  // ── 构建日志里的权限提示（只报告，不自动加）──
+  // 见 extractPermissionHints() 的注释：这些提示精确但淹没在几百条 WARN 里，
+  // 而且混着框架的可选权限，自动全加会导致过度声明。
+  let permissionHints = new Map();
+  if (args['build-log']) {
+    const logText = await readText(args['build-log']);
+    if (logText) permissionHints = extractPermissionHints(logText);
+  }
+
   const expectedPlugins = (plan?.packages ?? [])
     .filter((p) => p.type === 'T2' || p.type === 'T0')
     .map((p) => p.package);
@@ -631,6 +764,8 @@ async function mainFn() {
   const ohosDir = path.join(projectDir, 'ohos');
   const ohosExists = await isDir(ohosDir);
   const steps = [];
+  // 版本校准过程中产生的"必须让人看见"的告警，最后并入 payload.warnings。
+  const versionWarnings = [];
 
   // ── 步骤 2：生成骨架（或降级）──
   let scaffoldPath = null; // 'flutter-create' | 'builtin-template' | 'existing'
@@ -716,23 +851,64 @@ async function mainFn() {
   const bpPath = path.join(ohosDir, 'build-profile.json5');
   if (compatibleSdkVersion && await exists(bpPath)) {
     const bpText = await readText(bpPath);
-    const current = bpText.match(/"compatibleSdkVersion"\s*:\s*"([^"]+)"/)?.[1] ?? null;
-    // 允许三种可接受形态：带 API 的 `26.0.0(26)`、纯 `26.0.0`、`5.0.0(12)`
-    const normalized = compatibleSdkVersion; // 统一写 `26.0.0(26)` 形态，hvigor 两者都接受
+    // ★ 必须兼容 JSON5 的三种写法，不能只认 "key": "value"。
+    //   实测：`devecocli signature generate` 会把整个 build-profile.json5
+    //   重写成 **无引号键 + 单引号值**（`compatibleSdkVersion: '26.0.0',`）。
+    //   而本脚本原来的正则只匹配双引号形态 → `current` 恒为 null，
+    //   于是走"需要 patch"分支、`.replace` 又匹配不到、文件一字未改，
+    //   却仍然在报告里写 `action: patched`。
+    //   **这是最坏的一种缺陷：报告说改了，实际没改。**
+    //   所以读写两侧都改用同一套宽松正则，并且下面用"回读校验"兜底。
+    const VER_RE = (key) => new RegExp(
+      `(['"]?${key}['"]?\\s*:\\s*)(['"])([^'"]*)\\2`,
+    );
+    const readVer = (key) => bpText.match(VER_RE(key))?.[3] ?? null;
+    const current = readVer('compatibleSdkVersion');
+    // ★ 这里**不能**再"统一成一种形态"。第一版注释写的是
+    //   "统一写 `26.0.0(26)` 形态，hvigor 两者都接受" —— 这句是错的，
+    //   实测直接 BUILD FAILED：
+    //     hvigor ERROR: api version parameter is illegal!
+    //   原因见 shared/utils.formatSdkVersion：API≥26 起 DevEco 把版本串从
+    //   `5.0.5(17)` 改成了纯点分 `26.0.0`，带括号会被 oldVersionReg 从第 2 个
+    //   字符起匹配，major 被截成单位数，随后 new ApiVersion() 抛异常。
+    //   所以档位判断只能落在 formatSdkVersion 里一处，这里原样使用。
+    const normalized = compatibleSdkVersion;
     if (current !== normalized) {
+      let patched = bpText;
       if (doWrite) {
-        const patched = bpText
-          .replace(/("compatibleSdkVersion"\s*:\s*)"[^"]*"/, `$1"${normalized}"`)
-          .replace(/("targetSdkVersion"\s*:\s*)"[^"]*"/, `$1"${normalized}"`);
+        for (const key of ['compatibleSdkVersion', 'targetSdkVersion']) {
+          const re = VER_RE(key);
+          if (re.test(patched)) {
+            // 保留原有的引号风格（单引号文件就继续用单引号），避免整文件风格突变
+            patched = patched.replace(re, (_m, head, q) => `${head}${q}${normalized}${q}`);
+          }
+        }
         await writeFile(bpPath, patched, 'utf8');
       }
-      steps.push({
-        step: 'compatibleSdkVersion',
-        action: doWrite ? 'patched' : 'would-patch',
-        from: current,
-        to: normalized,
-        detail: `依据 ${sdkEvidence?.picked}（${sdkEvidence?.displayName}）。此字段不可猜——实测三种猜法三种报错：18 cannot be lower than 24 / 00303083 / 通过`,
-      });
+      // ★ 回读校验：写完之后必须能从磁盘读回目标值，
+      //   否则"已修改"这个结论就是编的。
+      const afterText = doWrite ? await readText(bpPath) : patched;
+      const wrote = doWrite
+        ? (afterText?.match(VER_RE('compatibleSdkVersion'))?.[3] ?? null) === normalized
+        : true;
+      if (doWrite && !wrote) {
+        steps.push({
+          step: 'compatibleSdkVersion',
+          action: 'failed',
+          from: current,
+          to: normalized,
+          detail: '写入后回读不一致 —— 正则与实际文件格式不匹配，版本字段未被修改。',
+        });
+        versionWarnings.push('compatibleSdkVersion 写入失败：回读值与目标值不一致，构建很可能仍会报 api version illegal。');
+      } else {
+        steps.push({
+          step: 'compatibleSdkVersion',
+          action: doWrite ? 'patched' : 'would-patch',
+          from: current,
+          to: normalized,
+          detail: `依据 ${sdkEvidence?.picked}（${sdkEvidence?.displayName}）。此字段不可猜——实测三种猜法三种报错：18 cannot be lower than 24 / 00303083 / 通过`,
+        });
+      }
     } else {
       steps.push({ step: 'compatibleSdkVersion', action: 'skip', detail: `已是 ${normalized}` });
     }
@@ -747,7 +923,11 @@ async function mainFn() {
     if (moduleJson != null) {
       const merged = mergePermissions(moduleJson, permList);
       permResult = { added: merged.added, reasonKeys: merged.reasonKeys };
-      if (doWrite && merged.added.length) {
+      if (merged.error) {
+        // 结构自检没过：一个字都不写，直接判失败并说清是哪一步
+        steps.push({ step: 'permissions', action: 'failed', added: [], detail: merged.error });
+        versionWarnings.push(merged.error);
+      } else if (doWrite && merged.added.length) {
         await writeFile(moduleJsonPath, merged.text, 'utf8');
         // reason 资源写三语言
         const langs = ['base', 'zh_CN', 'en_US'];
@@ -805,6 +985,14 @@ async function mainFn() {
     sdk: sdkEvidence,
     steps,
     permissions: permResult,
+    // 构建日志里出现过的权限需求。已声明的标 declared=true，其余需人工判断是否加。
+    permissionHints: [...permissionHints.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([permission, count]) => ({
+        permission,
+        count,
+        declared: permResult.added.includes(permission),
+      })),
     harCollection: harCheck,
     signing,
     evidence,
@@ -819,10 +1007,22 @@ async function mainFn() {
       note: 'har 归集校验不阻断首次执行 —— har 是阶段 4 的产物，此时为空是正常的',
     },
     warnings: [
+      ...versionWarnings,
       ...(scaffoldPath === 'builtin-template'
         ? ['使用了内置降级模板：不含图标二进制 / ohosTest / hvigor-config.json5。建议在装有 flutter 工具的机器上重跑以获取官方骨架。']
         : []),
       ...(harCheck.open ? [] : [`har 归集有 ${harCheck.checks.filter((c) => !c.pass).length} 项未通过，首次构建前为空属正常；构建后再跑一次本脚本即可复核。`]),
+      // ★ 缺权限是"构建全绿、运行必炸"的典型：不报错，只是功能永久挂起。
+      //   所以有提示就必须喊出来，而且要指明"这是提示不是自动加"。
+      ...(() => {
+        const missing = [...permissionHints.keys()].filter((p) => !permResult.added.includes(p));
+        return missing.length
+          ? [`构建日志提示以下权限被 ArkTS 代码使用但未声明：${missing.join('、')}。`
+            + '其中框架（flutter_ohos 核心）的可选权限（如 PRIVACY_WINDOW / READ_PASTEBOARD）不必加，'
+            + '但插件实际调用的（如 GET_NETWORK_INFO）必须加，否则运行时表现为 Promise 永久挂起、日志无报错。'
+            + '确认后把要加的写进 migration-plan.json 的 packages[].permissions 再跑一次。']
+          : [];
+      })(),
     ].filter(Boolean),
   };
 
@@ -901,6 +1101,137 @@ export function runPatchSelfTest() {
       name: '无 requestPermissions 字段时能插入',
       pass: r.text.includes('requestPermissions') && r.text.includes('ohos.permission.VIBRATE'),
       got: r.added.join(','),
+    });
+  }
+
+  // ── P8/P9：build-profile.json5 的版本字段替换必须兼容 JSON5 两种风格 ──
+  // 这条来自实测：`devecocli signature generate` 会把整个文件重写成
+  // **无引号键 + 单引号值**，而旧正则只认 `"key": "value"`，
+  // 结果 from=null、.replace 无命中、文件未改，报告却写 patched。
+  // 判据：两种风格都必须被认出来并替换掉，且不能破坏其它行。
+  {
+    const VER_RE = (key) => new RegExp(`(['"]?${key}['"]?\\s*:\\s*)(['"])([^'"]*)\\2`);
+    const styleA = `{\n  app: {\n    products: [{ compatibleSdkVersion: '5.0.5(17)', targetSdkVersion: '5.0.5(17)' }]\n  }\n}`;
+    const styleB = `{\n  "app": {\n    "products": [{ "compatibleSdkVersion": "5.0.5(17)", "targetSdkVersion": "5.0.5(17)" }]\n  }\n}`;
+    const patchAll = (text, v) => {
+      let out = text;
+      for (const k of ['compatibleSdkVersion', 'targetSdkVersion']) {
+        const re = VER_RE(k);
+        if (re.test(out)) out = out.replace(re, (_m, head, q) => `${head}${q}${v}${q}`);
+      }
+      return out;
+    };
+    cases.push({
+      id: 'P8',
+      name: 'JSON5（无引号键 + 单引号值）也能读出并替换版本字段',
+      pass: (styleA.match(VER_RE('compatibleSdkVersion'))?.[3] === '5.0.5(17)')
+        && (patchAll(styleA, '26.0.0').match(VER_RE('compatibleSdkVersion'))?.[3] === '26.0.0'),
+      got: patchAll(styleA, '26.0.0').match(VER_RE('compatibleSdkVersion'))?.[3] ?? null,
+    });
+    cases.push({
+      id: 'P9',
+      name: '标准 JSON（双引号）同样有效，且引号风格保持不变',
+      pass: (patchAll(styleB, '26.0.0').match(VER_RE('compatibleSdkVersion'))?.[3] === '26.0.0')
+        && /"compatibleSdkVersion":\s*"26\.0\.0"/.test(patchAll(styleB, '26.0.0')),
+      got: patchAll(styleB, '26.0.0').match(/compatibleSdkVersion[^,]*/)?.[0] ?? null,
+    });
+  }
+
+  // ── P10：从构建日志提取权限提示（含 ANSI 颜色码的场景）──
+  // 实测日志长这样（带转义）：
+  //   "\x1b[33m384 WARN: \x1b[33m...ets:49:40\n To use this API, you need to apply
+  //    for the permissions: ohos.permission.GET_NETWORK_INFO\x1b[39m"
+  // 不去 ANSI 会导致正则被打断，所以必须先剥色再匹配。
+  {
+    const log = '\x1b[33m384 WARN: ArkTS:WARN File: /x/ConnectivityPlusOhosPlugin.ets:49:40\n'
+      + ' To use this API, you need to apply for the permissions: ohos.permission.GET_NETWORK_INFO\x1b[39m\n'
+      + '\x1b[33m385 WARN: ...\n To use this API, you need to apply for the permissions: ohos.permission.VIBRATE\x1b[0m\n'
+      + '\x1b[33m386 WARN: ...\n To use this API, you need to apply for the permissions: ohos.permission.GET_NETWORK_INFO\x1b[0m';
+    const hints = extractPermissionHints(log);
+    cases.push({
+      id: 'P10',
+      name: '从构建日志提取权限提示：去 ANSI 后能识别，且相同权限合并计数',
+      pass: hints.get('ohos.permission.GET_NETWORK_INFO') === 2
+        && hints.get('ohos.permission.VIBRATE') === 1
+        && hints.size === 2,
+      got: JSON.stringify([...hints.entries()]),
+    });
+  }
+
+  // ── P11/P12/P13：requestPermissions 的定位必须用括号配对，不能用惰性正则 ──
+  // 这条来自实测事故：权限条目里天生带嵌套数组 `"abilities": ["EntryAbility"]`，
+  // 惰性正则 `\[([\s\S]*?)\]` 会停在 abilities 的那个 `]` 上，于是第二次追加权限时
+  // 新条目被塞进 `["EntryAbility",` 后面，产物变成：
+  //   "abilities": ["EntryAbility", { "name": "ohos.permission.GET_NETWORK_INFO", ...
+  // hvigor 的报错是 `Schema validate failed: usedScene.abilities[1] must be string`，
+  // 指向被写坏的那一位，完全看不出是 patch 脚本干的。
+  // 判据：追加后整个文件仍能被 JSON.parse 解析，且原 abilities 数组长度不变。
+  {
+    const doc = JSON.stringify({
+      module: {
+        requestPermissions: [
+          { name: 'ohos.permission.INTERNET' },
+          {
+            name: 'ohos.permission.CAMERA',
+            reason: '$string:camera_reason',
+            usedScene: { abilities: ['EntryAbility'], when: 'inuse' },
+          },
+        ],
+      },
+    }, null, 2);
+    const r = mergePermissions(doc, ['ohos.permission.GET_NETWORK_INFO']);
+    let ok = false;
+    let got = '';
+    try {
+      const j = JSON.parse(r.text);
+      const perms = j.module.requestPermissions;
+      const cam = perms.find((p) => p.name === 'ohos.permission.CAMERA');
+      ok = perms.length === 3
+        && Array.isArray(cam?.usedScene?.abilities)
+        && cam.usedScene.abilities.length === 1
+        && cam.usedScene.abilities[0] === 'EntryAbility'
+        && perms.some((p) => p.name === 'ohos.permission.GET_NETWORK_INFO');
+      got = `perms=${perms.length} abilities=${JSON.stringify(cam?.usedScene?.abilities)}`;
+    } catch (e) {
+      got = `产物已损坏，JSON.parse 失败：${e.message}`;
+    }
+    cases.push({
+      id: 'P11',
+      name: '条目内含嵌套数组时，新权限必须追加在数组末尾而非插进 usedScene.abilities',
+      pass: ok,
+      got,
+    });
+  }
+
+  // P12 幂等：连续两次合并，第二次不得改动任何字节
+  {
+    const doc = `{
+  "module": {
+    "requestPermissions": [
+      { "name": "ohos.permission.INTERNET" },
+      { "name": "ohos.permission.CAMERA", "usedScene": { "abilities": ["EntryAbility"] } }
+    ]
+  }
+}`;
+    const once = mergePermissions(doc, ['ohos.permission.VIBRATE']);
+    const twice = mergePermissions(once.text, ['ohos.permission.VIBRATE']);
+    cases.push({
+      id: 'P12',
+      name: '连续两次合并幂等（第二次 added 为空且文本零改动）',
+      pass: once.added.length === 1 && twice.added.length === 0 && twice.text === once.text,
+      got: `first=${once.added.length} second=${twice.added.length} same=${twice.text === once.text}`,
+    });
+  }
+
+  // P13 结构已坏（数组不闭合）时必须拒绝写入，而不是在坏文件上继续拼字符串
+  {
+    const broken = `{"module":{"requestPermissions":[{"name":"ohos.permission.CAMERA"}`;
+    const r = mergePermissions(broken, ['ohos.permission.VIBRATE']);
+    cases.push({
+      id: 'P13',
+      name: '括号不配对时拒绝写入并给出 error（越修越烂比不修更糟）',
+      pass: Boolean(r.error) && r.text === broken && r.added.length === 0,
+      got: r.error ?? `无 error，text 被改成 ${r.text.length} 字符`,
     });
   }
 

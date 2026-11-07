@@ -64,7 +64,7 @@ import { writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import {
   ARTIFACTS, main, emit, parseArgs, readText, readJson, writeJson,
-  exists, isDir, isFile, walk, ensureDir,
+  exists, isDir, isFile, walk, ensureDir, recordProvenance,
 } from './shared/utils.mjs';
 
 // ─────────────────────────────────────────────────────────────
@@ -97,6 +97,79 @@ export const UNIMPLEMENTED_ERROR = 'UnimplementedError';
  *   ① 必须在真机上验证过；② target 必须能被 `--self-test` 在索引里查到；
  *   ③ 有语义差异的必须写 note，且 level=L2。
  */
+/**
+ * 手电筒三个意图变体的**统一方法体工厂**。
+ *
+ * 为什么抽成函数而不是写三段模板字符串：
+ *   三段手工复制必然漂移 —— 实测第一版就是三个方法拿到同一段 code，
+ *   后来按意图拆开又漏了 disable 分支的 setTorchMode。
+ *   抽成工厂后，"公共骨架（取 ctx → try → 判支持 → 动作 → catch）" 只有一份，
+ *   意图差异只剩一个枚举值，结构上就不可能再次漂移。
+ *
+ * ★ try/catch 不是可选项：
+ *   hvigor 会对 getCameraManager / setTorchMode 报
+ *   "Function may throw exceptions. Special handling is required."
+ *   （实测 6 条 warn，全部来自本文件）。
+ *   ArkTS 里 onMethodCall 抛出的异常**不会**转成 PlatformException，
+ *   而是冒到 JS 引擎层：Dart 侧看到的是"调用无响应"或整页崩溃，
+ *   排查时极易误判成"插件没注册/没接"。必须就地 catch 并 result.error。
+ *
+ * ★★ 探测意图**绝不能** result.error：
+ *   这条是真机实测打出来的。原实现"不支持就 result.error('TORCH_UNSUPPORTED')"，
+ *   而插件 Dart 侧写的是：
+ *     Future<bool> isTorchAvailable() => _channel.invokeMethod(...) as bool;
+ *   且它把 PlatformException 一律转成 EnableTorchException。
+ *   于是模拟器（无闪光灯）上的结果是抛异常，不是返回 false。
+ *   插件文档写的是 "Returns true if the device has a torch available, false otherwise"，
+ *   对照 Android 实现也是 `result.success(hasSystemFeature(...))` —— **返回 false**。
+ *   结论：探测分支必须 success(false)，只有"开关"分支才用 error。
+ *
+ * ★ 错误码必须用插件自己的码，不是我们自造的：
+ *   Dart 侧 switch(e.code) 认的是 `enable_torch_not_available` /
+ *   `disable_torch_not_available`。写 'TORCH_UNSUPPORTED' 会落到 default 分支，
+ *   业务层收到的是泛化的 EnableTorchException 而不是语义精确的
+ *   EnableTorchNotAvailableException —— 调用方没法区分"设备没有"和"被别的应用占用"。
+ *
+ * @param {{probe?: boolean, mode?: 'ON'|'OFF'}} opts
+ */
+function torchBody({ probe = false, mode = null } = {}) {
+  const op = probe ? 'probe' : (mode === 'ON' ? 'enable' : 'disable');
+  const ctxMsg = probe
+    ? '手电筒能力探测需要 UIAbility 上下文'
+    : '手电筒需要 UIAbility 上下文，当前插件尚未 attach 到 Ability';
+  // 不支持时的分支：探测返回 false，开关返回插件约定错误码
+  const unsupported = probe
+    ? `            // ★ 不支持 ≠ 失败。契约要求返回 boolean，返回 error 会让 Dart 侧抛异常。
+            result.success(false);
+            return;`
+    : `            result.error('${op}_torch_not_available', '该设备不支持手电筒', null);
+            return;`;
+  const action = probe
+    ? `          // ★ 探测方法必须返回 boolean：Dart 侧写的是 invokeMethod(...) as bool，
+          //   返回 null 会在 Dart 侧抛 TypeError（不是 PlatformException，业务层 catch 不到）。
+          result.success(mgr.isTorchSupported());
+          return;`
+    : `          // ★ ${mode === 'ON' ? '打开固定走 ON' : '关闭固定走 OFF'}。绝不要读 call.argument('on') ——
+          //   原插件调用时没传任何参数，读出来恒为 null/false，开关会静默反向。
+          mgr.setTorchMode(camera.TorchMode.${mode});
+          result.success(null);`;
+  return `        const ctx = this.getUiContext();
+        if (ctx == null) {
+          result.error('NO_ABILITY_CONTEXT', '${ctxMsg}', null);
+          return;
+        }
+        try {
+          const mgr = camera.getCameraManager(ctx);
+          if (!mgr.isTorchSupported()) {
+${unsupported}
+          }
+${action}
+        } catch (e) {
+          // CameraKit 的异常必须就地转换，否则会变成 JS 层崩溃而不是 PlatformException。
+          result.error('${op}_torch_failed', 'CameraKit 调用失败：' + (e as Error).message, null);
+        }`;
+}
+
 export const ANCHORS = [
   // ── 设备信息 ────────────────────────────────────────────────
   {
@@ -130,6 +203,7 @@ export const ANCHORS = [
     targets: [
       { module: 'multimedia.camera', symbol: 'getCameraManager', via: 'function' },
       { module: 'multimedia.camera', owner: 'CameraManager', symbol: 'setTorchMode', via: 'method' },
+      { module: 'multimedia.camera', owner: 'CameraManager', symbol: 'isTorchSupported', via: 'method' },
     ],
     level: 'L2',
     note: [
@@ -148,19 +222,43 @@ export const ANCHORS = [
       { module: 'multimedia.camera', enum: 'TorchMode', member: 'OFF', expectValue: 0 },
       { module: 'multimedia.camera', enum: 'FlashMode', member: 'FLASH_MODE_ALWAYS_OPEN', expectValue: 3 },
     ],
-    code: `        const ctx = this.getUiContext();
-        if (ctx == null) {
-          result.error('NO_ABILITY_CONTEXT', '手电筒需要 UIAbility 上下文，当前插件尚未 attach 到 Ability', null);
-          return;
-        }
-        const mgr = camera.getCameraManager(ctx);
-        if (!mgr.isTorchSupported()) {
-          result.error('TORCH_UNSUPPORTED', '该设备不支持手电筒', null);
-          return;
-        }
-        const on = call.argument('on') === true;
-        mgr.setTorchMode(on ? camera.TorchMode.ON : camera.TorchMode.OFF);
-        result.success(null);`,
+    /**
+     * ★ 一条锚点服务多个语义不同的方法时，必须按**方法意图**分变体。
+     *
+     * 这是被 torch_light 实测打出来的：
+     *   Dart 侧有 torch_available / enable_torch / disable_torch 三个方法，
+     *   Android 侧只有一处 setTorchMode，于是三个方法全部绑到同一条锚点，
+     *   拿到**同一段** code —— 结果是：
+     *     · torch_available 被实现成"开关手电筒"，且 success(null)，
+     *       而 Dart 侧写的是 `as bool` → 运行时 null 转 bool 直接 TypeError
+     *     · enable_torch / disable_torch 都读 `call.argument('on')`，
+     *       而 Dart 侧调用时**没有传任何参数** → on 恒为 false
+     *       → enable_torch 实际把灯**关掉**（语义完全反转）
+     *   编译通过、类型正确、运行不报错、行为错 —— 正是本项目要消灭的那一类。
+     *
+     * ★ 顺序敏感，且**必须"动作变体在前、探测变体在后"**。
+     *
+     * 第一版把 probe 放在最前，正则写了 `/avail|...|is[A-Z]|.../i`，
+     * 结果 `disable_torch` 被 probe 命中 —— 因为带 `i` 时 `[A-Z]` 等价于 `[A-Za-z]`，
+     * 而 "d**isa**ble" 里正好有 `is` + 字母。
+     * 编译通过、三方法仍有两处同码，回归自检也没拦住（断言只查了 enable/probe）。
+     * 教训：**宽泛的探测词不能参与排序竞争**，只能做兜底。
+     * 现在的顺序：disable → enable → probe（probe 只兜底不认识的方法名）。
+     */
+    variants: [
+      { match: /disabl|turn_?off|switch_?off|_off$|^off$/i, code: torchBody({ mode: 'OFF' }) },
+      { match: /enabl|turn_?on|switch_?on|_on$|^on$/i, code: torchBody({ mode: 'ON' }) },
+      {
+        // 兜底探测：只在前两条都不中时生效，所以可以写得宽。
+        match: /avail|support|has[A-Z_]|exist|is[A-Z]|capab|check|query|status|state/i,
+        code: torchBody({ probe: true }),
+      },
+    ],
+    // 兜底 code：三条变体都不中时才会用到。**故意不猜语义**——
+    // 猜错的代价（enable 把灯关掉）远高于 explicit 报错。
+    code: `        // ★ 该方法名未能归入任何已知意图（probe / enable / disable）。
+        //   宁可在运行时显式报错，也不要猜一个看起来能跑的默认实现。
+        result.error('TORCH_INTENT_UNKNOWN', '无法判定 ' + call.method + ' 的开关意图，请在锚表 A-TORCH-SET.variants 补充', null);`,
   },
 
   // ── 相机（拍照 / 预览）──────────────────────────────────────
@@ -351,9 +449,24 @@ export function extractDartSurface(text) {
   const chans = [];
   const methods = new Map(); // channelName -> Set(methodName)
 
+  // ── 第 0 步：字符串常量表 ──
+  // ★ 这一步是必需的，不是优化。被 torch_light 1.1.0 实测打脸：
+  //     static const _channelName = 'com.svprdga.torchlight/main';
+  //     static const MethodChannel _channel = MethodChannel(_channelName);
+  //     await _channel.invokeMethod(_nativeEventEnableTorch);
+  //   通道名和方法名**都在常量里**，实参全是标识符。
+  //   只认字面量的实现会把一个有 1 通道 / 3 方法的插件提取成 0 通道，
+  //   于是生成一份空桥接，Gate 3 因为"没东西可校验"而放行，
+  //   最终在真机上 MissingPluginException —— 本项目存在的理由正是消灭这个。
+  //   这类写法在真实插件里很普遍（常量集中声明通道名与方法名是常见风格）。
+  const strConsts = new Map();
+  const strRe = /(?:static\s+)?(?:const|final)\s+(?:String\s+)?([A-Za-z_$][\w$]*)\s*=\s*['"]([^'"]+)['"]\s*;/g;
+  let m;
+  while ((m = strRe.exec(text)) !== null) strConsts.set(m[1], m[2]);
+  const resolveConst = (tok) => (tok ? strConsts.get(tok) ?? null : null);
+
   // 通道声明：`MethodChannel('name')` / `EventChannel('name')` / `BasicMessageChannel('name', ...)`
   const chRe = /\b(MethodChannel|EventChannel|BasicMessageChannel)\s*\(\s*['"]([^'"]+)['"]/g;
-  let m;
   while ((m = chRe.exec(text)) !== null) {
     chans.push({ kind: m[1], name: m[2], index: m.index });
   }
@@ -365,6 +478,36 @@ export function extractDartSurface(text) {
     varToChan.set(m[1], { kind: m[2], name: m[3] });
   }
 
+  // ── 标识符形态（通道名在常量里）──
+  // (a) 变量 = 通道(标识符)：`static const MethodChannel _channel = MethodChannel(_channelName)`
+  const varIdentRe = /([A-Za-z_$][\w$]*)\s*=\s*(?:const\s+)?(MethodChannel|EventChannel|BasicMessageChannel)\s*(?:<[^>]*>)?\s*\(\s*([A-Za-z_$][\w$]*)\s*[,)]/g;
+  while ((m = varIdentRe.exec(text)) !== null) {
+    const name = resolveConst(m[3]);
+    if (!name) continue; // 解析不到常量就不猜，留给人工
+    varToChan.set(m[1], { kind: m[2], name });
+    chans.push({ kind: m[2], name, index: m.index, viaConst: m[3] });
+  }
+
+  // (b) 裸用法：`MethodChannel(_channelName)` 直接出现在表达式里
+  const bareIdentRe = /(?<![A-Za-z0-9_$.])(MethodChannel|EventChannel|BasicMessageChannel)\s*(?:<[^>]*>)?\s*\(\s*([A-Za-z_$][\w$]*)\s*[,)]/g;
+  while ((m = bareIdentRe.exec(text)) !== null) {
+    const name = resolveConst(m[2]);
+    if (!name) continue;
+    chans.push({ kind: m[1], name, index: m.index, viaConst: m[2] });
+  }
+
+  // 去重：同一个通道可能被上面多条规则同时命中
+  const seen = new Set();
+  const dedupChans = [];
+  for (const c of chans) {
+    const k = `${c.kind}::${c.name}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    dedupChans.push(c);
+  }
+  chans.length = 0;
+  chans.push(...dedupChans);
+
   // 方法调用：`_ch.invokeMethod<T>('name'` / `_ch.invokeMethod('name'`
   const callRe = /([A-Za-z_$][\w$]*)\s*\.\s*invokeMethod\s*(?:<[^>]*>)?\s*\(\s*['"]([^'"]+)['"]/g;
   while ((m = callRe.exec(text)) !== null) {
@@ -372,6 +515,16 @@ export function extractDartSurface(text) {
     if (!chan) continue;
     if (!methods.has(chan.name)) methods.set(chan.name, new Set());
     methods.get(chan.name).add(m[2]);
+  }
+
+  // 方法名在常量里：`_channel.invokeMethod(_nativeEventEnableTorch)`
+  const callIdentRe = /([A-Za-z_$][\w$]*)\s*\.\s*invokeMethod\s*(?:<[^>]*>)?\s*\(\s*([A-Za-z_$][\w$]*)\s*[,)]/g;
+  while ((m = callIdentRe.exec(text)) !== null) {
+    const chan = varToChan.get(m[1]);
+    const meth = resolveConst(m[2]);
+    if (!chan || !meth) continue;
+    if (!methods.has(chan.name)) methods.set(chan.name, new Set());
+    methods.get(chan.name).add(meth);
   }
 
   // 链式一次性写法：`MethodChannel('x').invokeMethod('y')` —— 补充捕获
@@ -403,8 +556,17 @@ export async function extractSurface(pkgDir) {
     maxDepth: 12,
   });
 
-  const dartFiles = files.filter((f) => f.endsWith('.dart') && /[\\/]lib[\\/]/.test(f));
-  const nativeFiles = files.filter((f) => /[\\/]android[\\/]/.test(f));
+  // ★ 必须排除 `example/`：插件的 example 工程是个完整 App，里面有它自己的
+  //   AndroidManifest（常带 INTERNET）、自己的 Dart 入口与原生代码。
+  //   实测证据：torch_light 本身不申请任何权限，但它的 example/android/.../AndroidManifest.xml
+  //   声明了 INTERNET，于是被算进 native-surface，最终写进鸿蒙 module.json5 ——
+  //   **多申请一个用不到的权限**。这类"看起来合理"的多余权限在审核时是真问题。
+  //   同理排除 test / integration_test / build。
+  const isProductPath = (f) => !/[\\/](example|test|integration_test|build|node_modules)[\\/]/.test(f);
+  const productFiles = files.filter(isProductPath);
+
+  const dartFiles = productFiles.filter((f) => f.endsWith('.dart') && /[\\/]lib[\\/]/.test(f));
+  const nativeFiles = productFiles.filter((f) => /[\\/]android[\\/]/.test(f));
 
   // ── Dart 侧：通道 + 方法 ──
   const channels = new Map(); // name -> {name, kind, file, line, methods:Set}
@@ -553,6 +715,25 @@ export function gradeConfidence(anchor, resolved) {
   return { level: anchor.level ?? 'L1', confidence: 'high' };
 }
 
+/**
+ * 按 Dart 方法名挑锚表里的代码变体。
+ *
+ * 一条锚点常常服务同一能力的多个方法（开 / 关 / 探测），它们的**代码不可能相同**。
+ * 见 A-TORCH-SET.variants 的注释：不区分意图会把 `enable` 生成成关闭、
+ * 把 `available` 生成成开关（且返回值类型都不对）。
+ *
+ * 没有 variants 的锚点保持原样，行为不变。
+ */
+export function resolveAnchorCode(mapping, methodName) {
+  if (!mapping) return null;
+  const anchor = ANCHORS.find((a) => a.id === mapping.anchorId);
+  if (!anchor) return mapping.code ?? null;
+  for (const v of anchor.variants ?? []) {
+    if (v.match && v.match.test(String(methodName ?? ''))) return v.code;
+  }
+  return anchor.code ?? mapping.code ?? null;
+}
+
 /** 对一条 nativeCall 在索引里做三步收敛，产出映射结论。 */
 export async function mapCall(api, index) {
   const anchor = ANCHORS.find((a) => a.android.test(api));
@@ -648,9 +829,22 @@ export function renderPlugin(cfg) {
   // ── import 收集 ──
   // ★ 只导入真正用到的名字。ArkTS 对未使用的 import 会告警，而告警在 CI 里
   //   常被当错误处理；更重要的是，多余的 import 会掩盖"到底用了哪些能力"。
+  //
+  // ★★ 但"只导用到的"必须与下面 `impls` 严格对齐：`impls` 恒定包含
+  //   MethodCallHandler（见下方类声明），而这里曾经没把它放进 core ——
+  //   于是**每一个**生成文件都出现 `implements MethodCallHandler` 却没有 import。
+  //   这是类型错误不是语法错误，Gate 3 的 C9（DevEco TS parser 语法校验）
+  //   完全看不见它，只在 `hvigorw assembleHap` 时才炸。
+  //   口径：凡是写进 impls 的名字，必须同时进 core。两者由同一处生成，别分开维护。
+  const implsPlanned = ['FlutterPlugin', 'MethodCallHandler'];
+  if (needsAbility) implsPlanned.push('AbilityAware');
+  if (eventChannels.length) implsPlanned.push('StreamHandler');
+
   const core = new Set(['FlutterPlugin', 'FlutterPluginBinding', 'MethodCall', 'MethodResult', 'MethodChannel']);
   if (eventChannels.length) { core.add('EventChannel'); core.add('EventSink'); core.add('StreamHandler'); core.add('Any'); }
   if (needsAbility) { core.add('AbilityAware'); core.add('AbilityPluginBinding'); }
+  // 与 impls 对齐：实现了就必须导入
+  for (const n of implsPlanned) core.add(n);
 
   const importLines = [];
 
@@ -679,9 +873,8 @@ export function renderPlugin(cfg) {
   }
 
   // ── 类声明 ──
-  const impls = ['FlutterPlugin', 'MethodCallHandler'];
-  if (needsAbility) impls.push('AbilityAware');
-  if (eventChannels.length) impls.push('StreamHandler');
+  // ★ 必须与上面的 implsPlanned 完全一致（含 import），改一处要改两处
+  const impls = [...implsPlanned];
 
   const L = [];
   L.push(`/*`);
@@ -798,12 +991,14 @@ export function renderPlugin(cfg) {
       const mp = mappings.find((x) => x.methodHint === method) ?? null;
       L.push(`    ${first ? 'if' : '} else if'} (call.method === '${method}') {`);
       first = false;
-      if (mp && mp.level !== 'L3' && mp.code) {
+      // ★ 用按方法意图挑出来的代码，而不是映射里那一份通用 code
+      const bodyCode = resolveAnchorCode(mp, method);
+      if (mp && mp.level !== 'L3' && bodyCode) {
         if (mp.level === 'L2') {
           L.push(`      ${TODO_MARK}: ${firstLine(mp.todoReason)}`);
           for (const extra of restLines(mp.todoReason)) L.push(`      // ${extra}`);
         }
-        L.push(renderBody(mp.code, { baseIndent: 6 }));
+        L.push(renderBody(bodyCode, { baseIndent: 6 }));
       } else {
         // L3：可诊断空实现，带能力名，不要让它静默变成 MissingPluginException
         const cap = mp?.anchorId ?? method;
@@ -1528,6 +1723,101 @@ async function mainFn() {
         });
       }
     }
+    // ── variants 自检（★ 这一组来自一次真实事故：三个方法拿到同一段代码）──
+    // 事故回顾：probe 变体排在第一位，正则带 i 时 `is[A-Z]` 等价于 `is`+任意字母，
+    //   "d-isa-ble" 被 probe 抢先命中 → disable_torch 被生成成"探测并返回 boolean"。
+    //   编译通过、回归自检也全绿（当时只断言了 enable 与 probe）。
+    // 所以这里必须同时断言：**每个意图命中正确变体**、**动作词优先于探测词**、
+    //   **认不出的方法名必须显式报错而不是猜**、**变体代码块缩进合法**。
+    const variantCases = [];
+    {
+      const torch = ANCHORS.find((a) => a.id === 'A-TORCH-SET');
+      const pick = (m) => resolveAnchorCode({ anchorId: 'A-TORCH-SET' }, m) ?? '';
+      const firstMatchIdx = (m) => torch.variants.findIndex((v) => v.match && v.match.test(m));
+      // ★ 断言必须只看**可执行代码**：注释里会出现 "绝不要读 call.argument('on')"，
+      //   直接测试全文会把提醒语当成违规证据，出现假阳性。
+      const codeOnly = (s) => s.split('\n')
+        .map((l) => l.replace(/\/\/.*$/, ''))
+        .join('\n');
+      const probe = pick('torch_available');
+      const on = pick('enable_torch');
+      const off = pick('disable_torch');
+
+      variantCases.push({
+        id: 'V1',
+        name: 'torch_available 走探测变体：返回 isTorchSupported()，不碰 setTorchMode',
+        pass: /result\.success\(mgr\.isTorchSupported\(\)\)/.test(codeOnly(probe))
+          && !/setTorchMode/.test(codeOnly(probe)),
+        got: (codeOnly(probe).split('\n').filter((l) => l.trim()).pop() ?? '').trim(),
+      });
+      variantCases.push({
+        id: 'V2',
+        name: 'enable_torch 固定 TorchMode.ON，不读 call.argument，且用插件自己的错误码',
+        pass: /setTorchMode\(camera\.TorchMode\.ON\)/.test(codeOnly(on))
+          && !/call\.argument/.test(codeOnly(on))
+          && /enable_torch_not_available/.test(codeOnly(on)),
+        got: `含ON=${/TorchMode\.ON/.test(codeOnly(on))} 含argument=${/call\.argument/.test(codeOnly(on))} 含约定码=${/enable_torch_not_available/.test(codeOnly(on))}`,
+      });
+      variantCases.push({
+        id: 'V3',
+        name: 'disable_torch 固定 TorchMode.OFF，不读 call.argument，且用插件自己的错误码',
+        pass: /setTorchMode\(camera\.TorchMode\.OFF\)/.test(codeOnly(off))
+          && !/call\.argument/.test(codeOnly(off))
+          && /disable_torch_not_available/.test(codeOnly(off)),
+        got: `含OFF=${/TorchMode\.OFF/.test(codeOnly(off))} 含argument=${/call\.argument/.test(codeOnly(off))} 含约定码=${/disable_torch_not_available/.test(codeOnly(off))}`,
+      });
+      variantCases.push({
+        id: 'V4',
+        name: '反证：disable_torch 的首个命中变体必须是 OFF 变体（探测词不得抢动作词）',
+        pass: firstMatchIdx('disable_torch') >= 0
+          && /TorchMode\.OFF/.test(torch.variants[firstMatchIdx('disable_torch')]?.code ?? ''),
+        got: `首个命中变体序号=${firstMatchIdx('disable_torch')}（OFF 变体应为该序号）`,
+      });
+      variantCases.push({
+        id: 'V5',
+        name: '未知方法名不得猜语义：兜底 code 显式报错，且不含 call.argument',
+        pass: /TORCH_INTENT_UNKNOWN/.test(torch.code) && !/call\.argument/.test(torch.code),
+        got: (torch.code.split('\n').find((l) => l.includes('result.error')) ?? '').trim(),
+      });
+      const badIndent = torch.variants.filter((v) => {
+        const ls = v.code.split('\n').filter((l) => l.trim());
+        return Math.min(...ls.map((l) => l.match(/^\s*/)[0].length)) < 4;
+      });
+      variantCases.push({
+        id: 'V6',
+        name: '变体代码块首行缩进 ≥4（renderBody 去缩进基准正确）',
+        pass: badIndent.length === 0,
+        got: `违规变体数=${badIndent.length}/${torch.variants.length}`,
+      });
+      // ★ 回归守卫：hvigor 会为可能抛异常的 ArkTS 调用告警，
+      //   而 onMethodCall 里未捕获的异常不会变成 PlatformException，只会变成 JS 崩溃。
+      //   所以每个变体都必须自带宽 try/catch，且 catch 里必须 result.error。
+      const noGuard = torch.variants.filter((v) => {
+        const c = codeOnly(v.code);
+        return !/try\s*\{/.test(c) || !/catch\s*\(/.test(c) || !/result\.error\(/.test(c);
+      });
+      variantCases.push({
+        id: 'V7',
+        name: '每个变体自带 try/catch 且 catch 内 result.error（防 JS 层崩溃而非 PlatformException）',
+        pass: noGuard.length === 0,
+        got: `缺 try/catch 的变体数=${noGuard.length}/${torch.variants.length}`,
+      });
+      // ★★ 真机实测出来的最隐蔽一条：
+      //   探测分支原写 `result.error('TORCH_UNSUPPORTED', ...)`，
+      //   而插件 Dart 侧把 PlatformException 一律转成异常、文档却承诺"返回 false"。
+      //   结果：无闪光灯的模拟器上 isTorchAvailable() 抛异常而不是返回 false，
+      //   调用方必须 try/catch 才能问"有没有闪光灯" —— 契约被破坏了。
+      //   断言：探测变体必须出现 success(false)、且不能出现 *_not_available 错误码。
+      variantCases.push({
+        id: 'V8',
+        name: '探测分支"不支持"必须 success(false)（不能 result.error —— 契约承诺返回 bool）',
+        pass: /result\.success\(false\)/.test(codeOnly(probe))
+          && !/not_available/.test(codeOnly(probe)),
+        got: `含success(false)=${/result\.success\(false\)/.test(codeOnly(probe))} 含not_available=${/not_available/.test(codeOnly(probe))}`,
+      });
+    }
+    bad += variantCases.filter((c) => !c.pass).length;
+
     await emit({
       schema: 'flutter-ohos-expert/gen-bridge-selftest@1',
       ok: bad === 0 && bindCases.every((c) => c.pass),
@@ -1540,6 +1830,11 @@ async function mainFn() {
         pass: bindCases.filter((c) => c.pass).length,
         total: bindCases.length,
         failures: bindCases.filter((c) => !c.pass),
+      },
+      variantSelfTest: {
+        pass: variantCases.filter((c) => c.pass).length,
+        total: variantCases.length,
+        failures: variantCases.filter((c) => !c.pass),
       },
       results,
     }, { exitCode: (bad === 0 && bindCases.every((c) => c.pass)) ? 0 : 2 });
@@ -1680,6 +1975,15 @@ async function mainFn() {
           outFiles.push('pubspec.yaml(unchanged)');
         }
       }
+
+      // ★ 记录归属：eval_report 的「人工修复数」靠它区分 agent 写盘与人手改动。
+      //   不记的话所有改动都会被算成人工修复（缺记录按保守侧判），指标直接失去意义。
+      //   ★ 落点必须是**工程**的 .flutter-ohos（eval_report 从那里读），
+      //     不是 srcDir —— srcDir 是插件源码目录（如 plugins/torch_light），
+      //     写到那儿评测脚本永远看不见，等于没记。
+      try {
+        await recordProvenance(path.resolve(outDir), 'gen_bridge', outFiles);
+      } catch { /* provenance 是旁证，写失败不该让生成失败 */ }
     }
 
     surfaceBundle.packages.push({ package: pkg.package, ...surface });

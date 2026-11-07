@@ -45,6 +45,7 @@ export function parsePubspec(text) {
     dependencyOverrides: {},
     pluginPlatforms: {},    // platform -> {package, pluginClass, ...}
     pluginPlatformsRaw: null,
+    pluginImplements: null, // 联邦插件平台实现包：`plugin.implements: <父包名>`
     isPlugin: false,
     isFlutterApp: false,
     error: null,
@@ -146,6 +147,13 @@ export function parsePubspec(text) {
         continue;
       }
       if (/^uses-material-design:/.test(line)) { result.isFlutterApp = true; continue; }
+      // `implements:` —— 联邦插件的**平台实现包**标记，比包名后缀可靠得多。
+      // 例：permission_handler_android 的 pubspec 有 `plugin.implements: permission_handler`。
+      // 这类包只服务某一个平台，对它做"鸿蒙化"没有意义（见 triage 的 T-PLAT 判定）。
+      if (subSection === 'plugin' && /^implements:\s*(.+)$/.test(line) && indent > pluginBaseIndent) {
+        result.pluginImplements = line.match(/^implements:\s*(.+)$/)[1].replace(/['"]/g, '').trim();
+        continue;
+      }
       if (subSection === 'plugin' && /^platforms:\s*$/.test(line) && indent > pluginBaseIndent) {
         subSection = 'platforms';
         platformsBaseIndent = indent;
@@ -217,6 +225,54 @@ const CHANNEL_PATTERNS = [
   { re: /DynamicLibrary\.(open|process)\b/g, kind: 'dart:ffi', group: 0 },
 ];
 
+/**
+ * 通道名放在字符串常量里，再传给通道构造函数 —— 极其常见的写法，必须解析。
+ *
+ * ★ 这是被 torch_light 1.1.0 打出来的真实漏检：
+ *     static const _channelName = 'com.svprdga.torchlight/main';
+ *     static const MethodChannel _channel = MethodChannel(_channelName);
+ *   上面 CHANNEL_PATTERNS 全部要求**字面量实参**，这里实参是标识符，
+ *   于是一个有 1 个通道 / 3 个方法的插件被扫描成「0 通道」。
+ *   后果不是少一条日志：阶段 3 会据此生成**空桥接**，
+ *   Gate 3 因为"没有通道要校验"而轻松放行，最后在真机上
+ *   MissingPluginException —— 正是本项目声称要消灭的那类失败。
+ *
+ * 做法：先收本文件里的字符串常量表，再解析「构造函数(标识符)」形态。
+ * 只做单文件内的常量解析（跨文件解析收益远小于误判风险）。
+ */
+const STRING_CONST_RE = /(?:static\s+)?(?:const|final)\s+(?:String\s+)?([A-Za-z_$][\w$]*)\s*=\s*['"]([^'"]+)['"]\s*;?/g;
+const CHANNEL_WITH_IDENT_RE = /\b(MethodChannel|EventChannel|BasicMessageChannel)\s*(?:<[^>]*>)?\s*\(\s*([A-Za-z_$][\w$]*)\s*[,)]/g;
+
+function findChannelsViaConst(text) {
+  const consts = new Map();
+  let m;
+  STRING_CONST_RE.lastIndex = 0;
+  while ((m = STRING_CONST_RE.exec(text)) !== null) consts.set(m[1], m[2]);
+  if (consts.size === 0) return [];
+
+  const out = [];
+  const lines = text.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (/^\s*\/\//.test(line)) continue;
+    CHANNEL_WITH_IDENT_RE.lastIndex = 0;
+    let hit;
+    while ((hit = CHANNEL_WITH_IDENT_RE.exec(line)) !== null) {
+      const resolved = consts.get(hit[2]);
+      if (!resolved) continue; // 解析不到常量就留给人工，不猜
+      out.push({
+        kind: hit[1],
+        channel: resolved,
+        line: i + 1,
+        text: line.trim().slice(0, 200),
+        resolvedFrom: hit[2],
+      });
+      if (hit.index === CHANNEL_WITH_IDENT_RE.lastIndex) CHANNEL_WITH_IDENT_RE.lastIndex += 1;
+    }
+  }
+  return out;
+}
+
 /** 从一行里数出所有匹配的行号 */
 function findMatches(text, re, kindOf) {
   const out = [];
@@ -278,15 +334,26 @@ function findRoutes(text) {
 // ─────────────────────────────────────────────────────────────
 
 /**
- * 跑 `flutter pub deps --style=compact --json` 拿真实解析结果。
+ * 跑 `flutter pub deps --json` 拿真实解析结果。
  *
  * **为什么必须跑命令而不是读 pubspec**：pubspec 声明的是约束，
  * 实际解析到的版本可能被 `dependency_overrides` 改写，也可能是传递依赖里的
  * 完全不同的包。设计里反复强调"改了配置但行为完全没变"，判别就靠这个。
+ *
+ * ★ `--json` 与 `--style` **互斥**，不能一起传。
+ *   第一版写成 `--style=compact --json`，dart pub 直接拒绝：
+ *     "Cannot combine --json and --style."  exit=64
+ *   后果是**每一个工程**都拿不到解析后的依赖，无条件降级为"只读 pubspec 声明"，
+ *   而 gatePreview 给出的理由看起来像工程本身的问题（"依赖未解析"），
+ *   不像工具 bug。这个降级是静默且普遍的：
+ *     - 看不到传递依赖里的平台包（path_provider → path_provider_android/ohos）
+ *     - 判型拿到的是**门面包**的约束版本，不是真实提供原生实现的包
+ *     - T1 纯 Dart 判定失去依据（传递依赖根本没进列表）
+ *   所以这里只用 `--json`；样式由 JSON 结构化输出本身保证。
  */
 async function resolveDeps(projectDir, flutterPath) {
   const flutter = flutterPath ?? 'flutter';
-  const r = await run(flutter, ['pub', 'deps', '--style=compact', '--json'], {
+  const r = await run(flutter, ['pub', 'deps', '--json'], {
     cwd: projectDir, timeoutMs: 180_000,
   });
   if (!r.ok) {
@@ -470,6 +537,13 @@ async function mainFn() {
         }
       }
     }
+    // 常量持通道名的写法（`MethodChannel(_channelName)`）—— 见 findChannelsViaConst 注释
+    for (const ch of findChannelsViaConst(t)) {
+      channelDeclarations.push({
+        kind: ch.kind, channel: ch.channel, file: rel, line: ch.line, inLocalDep,
+        resolvedFrom: ch.resolvedFrom,
+      });
+    }
     for (const s of findInvokeSites(t)) {
       invokeSites.push({ file: rel, inLocalDep, ...s });
     }
@@ -490,8 +564,17 @@ async function mainFn() {
   const packages = [];
 
   // 先在工程内定位 path 依赖的源码目录
+  // ★ 必须包含 `dependencyOverrides`：把上游插件 vendor 到本工程再改造，是
+  //   鸿蒙化的标准做法（`torch_light: 1.1.0` 仍在 dependencies，实际源码由
+  //   dependencyOverrides 指到 plugins/torch_light）。只看 dependencies 会拿到
+  //   `source: path` 却定位不到 srcDir，于是被判"证据不完备 → T?"，
+  //   Gate 2 又被卡死 —— 而这是完全合法的工程形态。
   const localPathDeps = new Map();
-  for (const [name, d] of Object.entries({ ...pubspec.dependencies, ...pubspec.devDependencies })) {
+  for (const [name, d] of Object.entries({
+    ...pubspec.dependencies,
+    ...pubspec.devDependencies,
+    ...(pubspec.dependencyOverrides ?? {}),
+  })) {
     if (d.kind === 'path' && d.path) {
       localPathDeps.set(name, path.resolve(projectDir, d.path));
     }
@@ -576,6 +659,8 @@ async function mainFn() {
       // 三处并查的第 ① 处：pubspec 的 flutter.plugin.platforms
       pluginPlatforms: pkgPubspec?.pluginPlatforms ?? null,
       isPluginAnyPlatform: pkgPubspec?.isPlugin ?? null,
+      // 联邦插件的平台实现包标记（结构化证据，优于包名后缀猜测）
+      pluginImplements: pkgPubspec?.pluginImplements ?? null,
       // 第 ② 处：android/ ios/ ohos/ 目录
       dirs: { android: hasAndroid, ios: hasIos, ohos: hasOhos },
       // 判据完备性：false 表示"看不到源码"，不得据此判 T1

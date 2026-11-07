@@ -11,19 +11,19 @@
 | | |
 |---|---|
 | **交付时间** | **2026-12-23** |
-| **当前进度（自行估算）** | **约 42%** |
-| 封版口径 | 剩余 50 天（今日 2026-11-03），对应设计方案 §八 的 W1–W7 排期 |
+| **当前进度（自行估算）** | **约 48%** |
+| 封版口径 | 剩余 46 天（今日 2026-11-07），对应设计方案 §八 的 W1–W7 排期 |
 | 估算口径 | 按**可被第三方重跑验证的端到端能力**加权，**不按文件数、不按代码行数** |
-| 上次更新 | 2026-11-03 |
+| 上次更新 | 2026-11-07 |
 
-**为什么不填更高。** 四阶段流水线的 10 个脚本已经能跑（8621 行、**83 条自检断言全绿**、真机模拟器上 V6/V7/V8 实跑通过），但**验收要看的那三件事还一件都没有**：没有基准集、没有评测用例集、没有一个真实项目从 `build hap` 跑到冷启。工具面做完了不等于链路证明过了 —— 后者才是剩下的 58%。
+**为什么不填更高。** 断点已经从"跑不通"挪到了"只跑通过一个项目"。四阶段流水线现在能在一个真实工程上端到端走完并给出三个可复算的数字（编译成功 / 功能完备度 100%（7/7）/ 人工修复数 0），且设备侧 10 项检查全过；但**基准集仍是空的** —— 1 个 demo 工程跑通只证明"链路存在"，不证明"泛化得住"。10 个基准项目里 0 个落盘，`evals.json` 未建，`assets/templates` 三个目录仍为空，`capability-map` 的 6 个能力族 yaml 一份没有。这些才是剩下的 52%。
 
 ### 进度明细
 
 | 模块 | 权重 | 完成度 | 折合 | 现状 |
 |---|---|---|---|---|
-| 阶段 1–4 脚本（确定性工具链） | 25 | 87% | 21.8 | 10 个 `.mjs` 全部可执行；**6 个脚本有自检共 83 条断言**；`doctor` / `scan` / `build` / `eval` 4 个编排型脚本尚无断言 |
-| 真实项目压测与三个验收数字 | 20 | 0% | 0 | **最大缺口**：0/10 个基准项目跑过，`build` 成功率 / 完备度 / 人工修复数**目前无法计算** |
+| 阶段 1–4 脚本（确定性工具链） | 25 | 90% | 22.5 | 10 个 `.mjs` 全部可执行；**6 个脚本有自检共 105 条断言**；`doctor` / `scan` / `build` / `eval` 4 个编排型脚本尚无断言 |
+| 真实项目压测与三个验收数字 | 20 | 25% | 5.0 | 1/10 个基准项目端到端跑通，三个数字**首次可复算**（编译 True / 完备度 100%（7/7）/ 人工修复 0）；基准集本身仍空 |
 | references 知识库 | 10 | 40% | 4.0 | 已落 4 份（env-matrix / arkts-bridge-contract / verification-protocol / capability-map）；缺 6 份 |
 | 文档（SKILL / FILES / README / 验收清单） | 10 | 80% | 8.0 | 缺 `docs/delivery-checklist.md`（`AGENTS.md` 已引用）；`SKILL.md` 阶段 4 章节缺实际命令与判据 |
 | benchmarks 基准集 | 10 | 5% | 0.5 | 仅空目录骨架，缺 `projects.yaml`（10 项目）、commit 快照、结果落盘 |
@@ -31,7 +31,7 @@
 | assets/templates | 7 | 0% | 0 | `ohos-app/` `plugin-bridge/` `ability/` 三个子目录**均为空** |
 | evals 用例集 | 5 | 0% | 0 | `evals/evals.json` 未建（设计 10 条，含 1 条负向） |
 | 子智能体定义 | 5 | 100% | 5.0 | 4 个（scaffold-engineer / bridge-generator / build-fixer / device-verifier），含硬护栏与 NEVER 断言 |
-| **合计** | **100** | — | **≈42.1 → 42%** | |
+| **合计** | **100** | — | **≈47.8 → 48%** | |
 
 > 权重按"缺了它验收就过不了"的程度分：基准集与压测合计 30%，是当前唯一能让数字从"无法计算"变成"可复现"的路径，所以权重给得最高。
 
@@ -41,7 +41,25 @@
 
 1. 完成度只在**有可执行证据**时上调 —— 脚本通过自检、或真机实跑通过、或基准项目跑通。**写完文件不算完成。**
 2. 新增模块时同步加行，不同步调总权重；`合计` 必须仍为 100%。
-3. 下一次预计在基准集与 `evals.json` 落盘后（目标 60%），再下一次在首个真实项目端到端跑通后（目标 75%）。
+3. 下一次预计在基准集 `projects.yaml` 与 `evals.json` 落盘后（目标 60%），再下一次在 10 个基准项目跑满、三个数字可按项目复算后（目标 75%）。
+
+### 本轮已闭环的证据链
+
+一个 demo 工程（5 个真实 pub.dev 插件：`path_provider` / `connectivity_plus` / `flutter_secure_storage` / `permission_handler` / `torch_light`）在 API 26 模拟器上从零跑到冷启：
+
+| 环节 | 结果 |
+|---|---|
+| 阶段 2 判型 | 69 条目，unresolved = 0（T0=4 / T1=47 / T2=1 / T3=2 / 平台实现包=12 / 不适用=3） |
+| 阶段 2′ 脚手架 | `compatibleSdkVersion` 校准为 `26.0.0`；CAMERA + GET_NETWORK_INFO 权限写入并三语言 reason 齐备 |
+| 阶段 3 桥接 | `TorchLightPlugin.ets` 三个方法语义正确、均带 try/catch、返回值类型与 Dart 契约一致 |
+| 签名 | `devecocli auth login` → `signature generate`，profile 绑定 `com.example.demo_app` / type=debug |
+| Gate4(build) | S1–S7 全过，产物 `entry-default-signed.hap` 22.4MB |
+| Gate4(device) | 11 项检查：10 pass / 1 skip（V2 无 p12 口令，由 V2b 等价替代） |
+| 用例级 | `[E2E]` 协议 9 条：**PASS 7 / FAIL 0 / SKIP 2**（SKIP 为手电筒开关，模拟器无闪光灯） |
+| 评测 | **编译成功 True · 完备度 100%（7/7）· 人工修复 0 → accept** |
+
+> 口径说明：人工修复 0 处的 git 基线建于迁移完成之后，故此数字证明的是「管线重复执行不产生额外人工改动」，
+> **不证明**迁移过程零人工介入。事实上 T0-b / T0-c 两档仍需人手改 import 与调用点，这是当前已知的自动化缺口。
 
 ---
 
@@ -79,7 +97,7 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
         │
        有
         ▼
-判定 B 生态已适配？ ── 有 ──► T0 换源（零代码生成）
+判定 B 生态已适配？ ── 有 ──► T0 换源（分三档，见下）
         │
        无
         ▼
@@ -91,6 +109,20 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
 ```
 
 **判得准 T1，工作量砍一大半**——10K 行的工程往往直接依赖十几个、传递依赖几十个包，其中大多数是纯 Dart，根本不用鸿蒙化。
+
+#### T0 换源不是「加个依赖就行」——实测分三档
+
+同名 `*_ohos` 包存在 ≠ 能替换主包。实测四个真实插件，落在三个不同档位，判错档位就是 `MissingPluginException` 或 `UnsupportedError('unsupported_platform')`：
+
+| 档位 | 硬判据 | 实例 | 实际需要的改动 |
+|---|---|---|---|
+| **T0-a 透明换源** | `*_ohos` 依赖 `<主包>_platform_interface`，Dart 侧由主包经 `instance` 转发 | `path_provider_ohos`、`connectivity_plus_ohos` | 仅加依赖 |
+| **T0-b 换 import** | 同为联邦实现，但**主包的平台分支没有 ohos 分支**，落到 `else` 抛异常 | `flutter_secure_storage_ohos`（主包 9.2.4 只认 web/linux/ios/android/windows/macos 六支，鸿蒙上必然走 `else`） | 加依赖 + **改 import 到 ohos 包**（它自带同名类，多一个 `Platform.operatingSystem == 'ohos'` 分支） |
+| **T0-c 换 API** | `*_ohos` **不依赖**主包的 platform_interface，用自有通道与自有类型 | `permission_handler_ohos`（通道 `com.harmonycandies.permission_handler_ohos`，API 是 `checkPermissionStatus(String)` → `PermissionStatusOhos`） | 加依赖 + **整段重写调用点** |
+
+**一条硬判据就能分出真假：看换源包的 `dependencies` 里有没有 `<主包>_platform_interface`。**
+没有 → 一定不是联邦实现（`implements` 字段也不会有），把它当 `permission_handler` 用只会得到 `MissingPluginException`。
+这与本项目已有的「假 T1 防线」（看不到源码 ≠ 没有原生实现）互为镜像：**看起来能替换 ≠ 真能替换**。
 
 ---
 

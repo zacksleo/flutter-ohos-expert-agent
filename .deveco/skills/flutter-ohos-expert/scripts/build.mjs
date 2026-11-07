@@ -34,8 +34,9 @@ import {
   parseArgs,
   readJson,
   readText,
-  resolveSdkRoot,
   resolveFlutter,
+  resolveSdkRoot,
+  resolveTool,
   run,
   writeJson,
 } from './shared/utils.mjs';
@@ -130,18 +131,35 @@ const STEPS = [
  *   ohos/build/default/outputs/default/*.hap
  * 所以不能用固定路径，只能按目录扫。
  */
-async function findHapArtifacts(ohosDir) {
+/**
+ * 找 .hap 产物。
+ *
+ * ★ 必须搜**多个根**，不能只搜 ohos/：
+ *   `flutter build hap` 的实际产物落在 `<工程根>/build/ohos/hap/entry-default-signed.hap`，
+ *   而不是 `ohos/` 里（hvigor 自己的 outputs 才在 ohos/entry/build 下）。
+ *   第一版只 walk(ohosDir)，于是在构建**成功**的工程上报
+ *   "ohos/ 下没有任何 .hap 产物"，把人引向"是不是 hvigor 输出路径变了"的死胡同。
+ *   rel 统一相对 relBase 计算，报告里给的是人能直接 cd 过去的路径。
+ */
+async function findHapArtifacts(dirs, relBase) {
   const { walk } = await import('./shared/utils.mjs');
-  const all = await walk(ohosDir, { maxDepth: 8 });
-  return all
-    .filter((f) => f.endsWith('.hap'))
-    .map((f) => ({
-      path: f,
-      rel: path.relative(ohosDir, f),
-      bytes: 0, // 下面补
-      signed: /-signed\.hap$/.test(f),
-    }))
-    .sort((a, b) => (a.signed === b.signed ? 0 : a.signed ? -1 : 1));
+  const seen = new Set();
+  const out = [];
+  for (const dir of [].concat(dirs)) {
+    if (!(await isDir(dir))) continue;
+    const all = await walk(dir, { maxDepth: 8 });
+    for (const f of all) {
+      if (!f.endsWith('.hap') || seen.has(f)) continue;
+      seen.add(f);
+      out.push({
+        path: f,
+        rel: path.relative(relBase ?? dir, f),
+        bytes: 0, // 下面补
+        signed: /-signed\.hap$/.test(f),
+      });
+    }
+  }
+  return out.sort((a, b) => (a.signed === b.signed ? 0 : a.signed ? -1 : 1));
 }
 
 /** 读文件大小，失败返回 0（不因为拿不到 size 就把整步判失败）。 */
@@ -163,6 +181,16 @@ async function sizeOf(p) {
  *   于是"har 在、但里面是空的"这种状态会一路传到编译期，报一个毫不相关的错。
  *   这里用 tar -tzf 真的列一遍内容，能列出 entry 才算数。
  */
+/**
+ * 列目录项名字；目录不存在时抛错（调用方用 try/catch 当"这层没有"处理）。
+ * 单独写一个而不是用 readdir(..., {withFileTypes})，是因为这里只关心名字，
+ * 且 ohpm 的 .ohpm 目录里全是 `@ohos+包名@base64hash` 这种怪名字。
+ */
+async function readdirNames(dir) {
+  const { readdir } = await import('node:fs/promises');
+  return readdir(dir);
+}
+
 async function checkHarReadable(harPath) {
   if (!(await isFile(harPath))) {
     return { ok: false, detail: `文件不存在：${harPath}`, entries: 0 };
@@ -288,25 +316,65 @@ async function mainFn() {
             const p = path.join(harDir, c);
             if (await isFile(p)) found.push({ name: c, ...(await checkHarReadable(p)) });
           }
-          if (found.length === 0) {
+
+          // ★ 布局因 SDK 版本而异，必须两条路都认：
+          //   (a) 旧版：flutter 工具把 har 复制到 ohos/har/ 下（上面已查）
+          //   (b) 新版（本机 SDK 实测）：不落 ohos/har/，而是由 ohpm 解析成模块目录
+          //         ohos/oh_modules/.ohpm/@ohos+flutter_ohos@<hash>/oh_modules/@ohos/flutter_ohos
+          //       再由 ohos/entry/oh_modules/@ohos/flutter_ohos 软链过去。
+          //   第一版只查 (a)，于是在一个**构建完全成功**的工程上报
+          //   "ohos/har/ 下没有可用的 har"，把一个已经通过的阶段判成失败。
+          //   判据：该目录是不是真的 har 模块 —— oh-package.json5 与 src 都在。
+          const moduleHits = [];
+          const scanRoots = [
+            path.join(ohosDir, 'oh_modules', '.ohpm'),
+            path.join(ohosDir, 'oh_modules', '@ohos'),
+            path.join(ohosDir, 'entry', 'oh_modules', '@ohos'),
+          ];
+          for (const root of scanRoots) {
+            let names = [];
+            try { names = await readdirNames(root); } catch { continue; }
+            for (const n of names) {
+              // 既覆盖 .ohpm 里的 @ohos+flutter_ohos@hash，也覆盖普通 @ohos 下的 flutter_ohos
+              if (!/^@?ohos\+flutter_ohos@/.test(n) && n !== 'flutter_ohos') continue;
+              const dir = path.join(root, n);
+              const inner = n === 'flutter_ohos'
+                ? dir
+                : path.join(dir, 'oh_modules', '@ohos', 'flutter_ohos');
+              const hasPkg = await isFile(path.join(inner, 'oh-package.json5'));
+              const hasSrc = await isDir(path.join(inner, 'src'));
+              if (hasPkg && hasSrc) moduleHits.push(inner);
+            }
+          }
+
+          if (found.length === 0 && moduleHits.length === 0) {
             return {
               status: 'fail',
               critical: true,
-              detail: `ohos/har/ 下没有可用的 har。检查 pub get 是否成功、以及 ohos/oh-package.json5 的 dependencies 是否声明了 @ohos/flutter_ohos`,
-              evidence: `目录：${harDir}`,
+              detail: `既没有 ohos/har/*.har，也没有 ohpm 解析出的 @ohos/flutter_ohos 模块目录。检查 pub get 是否成功、以及 ohos/entry/oh-package.json5 的 dependencies 是否声明了 @ohos/flutter_ohos`,
+              evidence: `已查目录：${harDir}；${scanRoots.join('；')}`,
             };
           }
           const bad = found.filter((f) => !f.ok);
+          const parts = [];
+          if (found.length) parts.push(`${found.length} 个 har：${found.map((f) => `${f.name}(${f.entries} 项)`).join('、')}`);
+          if (moduleHits.length) parts.push(`ohpm 模块：${moduleHits.map((m) => path.relative(ohosDir, m)).join('、')}`);
           return {
             status: bad.length === 0 ? 'pass' : 'fail',
             critical: true,
-            detail: `${found.length} 个 har：${found.map((f) => `${f.name}(${f.entries} 项)`).join('、')}${bad.length ? `；${bad.length} 个不可解析` : ''}`,
-            evidence: bad.map((b) => `${b.name}: ${b.detail}`).join('\n'),
+            detail: `${parts.join('；')}${bad.length ? `；${bad.length} 个 har 不可解析` : ''}`,
+            evidence: [
+              bad.map((b) => `${b.name}: ${b.detail}`).join('\n'),
+              moduleHits.length ? `har 模块含 oh-package.json5 + src，可被 hvigor 解析` : '',
+            ].filter(Boolean).join('\n'),
           };
         }
 
         if (step.id === 'S5') {
-          const found = await findHapArtifacts(ohosDir);
+          const found = await findHapArtifacts(
+            [ohosDir, path.join(projectDir, 'build')],
+            projectDir,
+          );
           if (found.length === 0) {
             return {
               status: 'fail',

@@ -86,6 +86,16 @@ const LOG_PATTERNS = [
  * 自己解析 ASN.1 是这里最容易写错的地方（DER 长度编码、嵌套 SEQUENCE），
  * 写错了会得到"两个都不一样的摘要"，然后被误读成"材料不配套"。
  */
+/** 读二进制文件（profile p7b 是 DER，不能当 utf8 文本读一遍再写）。 */
+async function readBinary(p) {
+  try {
+    const { readFile } = await import('node:fs/promises');
+    return await readFile(p);
+  } catch {
+    return null;
+  }
+}
+
 async function spkiOf(certPath) {
   const r = await run('openssl', ['x509', '-in', certPath, '-pubkey', '-noout', '-outform', 'DER'], { timeoutMs: 30_000 });
   if (!r.ok) {
@@ -367,6 +377,79 @@ async function mainFn() {
     };
   }, { critical: true });
 
+  // ── V2b 签名产物自洽（verify-app + profile bundleName 对齐）──
+  //
+  // 为什么单列一项，而不是并进 V2：
+  //   V2 比的是"本机 ~/.ohos/config 里的材料互不配套"，需要 p12 口令，常常 skip。
+  //   而**真正会让人踩坑的是另一种**：材料本身自洽、签名也成功了，
+  //   但 profile 绑定的 bundleName 与工程不一致 —— 装不上或装上起不来。
+  //   这是实测事故：为了复用旧材料把 bundleName 改成 com.example.auto_sign，
+  //   后来又改回来，构建缓存残留旧包名 → 装机后 native abort：
+  //     [LoadJSPandaFile] load hsp failed, hsp name:com.example.auto_sign/entry
+  //   而 --skip-install 场景下连装都没装，只有提前比 bundleName 才能拦住。
+  //
+  // verify-app 不需要任何口令，所以这一项**永远能跑**，不该是 skip。
+  await report.guarded('V2b', 'device', '签名产物自洽（verify-app + profile bundleName）', async () => {
+    const hapPath = args.hap ?? (await guessHapPath(projectDir));
+    if (!hapPath) return { status: 'skip', detail: '找不到 .hap，未验证签名产物（不等于通过）' };
+
+    const signTool = path.join(
+      (await resolveSdkRoot({ cwd: projectDir })).resolved ?? '',
+      'default', 'openharmony', 'toolchains', 'lib', 'hap-sign-tool.jar',
+    );
+    if (!(await isFile(signTool))) {
+      return { status: 'skip', detail: `找不到 hap-sign-tool.jar（${signTool}），无法验证签名产物` };
+    }
+    const java = (await resolveTool('java', { cwd: projectDir }))?.path ?? 'java';
+    const outDir = path.join(projectDir, '.flutter-ohos');
+    const chainOut = path.join(outDir, '.verify-chain.cer');
+    const profOut = path.join(outDir, '.verify-profile.p7b');
+    await ensureDir(outDir);
+    const vr = await run(java, [
+      '-jar', signTool, 'verify-app',
+      '-inFile', hapPath, '-outCertChain', chainOut, '-outProfile', profOut,
+    ], { cwd: projectDir, timeoutMs: 120_000 });
+
+    const evidence = [evidenceFromRun(vr, { maxLines: 12 })];
+    if (!vr.ok) {
+      return {
+        status: 'fail', critical: true,
+        detail: `verify-app 失败（exit=${vr.code}）—— hap 签名无效或结构被破坏`,
+        evidence: evidence.join('\n'),
+      };
+    }
+
+    // 从导出的 profile 里读 bundle-name。p7b 是 PKCS#7 包裹的 JSON，
+    // 不解析 ASN.1 也能用正则取字段（实测可行，且不引入额外依赖）。
+    const profBuf = await readBinary(profOut);
+    const profText = profBuf ? profBuf.toString('utf8') : '';
+    const profBundle = profText.match(/"bundle-name"\s*:\s*"([^"]+)"/)?.[1] ?? null;
+    const profType = profText.match(/"type"\s*:\s*"([^"]+)"/)?.[1] ?? null;
+    const projectBundle = bundleName ?? (await guessBundleName(projectDir));
+
+    if (!profBundle) {
+      return {
+        status: 'warn', critical: true,
+        detail: 'verify-app 通过，但未能从导出的 profile 中解析出 bundle-name（格式可能变化）',
+        evidence: evidence.join('\n'),
+      };
+    }
+    evidence.push(`profile.type=${profType ?? '?'}  profile.bundle-name=${profBundle}  工程 bundleName=${projectBundle}`);
+
+    const same = profBundle === projectBundle;
+    return {
+      status: same ? 'pass' : 'fail',
+      // ★ 必须恒为 critical：这一项是 V2 的免口令替代品，它过了才能豁免 V2 的 skip。
+      //   写成 `critical: !same` 会导致通过时降级成非关键项，gate 就不会认这次替代。
+      critical: true,
+      substitutes: ['V2'],
+      detail: same
+        ? `verify-app 通过；profile 绑定 bundleName 与工程一致（${profBundle}，type=${profType ?? '?'}）`
+        : `profile 绑定的 bundleName=${profBundle}，而工程是 ${projectBundle} —— 签出来的 hap 装不上，或装上后加载 HSP 失败（native abort）。必须重新生成与工程同名的签名材料，或把工程 bundleName 对齐。`,
+      evidence: evidence.join('\n'),
+    };
+  }, { critical: true, substitutes: ['V2'] });
+
   // ── V3 安装 ──
   let installed = false;
   if (!skipInstall) {
@@ -423,7 +506,9 @@ async function mainFn() {
         id: 'V5', cls: 'device', title: `冷启 ${COLD_START_WAIT_MS / 1000}s 后进程存活`,
         status: pid ? 'pass' : 'fail',
         critical: true,
-        detail: pid ? `pid=${pid}` : '进程不存在 —— 启动即崩溃（看 V6 的 hilog）',
+        detail: pid
+          ? `pid=${pid}`
+          : `进程不存在 —— 启动即崩溃。${await readCrashReason(hdc, bundle, projectDir)}`,
         evidence: evidenceFromRun(pidRun, { maxLines: 6 }),
       });
 
@@ -537,6 +622,70 @@ async function mainFn() {
     evidence: evidenceFromRun(snapRun, { maxLines: 6 }),
   });
 
+  // ── V9 用例级结果（[E2E] 协议 → features.json）──
+  //
+  // ★ 为什么这一项必须存在：
+  //   eval_report 的「功能完备度」读 features.json，而**全项目没有任何脚本产出它**，
+  //   于是那个指标永远是 "无法计算"，Gate 5 永远过不了。
+  //   这里把它接上：App 打印 `[E2E] <id> <PASS|FAIL|SKIP> <ms>ms :: <detail>`，
+  //   由本脚本解析成逐条结果。
+  //
+  // ★ 为什么 PASS 之外的用例也要进产物：
+  //   只写通过项等于自证，完备度恒为 100%。SKIP 必须留在清单里，
+  //   由 eval_report 决定它是否计入分母（当前策略：不计入，但显式列出）。
+  if (hasHdc) {
+    const e2eRun = await run(hdc, ['shell', 'hilog', '-x'], { cwd: projectDir, timeoutMs: 60_000 });
+    const e2eText = `${e2eRun.stdout}\n${e2eRun.stderr}`;
+    const re = /\[E2E\]\s+(\S+)\s+(PASS|FAIL|SKIP)\s+(\d+)ms\s*(?:::\s*(.*))?/g;
+    const seen = new Map(); // id → 最早出现的那条（同一行会被重复打印多次）
+    let m;
+    while ((m = re.exec(e2eText)) !== null) {
+      const id = m[1].trim();
+      // `summary` 是 App 自己的汇总行（pass=8 fail=0 skip=2），不是一条用例。
+      // 把它算进去会让分母凭空 +1 且恒为 PASS，完备度被系统性抬高。
+      if (id === 'summary') continue;
+      if (seen.has(id)) continue;
+      seen.set(id, { name: id, status: m[2], ms: Number(m[3]), detail: (m[4] ?? '').trim() });
+    }
+    const features = [...seen.values()];
+    if (features.length === 0) {
+      report.add({
+        id: 'V9', cls: 'device', title: '用例级结果（[E2E] 协议）',
+        status: 'skip', critical: false,
+        detail: 'hilog 中没有 [E2E] 行 —— 应用未按协议打印用例结果，功能完备度无法计算',
+      });
+    } else {
+      const pass = features.filter((f) => f.status === 'PASS').length;
+      const fail = features.filter((f) => f.status === 'FAIL').length;
+      const skip = features.filter((f) => f.status === 'SKIP').length;
+      const payload = {
+        schema: 'flutter-ohos-expert/features@1',
+        generatedAt: new Date().toISOString(),
+        source: 'hilog [E2E] 协议（App 自报，非本脚本推断）',
+        // total 只算**真正跑过**的用例；SKIP 单列，避免"没测=满分"也避免"不可测=扣分"
+        total: pass + fail,
+        passed: pass,
+        failed: fail,
+        skipped: skip,
+        features,
+      };
+      await ensureDir(outDir);
+      await writeJson(path.join(outDir, 'features.json'), payload);
+      report.add({
+        id: 'V9', cls: 'device', title: '用例级结果（[E2E] 协议）',
+        // 有 FAIL 就是失败：用例是功能是否可用的直接证据，比控件树更接近用户视角
+        status: fail === 0 ? 'pass' : 'fail',
+        critical: true,
+        detail: `${features.length} 条用例：PASS ${pass} / FAIL ${fail} / SKIP ${skip}`
+          + (fail ? `；失败项：${features.filter((f) => f.status === 'FAIL').map((f) => f.name).join('、')}` : '')
+          + (skip ? `；未执行：${features.filter((f) => f.status === 'SKIP').map((f) => f.name).join('、')}` : ''),
+        evidence: features.map((f) => `${f.name} ${f.status} ${f.ms}ms :: ${f.detail}`).join('\n'),
+      });
+    }
+  } else {
+    report.add({ id: 'V9', cls: 'device', title: '用例级结果（[E2E] 协议）', status: 'skip', detail: '找不到 hdc' });
+  }
+
   await finish(report, outDir, {});
 }
 
@@ -549,11 +698,22 @@ function countNodes(node) {
 }
 
 /** 在 ohos/ 下找已签名的 hap，挑最新那个。 */
+/**
+ * 猜 hap 路径。
+ *
+ * ★ 必须搜两个根，不能只搜 ohos/：
+ *   `flutter build hap` 把产物放在 `<工程根>/build/ohos/hap/entry-default-signed.hap`，
+ *   而不是 ohos/ 里。第一版只 walk(ohos)，于是构建明明成功，
+ *   V3（安装）却因为"找不到 hap"判失败、V2b 与 V5 连带 skip —— 一次误判连坐三项。
+ */
 async function guessHapPath(projectDir) {
   const { walk } = await import('./shared/utils.mjs');
-  const ohos = path.join(projectDir, 'ohos');
-  if (!(await isDir(ohos))) return null;
-  const haps = (await walk(ohos, { maxDepth: 8 })).filter((f) => f.endsWith('.hap'));
+  const roots = [path.join(projectDir, 'build'), path.join(projectDir, 'ohos')];
+  const haps = [];
+  for (const root of roots) {
+    if (!(await isDir(root))) continue;
+    haps.push(...(await walk(root, { maxDepth: 8 })).filter((f) => f.endsWith('.hap')));
+  }
   if (haps.length === 0) return null;
   const { stat } = await import('node:fs/promises');
   const withTime = [];
@@ -574,6 +734,48 @@ async function guessBundleName(projectDir) {
   return t.match(/"bundleName"\s*:\s*"([^"]+)"/)?.[1] ?? null;
 }
 
+/**
+ * 进程死了，**原因**才是要交付的东西。
+ *
+ * 这条是实测补上的：V5 一开始只写"进程不存在 —— 启动即崩溃（看 V6 的 hilog）"。
+ * 而那次崩溃是 **native abort**，hilog 里干干净净（V6 全绿），
+ * 真正的死因只在 faultlogger 的 cppcrash 日志里：
+ *
+ *   LastFatalMessage:[default] [LoadJSPandaFile] load hsp failed,
+ *     hsp name:com.example.auto_sign/entry, errorMsg:Get shared HspPath failed
+ *
+ * 一句话就指出根因：改过 bundleName 但没清构建缓存，hap 里残留旧包名的 HSP 引用。
+ * 没有这一行，读报告的人只会看到"启动即崩"，然后去翻 Dart 代码。
+ *
+ * 所以：V5 失败时必须顺手把 cppcrash / jscrash 的 LastFatalMessage 带出来。
+ */
+async function readCrashReason(hdc, bundle, cwd) {
+  const pick = await run(
+    hdc,
+    ['shell', `ls -t /data/log/faultlog/faultlogger/ | grep -E "(cpp|js)crash-${bundle}-" | head -1`],
+    { cwd, timeoutMs: 20_000 },
+  );
+  const name = pick.stdout.trim().split('\n').pop()?.trim();
+  if (!name) return '（faultlogger 中无该应用的崩溃日志：可能是装完从未启动，或日志已轮转）';
+
+  const cat = await run(
+    hdc,
+    ['shell', `cat /data/log/faultlog/faultlogger/${name}`],
+    { cwd, timeoutMs: 30_000 },
+  );
+  const text = cat.stdout ?? '';
+  const fatal = text.match(/LastFatalMessage:\s*(.+)/)?.[1]?.trim() ?? null;
+  const sig = text.match(/Reason:\s*(.+)/)?.[1]?.trim() ?? null;
+  const parts = [`崩溃日志=${name}`];
+  if (sig) parts.push(`信号=${sig}`);
+  if (fatal) parts.push(`致命信息=${fatal}`);
+  // 附一条可执行的提示，避免只报现象不给方向
+  if (fatal && /load hsp failed|HspPath/i.test(fatal)) {
+    parts.push('判据=hap 内残留了旧 bundleName 的 HSP 引用，通常是改过 bundleName 却没 flutter clean 就重建');
+  }
+  return parts.join('；');
+}
+
 async function finish(report, outDir, extra) {
   const summary = report.summary();
   // ★ reason 必须把"关键项被跳过"也说出来。
@@ -582,7 +784,11 @@ async function finish(report, outDir, extra) {
   const reasons = [];
   if (summary.criticalFailed.length) reasons.push(`关键检查失败：${summary.criticalFailed.join('、')}`);
   if (summary.criticalSkipped?.length) reasons.push(`关键检查未验证：${summary.criticalSkipped.join('、')}（skip 不等于通过）`);
-
+  // 被等价替代的 skip 要写在 reason 里：读者必须能一眼看出
+  // "V2 没跑，但不是漏验 —— 是 V2b 用更强的方式验过了"，而不是以为它被静默忽略了。
+  const substNote = summary.substitutedSkips?.length
+    ? `等价替代：${summary.substitutedSkips.join('、')}（被替代项未执行，由后者提供证据）`
+    : null;
   const payload = {
     ...report.toJSON(),
     ...extra,
@@ -592,8 +798,9 @@ async function finish(report, outDir, extra) {
       name: '设备验证',
       open: summary.gateOpen,
       reason: summary.gateOpen
-        ? '安装 / 冷启 / 日志免疫 / 控件树 四项关键检查全部通过'
+        ? `安装 / 冷启 / 日志免疫 / 控件树 四项关键检查全部通过${substNote ? `；${substNote}` : ''}`
         : `${reasons.join('；')}。注意：日志命中即失败，即使 UI 看起来正常`,
+      substitutions: summary.substitutedSkips ?? [],
       nextAction: summary.gateOpen
         ? `生成评测报告：node scripts/eval_report.mjs --dir ${outDir} --project ${report.meta.project}`
         : '按失败项归因：编译期漏检 → 回阶段 3；权限缺失 → 补 module.json5；能力不支持 → 转 T3 降级',

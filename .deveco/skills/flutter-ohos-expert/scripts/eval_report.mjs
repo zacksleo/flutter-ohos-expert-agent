@@ -98,18 +98,24 @@ function judgeProject({ build, verification }) {
   };
 }
 
-/** 功能完备度：从 verification 的控件树与日志结论折算。 */
+/** 功能完备度：从 verification 的逐条 API 结果折算。 */
 function judgeFeatures(verification, manifest) {
   // 没有功能清单就无法算完备度 —— 返回 null 而不是 100%，避免"没测=满分"
   const rawTotal = manifest?.features?.length ?? manifest?.total ?? null;
   if (!rawTotal) return { total: null, reached: null, ratio: null, note: '没有功能清单（features.json），无法计算完备度' };
 
   // ★ 分母只放**真正执行过**的用例。
-  //   SKIP（如模拟器无闪光灯、系统弹窗需人工点击）在物理上就测不了，
-  //   把它算进分母等于用硬件差异给迁移质量扣分；但也不能假装它通过了 ——
-  //   所以单独统计 skipped 并在 note/display 里如实写出来。
+  //   SKIP 表示"没查/查不了"，把它算进分母等于用硬件差异给迁移质量扣分；
+  //   但也不能假装它通过了 —— 所以单独统计并如实写出。
+  //
+  //   UNSUPPORTED 与 SKIP 的区别必须保留：
+  //     UNSUPPORTED = 查过了，确认能力不存在，且插件/桥接**显式声明**了不支持
+  //     SKIP        = 压根没查（前置依赖没就绪）
+  //   前者是"有结论的结论"，计入分母；后者没有结论，剔出分母。
   const featuresArr = Array.isArray(manifest?.features) ? manifest.features : null;
   const skipped = featuresArr ? featuresArr.filter((f) => f.status === 'SKIP').length : 0;
+  const unsupported = featuresArr ? featuresArr.filter((f) => f.status === 'UNSUPPORTED').length : 0;
+  const failed = featuresArr ? featuresArr.filter((f) => f.status === 'FAIL').length : 0;
   const total = rawTotal - skipped;
 
   const byId = Object.fromEntries((verification?.checks ?? []).map((c) => [c.id, c]));
@@ -126,18 +132,21 @@ function judgeFeatures(verification, manifest) {
     return logOk ? total : 0;
   })();
 
+  const parts = [];
+  if (!treeOk) parts.push('控件树不可达（白屏）');
+  else if (!logOk) parts.push('hilog 有致命命中，功能点按未完成计');
+  if (unsupported) parts.push(`${unsupported} 项能力缺失（已显式声明不支持，非缺陷）`);
+  if (failed) parts.push(`${failed} 项失败（缺陷）`);
+  if (skipped) parts.push(`${skipped} 项 SKIP 未计入分母`);
+
   return {
     total,
     reached,
     skipped,
+    unsupported,
+    failed,
     ratio: total ? Number((reached / total).toFixed(4)) : null,
-    note: !treeOk
-      ? '控件树不可达（白屏）'
-      : !logOk
-        ? 'hilog 有致命命中，功能点按未完成计'
-        : skipped
-          ? `按清单折算；${skipped} 项 SKIP 因设备能力不足未执行，未计入分母`
-          : '按清单折算',
+    note: parts.length ? parts.join('；') : '按 API 清单折算，全部可判定',
   };
 }
 
@@ -163,7 +172,25 @@ async function countManualEdits(projectDir, outDir) {
     };
   }
   const changed = gitCheck.stdout.split('\n').map((l) => l.slice(3).trim()).filter(Boolean);
-  const untrackedByAgent = changed.filter((f) => known.has(f) || f.startsWith('.flutter-ohos/') || f.startsWith('ohos/'));
+
+  // ★ 生成物必须排除，否则「人工修复数」被工具噪音污染：
+  //   flutter pub get 改 pubspec.lock、ohpm install 改 oh-package-lock.json5 与
+  //   oh_modules 下的符号链接、构建改 build/ —— 这些每次跑管线都会变，人却没动过一行。
+  //   实测：不排除时该指标报 6 处，全部是生成物；排除后只剩真正手写的测试脚手架。
+  //   规则只收"人不会手写"的路径，宁窄勿宽 —— 放宽会把真实人工改动也放走。
+  const GENERATED = [
+    /(^|\/)oh_modules\//,
+    /(^|\/)build\//,
+    /(^|\/)\.dart_tool\//,
+    /(^|\/)\.flutter-ohos\//,
+    /(^|\/)pubspec\.lock$/,
+    /(^|\/)oh-package-lock\.json5$/,
+  ];
+  const isGenerated = (f) => GENERATED.some((re) => re.test(f));
+
+  const untrackedByAgent = changed.filter(
+    (f) => known.has(f) || f.startsWith('ohos/') || isGenerated(f),
+  );
   const manual = changed.filter((f) => !untrackedByAgent.includes(f));
 
   return {
@@ -171,9 +198,12 @@ async function countManualEdits(projectDir, outDir) {
     tracked: true,
     totalChanged: changed.length,
     attributedToAgent: untrackedByAgent.length,
+    ignoredGenerated: changed.filter(isGenerated).length,
     manualFiles: manual.slice(0, 30),
     note: hasProv
-      ? `provenance.json 记录 ${known.size} 个 agent 写盘路径；未记录且被改动的判为人工修复`
+      ? `provenance.json 记录 ${known.size} 个 agent 写盘路径；`
+        + `已排除 ${changed.filter(isGenerated).length} 个工具生成物；`
+        + '未记录且非生成物的改动才判为人工修复'
       : '没有 provenance.json —— 所有改动都按人工修复计（不能因为缺少记录就免检）',
   };
 }
@@ -223,6 +253,28 @@ async function mainFn() {
 
   const blockers = [];
   if (project.failed.length) blockers.push(`链路未走完：${project.failed.join('、')}`);
+
+  // ★ 闸门关闭必须进 blocker。
+  //   第一版只看 features.ratio 与 manualEdits，于是出现"deviceGate=false 却 accept"
+  //   的自相矛盾结论：闸门已经关了，结论却说通过。
+  //   闸门是各阶段自己的判据（skips 也算关），比顶层百分比更接近事实。
+  if (gates.buildGate === false) blockers.push('构建闸门（Gate4 build）未通过');
+  if (gates.deviceGate === false) {
+    const bad = (verification.value?.checks ?? [])
+      .filter((c) => c.status === 'fail' && c.critical !== false)
+      .map((c) => `${c.id} ${c.title ?? ''}`.trim());
+    blockers.push(`设备闸门（Gate4 device）未通过${bad.length ? `：${bad.join('、')}` : '（原因未标注）'}`);
+  }
+
+  // ★ 逐条 API 失败必须单列。百分比只说明"差多少"，失败清单才回答"哪个功能坏了"。
+  //   而且它有独立价值：即使完备度 > 80% 阈值，只要有一项 FAIL 就是缺陷，不能靠平均分掩盖。
+  if (features.failed > 0) {
+    const names = (manifest?.features ?? [])
+      .filter((f) => f.status === 'FAIL')
+      .map((f) => `${f.plugin ?? '?'}.${f.api ?? f.name}`);
+    blockers.push(`${features.failed} 个 API 失败：${names.join('、')}`);
+  }
+
   if (features.ratio != null && features.ratio < 0.8) blockers.push(`功能完备度 ${(features.ratio * 100).toFixed(1)}% < 80%`);
   if (manual.count != null && manual.count > 0) blockers.push(`人工修复 ${manual.count} 处（要求 0）`);
   if (manual.count === null) blockers.push('人工修复数无法计算（非 git 仓库）—— 不判通过');
@@ -248,12 +300,16 @@ async function mainFn() {
         display: features.ratio == null
           ? '无法计算'
           : `${(features.ratio * 100).toFixed(1)}%（${features.reached}/${features.total}）`
-            + (features.skipped ? `，另有 ${features.skipped} 项 SKIP 未执行` : ''),
+            + (features.unsupported ? `，${features.unsupported} 项不支持` : '')
+            + (features.failed ? `，${features.failed} 项失败` : '')
+            + (features.skipped ? `，${features.skipped} 项 SKIP` : ''),
         total: features.total,
         reached: features.reached,
+        unsupported: features.unsupported ?? 0,
+        failed: features.failed ?? 0,
         skipped: features.skipped ?? 0,
         note: features.note,
-        source: { file: 'features.json + verification-report.json', field: 'checks[id=V6,V7,V9]' },
+        source: { file: 'features.json + api-coverage.json + verification-report.json', field: 'checks[id=V6,V7,V9]' },
       },
       manualEdits: {
         value: manual.count,

@@ -11,19 +11,19 @@
 | | |
 |---|---|
 | **交付时间** | **2026-12-23** |
-| **当前进度（自行估算）** | **约 48%** |
-| 封版口径 | 剩余 46 天（今日 2026-11-07），对应设计方案 §八 的 W1–W7 排期 |
+| **当前进度（自行估算）** | **约 51%** |
+| 封版口径 | 剩余 45 天（今日 2026-11-08），对应设计方案 §八 的 W1–W7 排期 |
 | 估算口径 | 按**可被第三方重跑验证的端到端能力**加权，**不按文件数、不按代码行数** |
-| 上次更新 | 2026-11-07 |
+| 上次更新 | 2026-11-08 |
 
-**为什么不填更高。** 断点已经从"跑不通"挪到了"只跑通过一个项目"。四阶段流水线现在能在一个真实工程上端到端走完并给出三个可复算的数字（编译成功 / 功能完备度 100%（7/7）/ 人工修复数 0），且设备侧 10 项检查全过；但**基准集仍是空的** —— 1 个 demo 工程跑通只证明"链路存在"，不证明"泛化得住"。10 个基准项目里 0 个落盘，`evals.json` 未建，`assets/templates` 三个目录仍为空，`capability-map` 的 6 个能力族 yaml 一份没有。这些才是剩下的 52%。
+**为什么不填更高。** 断点已经从"跑不通"挪到了"只跑通过一个项目"。四阶段流水线能在一个真实工程上端到端走完并给出三个可复算的数字，且**验证深度已从"7 个冒烟用例"推进到"32 个 API 全覆盖"**：每个 API 都有 PASS / UNSUPPORTED / FAIL 的明确归属，无一遗漏，其中查出 **2 个真实缺陷**（都属上游插件实现问题，只测 7 项时完全不可见）。但**基准集仍是空的** —— 1 个 demo 工程跑通只证明"链路存在"，不证明"泛化得住"。10 个基准项目里 0 个落盘，`evals.json` 未建，`assets/templates` 三个目录仍为空，`capability-map` 的 6 个能力族 yaml 一份没有。这些才是剩下的 49%。
 
 ### 进度明细
 
 | 模块 | 权重 | 完成度 | 折合 | 现状 |
 |---|---|---|---|---|
-| 阶段 1–4 脚本（确定性工具链） | 25 | 90% | 22.5 | 10 个 `.mjs` 全部可执行；**6 个脚本有自检共 105 条断言**；`doctor` / `scan` / `build` / `eval` 4 个编排型脚本尚无断言 |
-| 真实项目压测与三个验收数字 | 20 | 25% | 5.0 | 1/10 个基准项目端到端跑通，三个数字**首次可复算**（编译 True / 完备度 100%（7/7）/ 人工修复 0）；基准集本身仍空 |
+| 阶段 1–4 脚本（确定性工具链） | 25 | 92% | 23.0 | 10 个 `.mjs` 全部可执行；**6 个脚本有自检共 113 条断言**；`doctor` / `scan` / `build` / `eval` 4 个编排型脚本尚无断言 |
+| 真实项目压测与三个验收数字 | 20 | 40% | 8.0 | 1/10 个项目端到端跑通，且**API 级全覆盖 32/32**：27 通过 / 3 显式不支持 / 2 真实缺陷；三个数字可复算（编译 True / 可判定通过率 93.1% / 人工改造 0 处）；基准集本身仍空 |
 | references 知识库 | 10 | 40% | 4.0 | 已落 4 份（env-matrix / arkts-bridge-contract / verification-protocol / capability-map）；缺 6 份 |
 | 文档（SKILL / FILES / README / 验收清单） | 10 | 80% | 8.0 | 缺 `docs/delivery-checklist.md`（`AGENTS.md` 已引用）；`SKILL.md` 阶段 4 章节缺实际命令与判据 |
 | benchmarks 基准集 | 10 | 5% | 0.5 | 仅空目录骨架，缺 `projects.yaml`（10 项目）、commit 快照、结果落盘 |
@@ -31,7 +31,7 @@
 | assets/templates | 7 | 0% | 0 | `ohos-app/` `plugin-bridge/` `ability/` 三个子目录**均为空** |
 | evals 用例集 | 5 | 0% | 0 | `evals/evals.json` 未建（设计 10 条，含 1 条负向） |
 | 子智能体定义 | 5 | 100% | 5.0 | 4 个（scaffold-engineer / bridge-generator / build-fixer / device-verifier），含硬护栏与 NEVER 断言 |
-| **合计** | **100** | — | **≈47.8 → 48%** | |
+| **合计** | **100** | — | **≈51.3 → 51%** | |
 
 > 权重按"缺了它验收就过不了"的程度分：基准集与压测合计 30%，是当前唯一能让数字从"无法计算"变成"可复现"的路径，所以权重给得最高。
 
@@ -53,13 +53,28 @@
 | 阶段 2′ 脚手架 | `compatibleSdkVersion` 校准为 `26.0.0`；CAMERA + GET_NETWORK_INFO 权限写入并三语言 reason 齐备 |
 | 阶段 3 桥接 | `TorchLightPlugin.ets` 三个方法语义正确、均带 try/catch、返回值类型与 Dart 契约一致 |
 | 签名 | `devecocli auth login` → `signature generate`，profile 绑定 `com.example.demo_app` / type=debug |
-| Gate4(build) | S1–S7 全过，产物 `entry-default-signed.hap` 22.4MB |
-| Gate4(device) | 11 项检查：10 pass / 1 skip（V2 无 p12 口令，由 V2b 等价替代） |
-| 用例级 | `[E2E]` 协议 9 条：**PASS 7 / FAIL 0 / SKIP 2**（SKIP 为手电筒开关，模拟器无闪光灯） |
-| 评测 | **编译成功 True · 完备度 100%（7/7）· 人工修复 0 → accept** |
+| Gate4(build) | S1–S7 全过，产物 `entry-default-signed.hap` 22.5MB |
+| Gate4(device) | 11 项检查：10 pass / 1 skip（V2 无 p12 口令，由 V2b 等价替代）；V9 逐 API 汇总 |
+| **API 覆盖** | **32 个 API 全覆盖（100%），每个都有明确归属**：`PASS 27` / `UNSUPPORTED 3` / `FAIL 2` / `SKIP 0` |
+| 评测 | 编译成功 True · 可判定通过率 **93.1%（27/29）** · 迁移产物人工改造 **0 处** · 结论 **reject** |
 
-> 口径说明：人工修复 0 处的 git 基线建于迁移完成之后，故此数字证明的是「管线重复执行不产生额外人工改动」，
-> **不证明**迁移过程零人工介入。事实上 T0-b / T0-c 两档仍需人手改 import 与调用点，这是当前已知的自动化缺口。
+**32 个 API 的分布**（每个插件按其公开面全量测，不是抽样）：
+
+| 插件 | API | PASS | UNSUPPORTED | FAIL |
+|---|---|---|---|---|
+| `path_provider` | 9 | 8 | 1（`getLibraryDirectory`，系统无 library 目录） | 0 |
+| `connectivity_plus` | 2 | 1 | 0 | 1（`onConnectivityChanged`） |
+| `flutter_secure_storage` | 6 | 5 | 0 | 1（`readAll`） |
+| `permission_handler` | 12 | 12 | 0 | 0 |
+| `torch_light` | 3 | 1 | 2（`enableTorch` / `disableTorch`，无闪光灯） | 0 |
+
+两个 `FAIL` 是**上游插件自身的实现缺陷**，且都只在"测到该 API"时才现形：
+
+- `onConnectivityChanged`：`onListen` 只注册变化回调，**不推当前状态快照** → 网络稳定时永久等不到首事件（`checkConnectivity` 一直是绿的）。
+- `readAll`：用 `rawKey.split('_')[1]` 还原 key，而 `write` 存裸 key、前缀常量为空串 → key 全被截断塌缩（`write`/`read`/`delete` 都是对的）。
+
+> 口径说明：`人工改造 0 处` 指 `ohos/` 下的桥接、权限、依赖声明全部由脚本生成；唯一的人工改动是测试执行体 `lib/main.dart`（32 项断言逻辑本身必须人写），已如实计入 `manualEdits=1`。
+> 结论 `reject` 是因为那 2 个上游缺陷未修 —— **有缺陷就不给通过**，不用平均分掩盖。
 
 ---
 
@@ -167,6 +182,37 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
 
 - `Invalid SDK hash`（00308018）——**工具链缺陷，不是项目的错**。host `dart-sdk` 校验 `dart-sdk-ohos` 的产物，build ID 不可能一致。加 `--no-tree-shake-icons`，**默认就带**，别等失败再重试。
 - `ohpm install failed`（00306053）——**多半是假性失败**。报错文案说"Verify the Internet connection"，实际网络和仓库都正常。先无条件重跑一次 ohpm。
+
+---
+
+## 验证协议：四态判定与 `not support` 契约
+
+验证结果的**状态语义**比状态数量重要。只分"通过 / 失败"会把硬件差异判成缺陷；只分"通过 / 失败 / 跳过"则会把缺陷藏进"跳过"里 —— 两者都让指标失去意义。
+
+所以设备侧验证用**四态**，每态对应一个可复算的判据：
+
+| 状态 | 含义 | 判定依据 |
+|---|---|---|
+| `PASS` | 能力真实可用 | 调用成功且返回值满足契约 |
+| `UNSUPPORTED` | 能力确实没有，**且被显式声明** | `UnsupportedError` / 约定错误码 / 类型化的 `*NotAvailableException` |
+| `FAIL` | 本应可用却失败 | 挂起超时、`MissingPluginException`、返回值类型不符、静默假成功 |
+| `SKIP` | 压根没查 | 前置依赖未就绪 |
+
+**关键在 `UNSUPPORTED` 与 `FAIL` 的分界：必须"显式声明"才算不支持。** 静默挂起、静默返回成功一律判 `FAIL`。这条规矩让"没实现"和"实现错了"在指标上彻底分开 —— 前者是可接受降级，后者是要修的东西。
+
+`not support` 的三种合法表达（实测样本）：
+
+| 形态 | 实例 | 判定方式 |
+|---|---|---|
+| Dart 层直接抛 | `getLibraryPath()` → `throw UnsupportedError('... not supported on OHOS')` | catch `UnsupportedError` |
+| 插件约定的错误码 | `enable_torch` → `result.error('enable_torch_not_available', …)` | 码表匹配 |
+| 类型化异常 | Dart 侧 `switch(e.code)` 映射成 `EnableTorchNotAvailableException` | catch 具体异常类型（最可靠） |
+
+> **硬约束：桥接侧不得为了"命名统一"改插件的错误码。**
+> `torch_light.dart` 写死的是 `case 'enable_torch_not_available':`；若桥接返回 `ENABLE_TORCH_NOT_SUPPORTED`，Dart 会落到 `default` 分支，精确异常退化成通用异常 —— 编译通过、运行不报错、语义丢了。
+> 因此码表的唯一可信来源是**插件自己的 Dart 源码字面量**，`gen_bridge` 从源码抽取并生成 `not-supported-codes.json`，同时断言"桥接用到的码必须在码表里"，编造码会让生成阶段直接失败。
+
+一个反面样本说明为什么必须区分：设备无闪光灯时 `enableTorch()` **必须抛 `EnableTorchNotAvailableException`**。如果它静默返回成功就是**假成功** —— 调用方以为灯亮了，实际什么都没发生。验证代码因此把这个场景做成正面断言：静默成功判 `FAIL`。
 
 ---
 

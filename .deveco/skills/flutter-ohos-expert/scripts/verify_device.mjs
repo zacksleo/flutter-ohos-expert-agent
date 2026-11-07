@@ -622,30 +622,67 @@ async function mainFn() {
     evidence: evidenceFromRun(snapRun, { maxLines: 6 }),
   });
 
-  // ── V9 用例级结果（[E2E] 协议 → features.json）──
+  // ── V9 用例级结果（[E2E] 协议 → features.json + api-coverage.json）──
   //
   // ★ 为什么这一项必须存在：
   //   eval_report 的「功能完备度」读 features.json，而**全项目没有任何脚本产出它**，
   //   于是那个指标永远是 "无法计算"，Gate 5 永远过不了。
-  //   这里把它接上：App 打印 `[E2E] <id> <PASS|FAIL|SKIP> <ms>ms :: <detail>`，
-  //   由本脚本解析成逐条结果。
+  //   这里把它接上：App 打印
+  //     `[E2E] <id> <PASS|FAIL|UNSUPPORTED|SKIP> <ms>ms :: plugin=… api=… reason=… | <detail>`
+  //
+  // ★ 为什么是四态而不是三态：
+  //   UNSUPPORTED = 能力确实没有，且插件/桥接**显式**表达了不支持（UnsupportedError /
+  //   约定错误码 / 类型化的 NotAvailable 异常）。它与 FAIL 的区别是"缺陷 vs 环境"，
+  //   与 SKIP 的区别是"查过且确认没有 vs 压根没查"。
+  //   三者混用会把桥接写错藏进"设备不支持"里 —— 那正是最不该被掩盖的一类问题。
   //
   // ★ 为什么 PASS 之外的用例也要进产物：
-  //   只写通过项等于自证，完备度恒为 100%。SKIP 必须留在清单里，
-  //   由 eval_report 决定它是否计入分母（当前策略：不计入，但显式列出）。
+  //   只写通过项等于自证，完备度恒为 100%。FAIL / UNSUPPORTED / SKIP 全部留在清单里，
+  //   由 eval_report 决定各自计入哪个分母。
   if (hasHdc) {
-    const e2eRun = await run(hdc, ['shell', 'hilog', '-x'], { cwd: projectDir, timeoutMs: 60_000 });
-    const e2eText = `${e2eRun.stdout}\n${e2eRun.stderr}`;
-    const re = /\[E2E\]\s+(\S+)\s+(PASS|FAIL|SKIP)\s+(\d+)ms\s*(?:::\s*(.*))?/g;
+    // ★ 必须自己重跑一遍并**累积**抓取，不能单次抓现有缓冲区。
+    //   hilog -x 是环形缓冲区，单次抓取会被系统日志挤出窗口：
+    //   实测把 App 跑完、静置 30s 后再单抓，[E2E] 行数为 0；
+    //   而每 2.5s 抓一次并累积，34 条全部拿到。
+    //   元凶是 openAppSettings 会拉起系统设置页，随后数百行 AppPermissionViewModel
+    //   日志把 [E2E] 行挤出缓冲区 —— 这正是"日志看起来空 = 以为没输出"的陷阱。
+    if (bundle) {
+      try {
+        await run(hdc, ['shell', 'aa', 'force-stop', bundle], { timeoutMs: 20_000 });
+        await run(hdc, ['shell', 'hilog', '-r'], { timeoutMs: 20_000 });
+        await run(hdc, ['shell', 'aa', 'start', '-a', 'EntryAbility', '-b', bundle], { timeoutMs: 20_000 });
+      } catch { /* 重跑失败则退回"抓现有缓冲"策略，至少不阻断 */ }
+    }
+    const chunks = [];
+    for (let i = 0; i < 12; i += 1) {
+      const r = await run(hdc, ['shell', 'hilog', '-x'], { cwd: projectDir, timeoutMs: 60_000 });
+      chunks.push(`${r.stdout}\n${r.stderr}`);
+      if (i < 11) await new Promise((res) => setTimeout(res, 2500));
+    }
+    const e2eText = chunks.join('\n');
+    const re = /\[E2E\]\s+(\S+)\s+(PASS|FAIL|UNSUPPORTED|SKIP)\s+(\d+)ms\s*::\s*(.*)/g;
+    // detail 段的元信息：plugin=… api=… [reason=…] | 人话
+    const metaRe = /plugin=(\S+)\s+api=(\S+)(?:\s+reason=(\S+))?\s*\|\s*(.*)/;
     const seen = new Map(); // id → 最早出现的那条（同一行会被重复打印多次）
     let m;
     while ((m = re.exec(e2eText)) !== null) {
       const id = m[1].trim();
-      // `summary` 是 App 自己的汇总行（pass=8 fail=0 skip=2），不是一条用例。
-      // 把它算进去会让分母凭空 +1 且恒为 PASS，完备度被系统性抬高。
-      if (id === 'summary') continue;
+      // 这两行是 App 的元信息，不是用例：
+      //   summary                      —— 自汇总，算进去会让分母凭空 +1 且恒为 PASS
+      //   coverage.not_supported_codes —— 码表自报，用于一致性校验
+      if (id === 'summary' || id === 'coverage.not_supported_codes') continue;
       if (seen.has(id)) continue;
-      seen.set(id, { name: id, status: m[2], ms: Number(m[3]), detail: (m[4] ?? '').trim() });
+      const rest = (m[4] ?? '').trim();
+      const mm = metaRe.exec(rest);
+      seen.set(id, {
+        name: id,
+        status: m[2],
+        ms: Number(m[3]),
+        plugin: mm ? mm[1] : '-',
+        api: mm ? mm[2] : '-',
+        reason: mm && mm[3] ? mm[3] : '',
+        detail: mm ? mm[4].trim() : rest,
+      });
     }
     const features = [...seen.values()];
     if (features.length === 0) {
@@ -655,31 +692,89 @@ async function mainFn() {
         detail: 'hilog 中没有 [E2E] 行 —— 应用未按协议打印用例结果，功能完备度无法计算',
       });
     } else {
-      const pass = features.filter((f) => f.status === 'PASS').length;
-      const fail = features.filter((f) => f.status === 'FAIL').length;
-      const skip = features.filter((f) => f.status === 'SKIP').length;
+      const cnt = (s) => features.filter((f) => f.status === s).length;
+      const pass = cnt('PASS');
+      const fail = cnt('FAIL');
+      const unsupported = cnt('UNSUPPORTED');
+      const skip = cnt('SKIP');
       const payload = {
-        schema: 'flutter-ohos-expert/features@1',
+        schema: 'flutter-ohos-expert/features@2',
         generatedAt: new Date().toISOString(),
         source: 'hilog [E2E] 协议（App 自报，非本脚本推断）',
-        // total 只算**真正跑过**的用例；SKIP 单列，避免"没测=满分"也避免"不可测=扣分"
-        total: pass + fail,
+        // total = **有明确结论**的用例数（PASS + FAIL + UNSUPPORTED）。
+        // SKIP 单列：它表示"没查/查不了"，既不算通过也不该被当成失败。
+        total: pass + fail + unsupported,
         passed: pass,
         failed: fail,
+        unsupported,
         skipped: skip,
         features,
       };
       await ensureDir(outDir);
       await writeJson(path.join(outDir, 'features.json'), payload);
+
+      // ── API 覆盖矩阵：按 (plugin, api) 聚合 ──
+      //   为什么不能只报"用例数"：一个插件 9 个 API 只测 2 个时，
+      //   "2 条用例全绿"和"功能完备"是两件事。分母必须是 API 面。
+      const byPkg = new Map();
+      for (const f of features) {
+        const key = f.plugin || '-';
+        if (!byPkg.has(key)) byPkg.set(key, []);
+        byPkg.get(key).push(f);
+      }
+      const plugins = [...byPkg.entries()].map(([plugin, list]) => {
+        const c = (s) => list.filter((x) => x.status === s).length;
+        return {
+          plugin,
+          apis: list.length,
+          pass: c('PASS'),
+          fail: c('FAIL'),
+          unsupported: c('UNSUPPORTED'),
+          skip: c('SKIP'),
+          unsupportedApis: list.filter((x) => x.status === 'UNSUPPORTED')
+            .map((x) => ({ api: x.api, reason: x.reason, detail: x.detail })),
+          failedApis: list.filter((x) => x.status === 'FAIL')
+            .map((x) => ({ api: x.api, detail: x.detail })),
+        };
+      }).sort((a, b) => a.plugin.localeCompare(b.plugin));
+
+      const concluded = pass + fail + unsupported;
+      const coverage = {
+        schema: 'flutter-ohos-expert/api-coverage@1',
+        generatedAt: new Date().toISOString(),
+        source: 'hilog [E2E] 协议；每项 API 一条，按 (plugin, api) 去重',
+        totals: {
+          apis: features.length,
+          concluded,
+          pass,
+          fail,
+          unsupported,
+          skip,
+          // 有结论率：跑了并给出了明确判断的比例
+          coverageRatio: features.length ? Number((concluded / features.length).toFixed(4)) : null,
+          // 通过率：在"可判定"的项里通过的比例。UNSUPPORTED 不计入分母 ——
+          // 硬件本就没有的能力不该拉低通过率，但它在上一行 coverageRatio 里是被如实统计的。
+          passRate: (pass + fail) ? Number((pass / (pass + fail)).toFixed(4)) : null,
+        },
+        plugins,
+        unsupported: features.filter((f) => f.status === 'UNSUPPORTED')
+          .map((f) => ({ plugin: f.plugin, api: f.api, reason: f.reason, detail: f.detail })),
+        failures: features.filter((f) => f.status === 'FAIL')
+          .map((f) => ({ plugin: f.plugin, api: f.api, detail: f.detail })),
+      };
+      await writeJson(path.join(outDir, 'api-coverage.json'), coverage);
+
       report.add({
         id: 'V9', cls: 'device', title: '用例级结果（[E2E] 协议）',
-        // 有 FAIL 就是失败：用例是功能是否可用的直接证据，比控件树更接近用户视角
+        // 有 FAIL 就是失败：用例是功能是否可用的直接证据，比控件树更接近用户视角。
+        // UNSUPPORTED 不拉红：那是能力缺失，且已被显式声明 —— 但必须逐条列出，不许沉默。
         status: fail === 0 ? 'pass' : 'fail',
         critical: true,
-        detail: `${features.length} 条用例：PASS ${pass} / FAIL ${fail} / SKIP ${skip}`
-          + (fail ? `；失败项：${features.filter((f) => f.status === 'FAIL').map((f) => f.name).join('、')}` : '')
-          + (skip ? `；未执行：${features.filter((f) => f.status === 'SKIP').map((f) => f.name).join('、')}` : ''),
-        evidence: features.map((f) => `${f.name} ${f.status} ${f.ms}ms :: ${f.detail}`).join('\n'),
+        detail: `${features.length} 个 API：PASS ${pass} / FAIL ${fail} / UNSUPPORTED ${unsupported} / SKIP ${skip}`
+          + (fail ? `；失败：${features.filter((f) => f.status === 'FAIL').map((f) => `${f.plugin}.${f.api}`).join('、')}` : '')
+          + (unsupported ? `；不支持：${features.filter((f) => f.status === 'UNSUPPORTED').map((f) => `${f.plugin}.${f.api}(${f.reason || '?'})`).join('、')}` : ''),
+        evidence: features.map((f) => `${f.plugin}.${f.api} ${f.status}`
+          + `${f.reason ? `[${f.reason}]` : ''} ${f.ms}ms :: ${f.detail}`).join('\n'),
       });
     }
   } else {

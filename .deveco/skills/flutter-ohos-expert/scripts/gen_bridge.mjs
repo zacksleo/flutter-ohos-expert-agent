@@ -132,6 +132,31 @@ export const UNIMPLEMENTED_ERROR = 'UnimplementedError';
  *
  * @param {{probe?: boolean, mode?: 'ON'|'OFF'}} opts
  */
+/**
+ * 从插件 Dart 源码抽取「能力缺失」类错误码。
+ *
+ * ★ 为什么必须从 Dart 源码扫，而不是手写一张码表：
+ *   错误码是 Dart 侧 `switch (e.code)` 的**契约字面量**，不是桥接侧可自由命名的
+ *   内部细节。实测 torch_light.dart 里写死的是
+ *     case _errorEnableTorchNotAvailable:  // 'enable_torch_not_available'
+ *   若桥接生成器为了"命名统一"改成 `ENABLE_TORCH_NOT_SUPPORTED`，
+ *   Dart 侧会落到 default 分支，把精确的 EnableTorchNotAvailableException
+ *   退化成通用的 EnableTorchException —— 语义精度丢失，而编译、运行都不报错。
+ *
+ *   所以码表的唯一可信来源是插件自己的 Dart 源码。手写码表等于允许编造。
+ */
+export function extractNotSupportedCodes(dartSource) {
+  const codes = new Set();
+  const re = /['"]([a-z0-9_]*(?:not_available|not_supported|unsupported)[a-z0-9_]*)['"]/gi;
+  let m;
+  while ((m = re.exec(dartSource)) !== null) {
+    const code = m[1];
+    // 排除把整句人话当码的情况（'getLibraryPath is not supported on OHOS' 里有空格，已被正则排除）
+    if (/^[a-z0-9_]+$/i.test(code)) codes.add(code);
+  }
+  return [...codes].sort();
+}
+
 function torchBody({ probe = false, mode = null } = {}) {
   const op = probe ? 'probe' : (mode === 'ON' ? 'enable' : 'disable');
   const ctxMsg = probe
@@ -1818,6 +1843,48 @@ async function mainFn() {
     }
     bad += variantCases.filter((c) => !c.pass).length;
 
+    // ── 码表抽取自检（★ 防止"桥接编造 Dart 认不出的错误码"）──
+    // 背景：torch_light.dart 用 switch(e.code) 把 'enable_torch_not_available'
+    //   映射成 EnableTorchNotAvailableException。桥接侧若为"命名统一"改成
+    //   'ENABLE_TORCH_NOT_SUPPORTED'，Dart 落到 default，精确异常退化成通用异常，
+    //   而编译、运行、甚至手测都不报错 —— 只有码表比对能拦住。
+    const codeCases = [];
+    {
+      const sample = [
+        "static const _errorEnableTorchNotAvailable = 'enable_torch_not_available';",
+        "static const _errorDisableTorchNotAvailable = 'disable_torch_not_available';",
+        "throw UnsupportedError('getLibraryPath is not supported on OHOS');",
+        "result.error('NO_ABILITY_CONTEXT', 'x', null);",
+        "result.error('ENABLE_TORCH_NOT_SUPPORTED', 'x', null);",
+      ].join('\n');
+      const got = extractNotSupportedCodes(sample);
+      codeCases.push({
+        id: 'C1',
+        name: '能从 Dart 源码抓到 not_available 字面量',
+        pass: got.includes('enable_torch_not_available') && got.includes('disable_torch_not_available'),
+        got: got.join(','),
+      });
+      codeCases.push({
+        id: 'C2',
+        name: '不把整句人话当错误码（UnsupportedError 的描述文本含空格）',
+        pass: !got.some((c) => /\s/.test(c)),
+        got: got.join(','),
+      });
+      codeCases.push({
+        id: 'C3',
+        name: '非能力缺失类错误码（NO_ABILITY_CONTEXT）不入选',
+        pass: !got.includes('NO_ABILITY_CONTEXT'),
+        got: got.join(','),
+      });
+      codeCases.push({
+        id: 'C4',
+        name: '本身就是 NOT_SUPPORTED 命名的码也能被抓到（用于识别编造码）',
+        pass: got.includes('ENABLE_TORCH_NOT_SUPPORTED'),
+        got: got.join(','),
+      });
+    }
+    bad += codeCases.filter((c) => !c.pass).length;
+
     await emit({
       schema: 'flutter-ohos-expert/gen-bridge-selftest@1',
       ok: bad === 0 && bindCases.every((c) => c.pass),
@@ -1835,6 +1902,11 @@ async function mainFn() {
         pass: variantCases.filter((c) => c.pass).length,
         total: variantCases.length,
         failures: variantCases.filter((c) => !c.pass),
+      },
+      codeSelfTest: {
+        pass: codeCases.filter((c) => c.pass).length,
+        total: codeCases.length,
+        failures: codeCases.filter((c) => !c.pass),
       },
       results,
     }, { exitCode: (bad === 0 && bindCases.every((c) => c.pass)) ? 0 : 2 });
@@ -1878,6 +1950,9 @@ async function mainFn() {
   const t2 = (triage.packages ?? []).filter((p) => p.type === 'T2');
   const results = [];
   let surfaceBundle = { packages: [] };
+  // 「能力缺失」错误码汇总。来源是插件的 Dart 源码（唯一可信来源），
+  // 供设备验证阶段把 PlatformException 归类成 UNSUPPORTED 而不是 FAIL。
+  const notSupportedAll = [];
 
   for (const pkg of t2) {
     const srcDir = pkgDirOf(pkg.package);
@@ -1988,6 +2063,36 @@ async function mainFn() {
 
     surfaceBundle.packages.push({ package: pkg.package, ...surface });
 
+    // ── 抽取「能力缺失」错误码：只认插件 Dart 源码里真实存在的字面量 ──
+    //   不手写码表，因为错误码是 Dart 侧 switch 的契约；编造新码只会落 default 分支。
+    {
+      const libDir = path.join(srcDir, 'lib');
+      const codes = new Set();
+      if (await isDir(libDir)) {
+        const dartFiles = (await walk(libDir, { maxDepth: 4 })).filter((f) => f.endsWith('.dart'));
+        for (const f of dartFiles) {
+          const src = await readText(f);
+          if (!src) continue;
+          for (const code of extractNotSupportedCodes(src)) codes.add(code);
+        }
+      }
+      for (const code of codes) {
+        notSupportedAll.push({ package: pkg.package, code });
+      }
+      // 桥接侧实际用到的「不支持」码，若不在码表里说明生成了 Dart 认不出的码 —— 必须显式暴露
+      const usedInBridge = extractNotSupportedCodes(generated.pluginEts ?? '');
+      const unknown = usedInBridge.filter((c) => !codes.has(c));
+      if (unknown.length) {
+        results.push({
+          package: pkg.package,
+          ok: false,
+          error: `桥接使用的错误码在插件 Dart 源码中不存在：${unknown.join(', ')}。`
+            + 'Dart 侧 switch(e.code) 认不出这些码，会落到 default 分支丢失精确异常类型。',
+        });
+        continue;
+      }
+    }
+
     results.push({
       package: pkg.package,
       ok: gate.open,
@@ -2039,7 +2144,20 @@ async function mainFn() {
     results,
     // 3a 的完整产物随主输出一起落盘，便于逐条复核
     surface: surfaceBundle,
+    // 「能力缺失」错误码清单：设备验证阶段据此把 PlatformException 归为 UNSUPPORTED
+    notSupportedCodes: notSupportedAll,
   };
+
+  // 单独落一份码表，给 verify_device 的 UNSUPPORTED 归类用
+  try {
+    await writeJson(path.join(outDir, 'not-supported-codes.json'), {
+      schema: 'flutter-ohos-expert/not-supported-codes@1',
+      generatedAt: new Date().toISOString(),
+      source: '插件 Dart 源码 lib/**/*.dart 中的字面量（非手写，避免编造 Dart 认不出的码）',
+      total: notSupportedAll.length,
+      codes: notSupportedAll,
+    });
+  } catch { /* 码表是旁证，写失败不该让生成失败 */ }
 
   await emit(payload, { outPath: path.join(outDir, ARTIFACTS.nativeSurface), exitCode: 0 });
 }

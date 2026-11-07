@@ -73,9 +73,15 @@ const LOG_PATTERNS = [
   { id: 'L2', name: 'ChannelError / PlatformException', re: /(?:ChannelError|PlatformException)/, severity: 'fatal', why: '桥接方法抛错。多半是参数类型不符（call.argument 只接受 Map/Object）。' },
   { id: 'L3', name: 'ArkTS TypeError', re: /(?:TypeError|is not a function|Cannot read propert)/, severity: 'fatal', why: '桥接代码里访问了 undefined 成员。常见于 getUniqueClassName 或 call.argument 取值。' },
   { id: 'L4', name: 'jscrash', re: /jscrash|JsError|JS_CRASH/i, severity: 'fatal', why: 'JS 引擎崩溃。' },
-  { id: 'L5', name: 'AppFreeze', re: /AppFreeze|THREAD_BLOCK|freeze/i, severity: 'fatal', why: '主线程阻塞超时。ArkTS 侧同步调用过重会触发。' },
+  // ★ L5/L7 的模式都收窄过一次，原因都是"宽正则把正常日志判成致命"：
+  //   · L5 原写 `/AppFreeze|THREAD_BLOCK|freeze/i`，实测命中 ArkUI 的常规状态行
+  //     `ArkUIInvisibleFreeze: 0`（数值 0 = 没有冻结），在完全健康的启动上误报致命，
+  //     把整个 Gate4 直接关掉。收窄为"事件名"而非"含 freeze 字样"。
+  //   · L7 原写 `|201`，`201` 在 hilog 里随处可见（进程号、错误码片段、uid），
+  //     每次启动都报"权限被拒"。收窄为权限拒绝的**完整措辞**。
+  { id: 'L5', name: 'AppFreeze', re: /AppFreeze|APP_FREEZE|APPDFREEZE|THREAD_BLOCK/, severity: 'fatal', why: '主线程阻塞超时。ArkTS 侧同步调用过重会触发。' },
   { id: 'L6', name: 'ArkTS ReferenceError', re: /ReferenceError/, severity: 'warn', why: '可能是三方库非致命路径，需人工看上下文。' },
-  { id: 'L7', name: '权限被拒', re: /(?:permission denied|PermissionDenied|GRANT_NOT_GRANTED|201)/, severity: 'warn', why: '权限未授予。功能是否失败取决于是否做了降级。' },
+  { id: 'L7', name: '权限被拒', re: /(?:permission denied|PermissionDenied|GRANT_NOT_GRANTED|does not have permission|Permission verification failed)/i, severity: 'warn', why: '权限未授予。功能是否失败取决于是否做了降级。' },
 ];
 
 /**
@@ -545,8 +551,23 @@ async function mainFn() {
 
   // ── V6 日志免疫（★ 本脚本的核心判据）──
   if (hasHdc) {
-    const logRun = await run(hdc, ['shell', 'hilog', '-x', '-T', 'Flutter'], { cwd: projectDir, timeoutMs: 30_000 });
-    const logText = `${logRun.stdout}\n${logRun.stderr}`;
+    // ★ 不能 `hilog -x -T Flutter`。
+    //
+    //   实测（API 26 模拟器，Flutter 3.35.8-ohos）Dart 侧 `print` 落到的 tag 是
+    //   `XComFlutterOHOS_Native`，前缀是 `A00000/<bundleName>/`；只有引擎自身的
+    //   日志才走 `A000FF/<bundleName>/Flutter`。按 `-T Flutter` 过滤会漏掉**全部**
+    //   Dart 侧异常痕迹 —— 而 MissingPluginException / TypeError 恰恰都出现在那里。
+    //   这是"免疫检查全绿但功能全挂"的典型假阳性来源。
+    //
+    //   所以改为全量抓取后按 bundleName 过滤：既能覆盖引擎日志，也能覆盖 Dart print。
+    const logRun = await run(hdc, ['shell', 'hilog', '-x'], { cwd: projectDir, timeoutMs: 60_000 });
+    const rawLog = `${logRun.stdout}\n${logRun.stderr}`;
+    // app.json5 是 json5（可能有注释/无引号键），用正则取，不走 JSON.parse。
+    const appJson5 = await readText(path.join(projectDir, 'ohos', 'AppScope', 'app.json5')).catch(() => null);
+    const bundleName = appJson5?.match(/"?bundleName"?\s*:\s*"([^"]+)"/)?.[1] ?? null;
+    const logText = bundleName
+      ? rawLog.split('\n').filter((l) => l.includes(bundleName) || /\/Flutter\b/.test(l)).join('\n')
+      : rawLog;
     const hits = [];
     for (const p of LOG_PATTERNS) {
       const m = logText.match(p.re);

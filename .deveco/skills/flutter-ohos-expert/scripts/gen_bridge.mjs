@@ -574,12 +574,22 @@ export function extractAndroidPermissions(xml) {
 /**
  * 3a 主流程：把一个包的所有源码聚合成 native-surface.json。
  * 只读文件、只做字符串匹配，不执行任何项目代码。
+ *
+ * `pkgDir` 可以是单目录，也可以是目录数组 —— 数组形态是给**联邦插件主包**用的：
+ * 主包自己没有 android/ 目录，原生代码与真实通道都在 default_package 子包里。
+ * 只扫主包会得到空 surface，生成一个没有任何 MethodChannel 的空壳插件
+ * （Gate 3 会在 C3/C5 上判失败，但失败原因指向模板，而不是"扫错了目录"）。
  */
 export async function extractSurface(pkgDir) {
-  const files = await walk(pkgDir, {
-    filter: (f) => /\.(dart|kt|java|xml)$/.test(f),
-    maxDepth: 12,
-  });
+  const roots = Array.isArray(pkgDir) ? pkgDir : [pkgDir];
+  const files = [];
+  for (const root of roots) {
+    files.push(...await walk(root, {
+      filter: (f) => /\.(dart|kt|java|xml)$/.test(f),
+      maxDepth: 12,
+    }));
+  }
+  const relBase = roots[0];
 
   // ★ 必须排除 `example/`：插件的 example 工程是个完整 App，里面有它自己的
   //   AndroidManifest（常带 INTERNET）、自己的 Dart 入口与原生代码。
@@ -605,7 +615,7 @@ export async function extractSurface(pkgDir) {
         channels.set(c.name, {
           name: c.name,
           kind: c.kind,
-          file: path.relative(pkgDir, f),
+          file: path.relative(relBase, f),
           line,
           methods: new Set(),
         });
@@ -613,7 +623,7 @@ export async function extractSurface(pkgDir) {
     }
     for (const [name, set] of methods) {
       if (!channels.has(name)) {
-        channels.set(name, { name, kind: 'MethodChannel', file: path.relative(pkgDir, f), line: null, methods: new Set() });
+        channels.set(name, { name, kind: 'MethodChannel', file: path.relative(relBase, f), line: null, methods: new Set() });
       }
       for (const mm of set) channels.get(name).methods.add(mm);
     }
@@ -642,14 +652,15 @@ export async function extractSurface(pkgDir) {
           line: i + 1,
           api,
           text: trimmed,
-          file: path.relative(pkgDir, f),
+          file: path.relative(relBase, f),
         });
       }
     }
   }
 
   return {
-    package: path.basename(pkgDir),
+    package: path.basename(roots[0]),
+    roots,
     channels: [...channels.values()].map((c) => ({ ...c, methods: [...c.methods] })),
     nativeCalls,
     permissions: [...permissions].sort(),
@@ -1219,7 +1230,7 @@ export function renderModuleJson5(moduleName) {
  *   · L2 缺 TODO 标记 → 报告写了但代码没写，真机验证无从下手
  *   · 有映射没 confidence → 结论不可复核
  */
-export function checkGate3({ generated, pluginClass, mappings }) {
+export function checkGate3({ generated, pluginClass, mappings, surface }) {
   const failures = [];
   const checks = [];
 
@@ -1318,6 +1329,29 @@ export function checkGate3({ generated, pluginClass, mappings }) {
   checks.push({ id: 'C9', name: 'ArkTS 语法可被解析（DevEco 内置 TS parser）', pass: syntax.ok,
     detail: syntax.ok ? `${syntax.statements} 个顶层语句，0 个语法错误` : `${syntax.count} 个语法错误：${syntax.errors.map((e) => `L${e.line} ${e.message}`).join(' | ')}` });
   if (!syntax.ok) failures.push('C9');
+
+  // C10 提取到通道 ≠ 生成了能用的通道处理
+  //
+  // ★ 这条是实跑撞出来的假通过：image_picker 1.2.1（Pigeon 协议）提取到 2 个
+  //   BasicMessageChannel、32 处原生调用，但方法级映射为 0 —— C1–C9 全绿、Gate3 打开，
+  //   生成物里却没有任何一个方法分支。到真机上是"通道在、方法全走 notImplemented"。
+  //
+  //   判据：**提取到通道就必须有方法级映射**。0 映射只有一种合法解释 ——
+  //   这个包的协议不是 MethodChannel 能表达的（Pigeon / FFI / 自研 codec），
+  //   此时应该报告"需专门处理"，而不是给通过。
+  const channelCount = (surface?.channels ?? []).length;
+  const pigeonChannels = (surface?.channels ?? []).filter((c) => c.kind === 'BasicMessageChannel');
+  const okC10 = channelCount === 0 || mappings.length > 0;
+  checks.push({
+    id: 'C10',
+    name: '提取到通道时，方法级映射不得为空',
+    pass: okC10,
+    detail: okC10
+      ? (channelCount === 0 ? '未提取到通道（T3 空实现路径）' : `${channelCount} 个通道 / ${mappings.length} 条映射`)
+      : `提取到 ${channelCount} 个通道但 0 条方法映射`
+        + (pigeonChannels.length ? `；其中 ${pigeonChannels.length} 个是 Pigeon(BasicMessageChannel)，需 StandardMessageCodec 的 ArkTS 实现，不能套 MethodChannel 模板` : ''),
+  });
+  if (!okC10) failures.push('C10');
 
   return { open: failures.length === 0, checks, failures };
 }
@@ -1966,7 +2000,27 @@ async function mainFn() {
     }
 
     // ── 3a 提取 ──
-    const surface = await extractSurface(srcDir);
+    //
+    // ★ 联邦插件主包（platforms 里 android/ios 都带 default_package，且主包目录下
+    //   没有 android/）必须把子包目录一起扫：真实通道在 <name>_android/lib/src/messages.g.dart，
+    //   真实原生调用在 <name>_android/android/src/main/**。只扫主包会得到空 surface，
+    //   生成一个没有 MethodChannel 的空壳插件 —— 报错会指向"模板缺 C3/C5"，
+    //   而真实原因是"扫错了目录"，排查方向会完全跑偏。
+    const srcDirs = [srcDir];
+    const selfNode = (graph?.packages ?? []).find((x) => x.name === pkg.package);
+    const delegated = Object.values(selfNode?.pluginPlatforms ?? {})
+      .map((v) => v?.default_package)
+      .filter(Boolean);
+    const isFederatedHub = delegated.length > 0 && !selfNode?.dirs?.android && !selfNode?.dirs?.ios;
+    if (isFederatedHub) {
+      for (const child of [...new Set(delegated)]) {
+        const childDir = pkgDirOf(child);
+        if (childDir && await isDir(childDir)) srcDirs.push(childDir);
+      }
+    }
+    const surface = await extractSurface(srcDirs);
+    surface.scannedDirs = srcDirs;
+    surface.federatedHub = isFederatedHub ? { package: pkg.package, childPackages: [...new Set(delegated)] } : null;
 
     // ── 3b 映射 ──
     // 方法名 → 哪条 nativeCall 对应，靠"同一条 android 调用服务哪个 Dart 方法"来定。
@@ -2015,6 +2069,7 @@ async function mainFn() {
       generated,
       pluginClass,
       mappings: bound.map((b) => ({ ...b.mapping, method: b.method })),
+      surface,
     });
 
     // ── 落盘（--write 才写）──

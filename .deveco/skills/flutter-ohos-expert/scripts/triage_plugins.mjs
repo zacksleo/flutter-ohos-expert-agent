@@ -120,6 +120,24 @@ export const NEVER_ASSERTIONS = [
     correct: '区分三态：confirmed-exists / confirmed-absent / unknown。unknown 不得判 T3',
     violation: (evidence) => evidence?.decidedBy === 'not-found' && evidence?.searchStatus !== 'confirmed-absent',
   },
+  {
+    id: 'N9',
+    rule: '禁止用候选适配包（<name>_ohos）的 platforms 判断主包是否"整合式"',
+    why: '候选包自己的 platforms 里必然有 ohos —— 拿它当依据，integrated-union 恒成立，'
+      + '未整合式分支永远不可达。真实后果是把"需要改主包 pubspec 才能生效"的包判成"零改动"，'
+      + '编译通过、运行时 MissingPluginException。',
+    correct: '只读**主包自己**的 flutter.plugin.platforms.ohos 是否存在',
+    violation: (evidence) => evidence?.decidedBy === 'candidate-package-platforms',
+  },
+  {
+    id: 'N10',
+    rule: '禁止因联邦插件主包自身没有原生代码就判 T3',
+    why: '联邦插件的原生实现在 default_package 指向的子包里，主包目录下没有 android/ios 是'
+      + '**正常结构**，不是"没有原生实现"。据空 surface 判 T3，会把一个完全可适配的插件'
+      + '判成"鸿蒙没有这个能力"，直接放弃桥接。',
+    correct: '联邦主包必须先把 surface 提取落到 default_package 子包；子包也空才算真的无原生面',
+    violation: (evidence) => evidence?.decidedBy === 'hub-empty-surface',
+  },
 ];
 
 /** 断言 id → 定义 */
@@ -172,6 +190,117 @@ export function hasNativeImplementation(pkg, channels) {
     reasons.push({ site: 'dart.channels', hit: pkgChannels.map((c) => `${c.kind}:${c.channel ?? ''}`) });
   }
   return { hasNative: reasons.length > 0, reasons };
+}
+
+/**
+ * 适配包版本与主包版本的对齐检查。
+ *
+ * ★ 这是实跑撞出来的，代价是三项 API 在真机上静默不可用：
+ *
+ *   shared_preferences 2.5.4 依赖的 platform_interface 引入了新的抽象
+ *   `SharedPreferencesAsyncPlatform`（对应上层 `SharedPreferencesAsync` API）。
+ *   而 pub.dev 上 `shared_preferences_ohos` 的最新稳定版停在 **2.2.0**，
+ *   它只实现了旧的 `SharedPreferencesStorePlatform`。
+ *
+ *   结果：T0 按"pub.dev 最新稳定版"接上依赖 → 编译通过、旧 API 全对、
+ *   新 API 在运行时报 `The SharedPreferencesAsyncPlatform instance must be set.`
+ *   —— 这正是本 Skill 声称要消灭的"编译通过、真机不可用"。
+ *
+ *   对照实测（同一台模拟器，同一份主包）：
+ *     · 接 pub.dev 2.2.0          → 22 项里 19 PASS / 3 FAIL
+ *     · 接上游 2.5.4 分支          → 22 项全 PASS
+ *
+ * **判据取 minor 版本比较，不是精确匹配**：适配包通常滞后一两个 patch 仍兼容
+ * （url_launcher 6.3.0 对主包 6.3.2 实测全绿），但 minor 落后就意味着
+ * platform_interface 的抽象类可能整体缺一代，必须显式提示。
+ */
+export function checkAdapterVersionAlignment(mainVersion, candidateVersion) {
+  const parse = (v) => {
+    const m = String(v ?? '').match(/^(\d+)\.(\d+)\.(\d+)/);
+    return m ? { major: Number(m[1]), minor: Number(m[2]), patch: Number(m[3]) } : null;
+  };
+  const a = parse(mainVersion);
+  const b = parse(candidateVersion);
+  if (!a || !b) {
+    return { aligned: null, reason: 'version-unparsable', warning: null };
+  }
+  if (b.major < a.major || (b.major === a.major && b.minor < a.minor)) {
+    return {
+      aligned: false,
+      reason: 'candidate-behind-main',
+      warning: `适配包 ${candidateVersion} 落后于主包 ${mainVersion}：`
+        + '主包可能在更新的 platform_interface 里引入了新的抽象类（如 SharedPreferencesAsyncPlatform），'
+        + '而该适配包尚未实现 —— 表现为编译通过、新 API 运行时抛 "instance must be set"。'
+        + '必须改用与主包版本对齐的适配源（通常是适配仓库对应版本的分支，而非 pub.dev 的最新稳定版）。',
+    };
+  }
+  return { aligned: true, reason: 'ok', warning: null };
+}
+
+/**
+ * T0 换源的三形态判定（SKILL.md 的二·阶段2 表格的代码化）。
+ *
+ * **判据只看主包**：
+ *   · 主包 platforms 已有 ohos        → integrated-union   加依赖即生效
+ *   · 主包是联邦主包但未声明 ohos      → unintegrated-union 要改主包 pubspec
+ *   · 主包自带原生目录（非联合插件）    → non-union         要 dependency_overrides
+ *
+ * 抽成独立函数是为了能被单测直接钉住 —— 这三个形态的处理动作完全不同，
+ * 判错一档就会"加了依赖但完全不生效"（T0-a 判成未整合式也一样有害）。
+ */
+export function resolveUnionForm(pkg, candidate) {
+  const ownOhos = pkg.pluginPlatforms?.ohos ?? null;
+  if (ownOhos) {
+    return { form: 'integrated-union', ownOhos, reason: 'main-package-declares-ohos' };
+  }
+  if (detectFederated(pkg).isHub) {
+    return { form: 'unintegrated-union', ownOhos: null, reason: 'federated-hub-without-ohos' };
+  }
+  return { form: 'non-union', ownOhos: null, reason: 'main-package-has-own-native' };
+}
+
+/**
+ * 识别「联邦插件主包」（federated plugin hub）。
+ *
+ * 结构特征（只看 pubspec，不看包名）：
+ *   ① platforms 里 android / ios 等条目带 `default_package` —— 表示该平台的实现
+ *      委派给了另一个包；
+ *   ② 主包目录下**没有** android/ 或 ios/ 目录 —— 原生代码确实不在主包里。
+ *
+ * 两条同时成立才是联邦主包。只满足 ① 的（极少见）仍按普通插件处理，宁漏不误。
+ *
+ * **为什么必须单独识别**：联邦主包对判定链的影响是结构性的，不是细节——
+ *   · 判定 A：pluginPlatforms 里有 android/ios → 会判"有原生实现"，但主包自己一行原生代码都没有；
+ *   · 判定 C：extractSurface 只看主包目录 → 恒为空 → 直接掉进 T3；
+ *   · 判定 B→T0：形态要看主包 platforms，而不是候选包的。
+ * 三个位置各自都会犯错，且错法不同。抽出来共用，才不会各错各的。
+ */
+export function detectFederated(pkg) {
+  const platforms = pkg.pluginPlatforms ?? {};
+  const delegated = Object.keys(platforms).filter((k) => platforms[k]?.default_package);
+  const hasOwnNativeDir = Boolean(pkg.dirs?.android || pkg.dirs?.ios);
+  const isHub = delegated.length > 0 && !hasOwnNativeDir;
+  const childPackages = [...new Set(delegated.map((k) => platforms[k].default_package).filter(Boolean))];
+  return { isHub, delegated, childPackages, hasOwnNativeDir };
+}
+
+/**
+ * 联邦主包的"原生面所在目录"。
+ *
+ * 返回子包里真实存在 android/ios 目录的那些，供 extractSurface 使用。
+ * 找不到任何子包目录时返回空数组 —— 调用方必须据此降 confidence，
+ * 不能把"没找到"当成"没有原生面"（N10）。
+ */
+export function resolveNativeDirs(pkg, graph) {
+  const fed = detectFederated(pkg);
+  if (!fed.isHub) return [{ dir: pkg.srcDir, pkg: pkg.name }];
+  const out = [];
+  for (const child of fed.childPackages) {
+    const node = (graph?.packages ?? []).find((p) => p.name === child);
+    if (!node?.srcDir) continue;
+    if (node.dirs?.android || node.dirs?.ios) out.push({ dir: node.srcDir, pkg: child });
+  }
+  return out;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -506,6 +635,23 @@ export async function triagePackage(pkg, ctx) {
     reasons: native.reasons,
   });
 
+  // ★ 判定 A 的必查附加项：联邦插件主包。
+  //   "有原生实现"这个结论对联邦主包是**间接**的 —— 实现委派到了子包，
+  //   主包自己一行原生代码都没有。不把这层结构显式记下来，判定 C 一定会踩坑。
+  const fedA = detectFederated(pkg);
+  if (fedA.isHub) {
+    chain.push({
+      step: 'A→FED',
+      question: '原生代码在主包自身还是委派给子包？',
+      answer: '委派给子包（联邦插件主包）',
+      reasons: [
+        `platforms 中 ${fedA.delegated.join('/')} 均带 default_package → ${fedA.childPackages.join(', ')}`,
+        `主包目录下 android=${pkg.dirs?.android ?? false} ios=${pkg.dirs?.ios ?? false} → 自身无原生目录`,
+        '后续判定：surface 提取落到子包；T0 形态看主包 platforms 而非候选包',
+      ],
+    });
+  }
+
   // 该包相关的平台分支（含包内自己的）
   const pkgBranches = graph.platform_branches.filter((b) => {
     if (!b.inLocalDep) return false;
@@ -566,49 +712,125 @@ export async function triagePackage(pkg, ctx) {
     const hit = eco.candidates.find((c) => c.exists);
     // N1 闸门：判 T0 必须有实际字段依据
     assertNever({ decidedBy: hit.decidedBy }, 'N1');
-    const isUnion = hit.hasOhosPlatform === true;
-    const form = isUnion ? 'integrated-union' : 'unintegrated-union';
+
+    // ★ N9：形态必须看**主包自己**的 platforms。
+    //   拿候选包的 hasOhosPlatform 当依据是错的 —— 候选包是 <name>_ohos，
+    //   它自己的 platforms 里按定义就有 ohos，于是 integrated-union 恒成立。
+    const formRes = resolveUnionForm(pkg, hit);
+    const { form, ownOhos } = formRes;
+    const fed = detectFederated(pkg);
+
+    // ★ 版本对齐：pub.dev 上"最新稳定版"常常落后于主包。
+    //   只检查形态不检查版本，会得到一条"能装上但新 API 全废"的适配。
+    const align = checkAdapterVersionAlignment(pkg.version, hit.latest);
+    if (align.warning) {
+      chain.push({
+        step: 'B→VER',
+        question: '适配包版本与主包能力面对齐吗？',
+        answer: '落后（不可直接采用）',
+        reasons: [align.warning],
+        evidence: { mainVersion: pkg.version, candidateVersion: hit.latest, reason: align.reason },
+      });
+    }
+
+    const FORM_REASONS = {
+      'integrated-union': [
+        `主包 ${pkg.name} 的 pubspec 里 platforms.ohos 已存在`
+          + `（default_package=${ownOhos?.default_package ?? '未写'}）→ 整合式，加依赖即生效`,
+      ],
+      'unintegrated-union': [
+        `主包 ${pkg.name} 的 platforms 只有 ${Object.keys(pkg.pluginPlatforms ?? {}).join('/')}，**没有 ohos**`,
+        `主包是联邦插件（android/ios 委派给 ${fed.delegated.join('/')}），自身无原生目录`,
+        `存在独立适配包 ${hit.name}@${hit.latest ?? '?'}，但主包没声明它 → 未整合式`,
+        '必须改主包 pubspec：platforms 追加 ohos.default_package + dependencies 追加适配包，'
+          + '否则 Dart 侧不会注册该实现，运行时直接 MissingPluginException',
+      ],
+      'non-union': [
+        `主包 ${pkg.name} 自带 android/ios 原生目录，不是联合插件`,
+        `适配包 ${hit.name} 无法通过 platforms 委派接入 → 需要 dependency_overrides 替换`,
+      ],
+    };
+
     chain.push({
       step: 'B→T0',
       question: 'T0 的哪种形态？',
       answer: form,
-      reasons: [
-        isUnion
-          ? '主包 pubspec 的 platforms 已含 ohos → 整合式联合插件，直接用'
-          : '存在独立适配包但主包 platforms 无 ohos → 未整合式，追加 git/path 依赖',
-      ],
+      reasons: FORM_REASONS[form],
+      evidence: {
+        decidedBy: 'pubspec-platforms-field',
+        mainPackage: { name: pkg.name, version: pkg.version, platforms: Object.keys(pkg.pluginPlatforms ?? {}), ohos: ownOhos },
+        candidatePackage: { name: hit.name, version: hit.latest, hasOhosPlatform: hit.hasOhosPlatform ?? null },
+      },
     });
+
+    const ACTION_NOTE = {
+      'integrated-union': '零改动：主包已声明 ohos 实现，pub get 后自动注册',
+      'unintegrated-union': `改主包 pubspec 两处：platforms 加 ohos.default_package: ${hit.name}；`
+        + `dependencies 加 ${hit.name}: ${hit.latest ?? '^?'}`,
+      'non-union': `用 dependency_overrides 把 ${pkg.name} 替换为 ${hit.name} 所在的适配仓库；`
+        + '工程内无版本冲突时 overrides 不生效，需改用 pubspec_overrides.yaml',
+    };
+
     return {
       package: pkg.name,
       version: pkg.version,
       type: 'T0',
-      typeLabel: `生态已适配（${form === 'integrated-union' ? '整合式联合插件' : '未整合式联合插件'}）`,
-      confidence: 'high',
+      typeLabel: `生态已适配（${
+        { 'integrated-union': '整合式联合插件', 'unintegrated-union': '未整合式联合插件', 'non-union': '非联合插件' }[form]
+      }）`,
+      confidence: align.aligned === false ? 'medium' : 'high',
       decidedBy: 'pubspec-platforms-field',
       chain,
       actions: [{
-        op: form === 'integrated-union' ? 'none' : 'append-dependency',
+        op: form === 'integrated-union' ? 'none' : (form === 'unintegrated-union' ? 'patch-main-pubspec' : 'override-dependency'),
         dependency: hit.name,
         version: hit.latest,
-        note: form === 'integrated-union'
-          ? '零改动'
-          : `追加 ${hit.name} 依赖；主包版本不动。若工程内无版本冲突，dependency_overrides 不会生效，需改用 pubspec_overrides.yaml`,
+        note: align.warning ? `${ACTION_NOTE[form]}\n⚠️ ${align.warning}` : ACTION_NOTE[form],
+        // 版本落后时必须显式给出"去哪找对齐版本"，否则结论只能被迫降级
+        nextStep: align.warning
+          ? `先在上游适配仓库找与 ${pkg.name} ${pkg.version} 对应的分支/tag；找不到则按 T2 自建实现`
+          : null,
       }],
-      gap: null,
+      gap: align.warning
+        ? {
+          kind: 'adapter-version-gap',
+          capability: `${pkg.name} 在 ${pkg.version} 上新增的 API`,
+          note: align.warning,
+        }
+        : null,
       blockers: [],
-      summary: `T0 换源（${hit.name}@${hit.latest ?? '?'}），零代码生成`,
+      summary: `T0 换源（${hit.name}@${hit.latest ?? '?'}）· ${form}`
+        + (align.warning ? ' · ⚠️ 适配包版本落后，需换对齐版本' : ''),
     };
   }
 
   // ── 判定 C ──
   // 先提取原生调用面（阶段 3a 的输入，这里顺带产出）
-  const surface = await extractSurface(pkg);
+  //
+  // ★ N10：联邦插件的原生代码在 default_package 子包里，主包目录下没有 android/ios。
+  //   只看主包会得到空 surface，进而把可适配插件误判成 T3（"鸿蒙没这个能力"）。
+  const fed = detectFederated(pkg);
+  const nativeDirs = resolveNativeDirs(pkg, graph);
+  const surface = await extractSurface(pkg, nativeDirs);
   chain.push({
     step: 'C',
     question: '鸿蒙有没有对应能力？',
-    answer: surface.nativeCalls.length ? `提取到 ${surface.nativeCalls.length} 处系统 API 调用` : '未提取到系统 API',
-    reasons: surface.nativeCalls.slice(0, 8).map((c) => `${c.platform}:${c.api}`),
+    answer: surface.nativeCalls.length
+      ? `提取到 ${surface.nativeCalls.length} 处系统 API 调用`
+      : (fed.isHub ? `联邦主包，原生面在子包 ${fed.childPackages.join('/')} 中` : '未提取到系统 API'),
+    reasons: [
+      ...(fed.isHub
+        ? [`判定 A 命中的"原生实现"来自 ${fed.delegated.join('/')} 的 default_package 委派，主包自身无原生目录`,
+          `实际扫描目录：${surface.scannedDirs.join(', ') || '(未定位到子包)'}`]
+        : []),
+      ...surface.nativeCalls.slice(0, 8).map((c) => `${c.platform}:${c.api}${c.from && c.from !== pkg.name ? ` (来自 ${c.from})` : ''}`),
+    ],
   });
+
+  // N10 闸门：联邦主包 + 空 surface，不得据此判 T3
+  if (fed.isHub && surface.nativeCalls.length === 0) {
+    assertNever({ decidedBy: 'hub-empty-surface' }, 'N10');
+  }
 
   // N8 闸门：unknown 不得判 T3
   if (eco.searchStatus === 'unknown') {
@@ -715,39 +937,43 @@ export async function triagePackage(pkg, ctx) {
 }
 
 /** 提取原生调用面（阶段 3a 的产出，triage 阶段先算出来复用） */
-async function extractSurface(pkg) {
-  const out = { package: pkg.name, channels: [], nativeCalls: [], permissions: [] };
+async function extractSurface(pkg, dirs) {
+  const out = { package: pkg.name, channels: [], nativeCalls: [], permissions: [], scannedDirs: [] };
   if (!pkg.srcDir) return out;
+  const roots = (dirs?.length ? dirs : [{ dir: pkg.srcDir, pkg: pkg.name }]).filter((r) => r.dir);
 
   // 通道：从 graph.channels 里筛出属于该包的
   // （由调用方填充，这里只占位）—— 实际在 triagePackage 外层做
 
-  // Android 源码
-  const androidSrc = path.join(pkg.srcDir, 'android', 'src', 'main');
-  if (await isDir(androidSrc)) {
-    const ktFiles = await walkDir(androidSrc, (p) => /\.(kt|java)$/.test(p));
-    for (const f of ktFiles) {
-      const t = await readText(f);
-      for (const c of extractNativeCalls(t, 'android')) {
-        out.nativeCalls.push({ ...c, file: path.relative(pkg.srcDir, f) });
+  for (const root of roots) {
+    out.scannedDirs.push(root.pkg);
+    // Android 源码
+    const androidSrc = path.join(root.dir, 'android', 'src', 'main');
+    if (await isDir(androidSrc)) {
+      const ktFiles = await walkDir(androidSrc, (p) => /\.(kt|java)$/.test(p));
+      for (const f of ktFiles) {
+        const t = await readText(f);
+        for (const c of extractNativeCalls(t, 'android')) {
+          out.nativeCalls.push({ ...c, from: root.pkg, file: path.relative(root.dir, f) });
+        }
       }
+      const manifest = await readText(path.join(androidSrc, 'AndroidManifest.xml'));
+      out.permissions.push(...inferPermissions(manifest, null));
     }
-    const manifest = await readText(path.join(androidSrc, 'AndroidManifest.xml'));
-    out.permissions.push(...inferPermissions(manifest, null));
-  }
 
-  // iOS 源码（交叉对照，不作为生成依据）
-  const iosSrc = path.join(pkg.srcDir, 'ios', 'Classes');
-  if (await isDir(iosSrc)) {
-    const swiftFiles = await walkDir(iosSrc, (p) => /\.(swift|m|mm)$/.test(p));
-    for (const f of swiftFiles) {
-      const t = await readText(f);
-      for (const c of extractNativeCalls(t, 'ios')) {
-        out.nativeCalls.push({ ...c, file: path.relative(pkg.srcDir, f) });
+    // iOS 源码（交叉对照，不作为生成依据）
+    const iosSrc = path.join(root.dir, 'ios', 'Classes');
+    if (await isDir(iosSrc)) {
+      const swiftFiles = await walkDir(iosSrc, (p) => /\.(swift|m|mm)$/.test(p));
+      for (const f of swiftFiles) {
+        const t = await readText(f);
+        for (const c of extractNativeCalls(t, 'ios')) {
+          out.nativeCalls.push({ ...c, from: root.pkg, file: path.relative(root.dir, f) });
+        }
       }
+      const plist = await readText(path.join(root.dir, 'ios', 'Info.plist'));
+      out.permissions.push(...inferPermissions(null, plist));
     }
-    const plist = await readText(path.join(pkg.srcDir, 'ios', 'Info.plist'));
-    out.permissions.push(...inferPermissions(null, plist));
   }
 
   out.permissions = [...new Set(out.permissions)];
@@ -878,7 +1104,127 @@ export function runSelfTest() {
       evidence: { decidedBy: 'not-found', searchStatus: 'confirmed-absent' },
       shouldThrow: false,
     },
+    {
+      id: 'N9',
+      desc: '用候选包 url_launcher_ohos 的 platforms 判主包"已整合"',
+      // 实跑踩到：url_launcher 6.3.2 主包 platforms 里没有 ohos，
+      // 但候选包 url_launcher_ohos 自己有 → 判成 integrated-union → 动作是"零改动"。
+      evidence: { decidedBy: 'candidate-package-platforms' },
+      shouldThrow: true,
+    },
+    {
+      id: 'N9',
+      desc: '（正例）读主包自己的 platforms.ohos',
+      evidence: { decidedBy: 'pubspec-platforms-field' },
+      shouldThrow: false,
+    },
+    {
+      id: 'N10',
+      desc: '联邦主包主目录无 android/ → surface 为空 → 判 T3',
+      // 实跑踩到：image_picker 1.2.1 是联邦主包，原生代码在 image_picker_android 里，
+      // 主包目录下没有 android/ → surface 空 → 被判"鸿蒙没有这个能力"。
+      evidence: { decidedBy: 'hub-empty-surface' },
+      shouldThrow: true,
+    },
+    {
+      id: 'N10',
+      desc: '（正例）surface 已落到子包再判',
+      evidence: { decidedBy: 'subpackage-surface' },
+      shouldThrow: false,
+    },
   ];
+
+  // ── 结构判定的正向夹具 ──
+  //
+  // 这三个形态是实跑踩出来的（url_launcher 6.3.2 / shared_preferences 2.5.4 被判成
+  // integrated-union，image_picker 1.2.1 被判成 T3）。夹具直接复刻真实 pubspec 形态，
+  // 保证这三类结构不会再被混淆。
+  const FED_HUB = {
+    name: 'url_launcher', version: '6.3.2', srcDir: '/cache/url_launcher-6.3.2',
+    pluginPlatforms: {
+      android: { default_package: 'url_launcher_android' },
+      ios: { default_package: 'url_launcher_ios' },
+      web: { default_package: 'url_launcher_web' },
+    },
+    dirs: { android: false, ios: false, ohos: false },
+  };
+  const INTEGRATED = {
+    name: 'shared_preferences', version: '2.5.4', srcDir: '/cache/shared_preferences-2.5.4',
+    pluginPlatforms: {
+      android: { default_package: 'shared_preferences_android' },
+      ohos: { default_package: 'shared_preferences_ohos' },
+    },
+    dirs: { android: false, ios: false, ohos: false },
+  };
+  const NON_UNION = {
+    name: 'flutter_secure_storage', version: '9.2.2', srcDir: '/cache/flutter_secure_storage-9.2.2',
+    pluginPlatforms: { android: { package: 'com.it_nomads.fluttersecurestorage' } },
+    dirs: { android: true, ios: true, ohos: false },
+  };
+  const FAKE_CANDIDATE = { name: 'url_launcher_ohos', latest: '6.3.0', exists: true, hasOhosPlatform: true };
+
+  const structuralCases = [
+    {
+      name: '联邦主包·主包无 ohos → 未整合式',
+      got: {
+        isHub: detectFederated(FED_HUB).isHub,
+        form: resolveUnionForm(FED_HUB, FAKE_CANDIDATE).form,
+      },
+      want: { isHub: true, form: 'unintegrated-union' },
+    },
+    {
+      name: '主包自身声明 ohos → 整合式',
+      got: {
+        isHub: detectFederated(INTEGRATED).isHub,
+        form: resolveUnionForm(INTEGRATED, FAKE_CANDIDATE).form,
+      },
+      want: { isHub: true, form: 'integrated-union' },
+    },
+    {
+      name: '主包自带原生目录 → 非联合插件',
+      got: {
+        isHub: detectFederated(NON_UNION).isHub,
+        form: resolveUnionForm(NON_UNION, FAKE_CANDIDATE).form,
+      },
+      want: { isHub: false, form: 'non-union' },
+    },
+    {
+      // 负向：候选包的 hasOhosPlatform=true 不得影响主包形态
+      name: '候选包有 ohos 但主包没有 → 仍是未整合式',
+      got: resolveUnionForm(FED_HUB, { ...FAKE_CANDIDATE, hasOhosPlatform: true }).form,
+      want: 'unintegrated-union',
+    },
+    {
+      // 实跑踩到：主包 2.5.4 引入 SharedPreferencesAsync，
+      // 而 pub.dev 上的适配包停在 2.2.0 → 三项 API 真机 FAIL。
+      name: '适配包 minor 落后主包 → 判未对齐',
+      got: checkAdapterVersionAlignment('2.5.4', '2.2.0').aligned,
+      want: false,
+    },
+    {
+      // url_launcher 6.3.0 对主包 6.3.2 实测全绿 —— patch 落后不拦
+      name: '适配包仅 patch 落后 → 仍算对齐',
+      got: checkAdapterVersionAlignment('6.3.2', '6.3.0').aligned,
+      want: true,
+    },
+    {
+      name: '适配包与主包同版本 → 对齐',
+      got: checkAdapterVersionAlignment('2.5.4', '2.5.4').aligned,
+      want: true,
+    },
+  ];
+
+  const structuralResults = structuralCases.map((c) => {
+    const pass = JSON.stringify(c.got) === JSON.stringify(c.want);
+    return {
+      assertion: 'STRUCT',
+      desc: c.name,
+      expectThrow: false,
+      didThrow: false,
+      pass,
+      error: pass ? null : `got=${JSON.stringify(c.got)} want=${JSON.stringify(c.want)}`,
+    };
+  });
 
   const results = cases.map((c) => {
     let threw = false;
@@ -900,11 +1246,12 @@ export function runSelfTest() {
     };
   });
 
+  const all = [...results, ...structuralResults];
   return {
-    total: results.length,
-    pass: results.filter((r) => r.pass).length,
-    fail: results.filter((r) => !r.pass).length,
-    results,
+    total: all.length,
+    pass: all.filter((r) => r.pass).length,
+    fail: all.filter((r) => !r.pass).length,
+    results: all,
   };
 }
 

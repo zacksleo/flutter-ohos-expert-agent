@@ -93,9 +93,15 @@ node scripts/triage_plugins.mjs --graph <...>/project-graph.json --out <...>/tri
 
 | 形态 | 判据 | 处理 |
 |---|---|---|
-| 整合式联合插件 | `pubspec.yaml` 的 `flutter.plugin.platforms` 已含 `ohos` | 直接用，零改动 |
-| 未整合式联合插件 | 有独立 `xxx_ohos` 包，主包 `platforms` 无 ohos | 追加 git 依赖，**主包版本不动** |
-| 非联合插件 | 无平台抽象层 | `dependency_overrides` 替换 |
+| 整合式联合插件 | **主包** `pubspec.yaml` 的 `flutter.plugin.platforms` 已含 `ohos` | 直接用，零改动 |
+| 未整合式联合插件 | 有独立 `xxx_ohos` 包，**主包** `platforms` 无 ohos | 追加依赖 + **在主包 `platforms` 补两行** `ohos: default_package: xxx_ohos`，主包版本不动 |
+| 非联合插件 | 主包自带 `android/` `ios/` 目录，无平台抽象层 | `dependency_overrides` 替换 |
+
+> ⚠️ **判形态只能读主包的 `platforms`，绝不能读候选适配包的。** 候选包按定义就声明了 `ohos`，拿它当依据会让"整合式零改动"恒成立。后果不是编译失败，而是**加了依赖、运行时 `MissingPluginException`**——因为主包的 `platforms` 里根本没有 `ohos` 这一项，引擎不会去注册它。判别：打开**主包** `pubspec.yaml` 搜 `default_package`。
+>
+> ⚠️ **联邦主包自身没有 `android/` `ios/` 目录，不代表它没有原生能力。** 原生代码在子包（`<pkg>_android` / `<pkg>_ios`）。扫描 surface 时若只扫主包目录，会得到"没提取到系统 API"进而误判 T3「鸿蒙无此能力」——把一个完全可适配的插件判成不支持。判别：读 `platforms.<os>.default_package`，把子包目录一并纳入扫描。
+>
+> ⚠️ **适配包版本必须与主包对齐（minor 号）。** 主包升 minor 时可能新增平台抽象类，而适配包停在旧版就**编译通过、旧 API 全绿、只有新 API 在运行时炸**（`Bad state: The XxxAsyncPlatform instance must be set.`）。这是最难靠编译发现的一类。判别：比对主包与适配包的 minor 号，落后即告警并优先找同号版本，而不是无脑取"最新稳定版"。
 
 > ⚠️ **`dependency_overrides` 陷阱**：工程内**没有**版本冲突时它**不生效**，pub 会静默用原包。此时必须改用 `pubspec_overrides.yaml`。现象是"改了配置但行为完全没变"，极易误判为桥接写错。判别：`flutter pub deps --style=compact` 看实际解析源。
 

@@ -273,6 +273,24 @@ function findChannelsViaConst(text) {
   return out;
 }
 
+// ★ 把 .dart_tool/package_config.json 的 packages[].rootUri 解析成 包名 → 本地绝对目录。
+//   间接 path 依赖（联邦插件的 xxx_ohos 子包）只出现在这里，不在工程根 pubspec ——
+//   漏了它就会把本地已有源码的包误判成"证据不完备"，Gate 2 卡死。
+//   rootUri 两种形态都要吃：file:/// 绝对 URI（pub 对 workspace 外包的写法）
+//   与相对路径（pub 对同 workspace 内包的写法，相对 package_config.json 所在目录）。
+function parsePackageConfigDirs(cfgRaw, cfgDir, out = new Map()) {
+  const cfg = JSON.parse(cfgRaw);
+  for (const pkg of cfg.packages ?? []) {
+    if (!pkg?.name || !pkg?.rootUri) continue;
+    const uri = String(pkg.rootUri);
+    const abs = uri.startsWith('file://')
+      ? decodeURIComponent(uri.slice('file://'.length))
+      : path.resolve(cfgDir, uri);
+    out.set(pkg.name, abs);
+  }
+  return out;
+}
+
 /** 从一行里数出所有匹配的行号 */
 function findMatches(text, re, kindOf) {
   const out = [];
@@ -529,6 +547,36 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
       push('S7', '零宽匹配不得死循环，且逐位推进', r.length === 3, `count=${r.length}`);
     }
 
+    // S8 package_config：file:// URI 与相对路径两种 rootUri 都要解析
+    {
+      const cfgRaw = JSON.stringify({
+        packages: [
+          { name: 'file_selector', rootUri: 'file:///Users/me/.pub-cache/hosted/pub.dev/file_selector-1.0.0' },
+          { name: 'local_auth_ohos', rootUri: '../../flutter-ohos-e2e/fp_compare2/third_party/local_auth_ohos' },
+        ],
+      });
+      const out = parsePackageConfigDirs(cfgRaw, '/proj/.dart_tool');
+      push('S8', 'file:// URI 与相对路径 rootUri 都要解析成绝对目录',
+        out.get('file_selector') === '/Users/me/.pub-cache/hosted/pub.dev/file_selector-1.0.0'
+        && out.get('local_auth_ohos') === path.resolve('/proj/.dart_tool', '../../flutter-ohos-e2e/fp_compare2/third_party/local_auth_ohos'),
+        JSON.stringify([...out.entries()]));
+    }
+
+    // S9 负向：缺 name 或 rootUri 的条目必须跳过，不得产出 undefined 键
+    {
+      const cfgRaw = JSON.stringify({
+        packages: [
+          { rootUri: 'file:///x/no-name' },
+          { name: 'no-uri' },
+          { name: 'ok', rootUri: 'file:///x/ok' },
+        ],
+      });
+      const out = parsePackageConfigDirs(cfgRaw, '/proj/.dart_tool');
+      push('S9', '缺 name/rootUri 的条目跳过，只收健全条目',
+        out.size === 1 && out.get('ok') === '/x/ok' && !out.has('undefined') && !out.has(''),
+        JSON.stringify([...out.entries()]));
+    }
+
     const failed = results.filter((r) => !r.pass);
     await emit({
       schema: 'flutter-ohos-expert/scan-selftest@1',
@@ -672,6 +720,20 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
   const pubCacheHint = process.env.PUB_CACHE
     ?? path.join(process.env.HOME ?? '', '.pub-cache');
 
+  // ★ 间接 path 依赖（典型：联邦插件的 `xxx_ohos` 子包）不在**工程根** pubspec 里 ——
+  //   它的 `path:` 写在主包自己的 pubspec 中，于是 localPathDeps 拿不到，
+  //   srcDir 恒为 null，被标成"证据不完备 → T?"，Gate 2 卡死。
+  //   而源码明明就在本地。pub 自己生成的 .dart_tool/package_config.json 记录了
+  //   **全部**解析后包的真实位置（含间接 path 依赖），比按名字猜 pub cache 目录可靠。
+  const packageConfigDirs = new Map();
+  try {
+    const cfgPath = path.join(projectDir, '.dart_tool', 'package_config.json');
+    const cfgRaw = await readText(cfgPath);
+    if (cfgRaw) {
+      parsePackageConfigDirs(cfgRaw, path.dirname(cfgPath), packageConfigDirs);
+    }
+  } catch { /* 没有 package_config 就退回原逻辑，不因此判定失败 */ }
+
   const seen = new Set();
   const addPackage = async (p) => {
     if (!p.name || seen.has(p.name)) return;
@@ -681,9 +743,14 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
     const isOverride = Object.prototype.hasOwnProperty.call(pubspec.dependencyOverrides, p.name);
 
     // ── 源码目录定位 ──
-    // 三种来源，按可靠性排序：path 依赖 → pub cache（用**实际解析版本**）→ 猜目录
+    // 四种来源，按可靠性排序：path 依赖 → package_config → pub cache（用**实际解析版本**）→ 猜目录
     let srcDir = localPathDeps.get(p.name) ?? null;
     let srcDirSource = srcDir ? 'path-dependency' : null;
+
+    if (!srcDir) {
+      const cand = packageConfigDirs.get(p.name);
+      if (cand && await isDir(cand)) { srcDir = cand; srcDirSource = 'package-config'; }
+    }
 
     if (!srcDir && p.source === 'hosted') {
       // 关键：用 pub deps 给出的**解析后版本**（p.version），不是 pubspec 里的约束（^2.2.0）

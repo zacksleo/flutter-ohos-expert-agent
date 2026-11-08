@@ -222,6 +222,9 @@
   但 `har/` 目录是空的。构建不报"找不到依赖"，而是装上 registry 里的某个版本——
   构建成败取决于那个版本声明了什么 SDK。
 - **复现条件**：复制/迁移适配包骨架时漏掉 har 目录（它是生成物，常被排除），随后跑 ohpm install 或 build。
+  **fp_compare4 追加（2026-11-09）**：pub.dev 官方发布的 ohos 适配子包同样 3/3 缺失——
+  shared_preferences_ohos 声明 `libs/flutter.har`、connectivity_plus_ohos / permission_handler_ohos
+  声明 `har/flutter.har`，包内均无此文件。「补 har」是 ohos 接线的标准步骤，不是偶发修复。
 - **根因**：ohpm 对解析不到的 file 依赖**不报错**，回落到同名包的远端解析。
   缺失与回落都被静默吞掉，问题被推迟到 hvigor 的 MergeProfile 才以毫不相关的错暴露。
 - **判别**：对每个本地 `*_ohos` 包，把 oh-package 里 `file:` 引用解析成绝对路径查存在性。
@@ -277,6 +280,43 @@
 - **修法**：失败路径必须 `reply.reply(wrapError(error))`，让 Dart 侧能收到 PlatformException。
 - **可自动化**：**是** —— 用例模板（见 `verification-protocol.md` 的「负向数据源」
   标准负向用例）。
+
+### P-19 system_grant 权限未写入 module.json5 时 checkAccessToken 返回 denied
+
+- **现象**：插件调用 `checkAccessToken` 查询一个 system_grant 权限（如
+  `ohos.permission.GET_BUNDLE_INFO`），尽管该权限无需用户授权，结果仍是 denied——
+  因为宿主工程的 `module.json5` 没有把它写进 `requestPermissions`。
+- **复现条件**：声明清单里只有 user_grant 权限，或漏写插件运行所需的 system_grant
+  权限（GET_BUNDLE_INFO / GET_NETWORK_INFO / INTERNET 等）。
+- **根因**：system_grant 的语义是「声明即授予」，声明是授予的**前置条件**，
+  不是「不声明也默认有」。
+- **判别**：`checkAccessToken` 返回 denied 且 module.json5 找不到该权限名 → 本条；
+  声明后同一代码返回 granted → 确认。
+- **修法**：把插件运行所需的全部权限（user_grant + system_grant）写入宿主
+  `module.json5` 的 `requestPermissions`；user_grant 模拟器上再用 `atm perm -g` 预授权。
+- **可自动化**：**是** —— 扫工程声明的权限清单 + 从插件 ArkTS 源提取
+  `checkAccessToken`/`requestPermissionsFromUser`/受限 API 引用做差集（待实现判据）。
+
+### P-20 插件 async onMethodCall 内抛错（如权限缺失 201）→ 静默挂起
+
+- **现象**：MethodChannel 调用 10s 无返回（Dart Future 永不完成），hilog 无异常。
+  fp_compare4 实测：connectivity 的 `checkConnectivity` 与事件流订阅同时静默——
+  宿主未声明 `ohos.permission.GET_NETWORK_INFO` 时，`getNetCapabilitiesSync`
+  抛 201，而 ArkTS 侧 `async onMethodCall` 内无 try/catch、rejection 无人处理；
+  EventChannel 的 `register((err, data) => {})` 把同一错误吞进空回调。
+- **复现条件**：手写 ArkTS 插件用 `async onMethodCall` + `await` 受限 API，
+  且宿主缺对应权限声明（connection 系 API 需 GET_NETWORK_INFO，SDK `.d.ts`
+  逐 API 标注 `@permission`）。
+- **根因**：P-18 的变体形态。区别在于触发面更广：不是资源不存在，而是**任何**
+  在 async 方法体内抛出的运行时错误（权限、参数、服务未就绪）都走同一条
+  「rejection 无人处理 → 挂起」路径；事件通道侧则叠加「register 错误被空回调吞掉」。
+- **判别**：挂起 + 该插件 `onMethodCall` 是 async 函数 + 方法体内有 await 受限 API
+  → 先查宿主权限声明（P-19），声明补齐后仍挂起才是插件逻辑缺陷。
+  两步判别避免把宿主配置错误误报成插件缺陷。
+- **修法**：宿主侧补权限声明（根因消除）；插件侧防御性写法——`async onMethodCall`
+  整体 try/catch 并 `result.error(...)`，EventChannel 的 register 回调不得为空体。
+- **可自动化**：**是** —— 静态检测「async onMethodCall 无 try/catch」+
+  「受限 API 清单 vs 宿主权限声明差集」（可并入 audit 脚本后继版本）。
 
 ---
 

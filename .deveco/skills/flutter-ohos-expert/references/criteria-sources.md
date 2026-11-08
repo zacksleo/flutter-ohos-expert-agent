@@ -63,3 +63,39 @@
   负向工程（compatibleSdkVersion 17 + 24 har）实测被 S2b 提前拦下（2026-11-08）。
 - **自动化**：`build.mjs` B7（括号折算）/ B8（无括号折算）/ B9（冲突判定与修法指向）/
   B10（tar 明文抠值）。
+
+## P-19 system_grant 权限未声明即 denied
+
+- **一手依据**（运行时行为）：fp_compare4 对照实验，2026-11-09。
+  run1（GET_BUNDLE_INFO 未声明）：check 返回 denied；run2（仅新增声明，其余不变）：
+  同一调用返回 granted。时间戳证据见 `.flutter-ohos/runs/` 两个日志。
+- **第二处证据**（运行时行为，独立数据点）：同轮 PH-05——READ_CALENDAR（user_grant）
+  未声明时 checkAccessToken 返回 denied 不抛错；而 INTERNET / GET_NETWORK_INFO
+  （已声明的 system_grant）功能即通。三个权限 × 两种声明状态的行为完全随声明清单变化。
+- **复现**：宿主 module.json5 去掉任一 system_grant 权限 → 重装 → check 该权限。
+- **自动化**：待实现（权限清单差集判据，见 P-19 条目）。
+
+## P-20 async onMethodCall rejection 静默挂起（权限缺失形态）
+
+- **一手依据**（运行时行为）：fp_compare4 run1，CP-01/CP-05 HANG 10s + CP-02/CP-04
+  事件流 6s 无事件；run2 补 `ohos.permission.GET_NETWORK_INFO` 声明后同机同码 21/21 全绿
+  （check = ethernet，首事件即时到达）。受控变量只有权限声明。
+- **第二处证据**（环境事实，SDK `.d.ts` 元数据）：`@ohos.net.connection.d.ts` 对
+  `getDefaultNetSync` / `getNetCapabilitiesSync` 等逐 API 标注
+  `@permission ohos.permission.GET_NETWORK_INFO`——受限 API 清单可静态枚举。
+  叠加代码级契约：`ConnectivityPlusOhosPlugin.ets` 的 `async onMethodCall` 无
+  try/catch，`register((err, data) => {})` 为空回调。
+- **复现**：module.json5 去掉 GET_NETWORK_INFO → build → `Connectivity().checkConnectivity()`
+  10s 超时。
+- **自动化**：待实现（「async onMethodCall 无 try/catch」静态判据 + 权限差集，见 P-20 条目）。
+
+## 空 Dart 入口 + 默认接口实例 + 同名通道是合法适配形态（判别知识）
+
+- **一手依据**（代码级契约）：connectivity_plus_ohos 0.0.3 的
+  `lib/connectivity_plus_ohos.dart` 为空文件（1 行），但
+  `connectivity_plus_platform_interface 1.2.4` 默认实例即 `MethodChannelConnectivity`，
+  且 ArkTS 侧注册同名通道 `dev.fluttercommunity.plus/connectivity(+_status)`。
+- **第二处证据**（运行时行为）：fp_compare4 模拟器实测 CP-01～CP-05 全部工作正常
+  （21/21），证明空 Dart 入口不构成缺陷。
+- **判别用途**：audit 工具与人工 review 不应把「Dart 入口为空」报成缺陷；
+  形态检查应改验「platform_interface 默认实例 + ArkTS 通道名匹配」。

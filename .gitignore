@@ -10,6 +10,7 @@ Thumbs.db
 node_modules/
 *.log
 .workbuddy
+.flutter-ohos/
 
 # 基准集：上游源码不入库，只留清单与指纹（见 benchmarks/README.md）
 benchmarks/_cache/

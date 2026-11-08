@@ -24,18 +24,20 @@
 |---|---|---|---|---|
 | 阶段 1–4 脚本（确定性工具链） | 25 | 94% | 23.5 | 10 个 `.mjs` 全部可执行；**6 个脚本有自检共 98 条断言**（本轮 86 → 98：triage 14→25、gen_bridge 34→35）；`doctor` / `scan` / `build` / `eval` / `build_api_index` 5 个编排型脚本尚无断言 |
 | 真实项目压测与三个验收数字 | 20 | 50% | 10.0 | 2/10 个项目端到端跑通（demo 工程 32 API + 对照工程 28 API = **60 个 API 全覆盖**）；三个数字可复算；基准集本身仍空 |
-| references 知识库 | 10 | 50% | 5.0 | 已落 5 份（env-matrix / arkts-bridge-contract / verification-protocol / capability-map / **pitfall-catalog**）；缺 5 份 |
+| references 知识库 | 10 | 50% | 5.0 | 已落 5 份（env-matrix / arkts-bridge-contract / verification-protocol / pitfall-catalog / capability-map 的 api-index 数据）；**缺 5 份**：criteria-sources / ohos-project-anatomy / plugin-triage / dependency-strategies / error-fingerprints.jsonl。其中 `criteria-sources.md` 是设计方案 W1 验收第 ② 项，`AGENTS.md` 第 ⑥ 条明文要求，**当前缺失** |
 | 文档（SKILL / FILES / README / 验收清单） | 10 | 80% | 8.0 | 缺 `docs/delivery-checklist.md`（`AGENTS.md` 已引用）；`SKILL.md` 阶段 4 章节缺实际命令与判据 |
 | benchmarks 基准集 | 10 | 5% | 0.5 | 仅空目录骨架，缺 `projects.yaml`（10 项目）、commit 快照、结果落盘 |
 | capability-map 能力族映射 | 8 | 35% | 2.8 | API 索引已建（634 个顶层 API 模块 → 10447 个符号，4 文件 9 MB）；**6 个能力族 yaml、`_schema.md`、`_index.md` 全缺** |
-| assets/templates | 7 | 0% | 0 | `ohos-app/` `plugin-bridge/` `ability/` 三个子目录**均为空** |
-| evals 用例集 | 5 | 0% | 0 | `evals/evals.json` 未建（设计 10 条，含 1 条负向） |
+| assets/templates | 7 | 0% | 0 | `assets/` 目录**尚不存在**（不是"空目录"）；设计要求的 `ohos-app/` `plugin-bridge/` `ability/` 三个模板目录均未建 |
+| evals 用例集 | 5 | 0% | 0 | `evals/` 目录**尚不存在**；`evals/evals.json` 未建（设计 10 条，含 1 条负向） |
 | 子智能体定义 | 5 | 100% | 5.0 | 4 个（scaffold-engineer / bridge-generator / build-fixer / device-verifier），含硬护栏与 NEVER 断言 |
 | **合计** | **100** | — | **≈54.8 → 55%** | |
 
 > 权重按"缺了它验收就过不了"的程度分：基准集与压测合计 30%，是当前唯一能让数字从"无法计算"变成"可复现"的路径，所以权重给得最高。
 >
 > **一处已修正的自身错报**：本表上一版写"6 个脚本共 113 条断言"，本轮逐个复跑实测只有 **86 条**（triage 14 / gen_bridge 34 / patch_ohos 13 / parse_errors 8 / verify_device 5 / utils 12），113 无法复现 —— 大概率是把同一断言的正负例重复计入。诚实口径以复跑为准，表格已改为实测值。**技能自己的数字也要能被重跑验证，否则和它要消灭的"假通过"是同一类问题。**
+
+> **55% 衡量的是什么（别误读）。** 它衡量**工程准备度** —— 流水线建好没有、判据是不是可执行断言、知识有没有沉淀。它**不衡量验收达成率**。三条验收指标的达成率目前**无法计算**，因为分母是 0：基准项目 0/10 落盘、功能清单 0 份、真机全量遍历 0 轮。所以此刻同时存在两个数字：**准备度 55%**，**验收达成率 `无法计算`**。把两者混起来，就会把"工具写完了"当成"目标达成了"——这是这类课题最常见的自欺方式。
 
 ### 维护约定
 

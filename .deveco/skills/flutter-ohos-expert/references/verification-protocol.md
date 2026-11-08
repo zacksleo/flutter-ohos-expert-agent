@@ -46,8 +46,15 @@ hdc shell pidof <bundleName>      # 必须返回 pid
 ```bash
 hdc shell hilog -r                                    # 清缓冲，避免读到上一轮残留
 # ...启动应用...
-hdc shell hilog -x -T Flutter                          # 导出并按 tag 过滤
+hdc shell hilog -x                                    # 导出全量，再按 bundleName 过滤
 ```
+
+**★ 为什么是 `hilog -x` 全量而不是 `-T Flutter`**（实测纠正，详见 pitfall P-11）：
+hilog tag 是 `A0000X/<bundleName>/<component>` 三段式，Dart 侧 `print` 落在
+`A00000/<bundle>/XComFlutterOHOS_Native`，引擎日志才落在 `Flutter` 段。
+`-T Flutter` 只匹配第二段，**一条 Dart print 都抓不到**——
+"日志为空"最常见的原因不是用例没跑，而是过滤方式错了。
+正确做法：全量导出后按 bundleName 过滤（从 `AppScope/app.json5` 读；是 json5，用正则取值）。
 
 **致命模式（命中即判失败，不论 UI 表现）**：
 
@@ -235,3 +242,68 @@ Android FlashMode.CLOSE=0 / OPEN=1 / AUTO=2 / ALWAYS_OPEN=3
 - 用截图作为"功能可用"的证据（只能证明画面渲染了）
 - 先改代码再验证（顺序反了就没有基线，无法判断是修好了还是碰巧）
 - 在 `device-verifier` 里自己修代码（它只观测和归因）
+
+---
+
+## 8. 标准负向用例模板（API 级验证必备）
+
+> 依据（第二轮对照实测，fp_compare2，2026-11-08）：25 条用例里**正向 happy-path 全绿**，
+> 4 个真缺陷全部由负向用例与生命周期边界用例暴露。
+> 只测正向对 Pigeon 类插件几乎没有鉴别力。以下两条模板在编排 API 级用例时**必选**，
+> 不是可选的加分项。
+
+### 模板 A · dispose 后调用（生命周期边界）
+
+**验证目标**：资源释放后，后续调用必须报错，不允许静默成功。
+
+```dart
+// PASS = 抛错（任何类型），FAIL = 正常返回（假成功）或挂起
+final c = controller; // 前置用例初始化成功的控制器
+await c.dispose();
+try {
+  await c.play().timeout(const Duration(seconds: 3));
+  throw StateError('dispose 后 play() 竟然成功 —— 原生资源未真正释放');
+} on TimeoutException {
+  throw StateError('dispose 后 play() 静默挂起（3s 无返回）');
+} catch (e) {
+  return 'dispose 完成；dispose 后 play() 按预期报错';
+}
+```
+
+**为什么判"报错"而不是"返回成功"**：官方平台侧对已释放资源的调用抛错
+（Android：`IllegalStateException`），且官方 Dart 层没有 disposed 保护——
+平台侧的错误回传是唯一防线。吞错回成功 = 调用方无法感知资源已释放（P-17）。
+
+**判据校准警告**：编写本用例时**先核对官方 Dart 层语义**再写断言。
+实测踩过一次反例：官方 `video_player` 的 `dispose()` 不重置 Dart 侧 `value`
+（isInitialized 保持 true 是官方行为），按直觉断言"isInitialized 变 false"会误报。
+判据来源必须是官方源码，不能是直觉。
+
+### 模板 B · 负向数据源（错误路径）
+
+**验证目标**：不存在的资源必须**快速**报错；挂起 = FAIL（按四态铁律，
+静默挂起记 FAIL 不记 SKIP）。
+
+```dart
+// PASS = 抛 PlatformException / 显式错误；FAIL = 假成功或静默挂起
+final bad = VideoPlayerController.asset('assets/definitely-not-exist.mp4');
+try {
+  await bad.initialize().timeout(const Duration(seconds: 6));
+  throw StateError('不存在的 asset 竟然初始化成功 —— 假成功');
+} on TimeoutException {
+  throw StateError('静默挂起（6s 无返回）—— 错误未沿回传路径送达');
+} catch (_) {
+  await bad.dispose().catchError((_) {});
+  return '按预期失败（不存在的数据源未被当成成功）';
+}
+```
+
+实测样本（P-18）：原生侧资源打开失败后错误未走 `wrapError → reply.reply` 回传，
+Dart 侧 await 永不完成，10s 超时——正向用例永远发现不了这条路径。
+
+### 通用编写纪律
+
+1. 超时不是 SKIP 信号：`TimeoutException` 在负向用例里 = FAIL（静默挂起）。
+2. 四态口径不变：PASS / FAIL / UNSUPPORTED（显式声明）/ SKIP（写明原因）。
+3. 每条负向用例都要能在**官方实现语义**里找到对应的预期行为出处，
+   写进用例注释——修判据时先修出处，不许为了让测试变绿而放宽断言。

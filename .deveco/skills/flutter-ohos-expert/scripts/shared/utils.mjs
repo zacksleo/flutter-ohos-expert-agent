@@ -37,6 +37,8 @@ export const ARTIFACTS = {
   apiIndex: 'api-index',
   // 阶段 3
   bridgeManifest: 'bridge-manifest.json',
+  // 消费侧审计（第三方适配包 Pigeon 注册完整性）
+  pluginAudit: 'plugin-audit.json',
   // 阶段 4
   build: 'build.json',
   buildResult: 'build-artifacts.json',

@@ -72,6 +72,12 @@ const STEPS = [
     critical: true,
   },
   {
+    id: 'S2b',
+    name: '依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）',
+    stage: 'internal',
+    critical: true,
+  },
+  {
     id: 'S3',
     name: 'ohpm install',
     stage: 'ohos',
@@ -212,6 +218,76 @@ async function checkHarReadable(harPath) {
   };
 }
 
+// ── S2b 预检（来自第二轮对照实测：这些冲突本可以在 S4 之前就拦下） ──
+//
+// 实测缺陷 1（SDK 版本冲突）：nutpi 3.47.9 嵌入层 har 的 oh-package 声明
+//   compatibleSdkVersion: 24，工程 build-profile 写 5.0.5(17)，hvigor 报 00306004。
+//   第一轮能过纯属侥幸——当时用的旧 SDK 嵌入层只要求 12。SDK 一升级就是隐雷，
+//   等构建失败再排，错误信息里还混着 "Modify the compatibleSdkVersion ... of the
+//   dependency" 这种指向错误修法的提示。
+// 实测缺陷 2（har 缺失静默回落 registry）：插件 oh-package 声明 file:./har/flutter.har
+//   而文件不存在时，ohpm 不报错，改从 registry 拉一个版本装上——构建结果取决于
+//   registry 上那个版本声明了什么 SDK。缺失必须在安装前报出来。
+
+/**
+ * 从工程 build-profile 的 compatibleSdkVersion 提取 API 数字。
+ * 两种实测形态："5.0.5(17)" → 17（括号里的 API 版本）；
+ * "26.0.0" → 26（新版本格式没有括号，取主版本段）。
+ * 取不到数字返回 null（由调用方决定如何处置，这里不猜）。
+ */
+export function extractApiNumber(sdkVersionText) {
+  const s = String(sdkVersionText ?? '');
+  const paren = s.match(/\((\d+)\)/);
+  if (paren) return Number(paren[1]);
+  const head = s.match(/^\s*(\d+)\./);
+  return head ? Number(head[1]) : null;
+}
+
+/**
+ * 从 har 的 tar 内容（已 gunzip 的文本）里抠 oh-package 的 compatibleSdkVersion。
+ * har 是 gzip tar，目标文件 package/oh-package.json5 的内容以明文嵌在 tar 流里，
+ * 只抠数字不需要解析 tar 头。
+ */
+export function extractHarSdkApi(tarText) {
+  const m = String(tarText ?? '').match(/"compatibleSdkVersion"\s*:\s*"?(\d+)"?/);
+  return m ? Number(m[1]) : null;
+}
+
+/**
+ * 判定兼容性。返回 { ok, detail }。
+ * projectApi 为 null（解析不出）时不判失败——没有证据不下结论，交由构建本身验证。
+ */
+export function judgeSdkCompatibility(projectApi, harApi, { harLabel = 'embedding har' } = {}) {
+  if (projectApi == null || harApi == null) {
+    return { ok: true, detail: `无法比对（工程=${projectApi} har=${harApi}），交由构建验证` };
+  }
+  if (harApi > projectApi) {
+    return {
+      ok: false,
+      detail: `${harLabel} 要求 API ${harApi}，工程 compatibleSdkVersion 折算为 API ${projectApi} `
+        + '—— 构建必报 00306004。修法：提高工程 compatibleSdkVersion 到 >= ' + harApi
+        + '（需确认目标设备/模拟器系统版本支持），不要去改依赖的 har',
+    };
+  }
+  return { ok: true, detail: `工程 API ${projectApi} >= ${harLabel} 要求的 ${harApi}` };
+}
+
+/**
+ * 插件 har 依赖存在性判定。输入 [{ plugin, spec, harExists }]，
+ * 返回缺失清单。只有 file: 引用且指名 *.har 的才检查。
+ */
+export function judgePluginHarDeps(entries) {
+  return (entries ?? [])
+    .filter((e) => /^file:.*\.har/i.test(e.spec ?? '') && e.harExists === false)
+    .map((e) => ({
+      plugin: e.plugin,
+      spec: e.spec,
+      detail: `${e.plugin} 的 oh-package 声明 ${e.spec} 但文件不存在 —— ohpm 会静默回落 `
+        + 'registry 拉一个未知版本，构建结果取决于那个版本声明了什么。'
+        + '修法：放入本地 SDK 的 flutter.har（gzip tar 格式即可），或改为显式版本号',
+    }));
+}
+
 /**
  * 判定 hap 产物。
  *
@@ -331,6 +407,46 @@ async function mainFn() {
         a.hint.includes('parse_errors') && a.reason.includes('S4'), `${a.hint} | ${a.reason}`);
     }
 
+    // B7 SDK 版本号折算：括号格式取括号内 API
+    {
+      push('B7', '"5.0.5(17)" 折算为 API 17', extractApiNumber('5.0.5(17)') === 17, extractApiNumber('5.0.5(17)'));
+    }
+
+    // B8 SDK 版本号折算：无括号的新格式取主版本段
+    {
+      push('B8', '"26.0.0" 折算为 API 26', extractApiNumber('26.0.0') === 26, extractApiNumber('26.0.0'));
+    }
+
+    // B9 兼容性判定：har 要求高于工程必须拦，且点名正确修法
+    {
+      const bad = judgeSdkCompatibility(17, 24, { harLabel: 'ohos/har/flutter.har' });
+      const good = judgeSdkCompatibility(26, 24, { harLabel: 'ohos/har/flutter.har' });
+      const nullCase = judgeSdkCompatibility(null, 24);
+      push('B9', 'har API 高于工程 API 必须拦（且修法指向工程而非 har）；反过来与解析不出时都放行',
+        bad.ok === false && bad.detail.includes('00306004') && bad.detail.includes('提高工程 compatibleSdkVersion')
+        && good.ok === true && nullCase.ok === true,
+        JSON.stringify({ bad: bad.detail, good: good.detail }));
+    }
+
+    // B10 从 tar 明文里抠 compatibleSdkVersion
+    {
+      const tarText = 'xxxx' + '{"license":"Apache-2.0","name":"@ohos/flutter_ohos","compatibleSdkVersion":24,"compatibleSdkType":"HarmonyOS"}' + '\0\0';
+      push('B10', 'har tar 流里的 compatibleSdkVersion 必须能抠出 24',
+        extractHarSdkApi(tarText) === 24 && extractHarSdkApi('no field here') === null,
+        String(extractHarSdkApi(tarText)));
+    }
+
+    // B11 插件 har 缺失必须报，且修法给对；存在的与非 file:har 的不报
+    {
+      const missing = judgePluginHarDeps([{ plugin: 'a_ohos', spec: 'file:./har/flutter.har', harExists: false }]);
+      const existing = judgePluginHarDeps([{ plugin: 'a_ohos', spec: 'file:./har/flutter.har', harExists: true }]);
+      const nonFile = judgePluginHarDeps([{ plugin: 'a_ohos', spec: '^1.0.0', harExists: false }]);
+      push('B11', 'file: 引用的 har 缺失必须报（含修法），存在或非 har 依赖不报',
+        missing.length === 1 && missing[0].plugin === 'a_ohos' && missing[0].detail.includes('回落')
+        && existing.length === 0 && nonFile.length === 0,
+        JSON.stringify(missing));
+    }
+
     const failed = results.filter((r) => !r.pass);
     await emit({
       schema: 'flutter-ohos-expert/build-selftest@1',
@@ -416,8 +532,10 @@ async function mainFn() {
   const stepResults = [];
   const hapArtifacts = [];
 
+  // ★ 注意：only 列表在解析时已统一 toUpperCase，比较时 step.id 也必须 toUpperCase，
+  //   否则 'S2b' 这类混合大小写 id 永远匹配不上（实测踩过：--only S2b 全部被判"未在列表中"）。
   for (const step of STEPS) {
-    if (only && !only.includes(step.id)) {
+    if (only && !only.includes(step.id.toUpperCase())) {
       stepResults.push({ id: step.id, name: step.name, status: 'skip', detail: '未在 --only 列表中' });
       continue;
     }
@@ -498,6 +616,99 @@ async function mainFn() {
               bad.map((b) => `${b.name}: ${b.detail}`).join('\n'),
               moduleHits.length ? `har 模块含 oh-package.json5 + src，可被 hvigor 解析` : '',
             ].filter(Boolean).join('\n'),
+          };
+        }
+
+        if (step.id === 'S2b') {
+          const zlib = (await import('node:zlib')).default;
+          const problems = [];
+          const notes = [];
+
+          // ① 工程折算 API
+          const profileText = await readText(path.join(ohosDir, 'build-profile.json5'));
+          const profMatch = profileText?.match(/"compatibleSdkVersion"\s*:\s*"([^"]+)"/);
+          const projectApi = profMatch ? extractApiNumber(profMatch[1]) : null;
+          if (!profMatch) {
+            notes.push(`ohos/build-profile.json5 里没读到 compatibleSdkVersion，SDK 版本比对跳过`);
+          }
+
+          // ② 本地 *_ohos 插件包扫描：har 依赖存在性 + har 路径收集（供版本比对）
+          //    插件包的 flutter.har 与根 har 一样声明了 compatibleSdkVersion，
+          //    一样能把构建炸掉 —— 候选必须两处都收。
+          const pluginHarPaths = [];
+          const cfgRaw = await readText(path.join(projectDir, '.dart_tool', 'package_config.json'));
+          if (cfgRaw) {
+            const { resolveLocalOhosPackages } = await import('./audit_ohos_plugins.mjs');
+            const pkgList = resolveLocalOhosPackages(cfgRaw, path.join(projectDir, '.dart_tool'));
+            const entries = [];
+            for (const pkg of pkgList) {
+              const ohPkgPath = path.join(pkg.dir, 'ohos', 'oh-package.json5');
+              const ohPkg = await readText(ohPkgPath);
+              if (!ohPkg) continue;
+              const depRe = /"@ohos\/flutter_ohos"\s*:\s*"([^"]+)"/g;
+              let dm;
+              while ((dm = depRe.exec(ohPkg)) !== null) {
+                const spec = dm[1];
+                if (!/^file:/i.test(spec) || !/\.har$/i.test(spec)) continue;
+                const rel = spec.slice('file:'.length);
+                const harPath = path.resolve(path.dirname(ohPkgPath), rel.replace(/^\.\//, ''));
+                entries.push({ plugin: pkg.name, spec, harPath, harExists: await isFile(harPath) });
+                if (await isFile(harPath)) pluginHarPaths.push(harPath);
+              }
+            }
+            problems.push(...judgePluginHarDeps(entries).map((x) => x.detail));
+            if (entries.length === 0) {
+              notes.push('本地 *_ohos 包没有 file: 引用的 har 依赖，存在性检查跳过');
+            } else {
+              notes.push(`检查了 ${entries.length} 个插件 har 依赖：${entries.map((e) => `${e.plugin}(${e.harExists ? '存在' : '缺失'})`).join('、')}`);
+            }
+          } else {
+            notes.push('没有 .dart_tool/package_config.json，插件 har 依赖检查跳过');
+          }
+
+          // ③ 嵌入层 har 的 compatibleSdkVersion 比对（根 har + 插件包 har）
+          //    har 是 gzip tar：gunzip 后目标 oh-package 内容以明文嵌在流里，直接抠值。
+          const harCandidates = [];
+          const harDir = path.join(ohosDir, 'har');
+          for (const name of ['flutter.har', 'flutter_embedding_release.har', 'flutter_embedding_debug.har']) {
+            const p = path.join(harDir, name);
+            if (await isFile(p)) harCandidates.push(p);
+          }
+          harCandidates.push(...pluginHarPaths.filter((p) => !harCandidates.includes(p)));
+          let sdkChecked = 0;
+          for (const harPath of harCandidates) {
+            try {
+              const gz = await (await import('node:fs/promises')).readFile(harPath);
+              const tarText = zlib.gunzipSync(gz).toString('latin1');
+              const harApi = extractHarSdkApi(tarText);
+              if (harApi == null) continue;
+              sdkChecked += 1;
+              const judged = judgeSdkCompatibility(projectApi, harApi, {
+                harLabel: path.relative(projectDir, harPath),
+              });
+              if (!judged.ok) problems.push(judged.detail);
+            } catch (e) {
+              notes.push(`${path.relative(projectDir, harPath)} 无法 gunzip（${e.message.slice(0, 60)}），版本比对跳过`);
+            }
+          }
+          if (harCandidates.length === 0) {
+            notes.push('本地没有任何 har（首次构建时尚未由工具链复制），SDK 版本比对跳过');
+          } else if (sdkChecked === 0) {
+            notes.push(`${harCandidates.length} 个 har 里都抠不到 compatibleSdkVersion，版本比对跳过`);
+          }
+
+          if (problems.length > 0) {
+            return {
+              status: 'fail',
+              critical: true,
+              detail: `预检发现 ${problems.length} 个必炸问题（S4 之前拦下）：${problems.join(' | ')}`,
+              evidence: problems.join('\n') + '\n' + notes.join('\n'),
+            };
+          }
+          return {
+            status: 'pass',
+            detail: `预检通过${notes.length ? '：' + notes.join('；') : ''}`,
+            evidence: notes.join('\n') || '(无候选检查项)',
           };
         }
 

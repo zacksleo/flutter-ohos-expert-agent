@@ -23,12 +23,13 @@
 | `node scripts/verify_device.mjs --self-test` | 5 | 证书链 SPKI（含一条反证） |
 | `node scripts/eval_report.mjs --self-test` | 12 | 闸门必须进 blocker、单项 FAIL 不得被平均分掩盖、缺证据不得算通过 |
 | `node scripts/build_api_index.mjs --self-test` | 8 | `.d.ts` 抽取：形态/enum 数值/jsdoc 标签/constructor 排除/注释负向 |
-| `node scripts/scan_project.mjs --self-test` | 7 | 通道常量解析、注释排除、路由三形态、零宽死循环 |
+| `node scripts/scan_project.mjs --self-test` | 9 | 通道常量解析、注释排除、路由三形态、零宽死循环、package_config 解析间接 path 依赖（正负例） |
 | `node scripts/doctor.mjs --self-test` | 6 | 九类全覆盖、★ 恰好 6 项、evidence 齐全、id 唯一、gate 与 critical 一致 |
-| `node scripts/build.mjs --self-test` | 6 | 产物判定、签名状态、`nextAction` 必须与证据一致 |
+| `node scripts/build.mjs --self-test` | 11 | 产物判定、签名状态、`nextAction` 必须与证据一致、S2b 预检（SDK 版本折算/冲突/har 存在性） |
+| `node scripts/audit_ohos_plugins.mjs --self-test` | 6 | Pigeon 通道差集审计：死代码命中、反向差集、clean、非构造调用不算注册、非 Pigeon 排除、跨行匹配 |
 | `node scripts/benchmark_audit.mjs --self-test` | 34 | YAML 子集解析、commit 必须是 40 位 SHA、许可白名单、配额 3/4/2/1、分母不许为 0、估算值不许冒充实测 |
 
-**合计 171 条断言，全绿才算可提交。**
+**合计 184 条断言，全绿才算可提交。**
 
 > 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值。
 > 断言有效性靠**变异测试**验证：把历史缺陷改回代码，对应断言必须变红；不会变红的断言等于没有。
@@ -61,10 +62,14 @@
 
 ### 阶段 4 · 验证收敛
 
-- `scripts/build.mjs` — S1–S7 分步构建，S4 默认带 `--no-tree-shake-icons`。**只跑命令不猜怎么修**；关键步骤失败即停（从属错误会掩盖首错）。留 `flutter --version` 全文与 SDK 命中层级，供 Gate 4 复现。
+- `scripts/build.mjs` — S1–S7 分步构建（含 S2b 预检：嵌入层/插件 har 的 `compatibleSdkVersion` 与工程折算 API 比对、插件 `file:` har 依赖存在性——两项都在 S4 之前拦下实测踩过的必炸问题），S4 默认带 `--no-tree-shake-icons`。**只跑命令不猜怎么修**；关键步骤失败即停（从属错误会掩盖首错）。留 `flutter --version` 全文与 SDK 命中层级，供 Gate 4 复现。
 - `scripts/parse_errors.mjs` — 报错归一化 → 指纹 → 查指纹库。14 条错误模式（最具体优先）。`--self-test` 含 8 条断言，其中 P1/P2/P3 专测**指纹稳定性**（换路径、换行号、换构建时长后指纹必须不变）。注意 `normalizeMessage` 里时间戳必须先于行号规则处理。
 - `scripts/verify_device.mjs` — V1 设备连接 / V2 **SPKI 公钥比对**（不是证书指纹，且**必须拆链逐张比** —— AGC 的 `.cer` 是 3 张的链，只读第一张会拿到根 CA 导致误报）/ V3 安装 / V4-V5 冷启+进程存活 / V6 **日志免疫（命中即失败，即使 UI 正常）** / V7 控件树含 XComponent（白屏判定）/ V8 截图留证。`--self-test` 含 5 条断言，其中 S4 是**反证**（构造"CA 密钥 ≠ 叶子密钥"的链，证明只读第一张必然不匹配）。
 - `scripts/eval_report.mjs` — 三个验收数字聚合，每个数字都带 `source: {file, field}` 可追溯；算不出的写"无法计算"，不写满分。附 `reproduce` 复现指令链。
+
+### 消费侧审计（第三方适配包）
+
+- `scripts/audit_ohos_plugins.mjs` — **Pigeon 通道注册完整性审计**。把 Dart 侧 `*.g.dart` 声明的 `dev.flutter.pigeon.*` 通道集合与 ArkTS 侧 `new BasicMessageChannel(...)` 实际注册的集合做差：差集非空 = 死代码（实现了但从未接线，运行时必报 channel-error）。产出 `plugin-audit.json`，MethodChannel 包自动跳过不误报。实测样本：file_selector_ohos 的 getDirectoryPath（P-16）。
 
 ## references/ — 领域知识（按需 Grep）
 
@@ -75,7 +80,7 @@
 - `references/plugin-triage.md` — **判型有疑问时读**。四型可执行规则 + 误判反例。
 - `references/arkts-bridge-contract.md` — **写 ArkTS 桥接前必读**。逐字取自 embedding har 源码与官方模板的接口契约。含"怎么自己复核"命令、9 条易错契约点、以及§10 已知未覆盖清单。
 - `references/dependency-strategies.md` — **处理 T0 时读**。联合插件三形态 + `dependency_overrides` 陷阱。
-- `references/pitfall-catalog.md` — **遇到怪现象时先 Grep 这里**。只收真机实测过的条目，现 **14 条**，按「依赖形态 / 桥接外设 / 构建签名 / 日志验证」四组编号（P-01…P-14）。每条六字段：现象 / 复现条件 / 根因 / 判别 / 修法 / 可自动化；`可自动化=是` 的标注了对应断言编号。文末"待验证清单"收已被怀疑但未实测的条目，**不许写进正文**。
+- `references/pitfall-catalog.md` — **遇到怪现象时先 Grep 这里**。只收真机实测过的条目，现 **18 条**，按「依赖形态 / 桥接外设 / 构建签名 / 日志验证 / 第三方适配包与 SDK 兼容」五组编号（P-01…P-18）。每条六字段：现象 / 复现条件 / 根因 / 判别 / 修法 / 可自动化；`可自动化=是` 的标注了对应断言编号。文末"待验证清单"收已被怀疑但未实测的条目，**不许写进正文**。
 - `references/error-fingerprints.jsonl` — 构建报错时查指纹 → 修复算子。
 - `references/criteria-sources.md` — **被质疑判据时读**。每条判据的出处、核实方式、复现命令。
 - `references/verification-protocol.md` — 真机验证协议与留证格式。

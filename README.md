@@ -11,7 +11,7 @@
 | | |
 |---|---|
 | **交付时间** | **2026-12-23** |
-| **当前进度（自行估算）** | **约 59%** |
+| **当前进度（自行估算）** | **约 60%** |
 | 封版口径 | 剩余 45 天（今日 2026-11-08），对应设计方案 §八 的 W1–W7 排期 |
 | 估算口径 | 按**可被第三方重跑验证的端到端能力**加权，**不按文件数、不按代码行数** |
 | 上次更新 | 2026-11-08 |
@@ -22,25 +22,25 @@
 
 | 模块 | 权重 | 完成度 | 折合 | 现状 |
 |---|---|---|---|---|
-| 阶段 1–4 脚本（确定性工具链） | 25 | 99% | 24.75 | 11 个 `.mjs` 全部可执行且**全部有自检，共 171 条断言**（本轮 137 → 171：新增 `benchmark_audit` 34 条，编排脚本不再有空缺）；断言有效性用**变异测试**验过——把历史缺陷改回去，对应断言必红 |
-| 真实项目压测与三个验收数字 | 20 | 50% | 10.0 | 2/10 个项目端到端跑通（demo 工程 32 API + 对照工程 28 API = **60 个 API 全覆盖**）；三个数字可复算；**10 个基准项目已选定但 0 个跑过评测** |
-| references 知识库 | 10 | 50% | 5.0 | 已落 5 份（env-matrix / arkts-bridge-contract / verification-protocol / pitfall-catalog / capability-map 的 api-index 数据）；**缺 5 份**：criteria-sources / ohos-project-anatomy / plugin-triage / dependency-strategies / error-fingerprints.jsonl。其中 `criteria-sources.md` 是设计方案 W1 验收第 ② 项，`AGENTS.md` 第 ⑥ 条明文要求，**当前缺失** |
+| 阶段 1–4 脚本（确定性工具链） | 25 | 99% | 24.75 | 12 个 `.mjs` 全部可执行且**全部有自检，共 184 条断言**（本轮 171 → 184：新增 `audit_ohos_plugins` 6 条，`scan_project` +2，`build` 的 S2b 预检 +5）；断言有效性用**变异测试**验过——把历史缺陷改回去，对应断言必红 |
+| 真实项目压测与三个验收数字 | 20 | 50% | 10.0 | 3 个工程端到端跑通（demo 32 API + 第一轮对照 28 API + 第二轮对照 25 API = **85 个 API 全覆盖**）；三个数字可复算；**10 个基准项目已选定但 0 个跑过评测** |
+| references 知识库 | 10 | 60% | 6.0 | 已落 6 份（env-matrix / arkts-bridge-contract / verification-protocol / pitfall-catalog / criteria-sources / capability-map 的 api-index 数据）；**缺 4 份**：ohos-project-anatomy / plugin-triage / dependency-strategies / error-fingerprints.jsonl |
 | 文档（SKILL / FILES / README / 验收清单） | 10 | 80% | 8.0 | 缺 `docs/delivery-checklist.md`（`AGENTS.md` 已引用）；`SKILL.md` 阶段 4 章节缺实际命令与判据 |
 | benchmarks 基准集 | 10 | 40% | 4.0 | `projects.yaml` 已落：**10 个项目，配额 3/4/2/1，commit / license / 依赖全部真实核验**（`benchmark_audit.mjs --yaml` 零 problem）；缺 `snapshots/`（0/10 指纹）与 `results/`（0 轮评测），9/10 的 `loc` 仍是估算值 |
 | capability-map 能力族映射 | 8 | 35% | 2.8 | API 索引已建（634 个顶层 API 模块 → 10447 个符号，4 文件 9 MB）；**6 个能力族 yaml、`_schema.md`、`_index.md` 全缺** |
 | assets/templates | 7 | 0% | 0 | `assets/` 目录**尚不存在**（不是"空目录"）；设计要求的 `ohos-app/` `plugin-bridge/` `ability/` 三个模板目录均未建 |
 | evals 用例集 | 5 | 0% | 0 | `evals/` 目录**尚不存在**；`evals/evals.json` 未建（设计 10 条，含 1 条负向） |
 | 子智能体定义 | 5 | 100% | 5.0 | 4 个（scaffold-engineer / bridge-generator / build-fixer / device-verifier），含硬护栏与 NEVER 断言 |
-| **合计** | **100** | — | **≈59.6 → 59%** | |
+| **合计** | **100** | — | **≈60.6 → 60%** | |
 
 > 权重按"缺了它验收就过不了"的程度分：基准集与压测合计 30%，是当前唯一能让数字从"无法计算"变成"可复现"的路径，所以权重给得最高。
 >
-> **一处已修正的自身错报**：本表曾写"6 个脚本共 113 条断言"，逐个复跑实测只有 **86 条**（triage 14 / gen_bridge 34 / patch_ohos 13 / parse_errors 8 / verify_device 5 / utils 12），113 无法复现 —— 大概率是把同一断言的正负例重复计入。诚实口径以复跑为准。**技能自己的数字也要能被重跑验证，否则和它要消灭的"假通过"是同一类问题。** 当前 171 条的分布见下，每条都能用 `node <script>.mjs --self-test` 复算。
+> **一处已修正的自身错报**：本表曾写"6 个脚本共 113 条断言"，逐个复跑实测只有 **86 条**（triage 14 / gen_bridge 34 / patch_ohos 13 / parse_errors 8 / verify_device 5 / utils 12），113 无法复现 —— 大概率是把同一断言的正负例重复计入。诚实口径以复跑为准。**技能自己的数字也要能被重跑验证，否则和它要消灭的"假通过"是同一类问题。** 当前 184 条的分布见下，每条都能用 `node <script>.mjs --self-test` 复算。
 
-> **59% 衡量的是什么（别误读）。** 它衡量**工程准备度** —— 流水线建好没有、判据是不是可执行断言、知识有没有沉淀。它**不衡量验收达成率**。三条验收指标的达成率目前仍然**无法计算**：分母刚有（10 个项目已冻结候选），但分子是 0（0 轮评测、0 份功能清单、0 轮真机全量遍历）。所以此刻同时存在两个数字：**准备度 59%**，**验收达成率 `无法计算`**。把两者混起来，就会把"清单列出来了"当成"目标达成了"——这是这类课题最常见的自欺方式。
+> **60% 衡量的是什么（别误读）。** 它衡量**工程准备度** —— 流水线建好没有、判据是不是可执行断言、知识有没有沉淀。它**不衡量验收达成率**。三条验收指标的达成率目前仍然**无法计算**：分母刚有（10 个项目已冻结候选），但分子是 0（0 轮评测、0 份功能清单、0 轮真机全量遍历）。所以此刻同时存在两个数字：**准备度 60%**，**验收达成率 `无法计算`**。把两者混起来，就会把"清单列出来了"当成"目标达成了"——这是这类课题最常见的自欺方式。
 
 <details>
-<summary>171 条断言的分布（可逐条复跑）</summary>
+<summary>184 条断言的分布（可逐条复跑）</summary>
 
 | 脚本 | 条数 | 本轮新增 |
 |---|---:|---|
@@ -52,11 +52,12 @@
 | `shared/utils` | 12 | — |
 | `eval_report` | 12 | **+12**（闸门/单项失败/五步链/无证据/分母口径/算不出来） |
 | `build_api_index` | 8 | **+8**（.d.ts 抽取：三种形态/enum 数值/jsdoc 标签/constructor 排除/负向） |
-| `scan_project` | 7 | **+7**（通道常量解析/注释排除/路由三形态/零宽死循环） |
+| `scan_project` | 9 | **+2**（本轮：package_config 解析间接 path 依赖的 srcDir，正负例） |
 | `doctor` | 6 | **+6**（九类覆盖/★ 条数/evidence/status 合法/gate 一致/id 唯一） |
-| `build` | 6 | — |
+| `build` | 11 | **+5**（本轮：S2b 预检——SDK 版本折算/冲突判定/tar 抠值/har 缺失，修法指向工程） |
+| `audit_ohos_plugins` | 6 | **+6**（本轮新增：Pigeon 通道差集/反向差集/clean/非构造调用/非 Pigeon 排除/跨行匹配） |
 | `benchmark_audit` | 34 | **+34**（YAML 子集解析 / 40 位 SHA / 许可白名单 / 配额 3-4-2-1 / 分母为 0 / 非实测 loc 状态机 / target 不进规模统计） |
-| **合计** | **171** | **+34** |
+| **合计** | **184** | **+13**（本轮） |
 
 </details>
 
@@ -193,7 +194,7 @@ A 与 B 的唯一差异是三行日志：`The SharedPreferencesAsyncPlatform ins
 签名状态判反 / nextAction 不看签名状态        → B2、B4 红
 ```
 
-现在 **11 个脚本 + `shared/utils` 共 171 条断言，全绿**。
+现在 **12 个脚本 + `shared/utils` 共 184 条断言，全绿**。
 
 ### 把基准集从空目录变成 10 个可核验项目
 

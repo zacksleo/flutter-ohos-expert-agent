@@ -135,6 +135,16 @@
 - **修法**：读 `options.imageOptions.*`。
 - **可自动化**：**是** —— 编译器。
 
+  也不抛异常。而模拟器 `getSupportedCameras()` 声明**有**摄像头。
+- **复现条件**：鸿蒙模拟器，调用系统相机 picker。
+- **根因**：模拟器的相机设备是声明出来的，实际拉不起预览。picker 进程起没起来、
+  是用户取消还是设备不可用，三者从返回值上无法区分。
+- **判别**：耗时 < 100ms 且返回 null → 高度可疑是设备侧不可用，不是用户操作。
+  需要看 picker 进程是否被拉起。
+- **修法**：调用前 `getSupportedCameras()` 判空，空则返回显式 `camera_not_available`；
+  **此条必须真机复测**，模拟器上不能给出结论。
+- **可自动化**：**否** —— 只能在真机上人工确认。
+
 ---
 
 ## C · 构建与签名（阶段 4a）
@@ -199,15 +209,74 @@
 ### P-14 相机类 API 在模拟器上"秒回 null"，无法区分取消与不可用
 
 - **现象**：`pickImage(source: camera)` 68ms 就返回 `null`，既不像用户取消（太快），
-  也不抛异常。而模拟器 `getSupportedCameras()` 声明**有**摄像头。
-- **复现条件**：鸿蒙模拟器，调用系统相机 picker。
-- **根因**：模拟器的相机设备是声明出来的，实际拉不起预览。picker 进程起没起来、
-  是用户取消还是设备不可用，三者从返回值上无法区分。
-- **判别**：耗时 < 100ms 且返回 null → 高度可疑是设备侧不可用，不是用户操作。
-  需要看 picker 进程是否被拉起。
-- **修法**：调用前 `getSupportedCameras()` 判空，空则返回显式 `camera_not_available`；
-  **此条必须真机复测**，模拟器上不能给出结论。
-- **可自动化**：**否** —— 只能在真机上人工确认。
+---
+
+## E · 第三方适配包与 SDK 兼容（消费侧审计）
+
+以下四条全部来自第二轮对照测试（fp_compare2，2026-11-08）的实测：
+第三方 Pigeon 适配包的缺陷不在编译期暴露，必须靠集合差集审计与负向用例。
+
+### P-15 插件包声明的 har 依赖文件缺失，ohpm 静默回落 registry
+
+- **现象**：本地适配包的 `ohos/oh-package.json5` 写着 `"@ohos/flutter_ohos": "file:./har/flutter.har"`，
+  但 `har/` 目录是空的。构建不报"找不到依赖"，而是装上 registry 里的某个版本——
+  构建成败取决于那个版本声明了什么 SDK。
+- **复现条件**：复制/迁移适配包骨架时漏掉 har 目录（它是生成物，常被排除），随后跑 ohpm install 或 build。
+- **根因**：ohpm 对解析不到的 file 依赖**不报错**，回落到同名包的远端解析。
+  缺失与回落都被静默吞掉，问题被推迟到 hvigor 的 MergeProfile 才以毫不相关的错暴露。
+- **判别**：对每个本地 `*_ohos` 包，把 oh-package 里 `file:` 引用解析成绝对路径查存在性。
+  另一信号：`oh_modules/.ohpm/` 里出现 `@ohos+flutter_ohos@<hash>` 且版本号与本地 SDK 不符。
+- **修法**：把本地 SDK 的 `flutter.har` 放进插件包 `ohos/har/`（gzip tar 格式即可，ohpm 能消费）；
+  或改用显式版本号依赖。不要靠"再 build 一次"赌 ohpm 的行为。
+- **可自动化**：**是** —— `build` 步骤 **S2b**（安装前检查存在性，缺失即 blocker）。
+
+### P-16 Pigeon 方法在 ArkTS 侧有完整实现，运行时却报 channel-error
+
+- **现象**：Dart 侧 `*.g.dart` 里有方法，ArkTS 侧方法体也写好了，编译通过；
+  一调就 `channel-error: Unable to establish connection on channel`。
+  其余同文件的方法（如 openFile/openFiles）全部正常——"看起来只差这一个方法"。
+- **复现条件**：Pigeon 生成的 `setup()` 里逐通道手写注册，新增方法时实现了 handler
+  却**漏了在 setup() 里 `new BasicMessageChannel(...)` 注册**（file_selector_ohos 实测样本：
+  getDirectoryPath 在 :150 行有完整实现，setup() 只注册了 openFile/openFiles）。
+- **根因**：Pigeon 通道的注册与实现是两段独立代码，注册缺失不影响编译；
+  Dart 侧 `BasicMessageChannel.send()` 对无 handler 的通道返回 null，
+  Pigeon 生成代码把 null 折算成 channel-error。**"方法实现了"是死代码。**
+- **判别**：把 Dart 侧 `*.g.dart` 声明的 `dev.flutter.pigeon.<Class>.<method>` 通道集合，
+  与 ArkTS 侧 `new BasicMessageChannel(...)` 构造调用实际注册的集合做差。
+  差集非空即本条。注释/日志/普通字符串里提到通道名**不算注册**。
+- **修法**：在 `setup()` 补注册，消息解包格式对照 g.dart 的参数顺序与 codec。
+  修完用 `audit_ohos_plugins` 复查差集为空。
+- **可自动化**：**是** —— `audit_ohos_plugins` 断言 **A1**（正例：差集命中）与
+  **A4**（负例：非构造调用处提到通道名不得计为注册）。
+
+### P-17 dispose 之后调用播放方法"成功"，原生资源其实早已释放
+
+- **现象**：`dispose()` 正常完成，随后 `play()` 不抛错、正常返回——
+  但原生侧播放器已 release、texture 已注销。调用方完全无法感知资源已释放。
+- **复现条件**：ArkTS 侧方法对"从 map 里取不到 textureId"只打日志然后正常 return
+  （video_player_ohos 的 `play()` 对 null 只 `Log.e`）。
+- **根因**：错误被方法体吞掉，Pigeon reply 正常回成功。官方 Android 在同条件下
+  抛 `IllegalStateException`（查不到 playerId 直接 throw），错误会传回 Dart；
+  官方 Dart 层 `play()` 没有 disposed 保护，所以平台侧的错误回传是**唯一**防线。
+- **判别**：用例模板——dispose 之后立刻调用 play/pause，抛错 = PASS，正常返回 = 假成功。
+  静态侧看：方法体里 `videoPlayer == null` 分支是否 `throw` 而不是只 `Log`。
+- **修法**：null 分支改抛 `FlutterError`（对齐官方语义），或至少返回约定错误码；
+  禁止静默 return。
+- **可自动化**：**是** —— 用例模板（见 `verification-protocol.md` 的「dispose 后调用」
+  标准负向用例）；静态判别可并入 audit 脚本的后继版本。
+
+### P-18 负向数据源（不存在的 asset/uri）初始化静默挂起，10s 无返回
+
+- **现象**：给播放器/加载器一个不存在的资源，`initialize()` 既不成功也不报错，
+  挂到用例超时。正向路径全绿，只有这个负向用例能暴露。
+- **复现条件**：资源 fd/uri 在原生侧打开失败时，错误没有沿
+  `wrapError` → `reply.reply` 路径回传，Dart 侧的 await 永远等不到结果。
+- **根因**：错误处理分支只记日志不回传 reply，调用方 Future 永不完成。
+  官方行为是抛 PlatformException。
+- **判别**：负向用例挂起即本条（按四态铁律记 FAIL，不是 SKIP——静默挂起按 FAIL 计）。
+- **修法**：失败路径必须 `reply.reply(wrapError(error))`，让 Dart 侧能收到 PlatformException。
+- **可自动化**：**是** —— 用例模板（见 `verification-protocol.md` 的「负向数据源」
+  标准负向用例）。
 
 ---
 

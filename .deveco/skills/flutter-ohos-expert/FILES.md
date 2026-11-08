@@ -26,8 +26,9 @@
 | `node scripts/scan_project.mjs --self-test` | 7 | 通道常量解析、注释排除、路由三形态、零宽死循环 |
 | `node scripts/doctor.mjs --self-test` | 6 | 九类全覆盖、★ 恰好 6 项、evidence 齐全、id 唯一、gate 与 critical 一致 |
 | `node scripts/build.mjs --self-test` | 6 | 产物判定、签名状态、`nextAction` 必须与证据一致 |
+| `node scripts/benchmark_audit.mjs --self-test` | 34 | YAML 子集解析、commit 必须是 40 位 SHA、许可白名单、配额 3/4/2/1、分母不许为 0、估算值不许冒充实测 |
 
-**合计 137 条断言，全绿才算可提交。**
+**合计 171 条断言，全绿才算可提交。**
 
 > 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值。
 > 断言有效性靠**变异测试**验证：把历史缺陷改回代码，对应断言必须变红；不会变红的断言等于没有。
@@ -36,9 +37,13 @@
 
 - `scripts/shared/utils.mjs` — 公共底座：不用 shell 的 `run()`、带 evidence 的 `ProbeReport`、SDK 路径分级解析 `resolveSdkRoot()`、`sdk-pkg.json` 读取、报错归一化与指纹。
 
+### 阶段 0 · 基准集冻结（验收分母从 0 变 N）
+
+- `scripts/benchmark_audit.mjs` — 基准集审计。三种模式：`--yaml` 离线校验清单结构（配额 / SHA / 许可 / 分母口径 / 非实测 loc）、`--project` 审计已 clone 工程（真实行数 / 真实依赖 / 真实 commit）、`--remote` 联网核验上游元数据。**存在的理由是「清单里的数字哪来的」这个问题必须有可执行答案** —— 所以 `projects.yaml` 不许手写，只许审计产出。含 34 条断言，其中 M6/M7 是状态机反证（`frozen=false` 允许估算、`frozen=true` 必须实测）。
+
 ### 阶段 1 · 环境就绪
 
-- `scripts/doctor.mjs` — 九类检测 + 5 项 ★ 判据，输出 `doctor.json`。Gate 1 的执行者。
+- `scripts/doctor.mjs` — 九类检测 + 6 项 ★ 判据（九类内嵌 3 + 独立 3），输出 `doctor.json`。Gate 1 的执行者。
 
 ### 阶段 2 · 形态判定
 
@@ -84,6 +89,17 @@
 - `api-index/by-module.json` — 模块 → kit / syscap / permission / since / 导出符号。
 - `api-index/symbols.jsonl` — 每个导出符号一行，含签名、since、permission、throws。
 - `api-index/names.zh.json` — ★ 中文语义桥（人工维护，唯一非自动项）。查"闪光灯"这类业务词先查这里。
+
+## benchmarks/ — 验收基准集（10 个项目 = 验收分母）
+
+@note 这个目录的数字会直接进验收报告，规则比别处严：**清单不许手写，源码不入库，只留指纹。**
+
+- `benchmarks/projects.yaml` — 10 个项目清单（3/4/2/1 四层配额）。每项含 repo / 40 位 commit / 许可 / loc + `locSource` / 插件画像 / `countedInDenominator` / 风险清单。当前 `frozen: false`（候选态），待评审冻结（决策点 D1）。
+- `benchmarks/README.md` — 冻结规则与复现步骤。**改配额等于改验收口径**，必须同步改设计方案 §7.1。
+- `benchmarks/snapshots/<id>.json` — 冻结指纹（commit + 源码 sha1 清单 + 期望功能清单）。
+- `benchmarks/results/<run-id>/` — 每轮评测产物。
+
+@note `locSource` 三态不可混用：`measured` = clone 后逐行数；`estimated` = 字节量折算（±30%）；`target` = 计划规模、尚未落地。**`frozen: true` 时脚本拒绝任何非 measured 的值**，因为估算一旦被抽查到，整份报告的可信度都会被连带质疑。
 
 ## assets/templates/
 

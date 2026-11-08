@@ -1,0 +1,61 @@
+# benchmarks/ — 验收基准集
+
+> 这里是**验收分母**的存放处。整个仓库里，只有这个目录的数字会直接进验收报告。
+> 所以规则比别处严：**清单不许手写，快照不许含糊，源码不进库。**
+
+## 三个子目录
+
+| 路径 | 内容 | 进 git？ |
+|---|---|---|
+| `projects.yaml` | 10 个基准项目的清单（仓库 / commit / 许可 / 规模 / 插件画像） | ✅ |
+| `snapshots/<id>.json` | 每个项目的冻结指纹（commit + 源码哈希 + 期望功能清单） | ✅ |
+| `results/<run-id>/` | 每一轮评测的产物（`doctor.json` / `build.json` / `verify.json` / `eval.json`） | ✅ |
+| `_cache/` | 下载与解压的临时目录 | ❌（已在 `.gitignore`） |
+
+**为什么源码不入库**：10 个项目加起来数百 MB，且都是别人的 MIT/Apache 代码，入库既臃肿又牵扯再分发边界。取而代之的是**指纹**——`snapshots/<id>.json` 里记录每个源文件的路径与 sha1，验收方 clone 上游仓库并 checkout 到同一 commit 后，重算指纹必须一致。
+
+## 一条命令重跑
+
+```bash
+# 1. 校验清单结构（离线，秒级）
+node .deveco/skills/flutter-ohos-expert/scripts/benchmark_audit.mjs \
+  --yaml benchmarks/projects.yaml
+
+# 2. 冻结/刷新快照（联网，逐个 clone 到 _cache/ 后实测）
+node .deveco/skills/flutter-ohos-expert/scripts/benchmark_audit.mjs \
+  --yaml benchmarks/projects.yaml --snapshot
+
+# 3. 跑评测（每个项目一套四阶段）
+node .deveco/skills/flutter-ohos-expert/scripts/eval_report.mjs \
+  --results benchmarks/results/<run-id>/
+```
+
+## 冻结规则（评审确认后不再变动）
+
+1. **commit 必须是 40 位 SHA**。写 `main` / `master` 会被 `benchmark_audit.mjs` 直接判错 —— 分支会随上游漂移，两个月后重跑就不是同一份代码了。
+2. **许可必须在白名单**（MIT / Apache-2.0 / BSD-2 / BSD-3）。GPL / AGPL 一律不收：验收方要分发或二次修改时会卡住。
+3. **`locSource` 必须如实标注**。`measured` = clone 后逐行数的；`estimated` = 按字节量折算的。**全部为 estimated 时脚本直接报错**，因为估算误差 ±10% 会让整份报告被质疑。
+4. **`countedInDenominator` 必须显式写**。自建样板不计入分母（决策点 D3），但必须写出来 —— 隐含的排除等于虚高。
+5. **`triageExpect` 与 `triageActual` 分开记**。前者是冻结时的预期，后者是跑完后的事实。混在一个字段里，回看时分不清"当初以为"和"实际是"。
+
+## 分层与配额
+
+| 层 | 配额 | 特征 | 考察点 |
+|---|---:|---|---|
+| L1 轻量 | 3 | 纯 Dart 为主，≤3 个插件 | 脚手架 / Ability / 签名链路正确性 |
+| L2 中等 | 4 | 4~10 个插件，含存储 / 网络 / 设备信息 | T0 换源 + T2 生成的主战场 |
+| L3 重量 | 2 | 含相机 / 文件 / 定位 / 权限 / 推送 | 权限映射 + Ability 上下文 + EventChannel |
+| L4 混合 | 1 | Flutter module 嵌原生宿主 | `.har` 产物链路 + `FlutterManager` 集成 |
+
+配额写死在 `benchmark_audit.mjs` 的 `TIER_QUOTA` 里。改配额等于改验收口径，必须同步改 `docs/design-proposal.md` §7.1 与 README 的进度表。
+
+## 一个必须提前说的风险
+
+设计假设"MIT/Apache 的 10K 行级真实 Flutter 应用"足够多。**实测下来这个池子比预想的窄**：高星 Flutter 应用里 AGPL/GPL 占比不小（`spotube`、`mangayomi`、`JHenTai`、`localsend` 早期版本），另有相当一部分是 UI 模板（不到 1K 行）或纯包/工具。
+
+所以 `projects.yaml` 的 `selectionNote` 字段必须写清每个项目"为什么是它、为什么是这个层"，而不是只填一个仓库名。被问到"这个项目凭什么进基准集"时，答案在前置审计里，不在事后解释里。
+
+## 相关文档
+
+- 设计方案 §7.1 / §7.2（分层依据与可复现性要求）
+- `docs/design-proposal.md` 决策点 **D1**（清单由谁提出、何时冻结）与 **D3**（自建样板是否计入分母）

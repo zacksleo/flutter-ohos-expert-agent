@@ -295,6 +295,10 @@ evals/evals.json               ← 官方事实标准的用例集
 ## 附：常用命令
 
 ```bash
+# 阶段 0 · 基准集（只在做验收评测时用，普通迁移可跳过）
+node scripts/benchmark_audit.mjs --yaml benchmarks/projects.yaml
+node scripts/benchmark_audit.mjs --project <已clone工程> --id <条目id>
+
 # 阶段 1
 node scripts/doctor.mjs --project . --out .flutter-ohos/doctor.json
 

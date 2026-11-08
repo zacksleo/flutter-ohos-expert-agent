@@ -1,0 +1,420 @@
+# ─────────────────────────────────────────────────────────────
+# 验收基准集 · 10 个项目清单
+#
+# 这个文件的每个字段都会进验收报告，所以不许手写：
+#   · commit / license 由 scripts/benchmark_audit.mjs --remote 核验
+#   · loc / deps 由 tarball 或 GitHub trees 实测（locSource 如实标注）
+#   · 结构（配额 / 分母口径 / 估算值）由 --yaml 校验，不合规直接退出 1
+#
+# 当前状态：候选清单（frozen=false），待评审冻结（决策点 D1）。
+# 冻结前必须完成两件事：
+#   ① loc 全部升级为 measured（clone 后逐行数）
+#   ② openQuestions 里的三条冲突有结论
+# ─────────────────────────────────────────────────────────────
+
+schema: flutter-ohos-benchmarks@1
+
+# 冻结状态。frozen=true 时脚本会拒绝任何 estimated 的 loc。
+frozen: false
+freezeStatus: "候选（待评审冻结 · 决策点 D1）"
+frozenAt: null
+
+# 复现的权威依据。这里必须是**版本号**，不能是 fvm 别名 ——
+# 别名（ohos / stable）只在写它那台机器上存在，验收方 clone 后 fvm install 直接失败。
+runtime:
+  frameworkVersion: "3.47.9-ohos-1.0.0"
+  flutterOhosTag: "oh-3.35.7-release"
+  apiVersion: "26.0.0"
+  buildArgs: "--release --no-tree-shake-icons"
+  signingNote: "签名材料在 ~/.ohos/config 按机器生成，不可随仓库分发；首次跑需本机执行一次自动签名（deveco-cli）"
+
+# loc 的统计口径。估算与实测必须能分开追溯。
+locMethod:
+  definition: "lib/**/*.dart 的代码行：排除空行、// 注释、以及 *.g.dart / *.freezed.dart / generated/ / l10n/ 等生成代码"
+  estimatedBy: "GitHub trees API 的 blob 字节数 ÷ 29.56 字节/行；29.56 由 ComicSparks/pikapika 实测校准（31635 行 / 935190 字节）"
+  estimatedError: "±30%（不同项目缩进、注释密度、生成代码占比差异大）"
+  upgradePath: "clone 后 node scripts/benchmark_audit.mjs --project <dir> --id <id>，把 locSource 改为 measured"
+
+# 分层口径修订说明。原设计方案 §7.1 的 L1 定义是「纯 Dart 为主，≤3 个插件」，
+# 实测 10 个高星应用里**没有一个是 ≤3 个真插件**（最少的 flutter-osc 也有 4 个：
+# webview_plugin / image_picker / shared_preferences / barcode_scan）。
+# 原因很朴素：真实 App 几乎必然用到存储 + 权限 + 文件，这是常态而非例外。
+# 所以分层主维度改为**规模**（与验收原文「中等规模 10K 代码行」直接对齐），
+# 能力面作为附注。这条修订需评审确认（openQuestions Q1）。
+tieringNote: "主维度=代码行数（L1 ≤15K / L2 15–50K / L3 >50K）；能力面与插件数记录在 notes 与 risks 里"
+
+projects:
+  # ── L1 轻量（≤15K 行）：考察脚手架 / Ability / 签名链路的正确性 ──
+  - id: l1_osc
+    tier: L1
+    source: upstream
+    repo: yubo725/flutter-osc
+    branch: master
+    commit: "c03ed82a855cea97847cb58a2b7e273ecd9d9337"
+    commitDate: "2021-08-07"
+    license: MIT
+    loc: 4183
+    locSource: estimated
+    dartFiles: 34
+    depCount: 8
+    pluginCount: 4
+    plugins:
+      - flutter_webview_plugin
+      - image_picker
+      - shared_preferences
+      - barcode_scan
+    countedInDenominator: true
+    triageExpect: T0
+    precheck: pending
+    selectionNote: "全部候选里插件最少的真实应用（8 个依赖 / 4 个插件），是 T0 换源最干净的一块试金石"
+    risks:
+      - "2021 年最后提交，Dart 2 时代代码，空安全迁移与 flutter_webview_plugin 的废弃都可能让 pub get 先行失败"
+      - "barcode_scan 已停止维护，预计为 T3（鸿蒙无对应能力）"
+      - "4183 行低于 5000 下限，规模维度偏小"
+
+  - id: l1_ebook
+    tier: L1
+    source: upstream
+    repo: JideGuru/FlutterEbookApp
+    branch: master
+    commit: "b09736833197a9cfb3de39ffe8db2f7c1508056a"
+    commitDate: "2024-07-25"
+    license: Apache-2.0
+    loc: 5363
+    locSource: estimated
+    dartFiles: 140
+    depCount: 23
+    pluginCount: 4
+    plugins:
+      - path_provider
+      - permission_handler
+      - share_plus
+      - shared_preferences
+    countedInDenominator: true
+    triageExpect: T0
+    precheck: pending
+    selectionNote: "存储 + 权限两个基础能力族的最小完备组合；riverpod 状态管理不影响迁移面"
+    risks:
+      - "sembast 是纯 Dart 数据库（T1），与鸿蒙无关，但会掩盖'零原生依赖'的错觉"
+      - "permission_handler 需要 platform_interface 版本对齐，否则会出现适配包落后一代的运行时炸"
+
+  - id: l1_ollama
+    tier: L1
+    source: upstream
+    repo: JHubi1/ollama-app
+    branch: main
+    commit: "3759d32049771096b172b99400edae6d4f1a2557"
+    commitDate: "2025-08-24"
+    license: Apache-2.0
+    loc: 13717
+    locSource: estimated
+    dartFiles: 23
+    depCount: 34
+    pluginCount: 8
+    plugins:
+      - shared_preferences
+      - url_launcher
+      - file_picker
+      - file_selector
+      - image_picker
+      - speech_to_text
+      - flutter_tts
+      - permission_handler
+    countedInDenominator: true
+    triageExpect: T0
+    precheck: pending
+    selectionNote: "L1 里唯一近两年活跃的项目；纯客户端应用，无 Firebase 类不可替代依赖，失败归因最清晰"
+    risks:
+      - "speech_to_text / flutter_tts 属语音族，鸿蒙侧能力边界未经验证，可能拉低完备度"
+      - "23 个 dart 文件装 13717 行，单文件偏大，不代表结构复杂"
+
+  # ── L2 中等（15–50K 行）：T0 换源 + T2 生成的主战场 ──
+  - id: l2_folio
+    tier: L2
+    source: upstream
+    repo: gskinnerTeam/flutter-folio
+    branch: master
+    commit: "be0cfa2fa54a234d0e91beebda0f88f3c485a850"
+    commitDate: "2022-08-30"
+    license: MIT
+    loc: 18670
+    locSource: estimated
+    dartFiles: 199
+    depCount: 41
+    pluginCount: 12
+    plugins:
+      - path_provider
+      - shared_preferences
+      - url_launcher
+      - image_picker
+      - multi_image_picker
+      - file_selector
+      - share
+      - system_info
+      - firebase_core
+      - firebase_auth
+      - cloud_firestore
+      - bitsdojo_window
+    countedInDenominator: true
+    triageExpect: T0
+    precheck: pending
+    selectionNote: "Google 官方 showcase（gskinner 出品），代码质量高、结构规范，适合检验'好代码能不能零改动过'"
+    risks:
+      - "firebase_core/auth/firestore 三个依赖在鸿蒙侧无任何替代，属明确的 T3 —— 会直接压低完备度"
+      - "2022 年最后提交，Flutter 版本跨度大，可能需要先升级依赖版本（这本身会产生'人工修复'）"
+      - "multi_image_picker 已废弃，是 L2 里最可能卡住的一个点"
+
+  - id: l2_pikapika
+    tier: L2
+    source: upstream
+    repo: ComicSparks/pikapika
+    branch: master
+    commit: "28058005d30294fa8466491c845875703009d67d"
+    commitDate: "2026-10-29"
+    license: MIT
+    loc: 31635
+    locSource: measured
+    dartFiles: 192
+    depCount: 25
+    pluginCount: 7
+    plugins:
+      - permission_handler
+      - url_launcher
+      - image_picker
+      - image_cropper
+      - file_picker
+      - uni_links
+      - filesystem_picker
+    countedInDenominator: true
+    triageExpect: T0
+    precheck: pending
+    # ★ 唯一一个 loc 是实测的：本轮真的下载并逐行数过（935190 字节 / 31635 行），
+    #   也是估算系数 29.56 的校准来源。
+    selectionNote: "唯一完成真实行数实测的项目；含深链（uni_links）与图片裁剪，覆盖面比行数显示的更宽"
+    risks:
+      - "uni_links 依赖 Android intent-filter / iOS URL scheme，鸿蒙侧是 want + uri 机制，属语义映射高风险区"
+      - "image_cropper 是带 UI 的插件，验证只能到'系统界面拉起'，无法自动化裁决裁剪结果"
+
+  - id: l2_mhabit
+    tier: L2
+    source: upstream
+    repo: FriesI23/mhabit
+    branch: main
+    commit: "a46b87c83dbabac71fccff857faca1b471ae9c96"
+    commitDate: "2026-11-07"
+    license: Apache-2.0
+    loc: 29553
+    locSource: estimated
+    dartFiles: 581
+    depCount: 65
+    pluginCount: 14
+    plugins:
+      - share_plus
+      - file_selector
+      - path_provider
+      - device_info_plus
+      - flutter_local_notifications
+      - url_launcher
+      - package_info_plus
+      - open_file
+      - connectivity_plus
+      - shared_preferences
+      - flutter_secure_storage
+      - sqflite
+      - home_widget
+      - app_settings
+    countedInDenominator: true
+    triageExpect: T0
+    precheck: pending
+    selectionNote: "维护活跃、依赖现代；通知 + 桌面小组件 + 安全存储是鸿蒙侧最容易'编译过、真机不可用'的三块"
+    risks:
+      - "581 个 dart 文件里生成代码占比高，29.56 系数在此处可能高估（loc 已按排除规则处理，但仍需实测确认）"
+      - "flutter_local_notifications 与 home_widget 均无鸿蒙实现，预计 T3"
+      - "flutter_secure_storage 涉及密钥库，属于权限/安全域，映射不能只靠同名"
+
+  - id: l2_gsy
+    tier: L2
+    source: upstream
+    repo: CarGuo/gsy_github_app_flutter
+    branch: master
+    commit: "f5e6565a60be06af28ea06c0202cbc85c26e81f6"
+    commitDate: "2026-10-25"
+    license: Apache-2.0
+    loc: 48507
+    locSource: estimated
+    dartFiles: 293
+    depCount: 54
+    pluginCount: 13
+    plugins:
+      - sqflite
+      - path_provider
+      - webview_flutter
+      - flutter_inappwebview
+      - permission_handler
+      - package_info_plus
+      - connectivity_plus
+      - device_info_plus
+      - url_launcher
+      - android_intent_plus
+      - shared_preferences
+      - webview_flutter_android
+      - webview_flutter_wkwebview
+    countedInDenominator: true
+    triageExpect: T0
+    precheck: pending
+    selectionNote: "中文社区最完整的实战工程之一，网络 + 数据库 + WebView 三类全有；L2 里能力面最接近真实业务"
+    risks:
+      - "同时依赖 webview_flutter 与 flutter_inappwebview，两套 WebView 抽象在鸿蒙侧只有一套 XComponent，冲突需实测"
+      - "android_intent_plus 是 Android 专属，属 T-PLAT（不该适配）"
+      - "48507 行触及 L2 上限，若实测偏低会与 l3 分层重叠"
+
+  # ── L3 重量（>50K 行）：权限映射 + Ability 上下文 + EventChannel ──
+  - id: l3_anxreader
+    tier: L3
+    source: upstream
+    repo: Anxcye/anx-reader
+    branch: develop
+    commit: "0c7fc1ad4551f7dbbeba6a6468f69d830957fa2a"
+    commitDate: "2026-10-17"
+    license: MIT
+    loc: 63676
+    locSource: estimated
+    dartFiles: 404
+    depCount: 93
+    pluginCount: 20
+    plugins:
+      - file_picker
+      - path_provider
+      - sqflite
+      - permission_handler
+      - url_launcher
+      - battery_plus
+      - flutter_tts
+      - saver_gallery
+      - share_plus
+      - device_info_plus
+      - audio_service
+      - audioplayers
+      - in_app_purchase
+      - vibration
+      - share_handler
+      - flutter_inappwebview
+      - wakelock_plus
+      - connectivity_plus
+      - file_selector
+      - open_file
+    countedInDenominator: true
+    triageExpect: T0
+    precheck: pending
+    selectionNote: "93 个直接依赖，是候选池里依赖面最宽的；文件 + 音频 + 内购 + WebDAV 四类同时在场"
+    risks:
+      - "冻结在 develop 分支：分支随时可能 rebase，冻结前应改用 tag 或确认该 commit 长期可达"
+      - "in_app_purchase 涉及支付通道，鸿蒙侧是 IAP Kit，属高难度语义映射"
+      - "audio_service 需要前台服务与通知栏控制，Ability 上下文要求最高"
+      - "93 个依赖意味着 pub 解析失败的概率显著高于其他项目"
+
+  - id: l3_localsend
+    tier: L3
+    source: upstream
+    repo: localsend/localsend
+    branch: main
+    commit: "8476c091c5a107e4507b6b3ec0cb15a069e857b5"
+    commitDate: "2026-11-08"
+    license: Apache-2.0
+    subdir: app
+    loc: 155163
+    locSource: estimated
+    dartFiles: 273
+    depCount: 58
+    pluginCount: 20
+    plugins:
+      - connectivity_plus
+      - device_info_plus
+      - file_picker
+      - permission_handler
+      - share_handler
+      - wechat_assets_picker
+      - path_provider
+      - in_app_purchase
+      - network_info_plus
+      - tray_manager
+      - window_manager
+      - open_file
+      - share_plus
+      - device_apps
+      - wakelock_plus
+      - dynamic_color
+      - package_info_plus
+      - screen_retriever
+      - pasteboard
+      - uri_content
+    countedInDenominator: true
+    triageExpect: T0
+    precheck: pending
+    selectionNote: "15 万行、最复杂的一个；多播发现 + 大文件传输 + 前后台保活，是 EventChannel 与耗电策略的极限测试"
+    risks:
+      - "Flutter 代码在 app/ 子目录（subdir 字段），根目录是 Rust 工作区，统计与构建都要带前缀"
+      - "device_apps / network_info_plus 依赖 Android 特有 API（已装应用列表、WiFi 信息），鸿蒙侧权限与能力都不同"
+      - "155163 行会让单项目耗时显著高于其他 9 个，评测轮次安排需单独考虑"
+      - "多播（UDP broadcast）在鸿蒙的可用性未验证，属'编译过但功能不通'的典型场景"
+
+  # ── L4 混合开发：.har 产物链路 + FlutterManager 集成 ──
+  - id: l4_hybrid
+    tier: L4
+    source: custom
+    commit: self
+    # 尚未落地。target = 计划规模，既不实测也不估算，所以不进规模中位数统计。
+    planned: true
+    covers: "Flutter module 产物（.har）嵌入原生 ArkTS 宿主，验证 FlutterManager 生命周期与多实例"
+    loc: 8000
+    locSource: target
+    dartFiles: 0
+    depCount: 0
+    pluginCount: 0
+    plugins: []
+    countedInDenominator: true
+    triageExpect: T0
+    precheck: pending
+    selectionNote: "开源世界里找不到可用的真实 add-to-app 案例：混合开发多为企业内部宿主，无法公开取用。审慎起见按 D3 自建，但**计入分母** —— 它考察的是验收原文第 3 条「覆盖 .har 产物构建」，不是 D3 所指的补能力覆盖。此点需评审确认（openQuestions Q2）"
+    risks:
+      - "自建样板的 loc 无上游可比，规模不具代表性"
+      - "宿主侧 ArkTS 代码量不计入 loc，实际工作量被低估"
+      - "若评审坚持 D3 的'自建不计分母'，则分母降为 9，与验收原文「10 个项目」冲突"
+
+# 备选池：本轮核验过、可随时替换入选的条目
+reserve:
+  - repo: mylxsw/aidea
+    license: MIT
+    commit: "cea454f7b48abd7c484f9afbf559ebfd31cea0fa"
+    loc: 64946
+    locSource: estimated
+    reason: "87 依赖含 camera / camerawesome / fluwx（微信 SDK）/ flutter_stripe，是候选里难度最高的一个；本轮作为 L3 替补，避免同时上两个'必挂'项目"
+
+# 已排除候选：记录"为什么不用"，避免下一轮有人重新提出来再查一遍
+excluded:
+  - repo: abuanwar072/Flutter-Responsive-Admin-Panel-or-Dashboard
+    license: MIT
+    loc: 928
+    locSource: estimated
+    reason: "只有 928 行 17 个文件，属 UI 模板而非应用，规模不达标。这是高星项目最常见的陷阱：stars 与代码规模无关"
+  - repo: 2d-inc/HistoryOfEverything
+    license: MIT
+    reason: "代码在 app/ 子目录且依赖 git submodule（dependencies/），静态快照无法复现；排除"
+
+# 待评审确认的冲突。这里不留'以后再说'的模糊地带 —— 每条都写清两种选择的后果。
+openQuestions:
+  - id: Q1
+    topic: "L1 的分层依据（插件数 vs 代码行数）"
+    conflict: "设计方案 §7.1 写 L1 是「纯 Dart 为主，≤3 个插件」，实测 10 个高星应用里一个都没有（最少 4 个）"
+    proposal: "改为按规模分层（L1 ≤15K / L2 15–50K / L3 >50K），插件数作为附注"
+    ifRejected: "则 L1 只能靠自建或裁剪实现，3 个自建 → 分母降为 7，与验收原文「10 个项目」冲突"
+  - id: Q2
+    topic: "L4 自建样板是否计入分母"
+    conflict: "D3 建议「自建样板不计入 80% 统计分母」，但 L4 没有真实开源候选"
+    proposal: "L4 计入分母（它考察 .har 链路，是验收原文第 3 条，不是补能力覆盖）"
+    ifRejected: "分母 9，编译成功率与完备度都按 9 算，需在报告中显式说明并与验收方确认口径"
+  - id: Q3
+    topic: "老项目是否需要先'现代化'再评测"
+    conflict: "flutter-osc（2021）与 flutter-folio（2022）可能在当前 SDK 上 pub get 就失败，这部分失败与鸿蒙适配能力无关"
+    proposal: "评测前增加 precheck 步骤：能 pub get + 构建 Android/iOS 才算准入；不通过的替换为备选池项目"
+    ifRejected: "编译成功率会被非适配因素拉低，且无法归因"

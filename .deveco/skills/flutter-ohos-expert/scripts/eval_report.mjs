@@ -208,7 +208,206 @@ async function countManualEdits(projectDir, outDir) {
   };
 }
 
+/**
+ * 汇总 blockers —— 结论的唯一来源。
+ *
+ * 抽成纯函数是为了能被 `--self-test` 直接喂构造数据。
+ * 上一版这段逻辑内联在 mainFn 里，零断言，于是出过一次真缺陷：
+ * 只看 features.ratio 与 manualEdits，不看 gates，导致 deviceGate=false 却 accept。
+ * 「闸门关了但结论说通过」这种自相矛盾，只有构造数据才测得到。
+ */
+function buildBlockers({ project, gates, features, manual, triageStats, manifest, verification }) {
+  const blockers = [];
+  if (project.failed.length) blockers.push(`链路未走完：${project.failed.join('、')}`);
+
+  // ★ 闸门关闭必须进 blocker。
+  //   闸门是各阶段自己的判据（skips 也算关），比顶层百分比更接近事实。
+  if (gates.buildGate === false) blockers.push('构建闸门（Gate4 build）未通过');
+  if (gates.deviceGate === false) {
+    const bad = (verification?.checks ?? [])
+      .filter((c) => c.status === 'fail' && c.critical !== false)
+      .map((c) => `${c.id} ${c.title ?? ''}`.trim());
+    blockers.push(`设备闸门（Gate4 device）未通过${bad.length ? `：${bad.join('、')}` : '（原因未标注）'}`);
+  }
+
+  // ★ 逐条 API 失败必须单列。百分比只说明"差多少"，失败清单才回答"哪个功能坏了"。
+  //   独立价值：即使完备度 > 80% 阈值，只要有一项 FAIL 就是缺陷，不能靠平均分掩盖。
+  if (features.failed > 0) {
+    const names = (manifest?.features ?? [])
+      .filter((f) => f.status === 'FAIL')
+      .map((f) => `${f.plugin ?? '?'}.${f.api ?? f.name}`);
+    blockers.push(`${features.failed} 个 API 失败：${names.join('、')}`);
+  }
+
+  if (features.ratio != null && features.ratio < 0.8) blockers.push(`功能完备度 ${(features.ratio * 100).toFixed(1)}% < 80%`);
+  if (manual.count != null && manual.count > 0) blockers.push(`人工修复 ${manual.count} 处（要求 0）`);
+  if (manual.count === null) blockers.push('人工修复数无法计算（非 git 仓库）—— 不判通过');
+  if (triageStats?.undetermined > 0) blockers.push(`判型有 ${triageStats.undetermined} 个未判定`);
+  return blockers;
+}
+
 async function mainFn() {
+  // ── 自检 ──
+  // 这里每条都是"本应被拒绝"的构造输入，断言必须触发。
+  // 重点覆盖两类假通过：① 百分比满分但闸门已关；② 缺证据被当成通过。
+  if (process.argv.includes('--self-test')) {
+    const results = [];
+    const push = (id, desc, pass, got) => results.push({ assertion: id, desc, pass, got: String(got) });
+
+    const buildOk = {
+      gate: { open: true, reason: '五步全链通过' },
+      hapArtifacts: [{ rel: 'entry-default-signed.hap', signed: true }],
+    };
+    const verOk = {
+      gate: { open: true },
+      checks: [
+        { id: 'V3', status: 'pass', detail: 'install 成功' },
+        { id: 'V5', status: 'pass', detail: '冷启无崩溃' },
+        { id: 'V6', status: 'pass', detail: 'hilog 无致命命中' },
+        { id: 'V7', status: 'pass', detail: '控件树可达' },
+      ],
+    };
+    const man2 = { features: [{ plugin: 'p', api: 'a', status: 'PASS' }, { plugin: 'p', api: 'b', status: 'PASS' }] };
+
+    // E1 闸门关闭 + 完备度 100% + 人工 0 → 仍必须 reject
+    {
+      const ver = { ...verOk, gate: { open: false }, checks: [
+        ...verOk.checks, { id: 'V9', status: 'fail', title: 'API 覆盖' }] };
+      const project = judgeProject({ build: buildOk, verification: ver });
+      const features = judgeFeatures(ver, man2);
+      const gates = { buildGate: true, deviceGate: false, completeChain: project.complete };
+      const blockers = buildBlockers({ project, gates, features, manual: { count: 0 }, triageStats: null, manifest: man2, verification: ver });
+      const pass = features.ratio === 1 && blockers.some((b) => b.includes('设备闸门'));
+      push('E1', '闸门关闭但完备度满分 → 必须 reject 并点名设备闸门', pass,
+        `ratio=${features.ratio} blockers=${JSON.stringify(blockers)}`);
+    }
+
+    // E2 单项 FAIL 即使比例 ≥80% 也必须列名（不能被平均分掩盖）
+    {
+      const feats = Array.from({ length: 10 }, (_, i) => ({
+        plugin: 'pkg', api: `m${i}`, status: i === 0 ? 'FAIL' : 'PASS',
+      }));
+      const features = judgeFeatures(verOk, { features: feats });
+      const blockers = buildBlockers({
+        project: judgeProject({ build: buildOk, verification: verOk }),
+        gates: { buildGate: true, deviceGate: true, completeChain: true },
+        features, manual: { count: 0 }, triageStats: null, manifest: { features: feats }, verification: verOk,
+      });
+      const pass = features.ratio >= 0.8 && blockers.some((b) => b.includes('1 个 API 失败') && b.includes('pkg.m0'));
+      push('E2', '完备度 90% ≥ 阈值，但 1 项 FAIL 必须单列并点名', pass,
+        `ratio=${features.ratio} blockers=${JSON.stringify(blockers)}`);
+    }
+
+    // E3 只有未签名产物 → 五步链不成立（C3 失败）
+    {
+      const b = { gate: { open: true }, hapArtifacts: [{ rel: 'entry-default-unsigned.hap', signed: false }] };
+      const project = judgeProject({ build: b, verification: verOk });
+      const pass = project.complete === false && project.failed.some((f) => f.startsWith('C3'));
+      push('E3', '产物未签名不得算走完全链', pass, `complete=${project.complete} failed=${JSON.stringify(project.failed)}`);
+    }
+
+    // E4 无 verification-report → C4/C5 必须为 null（无证据），不得算通过
+    {
+      const project = judgeProject({ build: buildOk, verification: null });
+      const unknown = project.steps.filter((s) => s.ok === null).length;
+      const pass = project.complete === false && unknown === 2;
+      push('E4', '缺设备验证证据时 C4/C5 必须是「无证据」而非通过', pass,
+        `complete=${project.complete} unknown=${unknown}`);
+    }
+
+    // E5 无 build.json → C1/C2 不得默认通过
+    {
+      const project = judgeProject({ build: null, verification: null });
+      const c12 = project.steps.filter((s) => ['C1', 'C2'].includes(s.id));
+      const pass = project.complete === false && c12.every((s) => s.ok === false);
+      push('E5', '没有 build.json 时 C1/C2 必须判失败', pass,
+        `complete=${project.complete} c12=${JSON.stringify(c12.map((s) => s.ok))}`);
+    }
+
+    // E6 无功能清单 → 完备度必须是 null（"无法计算"），不能给 100%
+    {
+      const f = judgeFeatures(verOk, null);
+      const pass = f.ratio === null;
+      push('E6', '没有 features.json 时完备度只能是 null，不得判满分', pass, `ratio=${f.ratio} note=${f.note}`);
+    }
+
+    // E7 SKIP 剔除分母，UNSUPPORTED 保留在分母
+    {
+      const feats = [
+        { plugin: 'p', api: 'a', status: 'PASS' },
+        { plugin: 'p', api: 'b', status: 'PASS' },
+        { plugin: 'p', api: 'c', status: 'SKIP' },
+        { plugin: 'p', api: 'd', status: 'UNSUPPORTED' },
+      ];
+      const f = judgeFeatures(verOk, { features: feats });
+      const pass = f.total === 3 && f.skipped === 1 && f.unsupported === 1 && f.reached === 2;
+      push('E7', 'SKIP 不进分母、UNSUPPORTED 进分母', pass,
+        `total=${f.total} skipped=${f.skipped} unsupported=${f.unsupported} reached=${f.reached}`);
+    }
+
+    // E8 V6 日志有致命命中时，即使逐条 PASS 也不算达成
+    {
+      const ver = { ...verOk, checks: verOk.checks.map((c) => (c.id === 'V6' ? { ...c, status: 'fail' } : c)) };
+      const f = judgeFeatures(ver, { features: [{ plugin: 'p', api: 'a', status: 'PASS', logClean: false }] });
+      const pass = f.reached === 0;
+      push('E8', 'hilog 有致命命中时 PASS 项不得计入达成', pass, `reached=${f.reached} note=${f.note}`);
+    }
+
+    // E9 人工修复数无法计算时不得判 0（非 git 仓库）
+    {
+      const blockers = buildBlockers({
+        project: judgeProject({ build: buildOk, verification: verOk }),
+        gates: { buildGate: true, deviceGate: true, completeChain: true },
+        features: judgeFeatures(verOk, man2), manual: { count: null }, triageStats: null, manifest: man2, verification: verOk,
+      });
+      const pass = blockers.some((b) => b.includes('人工修复数无法计算'));
+      push('E9', '人工修复数算不出来时必须 blocker，不得默认 0', pass, JSON.stringify(blockers));
+    }
+
+    // E10 人工修复 > 0 必须 blocker
+    {
+      const blockers = buildBlockers({
+        project: judgeProject({ build: buildOk, verification: verOk }),
+        gates: { buildGate: true, deviceGate: true, completeChain: true },
+        features: judgeFeatures(verOk, man2), manual: { count: 2 }, triageStats: null, manifest: man2, verification: verOk,
+      });
+      const pass = blockers.some((b) => b.includes('人工修复 2 处'));
+      push('E10', '人工修复 > 0 必须 blocker', pass, JSON.stringify(blockers));
+    }
+
+    // E11 判型有未判定必须 blocker
+    {
+      const blockers = buildBlockers({
+        project: judgeProject({ build: buildOk, verification: verOk }),
+        gates: { buildGate: true, deviceGate: true, completeChain: true },
+        features: judgeFeatures(verOk, man2), manual: { count: 0 },
+        triageStats: { undetermined: 2 }, manifest: man2, verification: verOk,
+      });
+      const pass = blockers.some((b) => b.includes('2 个未判定'));
+      push('E11', '判型有未判定必须 blocker（「待定」不是结论）', pass, JSON.stringify(blockers));
+    }
+
+    // E12 每一步都必须带可复核的 detail，不能只有布尔
+    {
+      const project = judgeProject({ build: buildOk, verification: verOk });
+      const pass = project.steps.every((s) => typeof s.detail === 'string' && s.detail.length > 0);
+      push('E12', '五步链每一步都必须带 detail（可复核证据）', pass,
+        JSON.stringify(project.steps.map((s) => `${s.id}:${(s.detail ?? '').slice(0, 20)}`)));
+    }
+
+    const failed = results.filter((r) => !r.pass);
+    await emit({
+      schema: 'flutter-ohos-expert/eval-selftest@1',
+      ok: failed.length === 0,
+      total: results.length,
+      pass: results.length - failed.length,
+      fail: failed.length,
+      failures: failed.map((r) => r.assertion),
+      results,
+    }, { exitCode: failed.length === 0 ? 0 : 1 });
+    return;
+  }
+
   const args = parseArgs();
   const dir = path.resolve(args.dir ?? args._[0] ?? '.flutter-ohos');
   const projectDir = path.resolve(args.project ?? path.dirname(dir));
@@ -251,34 +450,15 @@ async function mainFn() {
     completeChain: project.complete,
   };
 
-  const blockers = [];
-  if (project.failed.length) blockers.push(`链路未走完：${project.failed.join('、')}`);
-
-  // ★ 闸门关闭必须进 blocker。
-  //   第一版只看 features.ratio 与 manualEdits，于是出现"deviceGate=false 却 accept"
-  //   的自相矛盾结论：闸门已经关了，结论却说通过。
-  //   闸门是各阶段自己的判据（skips 也算关），比顶层百分比更接近事实。
-  if (gates.buildGate === false) blockers.push('构建闸门（Gate4 build）未通过');
-  if (gates.deviceGate === false) {
-    const bad = (verification.value?.checks ?? [])
-      .filter((c) => c.status === 'fail' && c.critical !== false)
-      .map((c) => `${c.id} ${c.title ?? ''}`.trim());
-    blockers.push(`设备闸门（Gate4 device）未通过${bad.length ? `：${bad.join('、')}` : '（原因未标注）'}`);
-  }
-
-  // ★ 逐条 API 失败必须单列。百分比只说明"差多少"，失败清单才回答"哪个功能坏了"。
-  //   而且它有独立价值：即使完备度 > 80% 阈值，只要有一项 FAIL 就是缺陷，不能靠平均分掩盖。
-  if (features.failed > 0) {
-    const names = (manifest?.features ?? [])
-      .filter((f) => f.status === 'FAIL')
-      .map((f) => `${f.plugin ?? '?'}.${f.api ?? f.name}`);
-    blockers.push(`${features.failed} 个 API 失败：${names.join('、')}`);
-  }
-
-  if (features.ratio != null && features.ratio < 0.8) blockers.push(`功能完备度 ${(features.ratio * 100).toFixed(1)}% < 80%`);
-  if (manual.count != null && manual.count > 0) blockers.push(`人工修复 ${manual.count} 处（要求 0）`);
-  if (manual.count === null) blockers.push('人工修复数无法计算（非 git 仓库）—— 不判通过');
-  if (triageStats?.undetermined > 0) blockers.push(`判型有 ${triageStats.undetermined} 个未判定`);
+  const blockers = buildBlockers({
+    project,
+    gates,
+    features,
+    manual,
+    triageStats,
+    manifest,
+    verification: verification.value ?? null,
+  });
 
   const payload = {
     schema: 'flutter-ohos-expert/eval-report@1',

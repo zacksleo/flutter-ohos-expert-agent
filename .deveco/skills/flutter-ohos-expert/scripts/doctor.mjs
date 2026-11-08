@@ -2,8 +2,11 @@
 /**
  * doctor.mjs — 阶段 1 · 环境就绪
  *
- * 九类检测 + 5 项 ★ 判据（本 Skill 独有，常规环境脚本不查）。
+ * 九类检测 + 6 项 ★ 判据（本 Skill 独有，常规环境脚本不查）。
  * 每项输出 { id, cls, title, status, critical, detail, evidence, autofix }。
+ *
+ * 实测口径：共 25 项检查，其中 ★ 6 项（九类内 3 项 + 独立 3 项）。
+ * 旧注释写"5 项"，与代码不符；`--self-test` 的 D2 断言已锁死为 6。
  *
  * Gate 1 = 空工程也能 `flutter build hap` 并装机冷启。
  * 只要任何 critical 项 fail，`summary.gateOpen` 即为 false，不允许进入阶段 2。
@@ -655,7 +658,7 @@ async function checkDevice(rep, ctx) {
 }
 
 // ─────────────────────────────────────────────────────────────
-// 5 项 ★ 判据（独立于九类之外的本 Skill 独有部分）
+// ★ 判据：独立于九类之外的 3 项（另 3 项 ★1–★3 在 checkDeveco 内，合计 6 项）
 // ─────────────────────────────────────────────────────────────
 
 async function checkStarCriteria(rep, projectDir, sdk, ctx) {
@@ -836,11 +839,14 @@ async function checkStarCriteria(rep, projectDir, sdk, ctx) {
 // 主流程
 // ─────────────────────────────────────────────────────────────
 
-async function mainFn() {
-  const args = parseArgs();
-  const projectDir = path.resolve(args.project ?? process.cwd());
-  const outPath = args.out ? path.resolve(args.out) : path.join(projectDir, '.flutter-ohos', ARTIFACTS.doctor);
-
+/**
+ * 跑完整的九类 + ★ 判据探测，返回报告 payload（不写盘、不 emit）。
+ *
+ * 抽出来是为了让 `--self-test` 能对**真实探测结果**做结构断言：
+ * 不管这台机器环境好不好，检查项必须齐全。这样 "九类覆盖 + N 项 ★"
+ * 这句话才不是 README 里的自述，而是可执行断言。
+ */
+async function probeEnv(projectDir) {
   const rep = new ProbeReport({
     script: 'doctor.mjs',
     stage: '1-env-ready',
@@ -894,7 +900,103 @@ async function mainFn() {
       : '先修复 critical 项，再重跑 doctor.mjs',
   };
 
-  await emit(payload, { outPath, exitCode: summary.gateOpen ? 0 : 1 });
+  return payload;
+}
+
+/**
+ * 九类检测的分类集合 —— 这是"九类覆盖"这句话的定义。
+ * 少一类就少一类探测，而报告看起来仍然完整，所以必须锁死。
+ */
+const EXPECTED_CATEGORIES = [
+  'arch', 'disk', 'jdk', 'flutter', 'deveco', 'toolchain', 'envvars', 'signing', 'device',
+];
+
+/**
+ * ★ 判据的实际条数。
+ *
+ * ★ 注意：这个数字曾经和文档对不上 —— 代码注释与 README 都写"5 项 ★"，
+ *   实测是 **6 项**（前 3 项在 checkDeveco 内，后 3 项在 checkStarCriteria 内）。
+ *   断言取实测值，文档已同步改为 6；若将来增减，这条断言会立刻红。
+ */
+const EXPECTED_STAR_COUNT = 6;
+
+async function mainFn() {
+  if (process.argv.includes('--self-test')) {
+    const results = [];
+    const push = (id, desc, pass, got) => results.push({ assertion: id, desc, pass, got: String(got) });
+
+    // 结构断言必须跑真实探测：只有真实跑一遍，才能证明"检查项确实被执行了"，
+    // 而不是只证明"注册表里写了"。环境好坏不影响这些断言。
+    const payload = await probeEnv(process.cwd());
+    const checks = payload.checks ?? [];
+
+    // D1 九类必须全部出现
+    {
+      const cats = [...new Set(checks.map((c) => c.cls).filter(Boolean))];
+      const missing = EXPECTED_CATEGORIES.filter((c) => !cats.includes(c));
+      push('D1', '九类检测必须全部出现（缺一类就是缺口，报告仍会看起来完整）',
+        missing.length === 0, `实际 ${cats.length} 类：${cats.join(',')}；缺：${missing.join(',') || '无'}`);
+    }
+
+    // D2 ★ 判据条数必须与声明一致
+    {
+      const star = checks.filter((c) => /^★/.test(c.title ?? ''));
+      push('D2', `★ 判据必须恰好 ${EXPECTED_STAR_COUNT} 项`,
+        star.length === EXPECTED_STAR_COUNT,
+        `${star.length} 项：${star.map((c) => c.id).join(',')}`);
+    }
+
+    // D3 每条检查必须有可复核的 evidence
+    {
+      const bad = checks.filter((c) => typeof c.evidence !== 'string' || c.evidence.trim().length === 0);
+      push('D3', '每条检查都必须带 evidence（人读文本无法被验收方复核）',
+        bad.length === 0, bad.length ? `缺 evidence：${bad.map((c) => c.id).join(',')}` : `${checks.length} 条全有`);
+    }
+
+    // D4 status 只能是四个合法值
+    {
+      const LEGAL = new Set(['pass', 'warn', 'fail', 'skip']);
+      const bad = checks.filter((c) => !LEGAL.has(c.status));
+      push('D4', 'status 只能取 pass/warn/fail/skip', bad.length === 0,
+        bad.length ? `非法：${bad.map((c) => `${c.id}=${c.status}`).join(',')}` : '全部合法');
+    }
+
+    // D5 gate 必须与 critical 项的实际结果一致（不能自相矛盾）
+    {
+      const critFailed = checks.filter((c) => c.critical === true && c.status === 'fail');
+      const expectOpen = critFailed.length === 0;
+      push('D5', 'Gate1 开合必须与 critical 项结果一致',
+        payload.gate?.open === expectOpen,
+        `gate.open=${payload.gate?.open}，critical 失败 ${critFailed.length} 项`);
+    }
+
+    // D6 id 必须唯一（重复 id 会让后一条静默覆盖前一条）
+    {
+      const ids = checks.map((c) => c.id);
+      const dup = ids.filter((v, i) => ids.indexOf(v) !== i);
+      push('D6', '检查项 id 必须唯一', dup.length === 0,
+        dup.length ? `重复：${[...new Set(dup)].join(',')}` : `${ids.length} 个 id 全唯一`);
+    }
+
+    const failed = results.filter((r) => !r.pass);
+    await emit({
+      schema: 'flutter-ohos-expert/doctor-selftest@1',
+      ok: failed.length === 0,
+      total: results.length,
+      pass: results.length - failed.length,
+      fail: failed.length,
+      failures: failed.map((r) => r.assertion),
+      results,
+    }, { exitCode: failed.length === 0 ? 0 : 1 });
+    return;
+  }
+
+  const args = parseArgs();
+  const projectDir = path.resolve(args.project ?? process.cwd());
+  const outPath = args.out ? path.resolve(args.out) : path.join(projectDir, '.flutter-ohos', ARTIFACTS.doctor);
+
+  const payload = await probeEnv(projectDir);
+  await emit(payload, { outPath, exitCode: payload.gate?.open ? 0 : 1 });
 }
 
 main('doctor', mainFn);

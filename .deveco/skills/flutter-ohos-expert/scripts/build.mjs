@@ -212,7 +212,138 @@ async function checkHarReadable(harPath) {
   };
 }
 
+/**
+ * 判定 hap 产物。
+ *
+ * ★ 这里有一条容易做错的分工：**"构建成功"与"产物已签名"是两件事**。
+ *   S5 判的是前者，签名归 eval_report 的 C3 管。若把签名塞进构建闸门，
+ *   编译成功率会被低估（编过了却报构建失败），指标口径就坏了。
+ *
+ *   但只报"pass"也不够 —— 实测踩过：signingConfigs 为空时 CLI 照样 exit=0
+ *   并产出 unsigned hap，此时 nextAction 若指向"进入设备验证"，
+ *   下一步必然安装失败。所以这里要把"有没有签名"如实带回，让后续指引改道。
+ */
+function judgeHapArtifacts(found) {
+  if (!found || found.length === 0) {
+    return {
+      status: 'fail',
+      critical: true,
+      signedOk: false,
+      detail: '没有任何 .hap 产物。看 S4 的输出，或确认 hvigor 的 outputs 路径',
+      evidence: '扫描 .hap 结果为空',
+    };
+  }
+  const list = found
+    .map((f) => `${f.rel}(${Math.round((f.bytes ?? 0) / 1024)}KB${f.signed ? ',已签' : ',未签'})`)
+    .join('、');
+  const signed = found.filter((f) => f.signed);
+  if (signed.length === 0) {
+    return {
+      status: 'pass',
+      critical: true,
+      signedOk: false,
+      detail: `编译通过，但 ${found.length} 个产物全部未签名（${list}）—— 装上真机会被拒。`
+        + '修法：填 ohos/build-profile.json5 的 signingConfigs（或用 deveco-cli 自动签名），再重跑本脚本',
+      evidence: found.map((f) => f.path).join('\n'),
+    };
+  }
+  return {
+    status: 'pass',
+    critical: true,
+    signedOk: true,
+    detail: `${found.length} 个产物（${signed.length} 个已签）：${list}`,
+    evidence: found.map((f) => f.path).join('\n'),
+  };
+}
+
+/**
+ * 决定下一步动作。
+ *
+ * ★ 单独抽出来是因为它出过"指错路"的问题：产物未签名时仍然让用户
+ *   去跑设备验证，而安装必然失败，于是人会在错误的方向上排查半天。
+ *   指引必须与证据一致。
+ */
+function planNextAction({ gateOpen, signedOk, criticalFailed, projectDir, buildJsonPath }) {
+  if (!gateOpen) {
+    return {
+      hint: `node scripts/parse_errors.mjs --build ${buildJsonPath}`,
+      reason: `关键步骤失败：${(criticalFailed ?? []).join('、')}。下一步：node scripts/parse_errors.mjs --build <本文件>`,
+    };
+  }
+  if (!signedOk) {
+    return {
+      hint: '配置签名后重跑 build.mjs（当前无需跑 parse_errors，因为并没有编译错误）',
+      reason: '构建通过但产物未签名 —— 不能进入设备验证（安装必被拒）。'
+        + '先补 signingConfigs 或用 deveco-cli 自动签名',
+    };
+  }
+  return {
+    hint: `node scripts/verify_device.mjs --project ${projectDir}`,
+    reason: '关键步骤全部通过且产物已签名',
+  };
+}
+
 async function mainFn() {
+  if (process.argv.includes('--self-test')) {
+    const results = [];
+    const push = (id, desc, pass, got) => results.push({ assertion: id, desc, pass, got: String(got) });
+
+    // B1 无产物必须判失败（不能因为"没找到"就放过）
+    {
+      const r = judgeHapArtifacts([]);
+      push('B1', '没有任何 .hap 时必须 fail', r.status === 'fail' && r.critical === true, JSON.stringify(r));
+    }
+
+    // B2 只有 unsigned：编译算过，但必须点名未签名并给出修法
+    {
+      const r = judgeHapArtifacts([{ rel: 'entry-default-unsigned.hap', bytes: 2048, signed: false, path: '/x/a.hap' }]);
+      const pass = r.status === 'pass' && r.signedOk === false
+        && r.detail.includes('未签名') && r.detail.includes('signingConfigs');
+      push('B2', '只有 unsigned 产物：判 pass 但必须点名未签名并给出签名修法', pass, r.detail);
+    }
+
+    // B3 有 signed 时必须 signedOk 且不误报
+    {
+      const r = judgeHapArtifacts([
+        { rel: 'entry-default-signed.hap', bytes: 4096, signed: true, path: '/x/s.hap' },
+        { rel: 'entry-default-unsigned.hap', bytes: 4096, signed: false, path: '/x/u.hap' },
+      ]);
+      const pass = r.status === 'pass' && r.signedOk === true && r.detail.includes('1 个已签');
+      push('B3', '存在签名产物时 signedOk=true 且如实计数', pass, r.detail);
+    }
+
+    // B4 未签名时下一步绝不能指向设备验证（会让人在错误方向上排查）
+    {
+      const a = planNextAction({ gateOpen: true, signedOk: false, criticalFailed: [], projectDir: '/p', buildJsonPath: '/p/build.json' });
+      push('B4', '产物未签名时 nextAction 不得指向 verify_device', !a.hint.includes('verify_device'), a.hint);
+    }
+
+    // B5 全绿且已签才允许进入设备验证
+    {
+      const a = planNextAction({ gateOpen: true, signedOk: true, criticalFailed: [], projectDir: '/p', buildJsonPath: '/p/build.json' });
+      push('B5', '全绿且已签名时下一步才是设备验证', a.hint.includes('verify_device'), a.hint);
+    }
+
+    // B6 闸门关闭时下一步必须是 parse_errors，且点名失败项
+    {
+      const a = planNextAction({ gateOpen: false, signedOk: false, criticalFailed: ['S4'], projectDir: '/p', buildJsonPath: '/p/build.json' });
+      push('B6', '闸门关闭时必须指向 parse_errors 并点名失败步骤',
+        a.hint.includes('parse_errors') && a.reason.includes('S4'), `${a.hint} | ${a.reason}`);
+    }
+
+    const failed = results.filter((r) => !r.pass);
+    await emit({
+      schema: 'flutter-ohos-expert/build-selftest@1',
+      ok: failed.length === 0,
+      total: results.length,
+      pass: results.length - failed.length,
+      fail: failed.length,
+      failures: failed.map((r) => r.assertion),
+      results,
+    }, { exitCode: failed.length === 0 ? 0 : 1 });
+    return;
+  }
+
   const args = parseArgs();
   const projectDir = path.resolve(args.project ?? '.');
   const outDir = path.resolve(args.out ?? path.join(projectDir, '.flutter-ohos'));
@@ -375,22 +506,10 @@ async function mainFn() {
             [ohosDir, path.join(projectDir, 'build')],
             projectDir,
           );
-          if (found.length === 0) {
-            return {
-              status: 'fail',
-              critical: true,
-              detail: 'ohos/ 下没有任何 .hap 产物。看 S4 的输出，或确认 hvigor 的 outputs 路径',
-              evidence: `扫描目录：${ohosDir}`,
-            };
-          }
           for (const f of found) f.bytes = await sizeOf(f.path);
-          hapArtifacts.push(...found);
-          return {
-            status: 'pass',
-            critical: true,
-            detail: `${found.length} 个产物：${found.map((f) => `${f.rel}(${Math.round(f.bytes / 1024)}KB${f.signed ? ',已签' : ',未签'})`).join('、')}`,
-            evidence: found.map((f) => f.path).join('\n'),
-          };
+          const judged = judgeHapArtifacts(found);
+          if (found.length > 0) hapArtifacts.push(...found);
+          return judged;
         }
 
         if (step.id === 'S6') {
@@ -500,6 +619,14 @@ async function mainFn() {
   }
 
   const summary = report.summary();
+  const signedOk = hapArtifacts.some((h) => h.signed);
+  const next = planNextAction({
+    gateOpen: summary.gateOpen,
+    signedOk,
+    criticalFailed: summary.criticalFailed,
+    projectDir,
+    buildJsonPath: path.join(outDir, 'build.json'),
+  });
   const payload = {
     ...report.toJSON(),
     steps: stepResults,
@@ -508,12 +635,11 @@ async function mainFn() {
       id: 'Gate4(build)',
       name: '构建',
       open: summary.gateOpen,
-      reason: summary.gateOpen
-        ? '关键步骤全部通过'
-        : `关键步骤失败：${summary.criticalFailed.join('、')}。下一步：node scripts/parse_errors.mjs --build <本文件>`,
-      nextAction: summary.gateOpen
-        ? `进入设备验证：node scripts/verify_device.mjs --project ${projectDir}`
-        : `node scripts/parse_errors.mjs --build ${path.join(outDir, 'build.json')}`,
+      reason: next.reason,
+      nextAction: next.hint,
+      // 产物签名是 eval_report 的 C3 判据；这里只如实透出，不影响构建闸门口径
+      signedArtifacts: hapArtifacts.filter((h) => h.signed).length,
+      unsignedArtifacts: hapArtifacts.filter((h) => !h.signed).length,
     },
   };
 

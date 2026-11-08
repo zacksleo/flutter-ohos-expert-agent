@@ -11,14 +11,26 @@
 
 @note 能用脚本做的绝不交给模型。凡有确定答案的判断（文件在不在、字段对不对、通道名一致不一致），一律走这里。
 
-@note **改了脚本先跑自检**（全部零依赖、离线、秒级）：
-`node scripts/shared/utils.mjs --self-test`（6 条：含超时必须返回的回归）
-`node scripts/triage_plugins.mjs --self-test`（13 条：N1–N8 负向断言）
-`node scripts/gen_bridge.mjs --self-test`（34 条锚表 + 10 条绑定/幂等）
-`node scripts/patch_ohos.mjs --self-test`（7 条纯函数）
-`node scripts/parse_errors.mjs --self-test`（8 条：指纹稳定性为主）
-`node scripts/verify_device.mjs --self-test`（5 条：证书链 SPKI，含一条反证）
-合计 83 条断言，全绿才算可提交。
+@note **改了脚本先跑自检**（全部零依赖、离线、秒级；`--self-test` 不带其他参数即可）：
+
+| 命令 | 条数 | 覆盖重点 |
+|---|---:|---|
+| `node scripts/shared/utils.mjs --self-test` | 12 | `run()` 超时必须返回、指纹稳定性、`formatSdkVersion`、critical skip 的等价替代 |
+| `node scripts/triage_plugins.mjs --self-test` | 25 | N1–N10 负向断言（含联邦插件形态与适配包版本对齐） |
+| `node scripts/gen_bridge.mjs --self-test` | 35 | 锚表 + 绑定/幂等 + C10（有通道就必须有方法映射） |
+| `node scripts/patch_ohos.mjs --self-test` | 13 | 纯函数（路径/版本/模块声明） |
+| `node scripts/parse_errors.mjs --self-test` | 8 | 指纹稳定性为主 |
+| `node scripts/verify_device.mjs --self-test` | 5 | 证书链 SPKI（含一条反证） |
+| `node scripts/eval_report.mjs --self-test` | 12 | 闸门必须进 blocker、单项 FAIL 不得被平均分掩盖、缺证据不得算通过 |
+| `node scripts/build_api_index.mjs --self-test` | 8 | `.d.ts` 抽取：形态/enum 数值/jsdoc 标签/constructor 排除/注释负向 |
+| `node scripts/scan_project.mjs --self-test` | 7 | 通道常量解析、注释排除、路由三形态、零宽死循环 |
+| `node scripts/doctor.mjs --self-test` | 6 | 九类全覆盖、★ 恰好 6 项、evidence 齐全、id 唯一、gate 与 critical 一致 |
+| `node scripts/build.mjs --self-test` | 6 | 产物判定、签名状态、`nextAction` 必须与证据一致 |
+
+**合计 137 条断言，全绿才算可提交。**
+
+> 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值。
+> 断言有效性靠**变异测试**验证：把历史缺陷改回代码，对应断言必须变红；不会变红的断言等于没有。
 
 ### shared/
 

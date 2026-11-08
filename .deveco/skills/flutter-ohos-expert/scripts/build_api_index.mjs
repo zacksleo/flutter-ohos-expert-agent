@@ -357,6 +357,131 @@ async function locateApiDirs(sdkRoot) {
 }
 
 async function mainFn() {
+  // ── 自检 ──
+  // 索引整个能力族映射的地基：4174 个 .d.ts 抽出来的符号就是"鸿蒙有没有这个能力"的唯一依据。
+  // 抽取器一旦漏形态，下游只会看到"符号不存在"，于是一个真实存在的能力被判定为不支持。
+  // 那种失败不报错，只是少了东西 —— 所以每条都要有"本不该被抽出来"或"必须被抽出来"的断言。
+  if (process.argv.includes('--self-test')) {
+    const results = [];
+    const push = (id, desc, pass, got) => results.push({ assertion: id, desc, pass, got: String(got) });
+
+    // A1 三种基本形态都要抽到
+    {
+      const src = [
+        'declare namespace testNs {',
+        '  function openSync(path: string): number;',
+        '  interface FileIo { read(): void; }',
+        '  enum Mode { A = 0 }',
+        '}',
+      ].join('\n');
+      const s = extractSymbols(src, '@ohos.test');
+      const kinds = s.map((x) => x.kind);
+      push('A1', 'function / interface / enum 三种形态都要抽出',
+        ['function', 'interface', 'enum'].every((k) => kinds.includes(k)), `${s.length} 个：${kinds.join(',')}`);
+    }
+
+    // A2 enum 成员与数值（含字符串值）—— 闪光灯语义陷阱就靠这个发现
+    {
+      const src = [
+        'declare namespace testNs {',
+        '  enum FlashMode {',
+        '    FLASH_MODE_CLOSE = 0,',
+        '    FLASH_MODE_OPEN = 1,',
+        '    NAME = "flash"',
+        '  }',
+        '}',
+      ].join('\n');
+      const e = extractSymbols(src, '@ohos.test').find((x) => x.kind === 'enum');
+      const ok = e && e.members.length === 3
+        && e.members.find((m) => m.name === 'FLASH_MODE_CLOSE')?.value === 0
+        && e.members.find((m) => m.name === 'NAME')?.value === 'flash';
+      push('A2', 'enum 成员与数值（数字/字符串）都要抽到', Boolean(ok),
+        e ? JSON.stringify(e.members) : '未抽到 enum');
+    }
+
+    // A3 jsdoc 关键标签
+    {
+      const doc = [
+        '/**',
+        ' * 打开文件。',
+        ' * @since 9',
+        ' * @permission ohos.permission.READ_IMAGEVIDEO',
+        ' * @throws { BusinessError } 13900002 - No such file',
+        ' * @syscap SystemCapability.FileManagement.File.FileIO',
+        ' */',
+      ].join('\n');
+      const meta = parseJsdoc(doc);
+      // @since 解析成数字（9）而非字符串，这里按语义比较，不锁类型
+      const ok = String(meta.since) === '9'
+        && meta.permission.length > 0
+        && meta.throws.length > 0
+        && meta.syscap.length > 0
+        && meta.description.includes('打开文件');
+      push('A3', 'jsdoc 的 @since/@permission/@throws/@syscap/描述都要解析', ok, JSON.stringify({
+        since: meta.since, permission: meta.permission, throws: meta.throws, syscap: meta.syscap, desc: meta.description,
+      }));
+    }
+
+    // A4 interface 方法要抽到，且 constructor 必须排除
+    {
+      const src = [
+        'declare namespace testNs {',
+        '  interface CameraManager {',
+        '    constructor(a: number);',
+        '    setFlashMode(mode: number): void;',
+        '  }',
+        '}',
+      ].join('\n');
+      const i = extractSymbols(src, '@ohos.test').find((x) => x.kind === 'interface');
+      const names = i?.methods?.map((m) => m.name) ?? [];
+      push('A4', 'interface 方法要抽到，constructor 必须排除',
+        names.includes('setFlashMode') && !names.includes('constructor'), JSON.stringify(names));
+    }
+
+    // A5 namespace 声明本身不是符号（否则索引里会混进假符号）
+    {
+      const src = 'declare namespace testNs {\n  function f(): void;\n}';
+      const s = extractSymbols(src, '@ohos.test');
+      push('A5', 'namespace 声明本身不得被当成符号', !s.some((x) => x.kind === 'namespace'),
+        JSON.stringify(s.map((x) => `${x.kind}:${x.name}`)));
+    }
+
+    // A6 注释里的声明不得被抽出来
+    {
+      const src = 'declare namespace testNs {\n  // function ghost(): void;\n  function real(): void;\n}';
+      const s = extractSymbols(src, '@ohos.test');
+      const names = s.map((x) => x.name);
+      push('A6', '注释里的声明不得被当成符号', names.includes('real') && !names.includes('ghost'), JSON.stringify(names));
+    }
+
+    // A7 空输入不得抛异常
+    {
+      let ok = false;
+      try { ok = Array.isArray(extractSymbols('', '@ohos.test')) && extractSymbols('', 'x').length === 0; } catch { ok = false; }
+      push('A7', '空文本必须返回空数组而不是抛异常', ok, String(ok));
+    }
+
+    // A8 符号必须带来源行号（否则无法回溯到 .d.ts 原文）
+    {
+      const src = 'declare namespace testNs {\n  function f(): void;\n}';
+      const s = extractSymbols(src, '@ohos.test');
+      push('A8', '每个符号都要带可回溯的 line', s.length > 0 && s.every((x) => Number.isInteger(x.line) && x.line > 0),
+        JSON.stringify(s.map((x) => `${x.name}@${x.line}`)));
+    }
+
+    const failed = results.filter((r) => !r.pass);
+    await emit({
+      schema: 'flutter-ohos-expert/api-index-selftest@1',
+      ok: failed.length === 0,
+      total: results.length,
+      pass: results.length - failed.length,
+      fail: failed.length,
+      failures: failed.map((r) => r.assertion),
+      results,
+    }, { exitCode: failed.length === 0 ? 0 : 1 });
+    return;
+  }
+
   const args = parseArgs();
 
   // 统计模式：只报实测数字，不建索引

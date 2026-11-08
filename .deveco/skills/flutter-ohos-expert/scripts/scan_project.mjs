@@ -453,6 +453,95 @@ async function detectBlockers(pkgDir) {
 // ─────────────────────────────────────────────────────────────
 
 async function mainFn() {
+  // ── 自检 ──
+  // 这四个提取函数决定了「native-surface」里有没有东西，
+  // 一旦误判，下游 gen_bridge 会把空壳当成果。所以每条都配一个"本不该命中"的负向输入。
+  if (process.argv.includes('--self-test')) {
+    const results = [];
+    const push = (id, desc, pass, got) => results.push({ assertion: id, desc, pass, got: String(got) });
+
+    // S1 通道名写在常量里也要能解析出来
+    {
+      const src = `
+const CH = 'package_demo/channel';
+final ch = MethodChannel(CH);
+`;
+      const r = findChannelsViaConst(src);
+      push('S1', '通道名用 const 常量声明时也要能解析', r.length === 1 && r[0].channel === 'package_demo/channel',
+        JSON.stringify(r));
+    }
+
+    // S2 常量解析不到时不得瞎猜（宁可留给人工）
+    {
+      const src = `final ch = MethodChannel(someUnknownVariable);`;
+      const r = findChannelsViaConst(src);
+      push('S2', '常量解析不到时不得输出猜测的通道', r.length === 0, JSON.stringify(r));
+    }
+
+    // S3 注释掉的通道不算（否则会把废弃通道当活代码）
+    {
+      const src = `
+const CH = 'dead/channel';
+// final ch = MethodChannel(CH);
+`;
+      const r = findChannelsViaConst(src);
+      push('S3', '注释行里的通道不得计入', r.length === 0, JSON.stringify(r));
+    }
+
+    // S4 invokeMethod 提取方法名，注释行要排除
+    {
+      const src = `
+await ch.invokeMethod<String>('getPlatformVersion');
+// await ch.invokeMethod('legacyMethod');
+await ch.invokeMethod('doIt');
+`;
+      const r = findInvokeSites(src);
+      const names = r.map((x) => x.method);
+      push('S4', 'invokeMethod 提取方法名且跳过注释', names.length === 2 && names.includes('getPlatformVersion') && !names.includes('legacyMethod'),
+        JSON.stringify(names));
+    }
+
+    // S5 三种路由形态都要认
+    {
+      const src = `
+routes: {
+  '/home': (context) => HomePage(),
+},
+initialRoute: '/splash',
+GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
+`;
+      const r = findRoutes(src);
+      const paths = r.map((x) => x.path);
+      push('S5', '命名路由 / initialRoute / GoRoute 三种形态都要识别',
+        ['/home', '/splash', '/detail'].every((p) => paths.includes(p)), JSON.stringify(paths));
+    }
+
+    // S6 普通字符串映射不得误判成路由
+    {
+      const src = `const m = {'/a': 'b', '/c': 'd'};`;
+      const r = findRoutes(src);
+      push('S6', '普通字符串 Map 不得误判成路由', r.length === 0, JSON.stringify(r));
+    }
+
+    // S7 零宽正则是死循环风险点，必须能正常返回
+    {
+      const r = findMatches('aaa', /(?=a)/g, 'zero');
+      push('S7', '零宽匹配不得死循环，且逐位推进', r.length === 3, `count=${r.length}`);
+    }
+
+    const failed = results.filter((r) => !r.pass);
+    await emit({
+      schema: 'flutter-ohos-expert/scan-selftest@1',
+      ok: failed.length === 0,
+      total: results.length,
+      pass: results.length - failed.length,
+      fail: failed.length,
+      failures: failed.map((r) => r.assertion),
+      results,
+    }, { exitCode: failed.length === 0 ? 0 : 1 });
+    return;
+  }
+
   const args = parseArgs();
   const projectDir = path.resolve(args.project ?? process.cwd());
   const outPath = args.out ? path.resolve(args.out) : path.join(projectDir, '.flutter-ohos', ARTIFACTS.projectGraph);

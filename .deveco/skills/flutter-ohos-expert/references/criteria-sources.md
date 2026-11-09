@@ -235,3 +235,48 @@
   `oh_modules` 透传。同轮另两个包各自声明 `file:./har/flutter.har`，形成对照。
 - **判别用途**：这是 P-15「声明了 file: har 必须存在」的补集；只报 note 不拉闸门。
 - **自动化**：已实现（`findImplicitFlutterOhosDeps` + 自检 B12）。
+
+## P-28 `lib/test/` 是生产源码，不能按目录名裁剪
+
+- **一手依据**（构建行为）：fp_compare8 首次 `build.mjs` 的 S4 `exit=1`，
+  同一条错误重复 4 次：
+  `Error when reading 'third_party/flutter_secure_storage_ohos/lib/test/test_flutter_secure_storage_platform.dart': No such file or directory`
+  及 `flutter_secure_storage_ohos.dart:293:9: Error: Method not found: 'TestFlutterSecureStoragePlatform'`。
+  而 `flutter analyze lib/main.dart` 当时仍报 `No issues found` —— 分析器只看主工程入口，
+  不展开被裁掉的传递源文件，所以静态分析**不能**替代编译期预检。
+- **第二处证据**（对照实验）：把 vendor 的 ignore 规则从「全局按名字忽略」改成
+  「只在包根忽略」后，`init` 目标里 `lib/test/` 文件存在（1143 字节），
+  重新 `pub get` + `analyze` 通过，`build.mjs` S1–S7 全绿（S4 94.6s）。
+- **复现**：对 `flutter_secure_storage_ohos 1.0.0` 按目录名删掉 `lib/test/` 再编译。
+- **自动化**：已实现（`findMissingRelativeDartImports` + 自检 B13；S2b 在 S4 前拦截）。
+
+## P-29 `readAll` 键名必须与写入键逐字相等
+
+- **一手依据**（运行时行为）：fp_compare8 FS-02 写入 `e2e_r8_k2` 后
+  `containsKey=true`，`readAll.keys=[e2e]`；同轮 FS-01/03/04 的单键
+  `read` 全部拿到正确值，FS-05 `deleteAll` 后 `readAll` 为空 ——
+  说明存储与加解密链路正常，只有键名还原出错。
+- **第二处证据**（代码级契约）：`FlutterSecureStorage.ets:99`
+  `const key = rawKey.split('_')[1];`，而 `FlutterSecureStorageOhosPlugin.ets`
+  的 `getKeyFromCall` 用 `PREFIX + '_' + map.get("key")` 拼键；
+  `read`/`containsKey`/`delete` 都传完整前缀键，唯独 `readAll` 反解。
+- **复现**：写入任何含 `_` 的业务 key 再调 `readAll()`；用不含 `_` 的 key 不会暴露。
+- **自动化**：用例模板已内化（见 verification-protocol 第 11 节模板 C）；
+  fp_compare8 FS-02 实测 FAIL。
+
+## P-30 配套版本锁定：通道名一致也可能方法名全错
+
+- **一手依据**（代码级契约，四版本静态比对）：
+  `app_links 3.4.5` 的 `app_links_method_channel.dart` 用
+  `getInitialAppLink` / `getLatestAppLink`；
+  `app_links 6.4.0` / `7.2.2` 与 `app_links_platform_interface 2.0.2 / 2.0.4`
+  改用 `getInitialLink` / `getLatestLink`；
+  `app_links_ohos 0.2.0` 的 ArkTS `onMethodCall` 只认后一组。
+  四者的通道名都含 `com.llfbandit.app_links/messages` 与 `/events`。
+- **第二处证据**（文档冲突 + 运行时）：同一适配包 README 写
+  `app_links: ^6.4.0`，`example/pubspec.yaml` 写 `app_links: 3.4.5`。
+  按 6.4.0 接线后 AL-01/02/03 全 PASS；AL-04 故意调用旧方法名
+  `getInitialAppLink` 得到 `notImplemented`，证明契约确实分代且错误路径正确。
+- **判别用途**：接线版本必须来自 ArkTS `case` 反查，不能取 example 旧值或
+  无脑取 latest；通道名对齐不能作为「已接线」的证据。
+- **自动化**：AL-04 负向对照用例已覆盖；静态方法名差集工具待实现。

@@ -384,3 +384,57 @@ on TimeoutException {
    说明作者已知无系统亮度权限，却没让 `system` 走显式不支持路径。
    → **归因为插件错误路径缺陷**（吞初始化异常 + 成功路径返回 null + 无 not-support 码），
    而不是宿主配置或平台能力缺失。
+
+
+## 11. 接线与存储类用例的两条标准模板
+
+### 模板 C · 键值存储 `readAll` 键名往返（P-29）
+
+**验证目标**：`readAll()` 返回的键必须与写入键**逐字相等**。
+只用 `isNotEmpty` / `length` 会漏掉「键名被截断」这一类原生侧反解错误。
+
+```dart
+// 关键：业务 key 必须包含分隔符（下划线），否则 split('_')[1] 的缺陷不会暴露
+const k = 'e2e_r8_k2';
+await storage.write(key: k, value: 'v2');
+final has = await storage.containsKey(key: k);
+final all = await storage.readAll();
+if (!has || !all.containsKey(k)) {
+  throw StateError('containsKey=$has readAll.keys=${all.keys.toList()}');
+}
+```
+
+对照组要同时具备：`read(key)` 单条读正常（证明存储/加解密链路没问题）、
+`deleteAll` 后 `readAll` 为空（证明不是整体读不到）。三者齐全才能把
+问题锁定在**键名还原**而不是存储本身。fp_compare8 FS-02 实测 FAIL：
+`containsKey=true readAll.keys=[e2e]`。
+
+### 模板 D · 联邦插件配套版本负向对照（P-30）
+
+**验证目标**：确认所选主包版本的方法名与原生 `onMethodCall` 的 `case` 一致，
+且旧版方法名走的是显式拒绝而不是静默接受。
+
+```dart
+// 接线前：从 ArkTS 的 case '<name>' 反查主包版本，记录版本来源
+// 用例：故意调用上一代方法名，期望 notImplemented
+try {
+  await const MethodChannel('com.llfbandit.app_links/messages')
+      .invokeMethod<String?>('getInitialAppLink');
+  return '旧版方法名被接受（契约未变更，需复核）';
+} on MissingPluginException {
+  return 'notImplemented（方法契约已分代，通道名相同但方法名不同）';
+}
+```
+
+判定纪律：**通道名对齐 ≠ 契约对齐**。通道名是传输层地址，
+方法名才是接口契约；按通道名做静态差集的工具对这类错配天然免疫。
+`README` 与 `example/pubspec.yaml` 给出的配套版本冲突时，
+一律以 ArkTS 的 `case` 为准，不要用 example 里的旧值，也不要无脑取 latest。
+
+### 接线纪律：裁剪只作用于包根
+
+vendor / 接线时按目录名忽略 `test/` / `example/` 的规则必须限定在**包根层级**。
+`lib/` 下的任何目录都属于公开源码树，`dart analyze` 不会替你发现被裁掉的
+相对 `import` / `part` 目标——只有 `flutter build` 会报。
+构建前用 `build.mjs` S2b 的 `findMissingRelativeDartImports` 预检一次，
+比在 S4 编译错误里翻 4 条重复报错便宜得多。

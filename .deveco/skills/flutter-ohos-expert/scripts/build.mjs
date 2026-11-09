@@ -303,6 +303,38 @@ export function findImplicitFlutterOhosDeps(pkgs) {
 }
 
 /**
+ * lib 下相对 import/export/part 的目标文件存在性（第八轮实测，P-28）。
+ * 输入 [{ file, source }]（file 为相对包根的路径）与可用文件清单，
+ * 返回引用了但找不到的目标。`package:` / `dart:` 等带冒号的引用跳过。
+ *
+ * 背景：flutter_secure_storage_ohos 把生产源码放在
+ * lib/test/test_flutter_secure_storage_platform.dart，被 lib 主入口 import；
+ * 接线脚本若按目录名全局忽略 test/，S4 会报
+ * "Error when reading ...: No such file or directory"。
+ */
+export function findMissingRelativeDartImports(files, available) {
+  const have = new Set((available ?? []).map((p) => String(p).replace(/\\/g, '/')));
+  const out = [];
+  for (const f of files ?? []) {
+    const file = String(f.file ?? '').replace(/\\/g, '/');
+    const re = /(?:import|export|part)\s+['"]([^'"]+)['"]/g;
+    let m;
+    while ((m = re.exec(String(f.source ?? ''))) !== null) {
+      const rel = m[1];
+      if (rel.includes(':')) { // package: / dart: / http:
+        if (re.lastIndex === m.index) re.lastIndex += 1;
+        continue;
+      }
+      const target = path.posix.normalize(
+        path.posix.join(path.posix.dirname(file), rel));
+      if (!have.has(target)) out.push({ file, target });
+      if (re.lastIndex === m.index) re.lastIndex += 1;
+    }
+  }
+  return out;
+}
+
+/**
  * 判定 hap 产物。
  *
  * ★ 这里有一条容易做错的分工：**"构建成功"与"产物已签名"是两件事**。
@@ -472,6 +504,25 @@ async function mainFn() {
       const got = findImplicitFlutterOhosDeps(pkgs);
       push('B12', 'ArkTS import 但未声明 flutter_ohos 依赖必须被点名，显式声明的不误报',
         got.length === 1 && got[0] === 'screen_brightness_ohos', JSON.stringify(got));
+    }
+
+    // B13 P-28：lib 下相对 import/part 的目标必须存在；带冒号的外部引用不误报
+    {
+      const files = [{
+        file: 'lib/flutter_secure_storage_ohos.dart',
+        source: "import 'package:flutter/services.dart';\n"
+          + "import 'test/test_flutter_secure_storage_platform.dart';\n"
+          + "part './options/ohos_options.dart';",
+      }];
+      const partial = ['lib/flutter_secure_storage_ohos.dart', 'lib/options/ohos_options.dart'];
+      const complete = [...partial, 'lib/test/test_flutter_secure_storage_platform.dart'];
+      const missing = findMissingRelativeDartImports(files, partial);
+      const ok = findMissingRelativeDartImports(files, complete);
+      push('B13', 'lib/test/ 下的生产源码被误删时必须拦下，且 package: 引用不误报',
+        missing.length === 1
+        && missing[0].target === 'lib/test/test_flutter_secure_storage_platform.dart'
+        && ok.length === 0,
+        JSON.stringify({ missing, ok }));
     }
 
     const failed = results.filter((r) => !r.pass);
@@ -687,6 +738,21 @@ async function mainFn() {
                 }
               }
               implicitEntries.push({ plugin: pkg.name, declaresDep, importsFlutterOhos });
+              // P-28：接线时按目录名裁掉 test/ 会连 lib/test/ 下的生产源码一起删掉。
+              // 在 S4 编译之前把 lib 下相对 import/part 的目标文件逐个核对一遍。
+              const libDir = path.join(pkg.dir, 'lib');
+              if (await isDir(libDir)) {
+                const dartFiles = await walk(libDir, { filter: (p) => p.endsWith('.dart') });
+                const relOf = (p) => path.relative(pkg.dir, p).split(path.sep).join('/');
+                const available = dartFiles.map(relOf);
+                const pairs = await Promise.all(dartFiles.map(async (p) => ({
+                  file: relOf(p), source: (await readText(p)) ?? '',
+                })));
+                for (const x of findMissingRelativeDartImports(pairs, available)) {
+                  problems.push(`${pkg.name} 的 ${x.file} 引用了不存在的 ${x.target}`
+                    + ' —— 多半是接线时按目录名裁掉了 lib/ 下的生产源码子目录（P-28）');
+                }
+              }
               const depRe = /"@ohos\/flutter_ohos"\s*:\s*"([^"]+)"/g;
               let dm;
               while ((dm = depRe.exec(ohPkg)) !== null) {

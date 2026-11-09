@@ -439,6 +439,62 @@
 - **可自动化**：**已实现** —— `build.mjs` 的 `findImplicitFlutterOhosDeps` + 自检 B12；
   fp_compare7 的 S2b 输出点名 `screen_brightness_ohos`。
 
+### P-28 接线时按目录名裁 `test/`，误删 `lib/test/` 下的生产源码
+
+- **现象**：fp_compare8 首次构建 S4 失败，报
+  `Error when reading 'lib/test/test_flutter_secure_storage_platform.dart': No such file or directory`
+  与 `Method not found: 'TestFlutterSecureStoragePlatform'`。
+- **复现条件**：vendor 脚本用 `ignore_patterns('test')` 全局跳过所有同名目录；
+  而该包把被 `lib` 主入口 import 的平台测试替身类放在 `lib/test/` 下——
+  目录名像测试，实际是**编译期必需的生产源码**。
+- **根因**：把「目录名」当成了「文件用途」。`test/` 在包根才是单元测试目录；
+  `lib/test/` 属于 Dart 包公开源码树，删了必然破坏 `import` / `part` 图。
+- **判别**：`dart analyze` 通过但 `flutter build` 的 S4 报找不到相对 import 目标；
+  或直接扫 `lib/**/*.dart` 的相对 `import|export|part` 目标是否存在。
+- **修法**：裁剪规则限定**包根层级**（自定义 ignore 函数只在 `src == 包根` 时生效），
+  `lib/` 下任何目录原样保留；构建前预检再把相对引用目标核对一遍。
+- **可自动化**：**已实现** —— `build.mjs` S2b 新增
+  `findMissingRelativeDartImports`（扫本地 ohos 包 lib，缺失即拦在 S4 之前），
+  自检 B13 用本例构造正向/负向；fp_compare8 修复后 S1–S7 全绿。
+
+### P-29 `readAll` 用 `split('_')[1]` 反解带前缀键，业务 key 含分隔符时被截断
+
+- **现象**：写入 `e2e_r8_k2` 后 `containsKey=true`、`read` 正常，但
+  `readAll.keys=[e2e]` —— 键名被截断，用例 FS-02 判 FAIL。
+- **复现条件**：插件给存储键加前缀
+  （`ELEMENT_PREFERENCES_KEY_PREFIX + '_' + key`），
+  `readAll` 却用 `rawKey.split('_')[1]` 还原；业务 key 里再含 `_` 就只取第一段。
+- **根因**：前缀是**拼接**进去的，还原却用了**按分隔符切片取固定下标**；
+  两者不是互逆运算。而 `read`/`containsKey`/`delete` 都用完整前缀键，
+  所以只有 `readAll` 破坏键名契约——单测只覆盖单条读会完全漏掉。
+- **判别**：写一条**含分隔符**的 key，断言 `readAll()` 返回的键集合
+  与写入键**逐字相等**；不要只用 `all.isNotEmpty` 或 `all.length`。
+- **修法**：还原用 `rawKey.substring(prefix.length + 1)`，或
+  `rawKey.split('_').slice(1).join('_')`；绝不用固定下标。
+- **可自动化**：**用例模板已内化**（fp_compare8 FS-02；见
+  `verification-protocol.md` 第 11 节模板 C）。原生侧修法属工程侧 fork patch，
+  按「只做技能侧」的既有边界不执行。
+
+### P-30 联邦插件「通道名对齐」不等于「方法契约对齐」（配套版本错配）
+
+- **现象**：`app_links_ohos 0.2.0` 的 README 声明配套 `app_links: ^6.4.0`，
+  同包 example 却写 `3.4.5`。3.4.5 发 `getInitialAppLink` / `getLatestAppLink`，
+  6.4.0 与 ArkTS 都发/认 `getInitialLink` / `getLatestLink`；
+  两个版本的**通道名完全相同**（`com.llfbandit.app_links/messages`）。
+- **复现条件**：主包大版本改了 method 名但没改 channel 名；
+  适配包文档与 example 给出的配套版本不一致，接线者随手取了 example 的值。
+- **根因**：把传输层地址（通道名）当成了接口契约（方法名）。
+  按通道名做差集的审计（P-22 那条链）对这类错配**天然免疫**，看不出任何异常；
+  只有运行时调用高层 API 才会整片 `MissingPluginException`。
+- **判别**：接线前从 Dart 侧抽 `invokeMethod('<name>')` 字面量，
+  与 ArkTS `onMethodCall` 的 `case '<name>'` 做差；不等即错配。
+  README 与 example 版本不一致时，以 ArkTS 的 case 为准反查主包版本。
+- **修法**：接线前锁定配套版本并记录版本来源；
+  加一条「旧版方法名负向对照」用例（fp_compare8 AL-04），
+  显式验证错误路径是 `notImplemented` 而不是静默接受。
+- **可自动化**：**部分实现** —— AL-04 负向对照用例 + 判据入库；
+  「Dart method 字面量 vs ArkTS case」静态差集工具待实现（列入待验证清单）。
+
 ---
 
 ## 待验证清单

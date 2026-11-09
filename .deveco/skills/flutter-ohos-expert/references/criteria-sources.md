@@ -133,3 +133,49 @@
   `install bundle successfully`；首次全新安装亦成功。
 - **复现**：真跳用例后跑 V7；或对已装且声明 user_grant 权限的包执行 `-r` 覆盖安装。
 - **自动化**：判据已写入 `verification-protocol.md` 归因表与环境硬约束表。
+
+
+## P-23 V6 免疫检查须排除结构化 [E2E] 用例行
+
+- **一手依据**（工具链行为）：fp_compare6 的 PK-04 故意触发未知 method，
+  返回 `MissingPluginException（未挂起）` 并计入 PASS；同一次运行的 V6 却因
+  hilog 里出现该字符串判 fatal。V9 报告 `PASS 13 / FAIL 0`。
+- **第二处证据**（运行时行为 + 回归）：修 `filterImmuneLogLines` 后同机同码重跑，
+  V6 pass 且 V1–V9 无 fail；自检 S7 构造「非 E2E 的真实异常行」仍能被保留，
+  证明不是把 fatal 模式整体关掉，只是划清了职责边界。
+- **复现**：任一 `[E2E]` 用例的 detail 里写入 `MissingPluginException` 或
+  `PlatformException`，跑 `verify_device.mjs`。
+- **自动化**：已实现（S6/S7，含负向）。
+
+## 空 Dart 入口形态扩样（判别知识转正）
+
+- **一手依据**（代码级契约）：battery_plus_ohos 0.0.3 的
+  `lib/battery_plus_ohos.dart` 为 0 字节、package_info_plus_ohos 0.0.7 为 1 字节；
+  两者 ArkTS 侧分别注册 `dev.fluttercommunity.plus/battery(+/charging)` 与
+  `.../package_info`，与各自 platform_interface 默认 MethodChannel 实现同名。
+- **第二处证据**（运行时行为）：fp_compare6 的 BA-01～BA-04、PK-01～PK-04 共 8 条
+  高层 API 调用全部 PASS；连同第四轮 connectivity_plus_ohos，累计 3 个包复现。
+  同轮 device_info_plus_ohos 给出「同通道形态但 Dart 侧有实质封装」的对照。
+- **判别用途**：形态检查不得把空 Dart 入口报成缺陷；`audit_ohos_plugins` 对这 3 包
+  正确判 `notPigeon` 而非 `dir-missing`/`dead-code`。
+
+## 老适配包 environment 放宽的边界
+
+- **一手依据**（工具链行为）：三个 ohos 包发布时均为 `sdk >=2.19.6 <3.0.0`，
+  在 Dart 3.13.4 下 `pub get` 拒绝；仅放宽 environment 段内 sdk 行后
+  fp_compare6 的 S1 一次通过、S4 编译成功。
+- **第二处证据**（代码级契约）：这些 pubspec 同时含顶层 `flutter:` plugin 声明段
+  和 `dev_dependencies` 里的 `sdk: flutter`；全局字符串替换任一者都会破坏文件结构。
+- **复现**：对 `sdk <3.0.0` 的适配包直接 `flutter pub get`；再对比
+  「只改 environment.sdk」与「全局替换 sdk:」两种改法的解析结果。
+- **自动化**：待实现（可并入脚手架生成的 environment 归一化算子）。
+
+## EventChannel listen 不补发当前值（battery_plus 语义锚点）
+
+- **一手依据**（运行时行为）：fp_compare6 BA-05 监听
+  `Battery().onBatteryStateChanged` 4s 无首事件，而同轮 BA-02 的
+  `batteryState` 立即返回有效枚举——不是挂起，是官方语义。
+- **第二处证据**（代码级契约）：`BatteryPlusOhosPlugin.ets` 的 EventChannel
+  只在 `batteryInfo` 状态变化回调里 `eventSink.success`，`onListen` 不推初值。
+- **判别用途**：事件流用例不得把「无首事件」判 FAIL；应先查该插件是否
+  承诺补发初值（官方 android/ios 均不补发）。

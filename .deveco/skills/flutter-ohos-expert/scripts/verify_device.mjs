@@ -85,6 +85,21 @@ const LOG_PATTERNS = [
 ];
 
 /**
+ * V6 免疫检查的日志过滤（纯函数，可单测）。
+ * 只保留本应用/引擎日志，并剔除结构化 `[E2E]` 用例行——
+ * 第六轮实测：负向用例故意触发未知 method，detail 里写
+ * "MissingPluginException（未挂起）" 是给人的证据，不是运行时故障。
+ * 这些行由 V9 解析四态结果；重复喂给 V6 会把一条 PASS 的负向用例判成致命。
+ */
+export function filterImmuneLogLines(rawLog, bundleName) {
+  return String(rawLog ?? '')
+    .split('\n')
+    .filter((l) => !bundleName || l.includes(bundleName) || /\/Flutter\b/.test(l))
+    .filter((l) => !l.includes('[E2E]'))
+    .join('\n');
+}
+
+/**
  * 计算签名材料的 SPKI 摘要。
  *
  * 实现选择：不自己写 ASN.1 解析器，而是用系统 openssl —— 它稳定、可用、
@@ -251,6 +266,18 @@ async function mainFn() {
       // 7) 单张证书仍走通旧路径
       const single = await spkiAllOf(leaf);
       push('S5 单张证书也能正确解析', single.ok && single.count === 1, `count=${single.count}`);
+
+      // 8) V6 免疫日志：结构化 [E2E] 行必须剔除（第六轮负向用例误报的回归）
+      const sample = [
+        'A00000/com.example.demo_app/ [E2E] PK-04 PASS 1ms :: plugin=x api=y | MissingPluginException（未挂起）',
+        'A00000/com.example.demo_app/ flutter: MissingPluginException: No implementation found for method foo',
+        'A00000/com.other.app/ flutter: MissingPluginException: 别的包',
+      ].join('\n');
+      const filtered = filterImmuneLogLines(sample, 'com.example.demo_app');
+      push('S6 免疫日志剔除 [E2E] 结构化用例行（负向用例预期异常不得误报）',
+        !filtered.includes('[E2E]') && !filtered.includes('未挂起'), filtered);
+      push('S7 非 E2E 行的真实异常仍保留，且按 bundleName 排除其它应用',
+        filtered.includes('No implementation found') && !filtered.includes('别的包'), filtered);
     } finally {
       try { await rm(tmp, { recursive: true, force: true }); } catch { /* 忽略 */ }
     }
@@ -565,9 +592,7 @@ async function mainFn() {
     // app.json5 是 json5（可能有注释/无引号键），用正则取，不走 JSON.parse。
     const appJson5 = await readText(path.join(projectDir, 'ohos', 'AppScope', 'app.json5')).catch(() => null);
     const bundleName = appJson5?.match(/"?bundleName"?\s*:\s*"([^"]+)"/)?.[1] ?? null;
-    const logText = bundleName
-      ? rawLog.split('\n').filter((l) => l.includes(bundleName) || /\/Flutter\b/.test(l)).join('\n')
-      : rawLog;
+    const logText = filterImmuneLogLines(rawLog, bundleName);
     const hits = [];
     for (const p of LOG_PATTERNS) {
       const m = logText.match(p.re);

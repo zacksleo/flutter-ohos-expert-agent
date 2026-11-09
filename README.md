@@ -22,7 +22,7 @@
 
 | 模块 | 权重 | 完成度 | 折合 | 现状 |
 |---|---|---|---|---|
-| 阶段 1–4 脚本（确定性工具链） | 25 | 99% | 24.75 | 12 个 `.mjs` 全部可执行且**全部有自检，共 191 条断言**（本轮 171 → 184：新增 `audit_ohos_plugins` 6 条，`scan_project` +2，`build` 的 S2b 预检 +5）；断言有效性用**变异测试**验过——把历史缺陷改回去，对应断言必红 |
+| 阶段 1–4 脚本（确定性工具链） | 25 | 99% | 24.75 | 12 个 `.mjs` 全部可执行且**全部有自检，共 193 条断言**（本轮 171 → 184：新增 `audit_ohos_plugins` 6 条，`scan_project` +2，`build` 的 S2b 预检 +5）；断言有效性用**变异测试**验过——把历史缺陷改回去，对应断言必红 |
 | 真实项目压测与三个验收数字 | 20 | 50% | 10.0 | 3 个工程端到端跑通（demo 32 API + 第一轮对照 28 API + 第二轮对照 25 API = **85 个 API 全覆盖**）；三个数字可复算；**10 个基准项目已选定但 0 个跑过评测** |
 | references 知识库 | 10 | 60% | 6.0 | 已落 6 份（env-matrix / arkts-bridge-contract / verification-protocol / pitfall-catalog / criteria-sources / capability-map 的 api-index 数据）；**缺 4 份**：ohos-project-anatomy / plugin-triage / dependency-strategies / error-fingerprints.jsonl |
 | 文档（SKILL / FILES / README / 验收清单） | 10 | 80% | 8.0 | 缺 `docs/delivery-checklist.md`（`AGENTS.md` 已引用）；`SKILL.md` 阶段 4 章节缺实际命令与判据 |
@@ -40,7 +40,7 @@
 > **60% 衡量的是什么（别误读）。** 它衡量**工程准备度** —— 流水线建好没有、判据是不是可执行断言、知识有没有沉淀。它**不衡量验收达成率**。三条验收指标的达成率目前仍然**无法计算**：分母刚有（10 个项目已冻结候选），但分子是 0（0 轮评测、0 份功能清单、0 轮真机全量遍历）。所以此刻同时存在两个数字：**准备度 60%**，**验收达成率 `无法计算`**。把两者混起来，就会把"清单列出来了"当成"目标达成了"——这是这类课题最常见的自欺方式。
 
 <details>
-<summary>191 条断言的分布（可逐条复跑）</summary>
+<summary>193 条断言的分布（可逐条复跑）</summary>
 
 | 脚本 | 条数 | 本轮新增 |
 |---|---:|---|
@@ -194,7 +194,7 @@ A 与 B 的唯一差异是三行日志：`The SharedPreferencesAsyncPlatform ins
 签名状态判反 / nextAction 不看签名状态        → B2、B4 红
 ```
 
-现在 **12 个脚本 + `shared/utils` 共 191 条断言，全绿**。
+现在 **12 个脚本 + `shared/utils` 共 193 条断言，全绿**。
 
 ### 把基准集从空目录变成 10 个可核验项目
 

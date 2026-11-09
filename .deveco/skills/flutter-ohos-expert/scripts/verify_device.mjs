@@ -100,6 +100,33 @@ export function filterImmuneLogLines(rawLog, bundleName) {
 }
 
 /**
+ * V9 四态一致性（纯函数，可单测）：找出「疑似伪装成 UNSUPPORTED」的用例。
+ *
+ * 第七轮实测：sensors_plus_ohos 的三个 EventChannel 在模拟器上 listen 后
+ * 3s 内既无事件也无 error，用例若抛一个 Dart 本地的 UnsupportedError 就会
+ * 被记成 UNSUPPORTED；V9 原本不校验标签，直接把「静默挂起」当能力缺失放行，
+ * 而同插件的 magnetometer 确实吐了真实事件 —— 平台并非没有该能力。
+ *
+ * UNSUPPORTED 只认平台侧显式回传的证据：
+ *   ① 结构化 reason= 字段命中约定不支持码；或
+ *   ② detail 里出现平台回传的 PlatformException(<不支持码>) / result.error(...)。
+ * 仅有 Dart 本地异常、超时描述、空 detail 的一律标为疑似伪装，拉红 V9。
+ */
+export function findAmbiguousUnsupported(features) {
+  const codeRe = /(NOT_SUPPORTED|NOT_AVAILABLE|UNAVAILABLE|UNSUPPORTED|not[_-]?(available|supported))/i;
+  const platformRe = /(PlatformException\s*\([^)]*(NOT_SUPPORTED|NOT_AVAILABLE|UNAVAILABLE)|result\.error\s*\()/i;
+  const hangRe = /(超时|timeout|无事件|无回传|静默|SILENT-HANG|HANG|未响应|无错误|内无)/i;
+  return (features ?? []).filter((f) => {
+    if (f.status !== 'UNSUPPORTED') return false;
+    const detail = String(f.detail ?? '');
+    const structured = codeRe.test(String(f.reason ?? ''));
+    const platformCode = platformRe.test(detail) || (codeRe.test(detail) && !hangRe.test(detail));
+    if (structured || platformCode) return false;
+    return hangRe.test(detail) || detail.trim().length === 0;
+  });
+}
+
+/**
  * 计算签名材料的 SPKI 摘要。
  *
  * 实现选择：不自己写 ASN.1 解析器，而是用系统 openssl —— 它稳定、可用、
@@ -278,6 +305,25 @@ async function mainFn() {
         !filtered.includes('[E2E]') && !filtered.includes('未挂起'), filtered);
       push('S7 非 E2E 行的真实异常仍保留，且按 bundleName 排除其它应用',
         filtered.includes('No implementation found') && !filtered.includes('别的包'), filtered);
+
+      // 9) V9 四态一致性：第七轮实测的伪 UNSUPPORTED 必须被识别
+      const fake = {
+        plugin: 'sensors_plus_ohos', api: 'accelerometerEventStream',
+        status: 'UNSUPPORTED', reason: '',
+        detail: 'UnsupportedError: accelerometer: 模拟器 3s 内无事件且无错误回传（平台不具备该传感器）',
+      };
+      push('S8 超时/静默型 UNSUPPORTED 无平台错误码 → 必须判疑似伪装',
+        findAmbiguousUnsupported([fake]).length === 1,
+        JSON.stringify(findAmbiguousUnsupported([fake]).map((f) => f.api)));
+      const legit = [
+        { ...fake, api: 'withReason', reason: 'NOT_SUPPORTED', detail: '平台显式声明不支持' },
+        { ...fake, api: 'withCode', detail: 'PlatformException(NOT_AVAILABLE): sensor missing' },
+        { ...fake, api: 'legacyExplicit', detail: '显式声明：ohos 无 getLibraryPath' },
+        { ...fake, api: 'passed', status: 'PASS', detail: 'ok' },
+      ];
+      push('S9 有 reason 码/平台错误码/显式声明的 UNSUPPORTED 不误报，PASS 不参与',
+        findAmbiguousUnsupported(legit).length === 0,
+        JSON.stringify(findAmbiguousUnsupported(legit).map((f) => f.api)));
     } finally {
       try { await rm(tmp, { recursive: true, force: true }); } catch { /* 忽略 */ }
     }
@@ -743,6 +789,9 @@ async function mainFn() {
       const fail = cnt('FAIL');
       const unsupported = cnt('UNSUPPORTED');
       const skip = cnt('SKIP');
+      // 四态一致性：UNSUPPORTED 必须自带平台侧显式证据，否则是拿"设备不支持"掩盖缺陷。
+      const ambiguous = findAmbiguousUnsupported(features);
+      const ambiguousLabels = ambiguous.map((f) => `${f.plugin}.${f.api}`);
       const payload = {
         schema: 'flutter-ohos-expert/features@2',
         generatedAt: new Date().toISOString(),
@@ -754,6 +803,9 @@ async function mainFn() {
         failed: fail,
         unsupported,
         skipped: skip,
+        // 疑似伪装 UNSUPPORTED：标签是 UNSUPPORTED，但既没有 reason= 约定错误码，
+        // 也没有平台回传的错误码，detail 反而是超时/静默描述。计入产物供 eval_report 消费。
+        ambiguousUnsupported: ambiguousLabels,
         features,
       };
       await ensureDir(outDir);
@@ -814,11 +866,13 @@ async function mainFn() {
         id: 'V9', cls: 'device', title: '用例级结果（[E2E] 协议）',
         // 有 FAIL 就是失败：用例是功能是否可用的直接证据，比控件树更接近用户视角。
         // UNSUPPORTED 不拉红：那是能力缺失，且已被显式声明 —— 但必须逐条列出，不许沉默。
-        status: fail === 0 ? 'pass' : 'fail',
+        // 有 FAIL 就是失败；UNSUPPORTED 缺平台证据同样拉红 —— 否则静默挂起可以伪装成环境限制。
+        status: (fail === 0 && ambiguous.length === 0) ? 'pass' : 'fail',
         critical: true,
         detail: `${features.length} 个 API：PASS ${pass} / FAIL ${fail} / UNSUPPORTED ${unsupported} / SKIP ${skip}`
           + (fail ? `；失败：${features.filter((f) => f.status === 'FAIL').map((f) => `${f.plugin}.${f.api}`).join('、')}` : '')
-          + (unsupported ? `；不支持：${features.filter((f) => f.status === 'UNSUPPORTED').map((f) => `${f.plugin}.${f.api}(${f.reason || '?'})`).join('、')}` : ''),
+          + (unsupported ? `；不支持：${features.filter((f) => f.status === 'UNSUPPORTED').map((f) => `${f.plugin}.${f.api}(${f.reason || '?'})`).join('、')}` : '')
+          + (ambiguous.length ? `；疑似伪装 UNSUPPORTED（无平台显式证据）：${ambiguousLabels.join('、')}` : ''),
         evidence: features.map((f) => `${f.plugin}.${f.api} ${f.status}`
           + `${f.reason ? `[${f.reason}]` : ''} ${f.ms}ms :: ${f.detail}`).join('\n'),
       });

@@ -38,6 +38,7 @@ import {
   resolveSdkRoot,
   resolveTool,
   run,
+  walk,
   writeJson,
 } from './shared/utils.mjs';
 
@@ -289,6 +290,19 @@ export function judgePluginHarDeps(entries) {
 }
 
 /**
+ * 隐式 flutter_ohos 依赖识别（第七轮实测，P-27）。
+ * 输入 [{ plugin, declaresDep, importsFlutterOhos }]，返回「ArkTS import 了
+ * @ohos/flutter_ohos、但 oh-package.json5 没声明该依赖」的包名。
+ * 这类包靠工程级 oh_modules 透传侥幸编译；换目录结构/独立发布就会找不到模块。
+ * 只给 note 不拉闸门：它确实能编译，但必须把「侥幸」显式记录下来。
+ */
+export function findImplicitFlutterOhosDeps(pkgs) {
+  return (pkgs ?? [])
+    .filter((p) => p.importsFlutterOhos === true && p.declaresDep === false)
+    .map((p) => p.plugin);
+}
+
+/**
  * 判定 hap 产物。
  *
  * ★ 这里有一条容易做错的分工：**"构建成功"与"产物已签名"是两件事**。
@@ -445,6 +459,19 @@ async function mainFn() {
         missing.length === 1 && missing[0].plugin === 'a_ohos' && missing[0].detail.includes('回落')
         && existing.length === 0 && nonFile.length === 0,
         JSON.stringify(missing));
+    }
+
+    // B12 P-27：只有「import 了但没声明」才算隐式依赖，显式声明/纯 Dart 包不误报
+    {
+      const pkgs = [
+        { plugin: 'screen_brightness_ohos', declaresDep: false, importsFlutterOhos: true },
+        { plugin: 'sensors_plus_ohos', declaresDep: true, importsFlutterOhos: true },
+        { plugin: 'wakelock_plus_ohos', declaresDep: true, importsFlutterOhos: true },
+        { plugin: 'pure_dart', declaresDep: false, importsFlutterOhos: false },
+      ];
+      const got = findImplicitFlutterOhosDeps(pkgs);
+      push('B12', 'ArkTS import 但未声明 flutter_ohos 依赖必须被点名，显式声明的不误报',
+        got.length === 1 && got[0] === 'screen_brightness_ohos', JSON.stringify(got));
     }
 
     const failed = results.filter((r) => !r.pass);
@@ -641,10 +668,25 @@ async function mainFn() {
             const { resolveLocalOhosPackages } = await import('./audit_ohos_plugins.mjs');
             const pkgList = resolveLocalOhosPackages(cfgRaw, path.join(projectDir, '.dart_tool'));
             const entries = [];
+            const implicitEntries = [];
             for (const pkg of pkgList) {
               const ohPkgPath = path.join(pkg.dir, 'ohos', 'oh-package.json5');
               const ohPkg = await readText(ohPkgPath);
               if (!ohPkg) continue;
+              // P-27：ArkTS 源码引用了 @ohos/flutter_ohos 却没在 oh-package 声明依赖。
+              const declaresDep = /"@ohos\/flutter_ohos"\s*:/.test(ohPkg);
+              const etsDir = path.join(pkg.dir, 'ohos', 'src', 'main', 'ets');
+              let importsFlutterOhos = false;
+              if (await isDir(etsDir)) {
+                const etsFiles = await walk(etsDir, { filter: (p) => p.endsWith('.ets') });
+                for (const f of etsFiles) {
+                  if (/from\s+['"]@ohos\/flutter_ohos/.test(await readText(f) ?? '')) {
+                    importsFlutterOhos = true;
+                    break;
+                  }
+                }
+              }
+              implicitEntries.push({ plugin: pkg.name, declaresDep, importsFlutterOhos });
               const depRe = /"@ohos\/flutter_ohos"\s*:\s*"([^"]+)"/g;
               let dm;
               while ((dm = depRe.exec(ohPkg)) !== null) {
@@ -661,6 +703,12 @@ async function mainFn() {
               notes.push('本地 *_ohos 包没有 file: 引用的 har 依赖，存在性检查跳过');
             } else {
               notes.push(`检查了 ${entries.length} 个插件 har 依赖：${entries.map((e) => `${e.plugin}(${e.harExists ? '存在' : '缺失'})`).join('、')}`);
+            }
+            const implicit = findImplicitFlutterOhosDeps(implicitEntries);
+            if (implicit.length > 0) {
+              notes.push(`⚠ ${implicit.length} 个插件的 ArkTS import @ohos/flutter_ohos 但 `
+                + `oh-package.json5 未声明依赖（${implicit.join('、')}）：本次靠工程级 `
+                + 'oh_modules 透传编译通过，换工程结构/独立发布会找不到模块（P-27）');
             }
           } else {
             notes.push('没有 .dart_tool/package_config.json，插件 har 依赖检查跳过');

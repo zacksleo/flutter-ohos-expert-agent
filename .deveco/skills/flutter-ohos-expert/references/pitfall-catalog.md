@@ -370,6 +370,75 @@
 - **可自动化**：**已实现** —— `verify_device.mjs` 自检 S6（E2E 行必须剔除）、
   S7（负向：真实异常仍保留、其它应用仍排除）；fp_compare6 重跑 V6 pass。
 
+### P-24 EventChannel 静默挂起被误标成 UNSUPPORTED
+
+- **现象**：`sensors_plus_ohos` 三个流 listen 后 3s 内既无事件也无 error；初版用例
+  抛一个 Dart 本地的 `UnsupportedError` 记成 `UNSUPPORTED`，会把缺陷藏进"设备不支持"。
+  同一插件的 `magnetometerEventStream` 却实测拿到真实事件
+  `MagnetometerEvent(0.0625, 0.0625, 0.0625)` —— 平台并非整体没有传感器能力。
+- **复现条件**：`StreamHandler.onListen` 只做 `sensor.on(sensorId, callback, ...)`，
+  既无 try/catch 也无 `events.error(...)`；平台缺失部分 sensorId 时该调用静默失败。
+- **根因**：把「用例侧超时」当成了「平台侧显式声明」。`UNSUPPORTED` 要求能力缺失
+  **且**由平台通过通道显式回传；Dart 侧自己抛的异常不构成平台证据。
+- **判别**：先做交叉验证——同插件其它同族通道是否有数据；有数据即证明不是平台整体
+  无能力。再看 listen 后有没有 error 回传：都没有就是静默挂起，按 `SILENT-HANG`/FAIL 记。
+- **修法**：用例超时抛 `SilentHangError` 判 FAIL；V9 增加 `findAmbiguousUnsupported`
+  校验 `UNSUPPORTED` 标签是否自带 `reason=` 约定码或 `PlatformException(<不支持码>)`。
+- **可自动化**：**已实现** —— `verify_device.mjs` 自检 S8（超时型必须判疑似伪装）、
+  S9（有 reason 码/平台错误码/显式声明不误报）；V9 把疑似项写进
+  `features.json.ambiguousUnsupported` 并拉红。fp_compare7 三条如实记 FAIL。
+
+### P-25 Pigeon 的 Dart 声明在平台接口包，实现包被判 not-pigeon（漏检）
+
+- **现象**：`wakelock_plus_ohos` 的 `WakelockApi.ets` 是 Pigeon 生成物
+  （`Generated class from Pigeon` + `wrapError` + 变量通道名注册），审计却判
+  `not-pigeon`，`pigeonAudited=0`，整包逃过差集检查。
+- **复现条件**：federated 插件把 `messages.g.dart` 放在 `*_platform_interface` 包，
+  实现包 `lib/` 只有一个 0 字节入口；ArkTS 侧又用动态变量注册，静态通道名提取为 0。
+- **根因**：`auditPluginDir` 只扫实现包 `lib/*.g.dart`；当 `dartCount=0`、
+  `arktsCount=0` 时旧分类器直接判 `not-pigeon`，完全没看 ArkTS 侧的生成物特征。
+- **判别**：ArkTS 侧出现 `Generated class from Pigeon` / `wrapError(` /
+  `FlutterError` + `BasicMessageChannel`，或 `dynamicCount>0`，即应怀疑声明跨包。
+- **修法**：新增 `isPigeonGeneratedArkts`；`classifyAuditVerdict` 增加第 5 参数，
+  这类组合判 `inconclusive` 并在 `evidence.note` 指向跨包核对，
+  绝不判 `not-pigeon` / `clean`（后者等于静默放过）。
+- **可自动化**：**已实现** —— A14（跨包 + 动态注册 → inconclusive）、
+  A15（负向：纯 MethodChannel/EventChannel 仍判 not-pigeon）；fp_compare7 实测
+  4 包 → 3 not-pigeon + 1 inconclusive，零死代码/孤儿误报。
+
+### P-26 裁剪平台实现依赖时未同步清理 `default_package` 悬空引用
+
+- **现象**：`screen_brightness` 主包裁掉 android/ios/macos/windows 四个实现依赖后，
+  `pub get` 与 `analyze` 各连发 4 条（共 8 条）
+  "references screen_brightness_android:android as the default plugin,
+  but the package does not exist" 警告。
+- **复现条件**：app-facing 主包用
+  `flutter.plugin.platforms.<p>.default_package: <impl_pkg>` 指向被裁剪的实现包。
+- **根因**：只改了 `dependencies:` 段，没改 `flutter:` 的 plugin 段——
+  两段是同一份联邦接线契约，改一半必然留下悬空引用。
+- **判别**：`pub get` 输出里被删的每个包名各出现 2 条 default plugin 警告。
+- **修法**：裁剪依赖时同步删除 `platforms` 下 `default_package` 指向已删包的整块，
+  保留 `ohos`；再跑一次 `pub get` / `analyze` 确认警告归零。
+- **可自动化**：**已在脚手架实现**（`strip_default_packages`，按已删包名反查块）；
+  重建 fp_compare7 后 8 条警告归零、`analyze` 仍 `No issues found`。
+  判据以此入库，工程侧归一化算子待并入 `patch_ohos`。
+
+### P-27 `oh-package.json5` 未声明 har 依赖却 import `@ohos/flutter_ohos`（P-15 边界）
+
+- **现象**：`screen_brightness_ohos` 的 `oh-package.json5` 是 `dependencies: {}`，
+  但 ArkTS 明确 `import { ... } from "@ohos/flutter_ohos"`；S2b 只报
+  "检查了 2 个插件 har 依赖"，第三个插件不在检查集内，构建却成功了。
+- **复现条件**：实现包不自带 har，靠工程级 `oh_modules` 透传解析到引擎模块。
+- **根因**：S2b 的判据是「声明了 `file:*.har` 就必须存在」；
+  根本没声明的包既不会命中缺失检查，也不会进入候选集，形成盲区。
+- **判别**：扫 ArkTS 的 `from '@ohos/flutter_ohos'` 与 `oh-package` 的依赖声明做差；
+  有 import 无声明 = 隐式依赖，本次编译通过属于侥幸。
+- **修法**：S2b 收集隐式依赖并给 `⚠` note（**不拉闸门**——它确实能编译，
+  伪报阻断是另一类误报），把"侥幸"显式写进构建证据；换工程结构/独立发布时
+  应补齐依赖声明。
+- **可自动化**：**已实现** —— `build.mjs` 的 `findImplicitFlutterOhosDeps` + 自检 B12；
+  fp_compare7 的 S2b 输出点名 `screen_brightness_ohos`。
+
 ---
 
 ## 待验证清单

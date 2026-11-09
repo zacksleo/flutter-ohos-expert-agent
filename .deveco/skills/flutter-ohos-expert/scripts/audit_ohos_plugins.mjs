@@ -97,6 +97,19 @@ export function countDynamicArktsChannels(src) {
   return n;
 }
 
+/**
+ * ArkTS 侧是否出现 Pigeon 生成物特征（纯函数）。
+ * 第七轮实测：wakelock_plus_ohos 的 lib 只有一个空 dart 文件，Pigeon 的
+ * Dart 声明实际在 wakelock_plus_platform_interface/messages.g.dart；
+ * 实现包的 ohos/.../WakelockApi.ets 才是 Pigeon 生成的动态注册。
+ * 只看「实现包 lib 下有无 .g.dart」会把这类插件整包判成 not-pigeon（漏检）。
+ */
+export function isPigeonGeneratedArkts(src) {
+  const s = String(src ?? '');
+  return /Generated (class|code) from Pigeon|wrapError\s*\(/.test(s)
+    || (/\bFlutterError\b/.test(s) && /BasicMessageChannel/.test(s));
+}
+
 /** 差集计算：返回按字典序排好的两个列表。 */
 export function diffChannels(dartList, arktsList) {
   const dart = new Set(dartList);
@@ -113,8 +126,14 @@ export function diffChannels(dartList, arktsList) {
  * 「没人调」，只证明「Dart 侧通道名不是静态字面量」（拼接/反射/未知 Pigeon 版本）。
  * 这类情况标 inconclusive 交人工，不许伪装成缺陷，也不许伪装成 clean。
  */
-export function classifyAuditVerdict(dartCount, arktsCount, diff, dynamicCount = 0) {
-  if (dartCount === 0 && arktsCount === 0) return 'not-pigeon';
+export function classifyAuditVerdict(
+  dartCount, arktsCount, diff, dynamicCount = 0, pigeonGenerated = false) {
+  if (dartCount === 0 && arktsCount === 0) {
+    // 第七轮实测：实现包没有 Dart 声明，但 ArkTS 侧是 Pigeon 生成物（含动态注册）。
+    // 此时 Dart 声明很可能在 federated 的 *_platform_interface 包里，
+    // 判 not-pigeon 等于整包漏检，必须标 inconclusive 交人工跨包核对。
+    return (dynamicCount > 0 || pigeonGenerated) ? 'inconclusive' : 'not-pigeon';
+  }
   if (dartCount === 0) return 'inconclusive';
   // 存在动态注册时，缺失的通道可能正由变量注册补上；静态差集证明不了死代码。
   if (diff.missingRegistration.length > 0 && dynamicCount > 0) return 'inconclusive';
@@ -139,9 +158,10 @@ export async function auditPluginDir(pluginDir) {
   const arktsChannels = collectArktsRegisteredChannels(arktsSrc);
 
   const dynamicCount = countDynamicArktsChannels(arktsSrc);
+  const pigeonGenerated = isPigeonGeneratedArkts(arktsSrc);
   const diff = diffChannels(dartChannels, arktsChannels);
   const verdict = classifyAuditVerdict(
-    dartChannels.length, arktsChannels.length, diff, dynamicCount);
+    dartChannels.length, arktsChannels.length, diff, dynamicCount, pigeonGenerated);
 
   return {
     verdict,
@@ -154,6 +174,12 @@ export async function auditPluginDir(pluginDir) {
       dartChannelCount: dartChannels.length,
       arktsRegisteredCount: arktsChannels.length,
       dynamicArktsRegistrations: dynamicCount,
+      pigeonGeneratedArkts: pigeonGenerated,
+      // 只在本包 Dart 声明缺失时给出归因，避免每包都堆无用提示。
+      note: dartChannels.length === 0 && (dynamicCount > 0 || pigeonGenerated)
+        ? 'ArkTS 侧存在 Pigeon 生成物/动态注册，但本包 lib 下没有 .g.dart：'
+          + 'Dart 声明可能在 *_platform_interface 包内，静态差集不适用（P-25）'
+        : undefined,
     },
   };
 }
@@ -403,6 +429,33 @@ async function selfTest() {
     push('A13', '有动态注册 → inconclusive；无动态注册 → dead-code（原判据不回退）',
       withDyn === 'inconclusive' && noDyn === 'dead-code',
       JSON.stringify({ withDyn, noDyn }));
+  }
+
+  // A14 第七轮实测：Pigeon 的 Dart 声明在 *_platform_interface 包（实现包 lib 为空）
+  //      → 实现包 ArkTS 仍是 Pigeon 生成物，必须判 inconclusive，不许漏检成 not-pigeon
+  {
+    const src = [
+      '/* Generated class from Pigeon that represents data sent in messages. */',
+      'const c = new BasicMessageChannel<Object>(binaryMessenger, channelName, codec);',
+    ].join('\n');
+    const dyn = countDynamicArktsChannels(src);
+    const gen = isPigeonGeneratedArkts(src);
+    const v = classifyAuditVerdict(0, 0,
+      { missingRegistration: [], orphanRegistration: [] }, dyn, gen);
+    push('A14', 'Dart 声明跨包 + ArkTS Pigeon 动态注册 → inconclusive（不得判 not-pigeon）',
+      gen && dyn === 1 && v === 'inconclusive', JSON.stringify({ gen, dyn, v }));
+  }
+
+  // A15 负向：纯 MethodChannel/EventChannel 插件仍须判 not-pigeon，不许把噪声也拉成 inconclusive
+  {
+    const src = [
+      'new MethodChannel(messenger, "dev.fluttercommunity.plus/sensors/method");',
+      'new EventChannel(messenger, "dev.fluttercommunity.plus/sensors/accelerometer");',
+    ].join('\n');
+    const v = classifyAuditVerdict(0, 0,
+      { missingRegistration: [], orphanRegistration: [] }, 0, isPigeonGeneratedArkts(src));
+    push('A15', '纯 MethodChannel/EventChannel 插件仍判 not-pigeon（原判据不回退）',
+      !isPigeonGeneratedArkts(src) && v === 'not-pigeon', JSON.stringify({ v }));
   }
 
   const failed = results.filter((r) => !r.pass);

@@ -328,3 +328,59 @@ Dart 侧 await 永不完成，10s 超时——正向用例永远发现不了这�
 因此不要为了让 V6 变绿而删掉负向用例的异常文本，也不要放宽 L1/L2 的正则——
 那会让真实未注册插件漏报。若 V6 报 fatal 且上下文是 `[E2E]` 行，
 按 P-23 判为假阳性；若来自引擎/Dart 日志行，则是真缺陷。
+
+
+## 10. EventChannel 四态口径与「V1–V9 全绿」的正确读法
+
+### 10.1 无首事件的三种归因，不许混为一谈
+
+| 形态 | 平台是否显式声明 | 有无同步替代 API | 判定 |
+|---|---|---|---|
+| 状态变化流不补发初值（battery_plus `onBatteryStateChanged`） | 官方语义本就不补发 | 有 `batteryState` | PASS（设计如此，见第 6 轮证据链） |
+| 采样流无事件且平台回传 `NOT_AVAILABLE` | 是 | 通常无 | UNSUPPORTED |
+| 采样流无事件、无 error、同族通道却有数据 | 否 | 无 | **FAIL（SILENT-HANG）** |
+
+判别顺序固定：**先交叉验证同族通道 → 再看有没有显式 error → 最后才允许谈"平台不支持"**。
+Dart 侧自己抛的 `UnsupportedError` 不算平台证据；V9 的
+`findAmbiguousUnsupported` 会把缺证据的 `UNSUPPORTED` 行拉红（P-24）。
+
+### 10.2 用例写法（把超时锁死成 FAIL）
+
+```dart
+// 错：throw UnsupportedError('3s 内无事件') → 被记成 UNSUPPORTED
+// 对：
+on TimeoutException {
+  throw SilentHangError('$name: listen 后 3s 内既无事件也无 EventChannel.error '
+      '回传；平台无该硬件时插件仍应显式声明 not support，静默不回复按缺陷计');
+}
+```
+
+`UNSUPPORTED` 的合法证据只有两类：结构化 `reason=` 约定码，或 detail 里
+平台回传的 `PlatformException(<不支持码>)` / `result.error(...)`。
+
+### 10.3 V1–V9 全绿不是唯一成功口径
+
+对照测试的目的是**暴露缺陷**，不是刷绿。存在真实缺陷时：
+
+- **V9 fail 是正确行为**：用例是功能可用性的直接证据，有 FAIL 就拉红；
+  疑似伪装 UNSUPPORTED 同样拉红。把 V9 改成恒绿等于自证。
+- **V6 fail 要分真假**：`[E2E]` 行导致的按 P-23 判假阳性；来自引擎/Dart
+  运行时日志的 `PlatformException` 是真缺陷，必须保留并与用例归因交叉核对。
+  第 7 轮 V6 命中的 `PlatformException(error, Permission denied.)`
+  与 SB-02 的 `system` 返回 null 同源，不是误报。
+- **报告必须写清 V6/V9 各自 fail 的归因**，不能只报"校验未全绿"。
+
+### 10.4 两步归因模板（第 7 轮 SB-02 实例）
+
+1. **先排除宿主工程**：查 `module.json5` 的 `requestPermissions`。
+   fp_compare7 已声明 INTERNET / GET_NETWORK_INFO / GET_BUNDLE_INFO /
+   CAMERA / MICROPHONE / APPROXIMATELY_LOCATION；读系统亮度需要的是系统级
+   settings 权限，第三方应用声明也拿不到 —— 不是 P-19 那种"漏声明"情形。
+2. **再读插件实现**：`ScreenBrightnessOhosPlugin.ets` 在
+   `onAttachedToEngine` 里对 `getSystemScreenBrightness()` 只做 `catch → Log.e`，
+   字段保持 `undefined`；`handleGetSystemScreenBrightnessMethodCall` 又不做
+   null 检查直接 `result.success(undefined)`，Dart 侧才抛 `PlatformException(-9)`。
+   同文件 `canChangeSystemBrightness` 明确 `result.success(false)`，
+   说明作者已知无系统亮度权限，却没让 `system` 走显式不支持路径。
+   → **归因为插件错误路径缺陷**（吞初始化异常 + 成功路径返回 null + 无 not-support 码），
+   而不是宿主配置或平台能力缺失。

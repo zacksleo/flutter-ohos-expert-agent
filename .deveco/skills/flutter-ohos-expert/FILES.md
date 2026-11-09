@@ -20,16 +20,16 @@
 | `node scripts/gen_bridge.mjs --self-test` | 35 | 锚表 + 绑定/幂等 + C10（有通道就必须有方法映射） |
 | `node scripts/patch_ohos.mjs --self-test` | 13 | 纯函数（路径/版本/模块声明） |
 | `node scripts/parse_errors.mjs --self-test` | 8 | 指纹稳定性为主 |
-| `node scripts/verify_device.mjs --self-test` | 5 | 证书链 SPKI（含一条反证） |
+| `node scripts/verify_device.mjs --self-test` | 9 | 证书链 SPKI（含一条反证）、V6 免疫日志剔除 E2E 行、V6 真实异常仍保留、V9 伪 UNSUPPORTED 识别与合法 UNSUPPORTED 不误报 |
 | `node scripts/eval_report.mjs --self-test` | 12 | 闸门必须进 blocker、单项 FAIL 不得被平均分掩盖、缺证据不得算通过 |
 | `node scripts/build_api_index.mjs --self-test` | 8 | `.d.ts` 抽取：形态/enum 数值/jsdoc 标签/constructor 排除/注释负向 |
 | `node scripts/scan_project.mjs --self-test` | 9 | 通道常量解析、注释排除、路由三形态、零宽死循环、package_config 解析间接 path 依赖（正负例） |
 | `node scripts/doctor.mjs --self-test` | 6 | 九类全覆盖、★ 恰好 6 项、evidence 齐全、id 唯一、gate 与 critical 一致 |
-| `node scripts/build.mjs --self-test` | 11 | 产物判定、签名状态、`nextAction` 必须与证据一致、S2b 预检（SDK 版本折算/冲突/har 存在性） |
-| `node scripts/audit_ohos_plugins.mjs --self-test` | 6 | Pigeon 通道差集审计：死代码命中、反向差集、clean、非构造调用不算注册、非 Pigeon 排除、跨行匹配 |
+| `node scripts/build.mjs --self-test` | 12 | 产物判定、签名状态、`nextAction` 必须与证据一致、S2b 预检（SDK 版本折算/冲突/har 存在性/隐式 flutter_ohos 依赖） |
+| `node scripts/audit_ohos_plugins.mjs --self-test` | 15 | Pigeon 通道差集审计：死代码命中、反向差集、clean、非构造调用不算注册、非 Pigeon 排除、跨行匹配、platforms.ohos 声明解析、插值后缀、动态注册、跨包 Pigeon 声明归类 |
 | `node scripts/benchmark_audit.mjs --self-test` | 34 | YAML 子集解析、commit 必须是 40 位 SHA、许可白名单、配额 3/4/2/1、分母不许为 0、估算值不许冒充实测 |
 
-**合计 193 条断言，全绿才算可提交。**
+**合计 198 条断言，全绿才算可提交。**
 
 > 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值。
 > 断言有效性靠**变异测试**验证：把历史缺陷改回代码，对应断言必须变红；不会变红的断言等于没有。

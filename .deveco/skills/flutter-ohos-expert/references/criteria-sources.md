@@ -179,3 +179,59 @@
   只在 `batteryInfo` 状态变化回调里 `eventSink.success`，`onListen` 不推初值。
 - **判别用途**：事件流用例不得把「无首事件」判 FAIL；应先查该插件是否
   承诺补发初值（官方 android/ios 均不补发）。
+
+## P-24 EventChannel 静默挂起 ≠ UNSUPPORTED（四态铁律补强）
+
+- **一手依据**（运行时行为）：fp_compare7 的 SE-01/02/03 在模拟器上 listen 后
+  3s 内无事件、无 error；同轮 SE-04 `magnetometerEventStream` 63ms 拿到
+  `MagnetometerEvent(0.0625, 0.0625, 0.0625)`。同一插件、同一套 ArkTS
+  `SensorStreamHandlerImpl`，只是 sensorId 不同 —— 平台并非整体不具备传感器能力。
+- **第二处证据**（代码级契约）：`StreamHandlerPlus.ets` 的 `onListen` 只调
+  `setupSensor → sensor.on(sensorId, callback, { interval })`，无 try/catch、
+  无任何 `events.error(...)`；`SensorsPlusOhosPlugin.ets` 的 `onMethodCall`
+  反而有 `result.notImplemented()`，说明作者知道错误路径要显式回传，只是事件流漏了。
+- **反证口径**：与上面「battery_plus 不补发初值」不冲突——后者是**状态变化流**且有
+  `batteryState` 同步 getter 可替代；传感器是**连续采样流**，没有同步替代 API，
+  调用方拿不到任何能力声明。判别看三点：有无同步替代 API、平台是否显式 error、
+  同族通道是否出数据。
+- **复现**：把 SE-01 的超时分支改回抛 `UnsupportedError`，V9 原本会把 3 条
+  `UNSUPPORTED` 当环境限制放行；收紧后 `findAmbiguousUnsupported` 命中并拉红。
+- **自动化**：已实现（S8/S9 + V9 `ambiguousUnsupported` 字段与 status 判定）。
+
+## P-25 Pigeon 声明跨包时的审计归类
+
+- **一手依据**（代码级契约）：`wakelock_plus_ohos/lib/wakelock_plus_ohos.dart`
+  为 0 字节，Pigeon 生成的 Dart 侧在
+  `wakelock_plus_platform_interface/lib/messages.g.dart`；实现包
+  `WakelockApi.ets` 含 `Generated class from Pigeon` 与 `wrapError`，
+  注册写成 `new BasicMessageChannel<Object>(binaryMessenger, channelName, codec)`。
+- **第二处证据**（工具行为）：修复前 `audit_ohos_plugins.mjs` 对 fp_compare7
+  报 `pigeonAudited: 0, notPigeon: 4`；修复后
+  `pigeonAudited: 1, inconclusive: 1, notPigeon: 3`，且 `evidence.note`
+  指向跨包核对，其余 3 个纯 MethodChannel/EventChannel 包判定不变。
+- **复现**：对任一 federated Pigeon 插件单独跑 `--project`，看实现包 verdict。
+- **自动化**：已实现（A14 正向 / A15 负向回归）。
+
+## P-26 联邦主包 `default_package` 悬空引用
+
+- **一手依据**（工具链行为）：`screen_brightness 2.1.4` 主包 pubspec 的
+  `flutter.plugin.platforms` 里 android/ios/macos/windows 四块各指向对应实现包；
+  裁掉这 4 个 `dependencies` 后，`flutter pub get` 与 `dart analyze` 各输出 4 条
+  "does not exist, or is not a plugin package" 警告。
+- **第二处证据**（对照实验）：同步删除这 4 块 `default_package`（保留
+  `ohos: default_package: screen_brightness_ohos`）后重建工程，
+  `pub get` 与 `analyze` 警告归零，且 `No issues found`、S4 编译仍通过。
+- **复现**：只裁 `dependencies` 不裁 `flutter.plugin.platforms` 即复现。
+- **自动化**：脚手架 `strip_default_packages` 已实现；skill 侧先以判据入库。
+
+## P-27 隐式 flutter_ohos 依赖（P-15 的边界）
+
+- **一手依据**（代码级契约）：`screen_brightness_ohos/ohos/oh-package.json5`
+  为 `"dependencies": {}`，而其 `ScreenBrightnessOhosPlugin.ets` 首行
+  `import { FlutterPlugin, ... } from "@ohos/flutter_ohos"`。
+- **第二处证据**（构建行为）：fp_compare7 的 S2b 修复前只报
+  "检查了 2 个插件 har 依赖"（sensors_plus_ohos / wakelock_plus_ohos），
+  S4 却编译成功；修复后 S2b 追加 note 点名 `screen_brightness_ohos` 依赖工程级
+  `oh_modules` 透传。同轮另两个包各自声明 `file:./har/flutter.har`，形成对照。
+- **判别用途**：这是 P-15「声明了 file: har 必须存在」的补集；只报 note 不拉闸门。
+- **自动化**：已实现（`findImplicitFlutterOhosDeps` + 自检 B12）。

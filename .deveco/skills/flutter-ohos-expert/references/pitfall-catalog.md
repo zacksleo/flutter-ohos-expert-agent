@@ -495,6 +495,133 @@
 - **可自动化**：**部分实现** —— AL-04 负向对照用例 + 判据入库；
   「Dart method 字面量 vs ArkTS case」静态差集工具待实现（列入待验证清单）。
 
+### P-31 未知方法被塞进「业务失败返回值」，通道层看起来是成功 reply
+
+- **现象**：fp_compare9 SG-04 直接对 `com.fluttercandies/saver_gallery` 调
+  `e2eUnknownMethod`，既没有 `MissingPluginException` 也没有 `PlatformException`，
+  而是收到 `{isSuccess: false, errorMessage: 'Method is false', ...}` ——
+  MethodChannel 层面是**一次成功 reply**。同工程 `advertising_id_flutter` 的
+  AI-05 调未知方法则得到 `notImplemented / MissingPluginException`。
+- **复现条件**：`saver_gallery 5.1.0` 的 `SaverGalleryPlugin.ets` 的
+  `onMethodCall` 用 `switch`，`default:` 分支写
+  `return result.success(SaveResultModel.toHashMap(false, 'Method is false'));`。
+- **根因**：把「协议层错误」降级成「业务层结果」。调用方无法区分
+  「方法不存在」「方法执行了但业务失败」；联邦插件换版本时旧方法名会被静默吞掉
+  （与 P-30 的错配叠加会让排查方向完全跑偏）。
+- **判别**：负向用例直接 `invokeMethod('__e2e_unknown__')`，
+  期望 `MissingPluginException` / `result.notImplemented()`；
+  若返回了一个 Map/Map-like 的「失败对象」，即判契约伪装。
+- **修法**：`default: return result.notImplemented();`；业务失败只在已知 case 内用
+  结果对象表达，并保留显式错误码。
+- **可自动化**：**已实现** —— `build.mjs` S2b 的
+  `findUnsafeMethodChannelHandlers`（`unknown-method-masked`，自检 B14/B15），
+  构建前给 `⚠` note；E2E 负向用例 SG-04 实测命中，AI-05 作为正面对照。
+
+### P-32 `await` 交互式系统授权弹窗却无兜底：无人值守静默挂起 + 弹窗叠加
+
+- **现象**：run1 的 SG-01/SG-02 各在 15s 超时判 `HANG`；
+  `uitest dumpLayout` 看到前台**叠着两个**
+  「允许『fp_compare』保存 1 张图片？／禁止／允许」系统弹窗。
+  点击放行后 SG-01 立刻在 1171ms 返回 `isSuccess=true` 与真实 `savedUri`。
+- **复现条件**：`save()` 里
+  `await phAccessHelper.showAssetsCreationDialog(srcFileUris, configs)`，
+  `onMethodCall` 是 `async` 且整条链路没有 `result.error` / 超时 / 取消 / 去重；
+  连续两次 save 就叠出两个弹窗。SG-05 走 `saveFileToGallery` 的
+  `fs.accessSync` 前置拒绝（不进弹窗）1ms 内显式返回，证明通道与回复链是好的。
+- **根因**：把**需要用户交互**的系统 API 放在 MethodChannel 的 `await` 链里，
+  由用户是否点击决定 Future 是否 settle。`try/catch` 不算兜底 ——
+  等待用户交互本身不抛异常；`save()` 的 catch 只兜住了后续文件拷贝错误。
+- **判别**：① 静态扫 `showAssetsCreationDialog` / `requestPermissionsFromUser`
+  是否出现在 `onMethodCall` 链路且无回复兜底；② E2E 必须设超时；
+  ③ 超时后用 `dumpLayout` 确认是不是弹窗等待，别急着判「通道静默死亡」；
+  ④ 补自动化放行再复测（见 verification-protocol 第 12 节两步归因）。
+- **修法**：授权前置到 Ability 生命周期、对并发请求去重、
+  给 `Promise.race` 超时并在超时/取消时 `result.error('CANCELLED', ...)`；
+  至少不能让两次调用叠两个弹窗。原生侧修法属工程侧 fork patch，
+  按「只做技能侧」的既有边界不执行。
+- **可自动化**：**已实现** —— `build.mjs` S2b
+  （`interactive-await-no-fallback`，自检 B14/B15）；用例 SG-01/SG-05 对照 +
+  自动放行点击器模板已入协议。
+
+### P-33 E2E 用例把 `Future` 直接插进 detail：PASS 是假的
+
+- **现象**：fp_compare9 run1 的 UL-04 打印
+  `platformDefault=Instance of 'Future<bool>' ...` 并判 PASS ——
+  `supportsMode()` / `supportsCloseForMode()` 返回 `Future<bool>`，用例没 `await`，
+  三个 API 一次都没跑完，什么也没断言，覆盖矩阵却显示绿灯。
+- **复现条件**：用例里 `final a = p.supportsMode(...)`（未 await）→
+  `return '... $a ...'`；`flutter analyze` 不会报错，字符串插值任何对象都合法。
+- **根因**：「用例执行没抛异常」被当成了「被测 API 行为正确」。
+  这类假成功比插件缺陷更危险：**判据本身失效**，后续所有绿灯都不可信。
+- **判别**：V9 扫 PASS 行 detail 里的 `Instance of '...'`、`Closure:`、
+  `需人工确认`、`TODO` 等未求值/未断言信号；命中即拉红。
+  用例侧一律 `await` 后装进 `dynamic` 再做运行期类型断言。
+- **修法**：UL-04 改为 `final dynamic a = await ...; if (a is! bool) throw ...`，
+  run2 得到 `platformDefault=true inAppWebView=true closeForInApp=true（均已 await）`。
+- **可自动化**：**已实现** —— `verify_device.mjs` 的
+  `findSuspectPassDetails` + V9 `suspectPass` 字段，自检 S10/S11；
+  run2 `features.json` 的 `suspectPass=[]` 证明修正后无误报。
+
+### P-34 原生只判 `bytes == null` 不判 `length == 0`：空字节被写进图库
+
+- **现象**：run2（授权弹窗已自动放行）SG-02 用 `Uint8List(0)` 保存 PNG，
+  返回 `isSuccess=true` —— 0 字节载荷被当作合法图片存进媒体库，判 FAIL。
+- **复现条件**：`saveImageToGallery(bytes, ...)` 的守卫是
+  `if (bytes == null || quality == null)`；`saveCacheDir` 在 `quality == 100`
+  时直接 `fs.write(fd, bytes.buffer)` 后返回路径，跳过 `imageSource` 解码，
+  于是空载荷一路走到 `showAssetsCreationDialog` → 拷贝 → 成功。
+- **根因**：**输入校验与授权动作顺序反了**。授权弹窗是给合法载荷用的；
+  插件先弹窗、后（其实根本没）校验载荷长度，导致非法输入也能消耗一次用户授权，
+  还留下垃圾文件。run1 因为弹窗无人点击把这条缺陷**遮住**了 ——
+  只有 P-32 的两步归因放行以后，它才暴露。
+- **判别**：负向用例必须给 `Uint8List(0)` 且断言 `isSuccess == false`；
+  同时安排一条「不进弹窗」的对照（SG-05）确认通道活着。
+  只测「有效载荷能保存」会完全漏掉。
+- **修法**：守卫补 `bytes.length === 0`，并把所有输入校验前移到
+  任何交互式授权调用之前。原生侧修法属工程侧 fork patch，按边界不执行。
+- **可自动化**：用例模板已内化（verification-protocol 第 12 节模板 E）；
+  静态「校验在授权之前」判据待实现（列入待验证清单）。
+
+### P-35 裁剪 `default_package` 把 `platforms:` 清成空映射，`pub get` 直接致命
+
+- **现象**：fp_compare9 首次 init 后 `pub get` 报
+  `Invalid plugin specification url_launcher. Invalid "platforms" specification.`
+- **复现条件**：接线脚本先删掉主包 `url_launcher 6.3.2` 的
+  `url_launcher_android/_ios/_linux/_macos/_web/_windows` 六个实现依赖，
+  再同步清理 `flutter.plugin.platforms` 下指向它们的六个 `default_package` 块；
+  而该主包**自身没有 `ohos:` 块**，清理后 `platforms:` 变成空映射。
+- **根因**：悬空 `default_package` 只是 warning，空 `platforms:` 是 fatal。
+  「清理干净」在这一步反而是致命操作 —— 工具把两个严重级别不同的问题
+  当成同一类处理了。
+- **判别**：清理后检查 `platforms:` 下是否**至少还剩一个平台声明**；
+  没有就整体回退，宁留 warning 不留空映射。
+- **修法**：`strip_default_packages()` 增加 `_platforms_has_entries()` 回退；
+  本轮 init 输出 `stripped_default_packages: []`（回退生效），
+  `pub get` / `analyze` / S1–S7 全绿，只保留 6 条悬空警告。
+- **可自动化**：本机脚手架已实现（不入库）；判据入库，
+  候选静态检查列入待验证清单。
+
+### P-36 宿主没声明 `user_grant` 权限时，OAID 恒 null —— 绿灯但没测到能力
+
+- **现象**：run1（宿主 `module.json5` 未声明
+  `ohos.permission.APP_TRACKING_CONSENT`）AI-01/AI-02 都返回 `null`、
+  `limitAdTrackingEnabled=true`、`authorizationStatus=denied`，全部 PASS 且零挂起；
+  run2 补声明 + `atm perm -g` 预授权后，AI-01 拿到真实 OAID
+  `1a3d8c1a-…`、状态变 `authorized`、限制变 `false`。
+- **复现条件**：`FlutterAdvertisingIdPlugin.ets` 用
+  `checkAccessToken` 判权限，未授权时 `requestPermissionsFromUser`
+  不弹窗直接拒绝；Dart 文档明确「HarmonyOS 缺权限返回 null」。
+- **根因**：这是 P-19 的延伸 —— 权限没声明时**契约内路径**工作得好好的，
+  绿得毫无破绽，但「授权通过」分支一次都没跑到。
+  把「返回 null 符合文档」当成「插件已验证」是覆盖度误判。
+- **判别**：写一条**跨 API 一致性**用例（AI-06）：
+  `id == null` 与 `authorized && limited == false` 不能同时成立；
+  接线时先用 `bm dump -n` 取 tokenId 预授权，再跑能力测试；
+  若结果恒为文档里的「权限缺失值」，必须回头补声明重跑。
+- **修法**：测试工程的 `module.json5` 声明 `APP_TRACKING_CONSENT`
+  并配 `reason` / `usedScene` 字符串资源；`atm perm -g -i <tokenId> -p ...`。
+- **可自动化**：AI-06 一致性用例已内化；「权限声明前置检查」列入待验证清单。
+
 ---
 
 ## 待验证清单

@@ -127,6 +127,28 @@ export function findAmbiguousUnsupported(features) {
 }
 
 /**
+ * V9 用例自证一致性（纯函数，可单测）：找出「PASS 但根本没有求值/断言」的用例。
+ *
+ * 第九轮实测 UL-04：`supportsMode()` 返回 Future<bool>，用例没 await 直接插值进
+ * detail，打印出 "Instance of 'Future<bool>'"，V9 看到 PASS 就放行 —— 实际 API
+ * 一次都没跑完，什么都没断言。这类「用例自身假成功」比插件缺陷更危险：
+ * 覆盖矩阵会显示绿灯，而判据其实失效了。
+ *
+ * 命中下列任一信号即标可疑（只作用于 PASS；FAIL/UNSUPPORTED 有自己的校验链）：
+ *   ① `Instance of '...'` —— Dart 对象没被 toString/await 就插值；
+ *   ② `Closure:` / `function(` —— 把函数体当结果；
+ *   ③ 「需人工确认」「未断言」「TODO」—— 用例自己承认没下结论。
+ * 负向用例 detail 里出现 MissingPluginException 等预期异常文本不在此列（P-23）。
+ */
+export function findSuspectPassDetails(features) {
+  const unevaluated = /Instance of '[^']*'|Closure:|function\s*\(|需人工确认|未断言|\bTODO\b|\bTBD\b/i;
+  return (features ?? []).filter((f) => {
+    if (f.status !== 'PASS') return false;
+    return unevaluated.test(String(f.detail ?? ''));
+  });
+}
+
+/**
  * 计算签名材料的 SPKI 摘要。
  *
  * 实现选择：不自己写 ASN.1 解析器，而是用系统 openssl —— 它稳定、可用、
@@ -324,6 +346,25 @@ async function mainFn() {
       push('S9 有 reason 码/平台错误码/显式声明的 UNSUPPORTED 不误报，PASS 不参与',
         findAmbiguousUnsupported(legit).length === 0,
         JSON.stringify(findAmbiguousUnsupported(legit).map((f) => f.api)));
+
+      // 10) V9 用例自证：第九轮 UL-04 的 Future 未 await 假成功必须被识别
+      const fakePass = [
+        { plugin: 'url_launcher_harmonyos', api: 'supportsMode', status: 'PASS',
+          detail: "platformDefault=Instance of 'Future<bool>' inAppWebView=Instance of 'Future<bool>'" },
+        { plugin: 'x', api: 'needHuman', status: 'PASS', detail: '返回 true（需人工确认）' },
+      ];
+      push('S10 PASS 行的未求值对象/待人工确认 detail → 必须判用例假成功',
+        findSuspectPassDetails(fakePass).length === 2,
+        JSON.stringify(findSuspectPassDetails(fakePass).map((f) => f.api)));
+      const realPass = [
+        { plugin: 'x', api: 'awaited', status: 'PASS', detail: 'platformDefault=true inAppWebView=false（均已 await）' },
+        { plugin: 'x', api: 'negative', status: 'PASS', detail: 'MissingPluginException（显式拒绝，未挂起）' },
+        { plugin: 'x', api: 'failed', status: 'FAIL', detail: "Instance of 'Future<bool>'" },
+        { plugin: 'x', api: 'unsup', status: 'UNSUPPORTED', detail: '需人工确认' },
+      ];
+      push('S11 已求值 PASS / 负向用例预期异常文本 / 非 PASS 状态都不误报',
+        findSuspectPassDetails(realPass).length === 0,
+        JSON.stringify(findSuspectPassDetails(realPass).map((f) => f.api)));
     } finally {
       try { await rm(tmp, { recursive: true, force: true }); } catch { /* 忽略 */ }
     }
@@ -792,6 +833,10 @@ async function mainFn() {
       // 四态一致性：UNSUPPORTED 必须自带平台侧显式证据，否则是拿"设备不支持"掩盖缺陷。
       const ambiguous = findAmbiguousUnsupported(features);
       const ambiguousLabels = ambiguous.map((f) => `${f.plugin}.${f.api}`);
+      // 第九轮：PASS 也可能没有真正验证过 API。用例把 Future 直接插进 detail
+      // 就是「绿灯但没测」，必须和伪 UNSUPPORTED 一样拉红。
+      const suspect = findSuspectPassDetails(features);
+      const suspectLabels = suspect.map((f) => `${f.plugin}.${f.api}`);
       const payload = {
         schema: 'flutter-ohos-expert/features@2',
         generatedAt: new Date().toISOString(),
@@ -806,6 +851,8 @@ async function mainFn() {
         // 疑似伪装 UNSUPPORTED：标签是 UNSUPPORTED，但既没有 reason= 约定错误码，
         // 也没有平台回传的错误码，detail 反而是超时/静默描述。计入产物供 eval_report 消费。
         ambiguousUnsupported: ambiguousLabels,
+        // 疑似「用例自身假成功」：PASS 但 detail 是未求值对象 / 明确待人工确认。
+        suspectPass: suspectLabels,
         features,
       };
       await ensureDir(outDir);
@@ -867,12 +914,14 @@ async function mainFn() {
         // 有 FAIL 就是失败：用例是功能是否可用的直接证据，比控件树更接近用户视角。
         // UNSUPPORTED 不拉红：那是能力缺失，且已被显式声明 —— 但必须逐条列出，不许沉默。
         // 有 FAIL 就是失败；UNSUPPORTED 缺平台证据同样拉红 —— 否则静默挂起可以伪装成环境限制。
-        status: (fail === 0 && ambiguous.length === 0) ? 'pass' : 'fail',
+        // PASS 但 detail 未求值同样拉红 —— 否则用例自己就能制造假绿灯（第九轮 P-33）。
+        status: (fail === 0 && ambiguous.length === 0 && suspect.length === 0) ? 'pass' : 'fail',
         critical: true,
         detail: `${features.length} 个 API：PASS ${pass} / FAIL ${fail} / UNSUPPORTED ${unsupported} / SKIP ${skip}`
           + (fail ? `；失败：${features.filter((f) => f.status === 'FAIL').map((f) => `${f.plugin}.${f.api}`).join('、')}` : '')
           + (unsupported ? `；不支持：${features.filter((f) => f.status === 'UNSUPPORTED').map((f) => `${f.plugin}.${f.api}(${f.reason || '?'})`).join('、')}` : '')
-          + (ambiguous.length ? `；疑似伪装 UNSUPPORTED（无平台显式证据）：${ambiguousLabels.join('、')}` : ''),
+          + (ambiguous.length ? `；疑似伪装 UNSUPPORTED（无平台显式证据）：${ambiguousLabels.join('、')}` : '')
+          + (suspect.length ? `；疑似用例假成功（PASS 但 detail 未求值）：${suspectLabels.join('、')}` : ''),
         evidence: features.map((f) => `${f.plugin}.${f.api} ${f.status}`
           + `${f.reason ? `[${f.reason}]` : ''} ${f.ms}ms :: ${f.detail}`).join('\n'),
       });

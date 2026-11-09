@@ -20,16 +20,16 @@
 | `node scripts/gen_bridge.mjs --self-test` | 35 | 锚表 + 绑定/幂等 + C10（有通道就必须有方法映射） |
 | `node scripts/patch_ohos.mjs --self-test` | 13 | 纯函数（路径/版本/模块声明） |
 | `node scripts/parse_errors.mjs --self-test` | 8 | 指纹稳定性为主 |
-| `node scripts/verify_device.mjs --self-test` | 9 | 证书链 SPKI（含一条反证）、V6 免疫日志剔除 E2E 行、V6 真实异常仍保留、V9 伪 UNSUPPORTED 识别与合法 UNSUPPORTED 不误报 |
+| `node scripts/verify_device.mjs --self-test` | 11 | 证书链 SPKI（含一条反证）、V6 免疫日志剔除 E2E 行、V6 真实异常仍保留、V9 伪 UNSUPPORTED 识别与合法 UNSUPPORTED 不误报、V9 PASS 行未求值对象（用例假成功）识别 |
 | `node scripts/eval_report.mjs --self-test` | 12 | 闸门必须进 blocker、单项 FAIL 不得被平均分掩盖、缺证据不得算通过 |
 | `node scripts/build_api_index.mjs --self-test` | 8 | `.d.ts` 抽取：形态/enum 数值/jsdoc 标签/constructor 排除/注释负向 |
 | `node scripts/scan_project.mjs --self-test` | 9 | 通道常量解析、注释排除、路由三形态、零宽死循环、package_config 解析间接 path 依赖（正负例） |
 | `node scripts/doctor.mjs --self-test` | 6 | 九类全覆盖、★ 恰好 6 项、evidence 齐全、id 唯一、gate 与 critical 一致 |
-| `node scripts/build.mjs --self-test` | 13 | 产物判定、签名状态、`nextAction` 必须与证据一致、S2b 预检（SDK 版本折算/冲突/har 存在性/隐式 flutter_ohos 依赖/lib 相对 import 目标存在性） |
+| `node scripts/build.mjs --self-test` | 15 | 产物判定、签名状态、`nextAction` 必须与证据一致、S2b 预检（SDK 版本折算/冲突/har 存在性/隐式 flutter_ohos 依赖/lib 相对 import 目标存在性/未知方法伪装/交互式授权无兜底） |
 | `node scripts/audit_ohos_plugins.mjs --self-test` | 15 | Pigeon 通道差集审计：死代码命中、反向差集、clean、非构造调用不算注册、非 Pigeon 排除、跨行匹配、platforms.ohos 声明解析、插值后缀、动态注册、跨包 Pigeon 声明归类 |
 | `node scripts/benchmark_audit.mjs --self-test` | 34 | YAML 子集解析、commit 必须是 40 位 SHA、许可白名单、配额 3/4/2/1、分母不许为 0、估算值不许冒充实测 |
 
-**合计 199 条断言，全绿才算可提交。**
+**合计 203 条断言，全绿才算可提交。**
 
 > 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值。
 > 断言有效性靠**变异测试**验证：把历史缺陷改回代码，对应断言必须变红；不会变红的断言等于没有。
@@ -80,7 +80,7 @@
 - `references/plugin-triage.md` — **判型有疑问时读**。四型可执行规则 + 误判反例。
 - `references/arkts-bridge-contract.md` — **写 ArkTS 桥接前必读**。逐字取自 embedding har 源码与官方模板的接口契约。含"怎么自己复核"命令、9 条易错契约点、以及§10 已知未覆盖清单。
 - `references/dependency-strategies.md` — **处理 T0 时读**。联合插件三形态 + `dependency_overrides` 陷阱。
-- `references/pitfall-catalog.md` — **遇到怪现象时先 Grep 这里**。只收真机实测过的条目，现 **18 条**，按「依赖形态 / 桥接外设 / 构建签名 / 日志验证 / 第三方适配包与 SDK 兼容」五组编号（P-01…P-18）。每条六字段：现象 / 复现条件 / 根因 / 判别 / 修法 / 可自动化；`可自动化=是` 的标注了对应断言编号。文末"待验证清单"收已被怀疑但未实测的条目，**不许写进正文**。
+- `references/pitfall-catalog.md` — **遇到怪现象时先 Grep 这里**。只收真机实测过的条目，现 **36 条**，按「依赖形态 / 桥接外设 / 构建签名 / 日志验证 / 第三方适配包与 SDK 兼容 / 对照测试实测」分组编号（P-01…P-36）。每条六字段：现象 / 复现条件 / 根因 / 判别 / 修法 / 可自动化；`可自动化=是` 的标注了对应断言编号。文末"待验证清单"收已被怀疑但未实测的条目，**不许写进正文**。
 - `references/error-fingerprints.jsonl` — 构建报错时查指纹 → 修复算子。
 - `references/criteria-sources.md` — **被质疑判据时读**。每条判据的出处、核实方式、复现命令。
 - `references/verification-protocol.md` — 真机验证协议与留证格式。

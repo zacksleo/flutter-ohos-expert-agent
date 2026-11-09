@@ -335,6 +335,60 @@ export function findMissingRelativeDartImports(files, available) {
 }
 
 /**
+ * ArkTS MethodChannel handler 的两类「回复契约」风险（第九轮实测，P-31/P-32）。
+ * 输入 [{ plugin, file, source }]，返回 [{ plugin, file, kind, detail }]。
+ *
+ * ① unknown-method-masked：`onMethodCall` 的 default 分支用
+ *    `result.success(把业务失败塞进返回值)` 而不是 `result.notImplemented()`。
+ *    调用方看到的是**成功 reply**，无法区分「方法不存在」与「方法执行后业务失败」；
+ *    联邦插件换版本时，旧方法名会被静默吞掉（对照 P-30）。
+ *    实测：saver_gallery 5.1.0 的 default 分支返回
+ *    `SaveResultModel.toHashMap(false, 'Method is false')`；
+ *    同工程的 advertising_id_flutter 用 `result.notImplemented()`，是正确对照。
+ *
+ * ② interactive-await-no-fallback：handler 链路里 await 了**需要用户交互**的系统
+ *    授权 API（showAssetsCreationDialog / requestPermissionsFromUser），却没有
+ *    `result.error` / 超时 / 取消 / notImplemented 之类的回复兜底。
+ *    无人值守时该 Future 永不 settle；连续两次调用还会叠出两个授权弹窗。
+ *    实测：saver_gallery SG-01/SG-02 各弹一个「允许保存 1 张图片？」，
+ *    用例 15s 超时判 HANG；点击放行后链路才继续。
+ *
+ * 只给 note 不拉闸门：两者都能编译通过，静态判定有误报可能；
+ * 但在构建前把风险显式列出来，才能交给 E2E 用例去证实或证伪。
+ * 注意 `try { } catch` **不算**兜底 —— 等待用户交互本身不抛异常。
+ */
+export function findUnsafeMethodChannelHandlers(files) {
+  const interactiveRe = /(showAssetsCreationDialog|requestPermissionsFromUser)\s*\(/;
+  const guardRe = /(result\.error\s*\(|Promise\.race\s*\(|\.timeout\s*\(|setTimeout\s*\(|AbortController|notImplemented\s*\()/;
+  const out = [];
+  for (const f of files ?? []) {
+    const src = String(f.source ?? '');
+    const at = src.search(/onMethodCall\s*\(/);
+    if (at < 0) continue; // 不是 MethodChannel handler
+    const plugin = String(f.plugin ?? '-');
+    const file = String(f.file ?? '-');
+    const handler = src.slice(at);
+
+    const def = /default\s*:\s*([\s\S]{0,320})/.exec(handler);
+    if (def && /result\.(success|error)\s*\(/.test(def[1]) &&
+        !/notImplemented\s*\(/.test(def[1])) {
+      out.push({
+        plugin, file, kind: 'unknown-method-masked',
+        detail: 'default 分支把未知方法编码成业务返回值而非 result.notImplemented()',
+      });
+    }
+
+    if (interactiveRe.test(handler) && !guardRe.test(handler)) {
+      out.push({
+        plugin, file, kind: 'interactive-await-no-fallback',
+        detail: 'await 交互式授权弹窗但无 result.error/超时/取消兜底，无人值守会静默挂起',
+      });
+    }
+  }
+  return out;
+}
+
+/**
  * 判定 hap 产物。
  *
  * ★ 这里有一条容易做错的分工：**"构建成功"与"产物已签名"是两件事**。
@@ -523,6 +577,44 @@ async function mainFn() {
         && missing[0].target === 'lib/test/test_flutter_secure_storage_platform.dart'
         && ok.length === 0,
         JSON.stringify({ missing, ok }));
+
+      // 14) 第九轮：ArkTS 回复契约风险（P-31/P-32）
+      const masked = [{
+        plugin: 'saver_gallery', file: 'ohos/.../SaverGalleryPlugin.ets',
+        source: 'async onMethodCall(call: MethodCall, result: MethodResult) {\n'
+          + '  switch (call.method) {\n'
+          + '    case "saveImageToGallery": return result.success(await this.save());\n'
+          + "    default: return result.success(SaveResultModel.toHashMap(false, 'Method is false'));\n"
+          + '  }\n}\n'
+          + 'async save() {\n'
+          + '  let u = await phAccessHelper.showAssetsCreationDialog(src, cfg);\n'
+          + '  try { fs.copyFile(); } catch (err) { return SaveResultModel.toHashMap(false, "err"); }\n'
+          + '}',
+      }];
+      const safe = [{
+        plugin: 'advertising_id_flutter', file: 'ohos/.../FlutterAdvertisingIdPlugin.ets',
+        source: 'async onMethodCall(call: MethodCall, result: MethodResult) {\n'
+          + '  if (call.method !== "getAdvertisingId") { result.notImplemented(); return; }\n'
+          + '  try { await atManager.requestPermissionsFromUser(ctx, [perm]); result.success(true); }\n'
+          + '  catch (error) { result.error("PERMISSION_ERROR", "failed", null); }\n}',
+      }];
+      const risky = findUnsafeMethodChannelHandlers(masked);
+      push('B14', 'default 伪装未知方法 + await 交互式授权无兜底必须同时点名，'
+        + '有 notImplemented/result.error 的对照包不误报',
+        risky.length === 2
+        && risky.some((x) => x.kind === 'unknown-method-masked')
+        && risky.some((x) => x.kind === 'interactive-await-no-fallback')
+        && findUnsafeMethodChannelHandlers(safe).length === 0,
+        JSON.stringify({ risky, safe: findUnsafeMethodChannelHandlers(safe) }));
+
+      const edges = [
+        { plugin: 'p', file: 'a.ets', source: 'class X { foo() { showAssetsCreationDialog(); } }' },
+        { plugin: 'p', file: 'b.ets', source: 'async onMethodCall(c, r) { switch (c.method) { default: result.notImplemented(); } }' },
+        { plugin: 'p', file: 'c.ets', source: 'async onMethodCall(c, r) { await requestPermissionsFromUser(); try { r.success(1); } catch (e) { result.error("E", "m", null); } }' },
+      ];
+      push('B15', '非 handler、default 用 notImplemented、交互 API 有 result.error 兜底均不误报',
+        findUnsafeMethodChannelHandlers(edges).length === 0,
+        JSON.stringify(findUnsafeMethodChannelHandlers(edges)));
     }
 
     const failed = results.filter((r) => !r.pass);
@@ -730,11 +822,18 @@ async function mainFn() {
               let importsFlutterOhos = false;
               if (await isDir(etsDir)) {
                 const etsFiles = await walk(etsDir, { filter: (p) => p.endsWith('.ets') });
-                for (const f of etsFiles) {
-                  if (/from\s+['"]@ohos\/flutter_ohos/.test(await readText(f) ?? '')) {
-                    importsFlutterOhos = true;
-                    break;
-                  }
+                const etsPairs = await Promise.all(etsFiles.map(async (p) => ({
+                  plugin: pkg.name,
+                  file: path.relative(pkg.dir, p).split(path.sep).join('/'),
+                  source: (await readText(p)) ?? '',
+                })));
+                importsFlutterOhos = etsPairs.some(
+                  (x) => /from\s+['"]@ohos\/flutter_ohos/.test(x.source));
+                // 第九轮（P-31/P-32）：arkTS 回复契约风险在 S4 之前显式列出，
+                // 不拉闸门，但必须由 E2E 负向/超时用例去证实或证伪。
+                for (const r of findUnsafeMethodChannelHandlers(etsPairs)) {
+                  notes.push(`⚠ ${r.plugin} 的 ${r.file}：${r.kind} —— ${r.detail}`
+                    + '（P-31/P-32，交由 E2E 用例证实）');
                 }
               }
               implicitEntries.push({ plugin: pkg.name, declaresDep, importsFlutterOhos });

@@ -280,3 +280,94 @@
 - **判别用途**：接线版本必须来自 ArkTS `case` 反查，不能取 example 旧值或
   无脑取 latest；通道名对齐不能作为「已接线」的证据。
 - **自动化**：AL-04 负向对照用例已覆盖；静态方法名差集工具待实现。
+
+## P-31 未知方法伪装成业务返回值（通道层假成功）
+
+- **一手依据**（代码级契约）：fp_compare9 `SaverGalleryPlugin.ets:64-66`
+  `default: return result.success(SaveResultModel.toHashMap(false, 'Method is false'));`；
+  对照同工程 `FlutterAdvertisingIdPlugin.ets:63-67`
+  `if (call.method !== ...) { result.notImplemented(); return; }`。
+- **第二处证据**（运行时）：SG-04 对 `com.fluttercandies/saver_gallery` 调
+  `e2eUnknownMethod` 收到 `{isSuccess: false, errorMessage: Method is false}`（PASS 但判为契约伪装）；
+  AI-05 对 `dev.openflutter/flutter_advertising_id` 调同名方法收到
+  `MissingPluginException`；hilog 同刻有
+  `E .../Flutter: ImageGallerySaverPlugin --> Method is false`。
+- **复现**：对任一声明了 `default:` 的通道直接 `invokeMethod('__e2e_unknown__')`。
+- **自动化**：`build.mjs` S2b `findUnsafeMethodChannelHandlers` 的
+  `unknown-method-masked`（自检 B14 正向命中、B15 反向不误报）；
+  `node build.mjs --only S2b` 在 fp_compare9 实跑给 `⚠ saver_gallery ... unknown-method-masked`。
+
+## P-32 交互式授权 await 无兜底
+
+- **一手依据**（设备证据）：run1 `e2e-final.log` 的
+  `SG-01 FAIL 15002ms`、`SG-02 FAIL 15005ms`；
+  `/tmp/r9_layout.json` 的 `uitest dumpLayout` 显示两个 `Dialog`，
+  均含 `Text '允许"fp_compare"保存 1 张图片？'` 与 `Button '允许' [668,1843][1168,1983]`。
+  手动点一次后 `/tmp/r9_layout2.json` 只剩一个 Dialog —— 弹窗可叠加、可放行。
+- **第二处证据**（对照实验）：run2 用自动点击器放行恰好 2 次
+  （`clicks: 2`，坐标 918/1913，间隔 1.6s），SG-01 在 1171ms 返回
+  `SaveResult(isSuccess=true, ..., savedUri=file://media/Photo/3/IMG_.../e2e_r9.png)`；
+  SG-05 不进弹窗的前置拒绝 0ms 返回 `/data/local/tmp/... does not exist`。
+  三者合起来把挂起锁定在「交互式授权」这一条路径上，而不是通道死亡。
+- **复现**：`saver_gallery 5.1.0` 的 `save()` 中
+  `await photoAccessHelper.showAssetsCreationDialog(...)`，无人点击即挂起。
+- **自动化**：`build.mjs` S2b `interactive-await-no-fallback`
+  （自检 B14/B15；`--only S2b` 实跑命中 saver_gallery、不误报同工程的
+  advertising_id_flutter —— 后者 catch 里有 `result.error`，构成天然对照组）。
+
+## P-33 PASS 行未求值（用例自身假成功）
+
+- **一手依据**（日志）：run1 UL-04
+  `platformDefault=Instance of 'Future<bool>' inAppWebView=Instance of 'Future<bool>' ...`，
+  状态 PASS、0ms；`url_launcher_platform_interface` 里这三个方法签名返回 `Future<bool>`。
+- **第二处证据**（修正对照）：run2 同 id 改为 `await` + `dynamic` 类型断言后输出
+  `platformDefault=true inAppWebView=true closeForInApp=true（均已 await）`，仍 0ms；
+  `features.json` 的 `suspectPass=[]`、`ambiguousUnsupported=[]`，
+  V9 仅因 SG-02 真实 FAIL 拉红 —— 判据不误报已修正的用例。
+- **自动化**：`verify_device.mjs` `findSuspectPassDetails` + V9 `suspectPass`
+  字段（自检 S10 造 `Instance of 'Future<bool>'`/「需人工确认」必须命中；
+  S11 造已求值 PASS、负向用例预期异常文本、非 PASS 状态必须不误报）。
+
+## P-34 空字节假成功
+
+- **一手依据**（运行时）：run2 SG-02
+  `StateError: 空字节竟然保存成功（假成功）... 授权放行后把 0 字节文件写进了图库`。
+- **第二处证据**（代码级契约）：`SaverGalleryPlugin.ets:98`
+  `if (bytes == null || quality == null)` 只判 null；
+  `:213-216` `if (extension == 'gif' || quality == 100)` 直接
+  `await fs.write(outputFile.fd, bytes.buffer); return filePath;`，
+  跳过 `image.createImageSource` 解码，空载荷不触发任何校验。
+  而 SG-01（1×1 PNG，同一路径）`isSuccess=true`，证明成功链路本身有效。
+- **判别用途**：run1 的 15s HANG 把这条缺陷遮住了 —— 若把超时直接判 SKIP
+  或只补一次放行而不做负向用例，会漏掉只在放行后才暴露的假成功。
+- **自动化**：用例模板 E（verification-protocol 第 12 节）；
+  静态「输入校验必须在交互式授权之前」判据待实现。
+
+## P-35 `platforms:` 空映射是 fatal，悬空引用只是 warning
+
+- **一手依据**（构建行为）：fp_compare9 首次 init 后 `pub get` 报
+  `Invalid plugin specification url_launcher. Invalid "platforms" specification.`；
+  `url_launcher 6.3.2` 的 pubspec 只声明六个非 ohos 平台块，
+  接线脚本删掉六个 `default_package` 后映射为空。
+- **第二处证据**（修复对照）：`strip_default_packages()` 增加
+  `_platforms_has_entries()` 回退后，init 输出
+  `stripped_default_packages: []`（整体回退、保留悬空引用），
+  `pub get` exit=0（仅 6 条 warning）、`analyze` 4 条 lint 提示、S1–S7 全绿。
+- **自动化**：本机脚手架实现（不入库），判据入库；
+  静态「platforms 非空映射」检查列入待验证清单。
+
+## P-36 权限声明决定能不能测到能力分支
+
+- **一手依据**（设备证据，两轮对照）：run1 宿主无
+  `APP_TRACKING_CONSENT` 声明 → AI-01/02 `advertisingId = null`、
+  `limitAdTrackingEnabled = true`、`authorizationStatus = denied`；
+  run2 补 `module.json5` 声明 + `reason` 资源 + `atm perm -g -i <tokenId> -p ...`
+  → OAID `1a3d8c1a-e34d-4e27-9075-6db96c0488d6`、`authorized`、`false`。
+- **第二处证据**（代码级契约）：`FlutterAdvertisingIdPlugin.ets:91-98`
+  `checkAccessToken(..., 'ohos.permission.APP_TRACKING_CONSENT')`，
+  未授权时 `:81` `result.success(granted ? await this.getOAID() : null)`；
+  Dart 文档明确「HarmonyOS 缺权限或 ID 不可用返回 null」。
+- **判别用途**：这是 P-19 在「契约内返回值」场景的延伸 ——
+  绿灯不等于覆盖。AI-06 用三个 API 交叉断言
+  （`id == null` 与 `authorized && limited == false` 不得同时成立）。
+- **自动化**：AI-06 用例已内化；接线前的权限声明核对待实现。

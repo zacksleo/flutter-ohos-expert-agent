@@ -438,3 +438,111 @@ vendor / 接线时按目录名忽略 `test/` / `example/` 的规则必须限定�
 相对 `import` / `part` 目标——只有 `flutter build` 会报。
 构建前用 `build.mjs` S2b 的 `findMissingRelativeDartImports` 预检一次，
 比在 S4 编译错误里翻 4 条重复报错便宜得多。
+
+---
+
+## 12. 第九轮：交互式授权的两步归因、用例自证、权限前置
+
+### 两步归因：超时 ≠ 结论
+
+「需要用户点击系统弹窗」的 API 在无人值守环境下会超时。按四态铁律它先记
+`FAIL / HANG`（不许伪装成 `UNSUPPORTED`，也不许直接判 `SKIP` 了事），
+但**这不是最终结论**。fp_compare9 的实测顺序：
+
+1. **第一步归因**：超时后立刻 `uitest dumpLayout`，确认前台是不是
+   `Dialog` 且带「允许／禁止」按钮。run1 看到两个叠加的
+   `允许"fp_compare"保存 1 张图片？` —— 一次调用一个，说明没有并发去重。
+2. **排除通道死亡**：安排一条**不进弹窗**的负向对照（SG-05 走
+   `fs.accessSync` 前置拒绝），它 0ms 显式返回，证明通道与回复链是活的。
+3. **第二步归因**：补自动化放行后**重跑同一套用例**。run2 点击器放行 2 次，
+   SG-01 从 `HANG` 变成 1171ms `PASS`（真实 `savedUri`），
+   而 SG-02 从「被遮住的 HANG」暴露成 `FAIL`：**空字节竟保存成功**。
+
+> 如果只做到第一步就写报告，会漏掉 P-34；如果把超时判 `SKIP`，
+> 连 SG-01 的真实能力都测不到。**交互式授权类用例必须做到第二步。**
+
+### 模板 E · 交互式授权三件套（有效载荷 / 非法载荷 / 不进弹窗对照）
+
+```dart
+// ① 有效载荷：放行后必须拿到显式结果与真实资源标识
+final ok = await api.save(validPng, fileName: 'e2e.png');
+if (!ok.isSuccess && (ok.errorMessage == null || ok.errorMessage!.isEmpty)) {
+  throw StateError('失败却没给 errorMessage（信息不足）');
+}
+// ② 非法载荷：授权放行后仍必须被拒绝（校验要前移到弹窗之前）
+final empty = await api.save(Uint8List(0), fileName: 'e2e_empty.png');
+if (empty.isSuccess) throw StateError('空字节竟然保存成功（假成功）');
+// ③ 不进弹窗的对照：证明通道活着、错误能回传
+final missing = await api.saveFile('/data/local/tmp/__no_such__.png');
+if (missing.isSuccess) throw StateError('不存在的文件竟保存成功');
+```
+
+三者缺一不可：只有 ① 会漏掉非法输入；只有 ② 会把「通道整体挂了」
+误判成「输入校验缺陷」；③ 是归因的分界点。超时给 25s（弹窗放行要留余量），
+对照用例给 10s 即可 —— 对照不应该慢。
+
+### 自动放行弹窗的纪律
+
+```text
+uitest dumpLayout -p <固定路径> → 解析出 text=='允许' 的 Button.bounds
+→ 取 bounds 中心 → uitest uiInput click <x> <y>
+```
+
+- 坐标**从 bounds 算**，不要写死屏幕坐标；
+- 轮询间隔 ≤ 1s，覆盖整个用例窗口（含 verify_device 重启 app 触发的第二轮）；
+- 记录点击次数与时间戳，它本身就是「弹窗叠加」的量化证据
+  （run2：2 次，间隔 1.6s，与 SG-01/SG-02 一一对应）；
+- 放行器与 V7 的 `dumpLayout` 共用同一设备，先让放行器跑完再收尾，
+  否则前台窗口残留弹窗会干扰控件树判读。
+
+### 模板 F · 通道默认分支负向对照（P-31）
+
+```dart
+try {
+  final r = await const MethodChannel('<channel>')
+      .invokeMethod<dynamic>('__e2e_unknown__');
+  if (r is Map && r['isSuccess'] == false) {
+    // 这是「成功 reply + 业务失败对象」，不是 notImplemented
+    return '未知方法被伪装成业务失败：${r['errorMessage']}（应返回 notImplemented）';
+  }
+  return '未知 method 返回 $r（需人工确认）';
+} on MissingPluginException {
+  return 'notImplemented（协议层显式拒绝）';
+}
+```
+
+同工程找一个用 `result.notImplemented()` 的插件做正面对照
+（fp_compare9 的 `advertising_id_flutter` AI-05），
+否则「收到一个 Map」很容易被当成正常业务结果放过去。
+
+### 模板 G · Future 必须求值，PASS 必须有断言（P-33）
+
+```dart
+// 错：final a = p.supportsMode(...); return '... $a ...';
+//     → "Instance of 'Future<bool>'"，PASS 但没有验证任何东西
+final dynamic a = await p.supportsMode(PreferredLaunchMode.platformDefault);
+if (a is! bool) throw StateError('返回值不是 bool：$a');
+return 'platformDefault=$a（已 await）';
+```
+
+`flutter analyze` 抓不到这个错误，字符串插值任何对象都合法。
+现在 V9 会扫 PASS 行 detail 里的 `Instance of '...'`、`需人工确认`
+等未求值信号并拉红（`findSuspectPassDetails`，`suspectPass` 字段）。
+**用例自己承认「需人工确认」时，那条用例就不该判 PASS。**
+
+### 权限前置：绿灯不等于覆盖（P-36）
+
+接线前核对宿主 `module.json5` 是否声明了插件要用的 `user_grant` 权限，
+取 `bm dump -n <bundle>` 的 `accessTokenId` 后
+`atm perm -g -i <tokenId> -p <permission>` 预授权。
+若能力 API 恒返回文档里的「权限缺失值」（如 OAID `null`），
+说明只跑到了契约内分支，**必须补声明重跑**，
+并加一条跨 API 一致性用例（id / 授权状态 / 限制状态不得自相矛盾）。
+
+### 接线补充：`platforms:` 不许清成空映射（P-35）
+
+裁剪 `default_package` 悬空引用后要检查 `platforms:` 是否还有平台声明；
+主包自身没有 `ohos:` 块时（如 `url_launcher 6.3.2`），
+全清会让 `pub get` 报 `Invalid "platforms" specification`。
+**悬空引用是 warning，空映射是 fatal** —— 此时整体回退，
+宁可保留几条警告，也不要为了「干净」把构建打断。

@@ -215,6 +215,7 @@ Android FlashMode.CLOSE=0 / OPEN=1 / AUTO=2 / ALWAYS_OPEN=3
 | 生成代码里的 `TypeError` | `bridge-semantics` | 回阶段 3 |
 | 权限被拒 | `permission` | 补 `module.json5` + 运行时申请 |
 | **MethodChannel/EventChannel 调用静默挂起（无异常无日志）** | `permission`（先查）→ `bridge-semantics` | **先查宿主 `module.json5` 权限声明**：system_grant 权限也必须写入 `requestPermissions` 才授予（P-19）；connection 系 API 需 `GET_NETWORK_INFO`（P-20）。声明补齐后仍挂起才是插件缺陷（async onMethodCall 无 try/catch 的 P-18 变体） |
+| **V7 报"控件树不含 XComponent / Flutter 视图未挂载"** | `harness`（先查）→ `embedding` | **先查 E2E 用例是否切换了前台**：`launchUrl` 真跳浏览器、`openAppSettings` 拉起设置页都会把宿主退到后台，uitest dumpLayout 抓到的是别的窗口。把用例换成不切前台的等价负向调用，或在校验前把宿主重新拉回前台；确认前台正确后再判嵌入层问题 |
 | 控件树无 `XComponent` | 环境/结构 | 查 ability 结构（混合开发需 `FlutterEntry`+`FlutterView`+`FlutterPage` 三件套） |
 | 安装失败且 SPKI 不一致 | 环境（签名） | 重新生成签名，**不是代码问题** |
 | `AppFreeze` | `bridge-semantics` | 回阶段 3（ArkTS 侧同步重活改异步） |
@@ -233,6 +234,8 @@ Android FlashMode.CLOSE=0 / OPEN=1 / AUTO=2 / ALWAYS_OPEN=3
 | X86 上闪退的临时绕过 | 删 FAB，或经 `ohos/entry/src/main/resources/rawfile/buildinfo.json5` 关 `enable_impeller` |
 | 改 `deviceTypes` 后必须卸载重装 | 平板适配加 `tablet` 时，不重装不生效 |
 | `hdc` 位置 | `$SDK/<api>/toolchains/hdc`，不在 PATH 里时需显式指定 |
+| 多设备下的 `hdc` | `hdc list targets -v` 若含 Offline/USB 设备，命令必须 `-t <connect-key>` 显式指定，否则报 `need connect-key?` 或传输挂起 |
+| 覆盖安装失败 `9568289` | 声明了 user_grant 权限的工程不要用 `install -r`：`grant request permissions failed`。先 `uninstall <bundle>` 再 `install`（全新安装成功后重新取 tokenId 做 atm 预授权） |
 | 模拟器 user_grant 权限无人值守预授权 | `atm perm -g -i <tokenId> -p <perm>`；tokenId 从 `bm dump -n <bundle>` 取 |
 | system_grant 权限不会自动生效 | 必须写入 `module.json5` 的 `requestPermissions`（P-19），声明即授予 |
 

@@ -99,3 +99,37 @@
   （21/21），证明空 Dart 入口不构成缺陷。
 - **判别用途**：audit 工具与人工 review 不应把「Dart 入口为空」报成缺陷；
   形态检查应改验「platform_interface 默认实例 + ArkTS 通道名匹配」。
+
+
+## P-21 插件发现必须以 pubspec 的 platforms.ohos 为准
+
+- **一手依据**（代码级契约）：fp_compare5 三个包的 pubspec —— `url_launcher_ohos`
+  与另两个 `_harmonyos` 包都声明了 `flutter.plugin.platforms.ohos`，但只有前者
+  名字以 `_ohos` 结尾；三个联邦主包的 platforms 段只有 android/ios/linux/... 无 ohos。
+- **第二处证据**（工具链行为）：同一工程跑修复前后的 `audit_ohos_plugins.mjs`
+  与 `build.mjs S2b` —— 输出 `total` 1 → 3、har 检查 1 → 3，受控变量只有发现函数。
+- **复现**：`node audit_ohos_plugins.mjs --project <fp_compare5>`，对照
+  `package_config.json` 里声明了 platforms.ohos 的包数。
+- **自动化**：已实现（A7/A8/A9，含负向）。
+
+## P-22 插值通道名与动态注册是差集法的适用边界
+
+- **一手依据**（代码级契约）：`shared_preferences_harmonyos` 的
+  `lib/src/messages_async.g.dart` 通道字面量带 `$pigeonVar_messageChannelSuffix`；
+  `ohos/.../MessagesAsync.ets` 有 15 处
+  `new BasicMessageChannel<Object>(binaryMessenger, channelName, codec)`。
+- **第二处证据**（运行时行为）：fp_compare5 模拟器 21 条用例 PASS 20 /
+  UNSUPPORTED 1 / FAIL 0，legacy 与 async 两套实例均注册成功——不存在死代码。
+- **复现**：对修复前的审计脚本跑该包，观察 orphan → dead-code 两次误报。
+- **自动化**：已实现（A10/A11/A12/A13，含回归负向）；判定结果改报 inconclusive。
+
+## V7 控件树校验的前置条件与覆盖安装的权限冲突（环境判据）
+
+- **一手依据**（运行时行为）：fp_compare5 用例末条 `launchUrl(https)` 真跳浏览器
+  后，`verify_device.mjs` V7 报"107 个节点但不含 XComponent"；把该用例换成
+  不会切前台的负向 launch 后，同机同码 V7 pass。受控变量只有前台归属。
+- **第二处证据**（工具链行为）：同一工程 `hdc install -r` 第二次返回
+  `9568289 grant request permissions failed`，改为 `uninstall` + `install` 即
+  `install bundle successfully`；首次全新安装亦成功。
+- **复现**：真跳用例后跑 V7；或对已装且声明 user_grant 权限的包执行 `-r` 覆盖安装。
+- **自动化**：判据已写入 `verification-protocol.md` 归因表与环境硬约束表。

@@ -318,6 +318,42 @@
 - **可自动化**：**是** —— 静态检测「async onMethodCall 无 try/catch」+
   「受限 API 清单 vs 宿主权限声明差集」（可并入 audit 脚本后继版本）。
 
+### P-21 插件发现用命名后缀白名单 → 整包漏检
+
+- **现象**：工程同时装了 `url_launcher_ohos`、`path_provider_harmonyos`、
+  `shared_preferences_harmonyos` 三个 Pigeon 适配包，审计脚本与构建预检只报
+  "检查了 1 个插件 har 依赖"；另两个包的通道差集、har 存在性判据全部被跳过。
+- **复现条件**：适配包名不以 `_ohos` 结尾（pub.dev 上存在 `_harmonyos` 系列、
+  独立包、以及完全不带后缀的实现），而工具用 `name.endsWith('_ohos')` 做发现。
+- **根因**：把「命名约定」当成了「结构事实」。权威判据是 pubspec 的
+  `flutter.plugin.platforms.ohos` 声明——与包名无关，且自动排除 platforms 里
+  只有 android/ios 的联邦主包。
+- **判别**：`resolveLocalOhosPackages` 输出数 vs `package_config` 里声明了
+  `platforms.ohos` 的包数，不等即漏检；S2b 日志的"检查了 N 个插件 har 依赖"
+  中 N 应与工程内 ohos 插件数一致。
+- **修法**：按 pubspec 块解析（只在 plugin→platforms 块内认 `ohos:` 键），
+  `_ohos|_harmonyos` 后缀仅作 pubspec 缺失时的兜底。
+- **可自动化**：**已实现** —— `audit_ohos_plugins.mjs` A7/A8/A9（含主包、
+  dependencies 同名键两处负向用例）；fp_compare5 实测 S2b 覆盖数 1 → 3。
+
+### P-22 静态通道差集对插值 / 动态注册不适用（误报 dead-code）
+
+- **现象**：`shared_preferences_harmonyos` 的 9 个正常注册先被判 orphan；
+  补上插值解析后又变成 15 个 async 通道被判 dead-code；而 21 条运行时用例全绿。
+- **复现条件**：Pigeon v24 生成代码把通道名写成
+  `'dev.flutter.pigeon.Api.foo$pigeonVar_messageChannelSuffix'`；或 ArkTS 侧
+  `new BasicMessageChannel(m, channelName, codec)` 用变量注册（该包 15 处）。
+- **根因**：差集法的前提是「两侧通道名都是静态字面量」。插值后缀让 Dart 侧
+  提取为 0，动态变量让 ArkTS 侧提取不到；此时 missing/orphan 只是提取失败，
+  不是接线缺陷。
+- **判别**：Dart 侧提取 0 条，或 ArkTS 侧存在非字面量注册 → 静态差集不可信，
+  必须标 inconclusive 交人工，不得报 dead-code / orphan / clean。
+- **修法**：Dart 字面量按 `$` 前的基础名归集；新增动态注册计数；
+  `classifyAuditVerdict` 在 `dartCount=0` 或「有 missing 且 dynamicCount>0」时
+  判 inconclusive。
+- **可自动化**：**已实现** —— A10/A11/A12/A13（含"无动态注册仍判 dead-code"
+  的回归负向用例）；fp_compare5 实测 3 包 → 2 clean + 1 inconclusive，零误报。
+
 ---
 
 ## 待验证清单

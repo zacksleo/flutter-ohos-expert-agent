@@ -21,6 +21,7 @@
  */
 
 import path from 'node:path';
+import { readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import {
   ARTIFACTS,
@@ -289,18 +290,49 @@ export function judgeSdkCompatibility(projectApi, harApi, { harLabel = 'embeddin
 
 /**
  * 插件 har 依赖存在性判定。输入 [{ plugin, spec, harExists }]，
- * 返回缺失清单。只有 file: 引用且指名 *.har 的才检查。
+ * 返回 { severity, detail } 清单。只有 file: 引用且指名 *.har 的才检查。
+ *
+ * ★ 为什么要区分 severity（l1_ollama 实跑推翻的旧判据）：
+ *   旧版把"插件包内没有 har"一律判致命，理由是 ohpm 会回落 registry。
+ *   实测 l1_ollama 的 4 个 T0 联邦插件（hosted 包，且被复制进 entry/oh_modules）
+ *   包内都没有 har，而 `flutter build hap` 正常出 29.7MB hap；
+ *   `ohos/oh_modules/.ohpm/` 里存在 `@ohos+flutter_ohos@<hash>=`，说明 ohpm 是从
+ *   **工程根的 ohos/har/flutter.har** 本地装入的，没有回落 registry（锁文件里也没有
+ *   任何 registry 版本的 flutter_ohos）。
+ *   所以致命条件应改成：**全工程没有任何本地提供者**（根 har 缺失 + ohpm 未本地装入）。
+ *   有根提供者时只是 note —— 插件自身不携带 har 是 Flutter ohos 工具的常态布局。
  */
-export function judgePluginHarDeps(entries) {
+export function judgePluginHarDeps(entries, { rootProvider = false } = {}) {
   return (entries ?? [])
     .filter((e) => /^file:.*\.har/i.test(e.spec ?? '') && e.harExists === false)
     .map((e) => ({
       plugin: e.plugin,
       spec: e.spec,
-      detail: `${e.plugin} 的 oh-package 声明 ${e.spec} 但文件不存在 —— ohpm 会静默回落 `
-        + 'registry 拉一个未知版本，构建结果取决于那个版本声明了什么。'
-        + '修法：放入本地 SDK 的 flutter.har（gzip tar 格式即可），或改为显式版本号',
+      severity: rootProvider ? 'note' : 'fatal',
+      detail: rootProvider
+        ? `${e.plugin} 的 oh-package 声明 ${e.spec} 但包内无 har —— 工程根 har/flutter.har `
+          + '已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可'
+        : `${e.plugin} 的 oh-package 声明 ${e.spec} 但文件不存在 —— ohpm 会静默回落 `
+          + 'registry 拉一个未知版本，构建结果取决于那个版本声明了什么。'
+          + '修法：放入本地 SDK 的 flutter.har（gzip tar 格式即可），或改为显式版本号',
     }));
+}
+
+/**
+ * ohpm 是否已把**本地** flutter har 装进缓存。缓存键形如
+ * `@ohos+flutter_ohos@<hash>=` —— 带 hash 说明来源是 file: 本地文件而非 registry 版本。
+ *
+ * 返回命中的目录名（作为证据），没有则 null。读不到目录不抛，按"没有提供者"处理。
+ */
+export async function findOhpmFlutterHarInstall(ohosDir) {
+  const cacheDir = path.join(ohosDir, 'oh_modules', '.ohpm');
+  let names = [];
+  try {
+    names = await readdir(cacheDir);
+  } catch {
+    return null;
+  }
+  return names.find((n) => /^@ohos\+flutter_ohos@/.test(n)) ?? null;
 }
 
 /**
@@ -612,15 +644,18 @@ async function mainFn() {
         String(extractHarSdkApi(tarText)));
     }
 
-    // B11 插件 har 缺失必须报，且修法给对；存在的与非 file:har 的不报
+    // B11 插件 har 缺失：无根提供者时致命，有根提供者时降级为提示；
+    //     存在或非 file:har 引用一律不报（负向）
     {
       const missing = judgePluginHarDeps([{ plugin: 'a_ohos', spec: 'file:./har/flutter.har', harExists: false }]);
+      const exempt = judgePluginHarDeps([{ plugin: 'a_ohos', spec: 'file:./har/flutter.har', harExists: false }], { rootProvider: true });
       const existing = judgePluginHarDeps([{ plugin: 'a_ohos', spec: 'file:./har/flutter.har', harExists: true }]);
       const nonFile = judgePluginHarDeps([{ plugin: 'a_ohos', spec: '^1.0.0', harExists: false }]);
-      push('B11', 'file: 引用的 har 缺失必须报（含修法），存在或非 har 依赖不报',
-        missing.length === 1 && missing[0].plugin === 'a_ohos' && missing[0].detail.includes('回落')
+      push('B11', '插件 har 缺失：无根提供者判致命（含修法），有根提供者降级为提示，存在/非 har 不报',
+        missing.length === 1 && missing[0].severity === 'fatal' && missing[0].detail.includes('回落')
+        && exempt.length === 1 && exempt[0].severity === 'note' && !exempt[0].detail.includes('回落')
         && existing.length === 0 && nonFile.length === 0,
-        JSON.stringify(missing));
+        JSON.stringify({ missing: missing[0]?.severity, exempt: exempt[0]?.severity }));
     }
 
     // B12 P-27：只有「import 了但没声明」才算隐式依赖，显式声明/纯 Dart 包不误报
@@ -947,6 +982,15 @@ async function mainFn() {
           // ② 本地 *_ohos 插件包扫描：har 依赖存在性 + har 路径收集（供版本比对）
           //    插件包的 flutter.har 与根 har 一样声明了 compatibleSdkVersion，
           //    一样能把构建炸掉 —— 候选必须两处都收。
+          //
+          //    ★ 根提供者判定（两项证据都要，缺一不算）：
+          //      ① 工程根的 ohos/har/flutter.har 存在 —— 文件层面的提供者；
+          //      ② ohpm 缓存里有 @ohos+flutter_ohos@<hash>= —— 证明 ohpm 确实是从本地
+          //         file: 装入的（带 hash 的键名只在本地文件依赖上出现）。
+          //      只有①没有②时，可能只是文件躺在那里没被装，不能拿它给插件豁免。
+          const ohpmFlutterHar = await findOhpmFlutterHarInstall(ohosDir);
+          const rootProvider = (await isFile(path.join(ohosDir, 'har', 'flutter.har')))
+            && Boolean(ohpmFlutterHar);
           const pluginHarPaths = [];
           const cfgRaw = await readText(path.join(projectDir, '.dart_tool', 'package_config.json'));
           if (cfgRaw) {
@@ -1005,7 +1049,13 @@ async function mainFn() {
                 if (await isFile(harPath)) pluginHarPaths.push(harPath);
               }
             }
-            problems.push(...judgePluginHarDeps(entries).map((x) => x.detail));
+            problems.push(...judgePluginHarDeps(entries, { rootProvider }).filter((x) => x.severity === 'fatal').map((x) => x.detail));
+            const harNotes = judgePluginHarDeps(entries, { rootProvider }).filter((x) => x.severity === 'note');
+            if (harNotes.length > 0) {
+              notes.push(...harNotes.map((x) => `⚠ ${x.detail}`));
+              notes.push(`根提供者已生效：ohos/har/flutter.har + ohpm 本地装入 ${ohpmFlutterHar}`
+                + '（4 个插件共享该 har，不需要各自再带一份）');
+            }
             if (entries.length === 0) {
               notes.push('本地 *_ohos 包没有 file: 引用的 har 依赖，存在性检查跳过');
             } else {

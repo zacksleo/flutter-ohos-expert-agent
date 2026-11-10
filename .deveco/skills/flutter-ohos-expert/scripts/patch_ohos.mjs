@@ -37,7 +37,7 @@
 import path from 'node:path';
 import os from 'node:os';
 import zlib from 'node:zlib';
-import { writeFile, readdir, copyFile, readFile, rm } from 'node:fs/promises';
+import { writeFile, readdir, copyFile, readFile, rm, mkdtemp } from 'node:fs/promises';
 import {
   ARTIFACTS, main, emit, parseArgs, readText, readJson, writeJson,
   exists, isDir, isFile, ensureDir, run, evidenceFromRun,
@@ -244,6 +244,39 @@ struct Index {
 export function readProjectName(pubspecText) {
   const m = pubspecText?.match(/^name\s*:\s*([A-Za-z0-9_]+)/m);
   return m ? m[1] : 'flutter_app';
+}
+
+/**
+ * 把"本脚本写过哪些文件"追加进 `.flutter-ohos/provenance.json`。
+ *
+ * 为什么必须由写盘方自己记：eval_report 判定"人工修复数"的方式是
+ * `git status` 里没有被 provenance 记录的改动一律算人工。让编排脚本事后补记，
+ * 等于事后自证清白 —— 谁写的谁记，才是可审计的。
+ *
+ * 幂等：同一 (path, by) 不重复追加；文件不存在则新建。
+ * outDir 支持绝对路径或相对工程根的路径（与 args.out 的两种写法对齐）。
+ */
+export async function recordProvenance(projectDir, outDir, entries) {
+  const dir = path.isAbsolute(String(outDir ?? ''))
+    ? String(outDir)
+    : path.join(projectDir, outDir ?? '.flutter-ohos');
+  const provPath = path.join(dir, 'provenance.json');
+  const prev = (await readJson(provPath)).value ?? { schema: 'flutter-ohos-expert/provenance@1', written: [] };
+  const written = Array.isArray(prev.written) ? prev.written : [];
+  const seen = new Set(written.map((w) => `${w.path}#${w.by}`));
+  const added = [];
+  for (const e of entries ?? []) {
+    const key = `${e.path}#${e.by}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    written.push({ ...e, at: new Date().toISOString() });
+    added.push(e.path);
+  }
+  if (added.length) {
+    await ensureDir(dir);
+    await writeJson(provPath, { ...prev, schema: 'flutter-ohos-expert/provenance@1', written });
+  }
+  return { added, total: written.length };
 }
 
 /**
@@ -914,6 +947,14 @@ async function mainFn() {
   }
   if (injected.length && doWrite) {
     await writeFile(path.join(projectDir, 'pubspec.yaml'), workingPubspec, 'utf8');
+    // 写盘留痕：eval_report 的"人工修复数"靠 provenance 区分"工具改的"与"人改的"。
+    // 没有这条记录，工具自己注入的依赖会被算成人工修复 —— 那是把功劳记反了。
+    // 写失败不阻断（provenance 是旁证，不是判据）。
+    try {
+      await recordProvenance(projectDir, outDir, [
+        { path: 'pubspec.yaml', by: 'patch_ohos/t0-ohos-deps', reason: `注入 ${injected.length} 个 T0 ohos 依赖` },
+      ]);
+    } catch { /* 旁证丢失时 eval 会保守按人工计，不静默免检 */ }
   }
   steps.push({
     step: 't0-ohos-deps',
@@ -1629,6 +1670,18 @@ export async function runPatchSelfTest() {
     const deps = collectT0PubspecDeps(triage);
     const ok = deps.length === 1 && deps[0].dependency === 'shared_preferences_ohos' && deps[0].source === 'shared_preferences';
     cases.push({ id: 'P25', name: 'T0 依赖提取：过滤非 T0/其它 op 且去重', pass: ok, got: JSON.stringify(deps) });
+  }
+
+  // P26 provenance 追加必须幂等：同一 (path, by) 重复登记不产生第二条
+  {
+    const tmp = await mkdtemp(path.join(os.tmpdir(), 'foa-prov-'));
+    const e = [{ path: 'pubspec.yaml', by: 'patch_ohos/t0-ohos-deps', reason: '注入依赖' }];
+    const r1 = await recordProvenance(tmp, '.flutter-ohos', e);
+    const r2 = await recordProvenance(tmp, '.flutter-ohos', e);
+    const prov = (await readJson(path.join(tmp, '.flutter-ohos/provenance.json'))).value;
+    const pass = r1.added.length === 1 && r2.added.length === 0 && prov.written.length === 1;
+    cases.push({ id: 'P26', name: 'provenance 重复登记不重复写入（幂等）', pass, got: `first=${r1.added.length} second=${r2.added.length} total=${prov.written.length}` });
+    await rm(tmp, { recursive: true, force: true });
   }
 
   return cases;

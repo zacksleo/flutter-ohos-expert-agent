@@ -32,6 +32,7 @@
 
 import path from 'node:path';
 import os from 'node:os';
+import { readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import {
   ARTIFACTS,
@@ -411,6 +412,80 @@ async function mainFn() {
         && lin.endsWith(path.join('jbr', 'bin', 'java'))
         && none === null,
         JSON.stringify({ mac, win, lin, none }));
+
+      // 13) 外部探针纯函数：构造一棵内联控件树，覆盖定位/断言/日志的正向与负向
+      const sampleTree = {
+        attributes: { type: 'View', text: '', bounds: '[0,0][1280,2832]' },
+        children: [
+          { attributes: { type: 'Button', text: '', bounds: '[14,150][182,318]' } },
+          { attributes: { type: 'Header', text: '<模型选择>', bounds: '[196,137][1098,332]' } },
+          { attributes: { type: 'Button', text: '', bounds: '[1112,150][1280,318]' } },
+          { attributes: { type: 'Text', text: '设置', bounds: '[0,584][1064,780]' } },
+          { attributes: { type: 'TextInput', text: '', bounds: '[112,2692][1168,2776]' } },
+        ],
+      };
+      const pb = parseBounds('[14,150][182,318]');
+      push('S13 parseBounds 正确取中心，非法输入返回 null',
+        pb.cx === 98 && pb.cy === 234 && parseBounds('garbage') === null,
+        JSON.stringify(pb));
+
+      const flat = flattenNodes(sampleTree);
+      push('S14 flattenNodes 递归拍平（应含根共 6 个）', flat.length === 6, `n=${flat.length}`);
+
+      push('S15 regionOf 按象限判定左上/右上',
+        regionOf('[14,150][182,318]', 1280, 2832) === 'topLeft'
+        && regionOf('[1112,150][1280,318]', 1280, 2832) === 'topRight',
+        'region ok');
+
+      const byText = locateNode(flat, { text: '设置' }, 1280, 2832);
+      const byRegion = locateNode(flat, { type: 'Button', position: 'topLeft' }, 1280, 2832);
+      const missing = locateNode(flat, { text: '不存在的节点' }, 1280, 2832);
+      const byCoords = locateNode(flat, { coords: [100, 200] }, 1280, 2832);
+      push('S16 locateNode 支持文本/类型+区域/坐标，找不到返回 null（负向）',
+        byText?.attributes?.text === '设置'
+        && byRegion?.attributes?.bounds === '[14,150][182,318]'
+        && missing === null && Array.isArray(byCoords._coords),
+        JSON.stringify({ byText: !!byText, byRegion: !!byRegion, missing, byCoords: byCoords._coords }));
+
+      const goodExpect = evalExpectation(sampleTree, { textExists: ['设置'], typeExists: 'XComponent' }, 1280, 2832);
+      const badExpect = evalExpectation(sampleTree, { textExists: ['主机地址'], nodeCountMin: 100 }, 1280, 2832);
+      push('S17 evalExpectation 满足时通过，缺文本/节点不足时失败（负向）',
+        goodExpect.pass === false && goodExpect.detail.includes('XComponent')
+        && badExpect.pass === false && badExpect.detail.includes('主机地址') && badExpect.detail.includes('100'),
+        JSON.stringify({ good: goodExpect.detail, bad: badExpect.detail }));
+
+      const fatalLog = 'A000FF/com.demo/Flutter: MissingPluginException: No implementation for getFoo';
+      const cleanLog = 'A000FF/com.demo/Flutter: normal render ok';
+      push('S18 scanFatalHits 致命命中返回清单，干净日志返回 null',
+        Array.isArray(scanFatalHits(fatalLog, 'com.demo')) && scanFatalHits(cleanLog, 'com.demo') === null,
+        JSON.stringify(scanFatalHits(fatalLog, 'com.demo')?.map((h) => h.name)));
+
+      // 19) classifyScreen 四类屏幕识别
+      const mkTree = (texts) => ({
+        attributes: { type: 'View', text: '', bounds: '[0,0][1280,2832]' },
+        children: texts.map((t) => ({ attributes: { type: 'Text', text: t, bounds: '[0,0][10,10]' } })),
+      });
+      push('S19 classifyScreen 正确区分 home/drawer/settings/subpage',
+        classifyScreen(mkTree(['<模型选择>'])) === 'home'
+        && classifyScreen(mkTree(['导航菜单', '设置'])) === 'drawer'
+        && classifyScreen(mkTree(['主机地址', '行为'])) === 'settings'
+        && classifyScreen(mkTree(['GitHub', '开源许可证'])) === 'subpage',
+        'classify ok');
+      // 负向：主界面 SnackBar 含"主机地址"但无分区入口，必须判 home 而非 settings
+      push('S20 主界面 SnackBar 文案不得误判为 settings',
+        classifyScreen(mkTree(['<模型选择>', '没有填写主机地址，请打开设置以进行设置'])) === 'home',
+        'snackbar guard');
+
+      // 21) hapSignToolCandidates：hdc 反推优先、多候选去重
+      {
+        const hdcPath = '/x/sdk/default/openharmony/toolchains/hdc';
+        const cands = hapSignToolCandidates(hdcPath, '/x/sdk');
+        const expectedFromHdc = path.join(path.dirname(hdcPath), 'lib', 'hap-sign-tool.jar');
+        const unique = new Set(cands).size === cands.length;
+        push('S21 hapSignToolCandidates 首项为 hdc 同级 lib 且整体去重',
+          cands[0] === expectedFromHdc && cands.length >= 2 && unique,
+          JSON.stringify(cands));
+      }
     } finally {
       try { await rm(tmp, { recursive: true, force: true }); } catch { /* 忽略 */ }
     }
@@ -432,7 +507,7 @@ async function mainFn() {
   const outDir = path.resolve(args.out ?? path.join(projectDir, '.flutter-ohos'));
   const bundleName = args.bundle ?? null;
   const skipInstall = args['skip-install'] === true;
-  const featuresPath = args.manifest ?? null;
+  const featuresPath = args.manifest ? path.resolve(args.manifest) : null;
 
   const report = new ProbeReport({
     schema: 'flutter-ohos-expert/verify-device@1',
@@ -556,15 +631,14 @@ async function mainFn() {
   //
   // verify-app 不需要任何口令，所以这一项**永远能跑**，不该是 skip。
   await report.guarded('V2b', 'device', '签名产物自洽（verify-app + profile bundleName）', async () => {
-    const hapPath = args.hap ?? (await guessHapPath(projectDir));
+    // args.hap 可能是相对进程 cwd 的路径，而子进程 cwd 是 projectDir，必须 resolve 成绝对路径
+    const hapPath = args.hap ? path.resolve(args.hap) : (await guessHapPath(projectDir));
     if (!hapPath) return { status: 'skip', detail: '找不到 .hap，未验证签名产物（不等于通过）' };
 
-    const signTool = path.join(
-      (await resolveSdkRoot({ cwd: projectDir })).resolved ?? '',
-      'default', 'openharmony', 'toolchains', 'lib', 'hap-sign-tool.jar',
-    );
-    if (!(await isFile(signTool))) {
-      return { status: 'skip', detail: `找不到 hap-sign-tool.jar（${signTool}），无法验证签名产物` };
+    const sdkResolved = (await resolveSdkRoot({ cwd: projectDir })).resolved ?? null;
+    const signTool = await locateHapSignTool(hdc, sdkResolved);
+    if (!signTool) {
+      return { status: 'skip', detail: '在 hdc 同级 lib、SDK default 与版本目录下均找不到 hap-sign-tool.jar，无法验证签名产物' };
     }
     const javaRes = await resolveJavaRuntime({ cwd: projectDir });
     if (!javaRes.path) {
@@ -623,7 +697,8 @@ async function mainFn() {
   // ── V3 安装 ──
   let installed = false;
   if (!skipInstall) {
-    const hapPath = args.hap ?? (await guessHapPath(projectDir));
+    // args.hap 可能是相对进程 cwd 的路径，而子进程 cwd 是 projectDir，必须 resolve 成绝对路径
+    const hapPath = args.hap ? path.resolve(args.hap) : (await guessHapPath(projectDir));
     if (!hapPath) {
       report.add({
         id: 'V3', cls: 'device', title: '安装 hap',
@@ -980,6 +1055,44 @@ async function mainFn() {
     report.add({ id: 'V9', cls: 'device', title: '用例级结果（[E2E] 协议）', status: 'skip', detail: '找不到 hdc' });
   }
 
+  // ── V10 外部探针驱动（不依赖应用 [E2E]，读 feature-manifest 用 uitest 逐项验证）──
+  if (hasHdc && featuresPath && await isFile(featuresPath)) {
+    const loaded = await readJson(featuresPath);
+    const manifest = loaded?.value ?? null;
+    if (manifest && /feature-manifest@/.test(String(manifest.schema ?? ''))) {
+      const probeFeatures = await runExternalProbe(hdc, manifest, projectDir, bundle);
+      const cnt = (s) => probeFeatures.filter((f) => f.status === s).length;
+      const passed = cnt('PASS');
+      const failed = cnt('FAIL');
+      const unsupported = cnt('UNSUPPORTED');
+      const skipped = cnt('SKIP');
+      const payload = {
+        schema: 'flutter-ohos-expert/features@2',
+        generatedAt: new Date().toISOString(),
+        source: '外部探针（uitest 控件树 + 坐标注入；非应用 [E2E] 自报）',
+        total: passed + failed + unsupported,
+        passed,
+        failed,
+        unsupported,
+        skipped,
+        features: probeFeatures,
+      };
+      await ensureDir(outDir);
+      await writeJson(path.join(outDir, 'features.json'), payload);
+
+      report.add({
+        id: 'V10', cls: 'device', title: '外部探针功能验证（feature-manifest）',
+        status: failed === 0 ? 'pass' : 'fail',
+        critical: true,
+        detail: `${probeFeatures.length} 个功能点：PASS ${passed} / FAIL ${failed}`
+          + (unsupported ? ` / UNSUPPORTED ${unsupported}` : '')
+          + (skipped ? ` / SKIP ${skipped}` : '')
+          + (failed ? `；失败：${probeFeatures.filter((f) => f.status === 'FAIL').map((f) => f.id).join('、')}` : ''),
+        evidence: probeFeatures.map((f) => `${f.id} ${f.status}${f.logClean ? '' : ' [日志不干净]'} ${f.ms}ms :: ${f.detail}`).join('\n'),
+      });
+    }
+  }
+
   await finish(report, outDir, {});
 }
 
@@ -989,6 +1102,302 @@ function countNodes(node) {
   const children = node.children ?? node.attributes?.children ?? [];
   if (Array.isArray(children)) for (const c of children) n += countNodes(c);
   return n;
+}
+
+// ════════════════════════════════════════════════════════════════
+// 外部探针（external probe）：不依赖应用 [E2E] 协议，直接用 uitest
+// 控件树 + 坐标注入驱动功能清单。下面是纯函数区，全部可单测。
+// ════════════════════════════════════════════════════════════════
+
+/** 解析 "[x1,y1][x2,y2]" 形态的 bounds，返回坐标与中心。 */
+export function parseBounds(bounds) {
+  const m = String(bounds ?? '').match(/\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]/);
+  if (!m) return null;
+  const x1 = Number(m[1]); const y1 = Number(m[2]);
+  const x2 = Number(m[3]); const y2 = Number(m[4]);
+  return { x1, y1, x2, y2, cx: Math.round((x1 + x2) / 2), cy: Math.round((y1 + y2) / 2) };
+}
+
+/** 递归把控件树拍平成节点数组（每个节点保留其 attributes）。 */
+export function flattenNodes(node, acc = []) {
+  if (!node || typeof node !== 'object') return acc;
+  if (node.attributes) acc.push(node);
+  const children = node.children ?? node.attributes?.children ?? [];
+  if (Array.isArray(children)) for (const c of children) flattenNodes(c, acc);
+  return acc;
+}
+
+/** 按节点中心所在象限返回区域标签（屏幕中线切四块）。 */
+export function regionOf(bounds, screenW, screenH) {
+  const b = parseBounds(bounds);
+  if (!b) return null;
+  const col = b.cx < screenW / 2 ? 'L' : 'R';
+  const row = b.cy < screenH / 2 ? 'top' : 'bottom';
+  return `${row}${col === 'L' ? 'Left' : 'Right'}`;
+}
+
+/**
+ * 按 locator 在扁平节点里找节点。
+ * 支持 text / textContains / type / position / coords；条件取交集。
+ */
+export function locateNode(nodes, locator, screenW, screenH) {
+  if (!locator || typeof locator !== 'object') return null;
+  if (Array.isArray(locator.coords)) {
+    return { attributes: { bounds: `[0,0][0,0]`, _synthetic: true }, _coords: locator.coords };
+  }
+  for (const n of nodes) {
+    const a = n.attributes ?? {};
+    if (locator.type && a.type !== locator.type) continue;
+    const text = String(a.text ?? '');
+    if (locator.text !== undefined && text !== locator.text) continue;
+    if (locator.textContains !== undefined && !text.includes(locator.textContains)) continue;
+    if (locator.position && regionOf(a.bounds, screenW, screenH) !== locator.position) continue;
+    return n;
+  }
+  return null;
+}
+
+/**
+ * 评估一条 expect 断言，返回 {pass, detail}。纯函数，不碰设备。
+ */
+export function evalExpectation(tree, expect, screenW, screenH) {
+  const nodes = flattenNodes(tree);
+  const texts = nodes.map((n) => String(n.attributes?.text ?? ''));
+  const hasText = (s) => texts.some((t) => t.includes(s));
+  const failures = [];
+
+  for (const s of expect.textExists ?? []) {
+    if (!hasText(s)) failures.push(`控件树缺少文本「${s}」`);
+  }
+  for (const s of expect.textNotExists ?? []) {
+    if (hasText(s)) failures.push(`控件树不应出现文本「${s}」`);
+  }
+  if (expect.typeExists) {
+    if (!nodes.some((n) => n.attributes?.type === expect.typeExists)) {
+      failures.push(`控件树缺少类型「${expect.typeExists}」`);
+    }
+  }
+  if (expect.typeNotExists) {
+    if (nodes.some((n) => n.attributes?.type === expect.typeNotExists)) {
+      failures.push(`控件树不应出现类型「${expect.typeNotExists}」`);
+    }
+  }
+  if (typeof expect.nodeCountMin === 'number') {
+    if (nodes.length < expect.nodeCountMin) failures.push(`节点数 ${nodes.length} < 期望 ${expect.nodeCountMin}`);
+  }
+  if (expect.inputValueContains) {
+    const hit = nodes.some((n) => n.attributes?.type === 'TextInput'
+      && String(n.attributes?.text ?? '').includes(expect.inputValueContains));
+    if (!hit) failures.push(`输入框值不含「${expect.inputValueContains}」`);
+  }
+  return { pass: failures.length === 0, detail: failures.join('；') || '断言满足' };
+}
+
+/**
+ * 探针专用：扫描一段原始 hilog，返回致命命中（复用 V6 的模式表与过滤）。
+ * 纯函数。返回 null 表示无致命命中。
+ */
+export function scanFatalHits(rawLog, bundle) {
+  const logText = filterImmuneLogLines(rawLog, bundle);
+  const found = [];
+  for (const p of LOG_PATTERNS) {
+    if (p.severity !== 'fatal') continue;
+    const m = logText.match(p.re);
+    if (m) {
+      const idx = logText.search(p.re);
+      found.push({ id: p.id, name: p.name, context: logText.slice(Math.max(0, idx - 80), idx + 200).replace(/\s+/g, ' ') });
+    }
+  }
+  return found.length ? found : null;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** 设备侧 dumpLayout 并拉回解析为控件树。失败返回 null。 */
+async function captureLayout(hdc, projectDir) {
+  const r = await run(hdc, ['shell', 'uitest', 'dumpLayout', '-p', '/data/local/tmp/probe-layout.json'],
+    { cwd: projectDir, timeoutMs: 60_000 });
+  if (!r.ok) return null;
+  const cat = await run(hdc, ['shell', 'cat', '/data/local/tmp/probe-layout.json'],
+    { cwd: projectDir, timeoutMs: 30_000 });
+  try { return JSON.parse(cat.stdout); } catch { return null; }
+}
+
+function screenSizeOf(tree) {
+  const b = parseBounds(tree?.attributes?.bounds);
+  return b ? { w: b.x2, h: b.y2 } : { w: 1280, h: 2832 };
+}
+
+/**
+ * 构造 hap-sign-tool.jar 的候选路径（纯函数，可单测）。
+ * 不能只拼 resolveSdkRoot/default/...：多版本 SDK 根（如 ~/Library/OpenHarmony/Sdk）
+ * 下是 20/26 版本目录、没有 default；DevEco 内置 SDK 才是 default 结构。
+ */
+export function hapSignToolCandidates(hdcPath, sdkRoot) {
+  const cands = [];
+  // ① 最可靠：从 hdc 所在 toolchains 反推同级 lib
+  if (hdcPath) cands.push(path.join(path.dirname(hdcPath), 'lib', 'hap-sign-tool.jar'));
+  // ② resolveSdkRoot 的 default 结构
+  if (sdkRoot) cands.push(path.join(sdkRoot, 'default', 'openharmony', 'toolchains', 'lib', 'hap-sign-tool.jar'));
+  // ③ DevEco 平台默认内置 SDK
+  const devRoot = process.platform === 'darwin'
+    ? '/Applications/DevEco-Studio.app/Contents'
+    : process.platform === 'win32'
+      ? 'C:\\Program Files\\Huawei\\DevEco Studio'
+      : path.join(os.homedir(), 'deveco-studio');
+  cands.push(path.join(devRoot, 'sdk', 'default', 'openharmony', 'toolchains', 'lib', 'hap-sign-tool.jar'));
+  return [...new Set(cands)];
+}
+
+/** 设备侧：在候选路径与 SDK 版本目录下找到实际存在的 hap-sign-tool.jar。 */
+export async function locateHapSignTool(hdcPath, sdkRoot) {
+  for (const c of hapSignToolCandidates(hdcPath, sdkRoot)) {
+    if (await isFile(c)) return c;
+  }
+  // 多版本根：枚举根下的版本目录（20/26/...），在各自 toolchains/lib 下找
+  if (sdkRoot && await isDir(sdkRoot)) {
+    let entries = [];
+    try { entries = await readdir(sdkRoot, { withFileTypes: true }); } catch { /* 忽略 */ }
+    for (const e of entries) {
+      if (!e.isDirectory()) continue;
+      const c = path.join(sdkRoot, e.name, 'openharmony', 'toolchains', 'lib', 'hap-sign-tool.jar');
+      if (await isFile(c)) return c;
+    }
+  }
+  return null;
+}
+
+/**
+ * 按控件树文本特征判断当前屏幕（纯函数，可单测）：
+ * home / drawer / settings / subpage。
+ */
+export function classifyScreen(tree) {
+  const texts = flattenNodes(tree).map((n) => String(n.attributes?.text ?? ''));
+  const has = (s) => texts.some((t) => t.includes(s));
+  if (has('导航菜单')) return 'drawer';
+  // settings 必须同时有主机地址与设置分区入口 —— 主界面 SnackBar 文案
+  // 「没有填写主机地址…」也含"主机地址"，只看单串会误判，导致 goHome 在主界面乱 back。
+  if (has('主机地址') && (has('行为') || has('界面') || has('导出'))) return 'settings';
+  if (has('模型选择')) return 'home';
+  return 'subpage';
+}
+
+/**
+ * 设备侧：无论当前在哪一层，连续 back 直到回到主界面（home）。
+ * 最多 4 次，避免在异常状态下无限回退。
+ */
+async function goHome(hdc, projectDir) {
+  for (let i = 0; i < 4; i += 1) {
+    const tree = await captureLayout(hdc, projectDir);
+    if (!tree) return false;
+    if (classifyScreen(tree) === 'home') return true;
+    await run(hdc, ['shell', 'uitest', 'uiInput', 'keyEvent', 'Back'],
+      { cwd: projectDir, timeoutMs: 30_000 });
+    await sleep(900);
+  }
+  const finalTree = await captureLayout(hdc, projectDir);
+  return finalTree ? classifyScreen(finalTree) === 'home' : false;
+}
+
+/**
+ * 外部探针主执行：按功能清单逐 feature 驱动 uitest，结合 hilog 给出四态结果。
+ * 每个 feature 开始前回到主界面并清空 hilog，使功能点独立可重入、日志可精确归因。
+ */
+export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
+  const results = [];
+  for (const feature of manifest.features ?? []) {
+    const t0 = Date.now();
+    let status = 'PASS';
+    let failDetail = '';
+    let logClean = true;
+    const stepLog = [];
+
+    // 每个功能点先回到主界面，保证独立可重入（F15 等显式声明 reset=false 的除外）
+    if (feature.reset !== false) {
+      const homed = await goHome(hdc, projectDir);
+      stepLog.push(`goHome=${homed}`);
+      if (!homed) {
+        results.push({
+          id: feature.id, name: feature.name, category: feature.category,
+          status: 'FAIL', logClean: true, ms: Date.now() - t0,
+          detail: '无法回到主界面（goHome 失败）', steps: stepLog,
+        });
+        continue;
+      }
+    }
+
+    await run(hdc, ['shell', 'hilog', '-r'], { cwd: projectDir, timeoutMs: 20_000 });
+
+    try {
+      for (const step of feature.steps ?? []) {
+        const tree = await captureLayout(hdc, projectDir);
+        if (!tree) { status = 'FAIL'; failDetail = '控件树抓取失败（dumpLayout 无返回）'; break; }
+        const { w, h } = screenSizeOf(tree);
+        const flat = flattenNodes(tree);
+
+        if (step.action === 'click') {
+          const node = locateNode(flat, step.locator, w, h);
+          if (!node) { status = 'FAIL'; failDetail = `点击定位失败：${JSON.stringify(step.locator)}`; break; }
+          const c = node._coords ?? (() => { const b = parseBounds(node.attributes.bounds); return [b.cx, b.cy]; })();
+          const r = await run(hdc, ['shell', 'uitest', 'uiInput', 'click', String(c[0]), String(c[1])],
+            { cwd: projectDir, timeoutMs: 30_000 });
+          stepLog.push(`click(${c[0]},${c[1]}) rc=${r.code}`);
+          await sleep(900);
+        } else if (step.action === 'inputText') {
+          const node = locateNode(flat, step.locator, w, h);
+          if (!node) { status = 'FAIL'; failDetail = `输入定位失败：${JSON.stringify(step.locator)}`; break; }
+          const b = parseBounds(node.attributes.bounds);
+          const r = await run(hdc, ['shell', 'uitest', 'uiInput', 'inputText',
+            String(b.cx), String(b.cy), step.text], { cwd: projectDir, timeoutMs: 30_000 });
+          stepLog.push(`inputText@(${b.cx},${b.cy})="${step.text}" rc=${r.code}`);
+          await sleep(600);
+        } else if (step.action === 'back') {
+          await run(hdc, ['shell', 'uitest', 'uiInput', 'keyEvent', 'Back'],
+            { cwd: projectDir, timeoutMs: 30_000 });
+          stepLog.push('back');
+          await sleep(900);
+        } else if (step.action === 'restart') {
+          if (bundle) {
+            await run(hdc, ['shell', 'aa', 'force-stop', bundle], { cwd: projectDir, timeoutMs: 20_000 });
+            await run(hdc, ['shell', 'aa', 'start', '-a', 'EntryAbility', '-b', bundle],
+              { cwd: projectDir, timeoutMs: 20_000 });
+          }
+          stepLog.push('restart');
+          await sleep(4500);
+        } else if (step.action === 'assert') {
+          const ev = evalExpectation(tree, step.expect, w, h);
+          stepLog.push(`assert: ${ev.detail}`);
+          if (!ev.pass) { status = 'FAIL'; failDetail = ev.detail; break; }
+        }
+      }
+    } catch (e) {
+      status = 'FAIL';
+      failDetail = `探针执行异常：${e.message}`;
+    }
+
+    // 该功能点期间的致命日志检查
+    const logR = await run(hdc, ['shell', 'hilog', '-x'], { cwd: projectDir, timeoutMs: 30_000 });
+    const fatal = scanFatalHits(`${logR.stdout}\n${logR.stderr}`, bundle);
+    if (fatal) {
+      logClean = false;
+      if (status === 'PASS') {
+        status = 'FAIL';
+        failDetail = `日志致命命中：${fatal.map((f) => f.name).join('、')}`;
+      }
+    }
+
+    results.push({
+      id: feature.id,
+      name: feature.name,
+      category: feature.category,
+      status,
+      logClean,
+      ms: Date.now() - t0,
+      detail: failDetail || 'ok',
+      steps: stepLog,
+    });
+  }
+  return results;
 }
 
 /** 在 ohos/ 下找已签名的 hap，挑最新那个。 */

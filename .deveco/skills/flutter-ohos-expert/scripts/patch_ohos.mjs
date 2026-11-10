@@ -947,13 +947,24 @@ async function mainFn() {
   }
   if (injected.length && doWrite) {
     await writeFile(path.join(projectDir, 'pubspec.yaml'), workingPubspec, 'utf8');
-    // 写盘留痕：eval_report 的"人工修复数"靠 provenance 区分"工具改的"与"人改的"。
-    // 没有这条记录，工具自己注入的依赖会被算成人工修复 —— 那是把功劳记反了。
-    // 写失败不阻断（provenance 是旁证，不是判据）。
+  }
+  // 写盘留痕：eval_report 的"人工修复数"靠 provenance 区分"工具改的"与"人改的"。
+  // 没有这条记录，工具自己注入的依赖会被算成人工修复 —— 那是把功劳记反了。
+  //
+  // ★ 条件不能写成"只有本次真写了才登记"：第二次重跑时依赖已在，injected 为空、
+  //   不写盘，于是没有 provenance，pubspec 相对基线仍是 M → 人工修复数从 0 变 1。
+  //   "这次没改"不等于"这个文件不属于工具" —— 只要 T0 有候选且已就位，归属就成立，
+  //   登记是幂等的（path#by 去重），重复跑不会产生第二条。
+  //   写失败不阻断（provenance 是旁证，不是判据）。
+  if (doWrite && t0Deps.length) {
     try {
-      await recordProvenance(projectDir, outDir, [
-        { path: 'pubspec.yaml', by: 'patch_ohos/t0-ohos-deps', reason: `注入 ${injected.length} 个 T0 ohos 依赖` },
-      ]);
+      await recordProvenance(projectDir, outDir, [{
+        path: 'pubspec.yaml',
+        by: 'patch_ohos/t0-ohos-deps',
+        reason: injected.length
+          ? `注入 ${injected.length} 个 T0 ohos 依赖`
+          : `确认 ${t0Deps.length} 个 T0 依赖已就位（本轮未改写）`,
+      }]);
     } catch { /* 旁证丢失时 eval 会保守按人工计，不静默免检 */ }
   }
   steps.push({

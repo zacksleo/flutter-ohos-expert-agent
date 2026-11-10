@@ -402,3 +402,19 @@
   `^3.0.0`（兼容整个 3.x）不得误报（负向用例 B16/B18）。
 - **核实方式**：`node scripts/build.mjs --self-test`（B16–B18）；
   实跑 `node scripts/build.mjs --project ... --out ...` 看 S2b 拦截文案。
+
+## P-46 依赖 extends 已 final 的类（依赖源码不兼容，非业务代码错）
+
+- **一手依据**（工具链行为，两条独立证据）：
+  ① `l1_ollama` S4 实跑报
+  `simple_icons-14.6.1/lib/src/icon_data.dart:4:30: Error: The class 'IconData' can't be extended outside of its library because it's a final class.`；
+  ② 该包源码 `class SimpleIconData extends IconData`，而当前 Flutter 3.47 的
+  `IconData` 为 `final class`（外部库不可继承）。
+- **第二处证据**（环境事实）：升级目标 `simple_icons` 16.23.0 源码已移除子类，
+  改为 `IconData(0x..., fontFamily:'SimpleIcons', fontPackage:'simple_icons')`
+  静态常量；其 `environment.sdk: ">=2.12.0 <4.0.0"` 兼容 Dart 3.13，
+  且工程调用点 `SimpleIcons.github` 在新版仍存在。
+- **判别用途**：`parse_errors.mjs` 模式 `dart-final-class-dep` 识别该错误，
+  与 P-45 业务代码自身不兼容区分开——这条靠升级依赖解决、零业务改动。
+- **核实方式**：`node scripts/parse_errors.mjs --self-test`（P4 样例覆盖）；
+  实跑升级后 `node scripts/build.mjs` 看 S4 通过、产出已签 hap。

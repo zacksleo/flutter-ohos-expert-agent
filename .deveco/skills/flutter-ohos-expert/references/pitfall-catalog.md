@@ -782,6 +782,24 @@
   不由工具链擅自改写，报告只给精确 file:line 与迁移方向。
 - **可自动化**：检测自动化；修复保持人工（阶段 4 红线）。
 
+### P-46 依赖旧版本 `extends` 已 final 的类，S4 报 final class 编译错
+
+- **现象**：`l1_ollama` S4 编译报
+  `simple_icons-14.6.1/lib/src/icon_data.dart:4:30: Error: The class 'IconData' can't be extended outside of its library because it's a final class.`
+  （`class SimpleIconData extends IconData`），`kernel_snapshot_program failed`。
+- **复现条件**：工程依赖 `simple_icons: ^14.6.1`，在 Flutter 3.47 / Dart 3.13 上构建；
+  该版本 Flutter 已把 `IconData` 声明为 `final class`，外部库不再允许继承。
+- **根因**：三方依赖旧版本与当前 Flutter 源码不兼容——**不是工程业务代码的错**，
+  与 P-45（业务代码自身用了已移除 API）性质不同。
+- **判别**：`parse_errors.mjs` 模式 `dart-final-class-dep` 匹配
+  `can't be extended outside of its library / final class`，归到 dart 阶段并点明是依赖问题。
+- **修法**：升级该依赖到不再 `extends` 的版本。实测 `simple_icons` 14.6.1→16.23.0：
+  新版改为直接 `IconData(0x..., fontFamily, fontPackage)` 静态常量、无子类；
+  升级前已核对工程唯一调用点 `SimpleIcons.github` 在新版仍存在（类名与字段保留），
+  零业务代码改动，SDK 约束 `>=2.12.0 <4.0.0` 兼容 Dart 3。
+- **可自动化**：检测自动化（parse_errors 自检 P4 样例覆盖）；版本升级本身需先核对
+  API 兼容性，按"依赖升级 + 兼容性核对"处理，不盲目自动升大版本。
+
 ---
 
 ## 待验证清单

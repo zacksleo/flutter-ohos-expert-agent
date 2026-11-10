@@ -153,6 +153,14 @@ const PATTERNS = [
     cause: '鸿蒙 target 不支持字体 tree-shaking。',
     fix: 'flutter build hap 加 --no-tree-shake-icons。build.mjs 已默认带此参数。',
   },
+  {
+    id: 'dart-final-class-dep',
+    stage: 'dart',
+    re: /(?:can't be extended outside of its library|because it's a final class)/i,
+    filePattern: '.dart',
+    cause: "三方依赖旧版本用 extends 继承了 Flutter 已改为 final 的类（如 IconData），与当前 Flutter 源码不兼容——不是工程业务代码的错。",
+    fix: '升级该依赖到不再 extends 的兼容版本（先核对工程实际用到的 API 在新版本仍存在，避免 breaking change），再 flutter pub get。实跑 simple_icons 14.6.1→16.23.0 即此类。',
+  },
 
   // ── hvigor ──
   {
@@ -552,6 +560,7 @@ export function runSelfTest() {
       'arkts-syntax': 'ArkTS:ERROR Property \'foo\' does not exist on type \'Bar\'',
       'har-missing': "Cannot find module '@ohos/flutter_ohos'",
       'icon-treeshake': 'Error: tree-shake-icons is not supported for target ohos',
+      'dart-final-class-dep': "Error: The class 'IconData' can't be extended outside of its library because it's a final class.",
       'hvigor-sdk-version': 'ERROR: compatibleSdkVersion 18 cannot be lower than 24',
       'dart-missing-plugin': 'MissingPluginException(No implementation found for method getPlatformVersion)',
       'har-corrupt': 'Failed to read /tmp/x/flutter.har: archive is not a valid',

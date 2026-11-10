@@ -245,6 +245,20 @@ export function extractApiNumber(sdkVersionText) {
 }
 
 /**
+ * 从 DevEco 自带工具（ohpm/hvigor）路径反推配套 SDK 根（实跑 l1_ollama 撞出）。
+ * 工具布局：<studio>/Contents/tools/ohpm/bin/ohpm；SDK 布局：<studio>/Contents/sdk。
+ * 当前 DevEco 的 hvigor 只认与它配套的这个 SDK（实测 ark-cli 的同结构 SDK 报 00303312），
+ * 所以构建用 SDK home 必须优先取工具同源的那个。
+ *
+ * @returns {string|null} 路径里没有 Contents 段时返回 null（不猜）
+ */
+export function deriveStudioSdkHome(toolPath) {
+  const s = String(toolPath ?? '');
+  const m = s.match(/^(.*[/\\]Contents)[/\\]/);
+  return m ? path.join(m[1], 'sdk') : null;
+}
+
+/**
  * 从 har 的 tar 内容（已 gunzip 的文本）里抠 oh-package 的 compatibleSdkVersion。
  * har 是 gzip tar，目标文件 package/oh-package.json5 的内容以明文嵌在 tar 流里，
  * 只抠数字不需要解析 tar 头。
@@ -707,6 +721,19 @@ async function mainFn() {
       }
     }
 
+    // B19 从 ohpm 路径反推配套 SDK 根（DevEco 工具与 SDK 同处 Contents 下）
+    {
+      const got = deriveStudioSdkHome('/Applications/DevEco-Studio.app/Contents/tools/ohpm/bin/ohpm');
+      push('B19', 'ohpm 路径必须反推出 Contents/sdk',
+        got === path.join('/Applications/DevEco-Studio.app/Contents', 'sdk'), got);
+    }
+
+    // B20 负向：没有 Contents 段的路径不许猜，返回 null
+    {
+      const got = deriveStudioSdkHome('/usr/local/bin/ohpm');
+      push('B20', '无 Contents 段的工具路径必须返回 null（不猜）', got === null, String(got));
+    }
+
     const failed = results.filter((r) => !r.pass);
     await emit({
       schema: 'flutter-ohos-expert/build-selftest@1',
@@ -751,11 +778,33 @@ async function mainFn() {
   const flutterCmd = flutterRes?.path ?? 'flutter';
   const ohpmRes = await resolveTool('ohpm', { cwd: projectDir });
   const ohpmCmd = ohpmRes?.command ?? null;
+
+  // ── 构建用 SDK home（实跑 l1_ollama 撞出）：hvigor 靠 DEVECO_SDK_HOME 定位 SDK，
+  //   环境变量缺失报 00303217；指向非配套 SDK 报 00303312。优先级：
+  //   ① 已设且有效的 DEVECO_SDK_HOME ② ohpm 同源反推的 DevEco SDK ③ 兜底不设
+  const sdkHomeValid = async (p) => Boolean(p) && (
+    await isFile(path.join(p, 'default', 'sdk-pkg.json'))
+    || await isFile(path.join(p, 'default', 'oh-uni-package.json'))
+  );
+  let buildSdkHome = null;
+  let buildSdkHomeSource = null;
+  if (await sdkHomeValid(process.env.DEVECO_SDK_HOME)) {
+    buildSdkHome = process.env.DEVECO_SDK_HOME;
+    buildSdkHomeSource = 'env:DEVECO_SDK_HOME';
+  } else {
+    const studioHome = deriveStudioSdkHome(ohpmCmd);
+    if (await sdkHomeValid(studioHome)) {
+      buildSdkHome = studioHome;
+      buildSdkHomeSource = 'ohpm 同源反推';
+    }
+  }
+
   const ctx = {
     mode,
     targetPlatform,
     project: projectDir,
     ohos: ohosDir,
+    buildSdkHome,
     tools: { flutter: flutterCmd, ohpm: ohpmCmd },
   };
 
@@ -767,6 +816,9 @@ async function mainFn() {
     },
     ohpm: { command: ohpmCmd, resolved: Boolean(ohpmCmd) },
   };
+  report.meta.buildSdkHome = buildSdkHome
+    ? { path: buildSdkHome, source: buildSdkHomeSource }
+    : { path: null, source: null, note: '未解析到有效 SDK home，依赖外部已设环境变量' };
 
   if (!(await isDir(ohosDir))) {
     await emit({
@@ -1115,7 +1167,11 @@ async function mainFn() {
         return { status: 'fail', critical: step.critical, detail: `找不到 ${step.stage === 'ohos' ? 'ohpm' : 'flutter'} 可执行文件` };
       }
       const started = Date.now();
-      const rr = await run(bin, cmdArgs, { cwd, timeoutMs: BUILD_TIMEOUT_MS });
+      const rr = await run(bin, cmdArgs, {
+        cwd,
+        timeoutMs: BUILD_TIMEOUT_MS,
+        env: buildSdkHome ? { DEVECO_SDK_HOME: buildSdkHome } : {},
+      });
       const dur = Date.now() - started;
 
       // ★ 只截前 40 行 + 后 20 行：全量输出可能几千行，塞进 JSON 会让报告不可读，

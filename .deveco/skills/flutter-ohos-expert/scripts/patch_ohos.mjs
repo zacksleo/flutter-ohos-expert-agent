@@ -35,7 +35,9 @@
  */
 
 import path from 'node:path';
-import { writeFile, readdir, copyFile } from 'node:fs/promises';
+import os from 'node:os';
+import zlib from 'node:zlib';
+import { writeFile, readdir, copyFile, readFile, rm } from 'node:fs/promises';
 import {
   ARTIFACTS, main, emit, parseArgs, readText, readJson, writeJson,
   exists, isDir, isFile, ensureDir, run, evidenceFromRun,
@@ -734,7 +736,7 @@ async function mainFn() {
 
   // ── 自检：只验纯函数 ──
   if (selfTest) {
-    const cases = runPatchSelfTest();
+    const cases = await runPatchSelfTest();
     const ok = cases.every((c) => c.pass);
     await emit({
       schema: 'flutter-ohos-expert/patch-ohos-selftest@1',
@@ -767,31 +769,55 @@ async function mainFn() {
   //   不是 { root, level }。doctor.mjs 用的是对的，patch_ohos 第一版写成 sdk.root
   //   导致 sdkEvidence 恒为 null、compatibleSdkVersion 读不到，闸门误报。
   //
-  // 跨所有候选根收集（SDK 可能分散在多个安装位置），再按 apiVersion 升序取**最低**：
-  // compatibleSdkVersion 是工程"最低支持的 API"，取最低才能覆盖最多设备；
-  // 旧实现取最高且只看单根，与 readSdkPkgVersions 的 lowest 语义自相矛盾。
-  let compatibleSdkVersion = null;
-  let sdkEvidence = null;
+  // 跨所有候选根收集（SDK 可能分散在多个安装位置），按 apiVersion 升序。
   const collected = await collectSdkAcrossRoots(sdk.resolved);
   const allUsable = collected.versions;
-  if (allUsable[0]) {
-    const picked = allUsable[0]; // 已按 apiVersion 升序，[0] 即最低支持版本
+
+  // ★ embedding har 的硬下限（实跑 l1_ollama 撞出）：当前 Flutter engine 的 flutter.har
+  //   用 API 24 编译，工程 compatibleSdkVersion 若取机器上最低的 API 20，hvigor 必报
+  //   00306004。所以正确下限不是"最低 SDK"，而是 max(最低 SDK, har 实际要求 API)。
+  //   先定位 har 源并读出它要求的 API。
+  const flutterForVersion = await resolveFlutter({ cwd: projectDir }).catch(() => null);
+  const harCandidatesForApi = flutterHarCandidates(flutterForVersion?.path ?? null, 'release');
+  let harRequiredApi = null;
+  for (const hp of harCandidatesForApi) {
+    if (await isFile(hp)) { harRequiredApi = await readHarRequiredApi(hp); break; }
+  }
+
+  let compatibleSdkVersion = null;
+  let sdkEvidence = null;
+  let versionBlocker = null;
+  // 满足 har 硬下限的候选里取最低（覆盖最多设备），否则整个候选集最低
+  const eligible = harRequiredApi == null
+    ? allUsable
+    : allUsable.filter((r) => Number(r.apiVersion) >= harRequiredApi);
+  if (eligible[0]) {
+    const picked = eligible[0]; // 已按 apiVersion 升序，[0] 即满足硬下限的最低支持版本
     compatibleSdkVersion = picked.compatibleSdkVersion;
     sdkEvidence = {
       sdkRoot: sdk.resolved,
       hitLayer: sdk.hitLayer,
       picked: picked.path,
       pickedRoot: picked.root,
-      selectionRule: '跨全部候选根取最低 API（compatibleSdkVersion = 最低支持版本）',
+      harRequiredApi,
+      harSource: harCandidatesForApi[0] ?? null,
+      selectionRule: harRequiredApi == null
+        ? '跨全部候选根取最低 API'
+        : `max(候选 SDK 最低 API, embedding har 要求 API ${harRequiredApi})，在满足硬下限的候选里取最低`,
       compatibleSdkVersion,
       displayName: picked.displayName,
       candidates: allUsable.map((r) => ({
         root: r.root, apiDir: r.apiDir, api: r.apiVersion,
         compatible: r.compatibleSdkVersion, displayName: r.displayName,
+        eligible: harRequiredApi == null || Number(r.apiVersion) >= harRequiredApi,
       })),
     };
+  } else if (allUsable[0] && harRequiredApi != null) {
+    // 装了 SDK 但没有一个满足 har 硬下限 —— 缺对应 SDK，明确报阻塞，不许静默取最低
+    versionBlocker = `embedding har 要求 API ${harRequiredApi}，但本机可用 SDK 最高仅 API `
+      + `${allUsable[allUsable.length - 1].apiVersion}；需先安装 API ${harRequiredApi}+ 的 SDK`;
   }
-  evidence.push(`SDK 根：${sdk.resolved ?? '(未解析到)'}（命中层级 ${sdk.hitLayer ?? 'none'}）；跨 ${collected.roots.length} 个候选根找到 ${allUsable.length} 个可用版本；compatibleSdkVersion=${compatibleSdkVersion ?? '(未知)'}`);
+  evidence.push(`SDK 根：${sdk.resolved ?? '(未解析到)'}（命中层级 ${sdk.hitLayer ?? 'none'}）；跨 ${collected.roots.length} 个候选根找到 ${allUsable.length} 个可用版本；har 要求 API=${harRequiredApi ?? '(读不到)'}；compatibleSdkVersion=${compatibleSdkVersion ?? '(未知)'}`);
 
   // ── 计划：需要哪些权限 / 哪些插件 ──
   let plan = null;
@@ -1067,6 +1093,7 @@ async function mainFn() {
     ...signing.checks.filter((c) => !c.info && !c.pass).map((c) => `签名前置 ${c.id}：${c.name}`),
     ...(scaffoldPath === null ? ['脚手架未生成'] : []),
     ...(compatibleSdkVersion === null ? ['未能从 sdk-pkg.json 读到 compatibleSdkVersion'] : []),
+    ...(versionBlocker ? [versionBlocker] : []),
     ...(harCollection.action === 'unresolved' ? ['SDK 下未找到 flutter.har：build.mjs S2 必然拦截，先补齐 SDK engine 产物'] : []),
   ];
 
@@ -1164,7 +1191,29 @@ export function harTargetPath(ohosDir) {
   return path.join(ohosDir, 'har', 'flutter.har');
 }
 
-export function runPatchSelfTest() {
+/**
+ * 读取 Flutter engine har 实际编译要求的 API 版本（实跑 l1_ollama 撞出）。
+ *
+ * har 是 gzip tar，package/oh-package.json5 里的 "compatibleSdkVersion":24 以明文
+ * 嵌在 gunzip 后的 tar 流里，无需解析 tar 头。这是 embedding 的**硬下限**：
+ * 工程 compatibleSdkVersion 低于它，hvigor 必报 00306004，与"最低支持版本"取最低
+ * 的直觉相反——正确下限是 max(候选 SDK 最低 API, har 要求 API)。
+ *
+ * @returns {Promise<number|null>} 读不到返回 null（不猜，交由构建验证）
+ */
+export async function readHarRequiredApi(harPath) {
+  if (!harPath || !(await isFile(harPath))) return null;
+  try {
+    const gz = await readFile(harPath);
+    const tarText = zlib.gunzipSync(gz).toString('latin1');
+    const m = tarText.match(/"compatibleSdkVersion"\s*:\s*"?(\d+)"?/);
+    return m ? Number(m[1]) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function runPatchSelfTest() {
   const cases = [];
 
   // P1 bundleName 必须含点
@@ -1441,6 +1490,36 @@ export function runPatchSelfTest() {
       name: 'override 非法 2 段时归一成有效值',
       pass: r === 'com.example.pikapika' && isValidBundleName(r),
       got: r,
+    });
+  }
+
+  // P21 readHarRequiredApi：从 gzip har 里抠出 embedding 硬下限 API
+  {
+    const tmpHar = path.join(os.tmpdir(), `selftest-har-${process.pid}.gz`);
+    const payload = Buffer.from('xxx "compatibleSdkVersion":24, yyy', 'latin1');
+    await writeFile(tmpHar, zlib.gzipSync(payload));
+    const got = await readHarRequiredApi(tmpHar);
+    await rm(tmpHar, { force: true });
+    cases.push({
+      id: 'P21',
+      name: 'gzip har 必须读出 embedding 要求的 API 24',
+      pass: got === 24,
+      got: String(got),
+    });
+  }
+
+  // P22 负向：文件不存在 / 无该字段都返回 null，不许猜
+  {
+    const missing = await readHarRequiredApi(path.join(os.tmpdir(), 'no-such-har-xyz.gz'));
+    const tmpHar = path.join(os.tmpdir(), `selftest-har-empty-${process.pid}.gz`);
+    await writeFile(tmpHar, zlib.gzipSync(Buffer.from('no api here')));
+    const empty = await readHarRequiredApi(tmpHar);
+    await rm(tmpHar, { force: true });
+    cases.push({
+      id: 'P22',
+      name: 'har 缺失或抠不到 API 时必须返回 null（不猜）',
+      pass: missing === null && empty === null,
+      got: `missing=${missing} empty=${empty}`,
     });
   }
 

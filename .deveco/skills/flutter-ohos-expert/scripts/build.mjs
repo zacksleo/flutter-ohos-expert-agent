@@ -290,6 +290,68 @@ export function judgePluginHarDeps(entries) {
 }
 
 /**
+ * 从 pubspec 的 environment.sdk 里抠"上限版本号"。
+ *
+ * 实测背景（pikapika 基准项目）：pubspec 声明 `sdk: ">=2.12.0 <3.0.0"`，
+ * 但工具链用的是 Dart 3.13。`pub get` **不校验根工程自身的 SDK 上限**
+ * （只校验依赖），于是项目能解析、能进入构建，直到 S4 编译时才因为
+ * "Type 'DecoderCallback' not found" 这种**已移除 API** 炸掉。
+ * 这类错在 S4 之前没有任何提示，是"构建全绿→突然失败"的典型。
+ *
+ * 返回 null 表示抠不到（不下结论）。格式支持 `>=x <y` 与 `^x` 等常见写法。
+ */
+export function parseSdkUpperBound(pubspecText) {
+  // sdk 值三种实测写法都要兼容：带双引号 / 带单引号 / 无引号（^3.0.0）
+  const env = String(pubspecText ?? '')
+    .match(/environment\s*:[\s\S]*?sdk\s*:\s*["']?([^"'\n#]+)/);
+  if (!env) return null;
+  const spec = env[1].trim();
+  // 取所有 < 上限（多个时用最小的那个）；也兼容 ^x（上限约为 x 的主版本+1）
+  const lt = [...spec.matchAll(/<\s*(\d+)\.(\d+)(?:\.(\d+))?/g)]
+    .map((m) => [Number(m[1]), Number(m[2])]);
+  if (lt.length) {
+    lt.sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]));
+    return lt[0];
+  }
+  const caret = spec.match(/\^?\s*(\d+)\.(\d+)(?:\.(\d+))?/);
+  // caret（^x.y）的实际上限是 <(x+1).0；^3.0.0 兼容整个 3.x，不能对 Dart 3.13 误报。
+  if (caret) return [Number(caret[1]) + 1, 0];
+  return null;
+}
+
+/**
+ * 从 `flutter --version` 输出里抠 Dart 版本 [major, minor]。
+ * 形如 "Flutter 3.47.9-ohos-1.0.0 • Dart 3.13.4"。抠不到返回 null。
+ */
+export function parseDartVersion(flutterVersionText) {
+  const m = String(flutterVersionText ?? '').match(/Dart\s+(\d+)\.(\d+)(?:\.(\d+))?/);
+  return m ? [Number(m[1]), Number(m[2])] : null;
+}
+
+/**
+ * 比对"声明 SDK 上限"与"实际 Dart 版本"。
+ * 关键边界：Dart 3.0 移除了大量 API（DecoderCallback、ImageProvider.load 旧签名等）。
+ * 工程声明 `<3.0.0` 却跑在 Dart ≥3.0 上，源码几乎必然用到已移除 API。
+ * 返回 { warn, detail }：warn=true 时必须预警（且给出"需人工迁移源码"的明确指向）。
+ */
+export function judgeDeclaredSdkVsActual(upper, actual) {
+  if (!upper || !actual) {
+    return { warn: false, detail: `无法比对（声明=${upper} 实际=${actual}），交由构建验证` };
+  }
+  const behind = (actual[0] - upper[0]) || (actual[1] - upper[1]);
+  if (behind <= 0) {
+    return { warn: false, detail: `声明上限 ${upper[0]}.${upper[1]} ≥ 实际 Dart ${actual[0]}.${actual[1]}` };
+  }
+  return {
+    warn: true,
+    detail: `工程 pubspec 声明 sdk 上限 ${upper[0]}.${upper[1]}（Dart 2 时代），但当前 SDK 是 Dart `
+      + `${actual[0]}.${actual[1]}。Dart 3.0 移除了大量 API（如 ImageProvider.load 的 DecoderCallback 参数），`
+      + `源码会在 S4 报 "Type 'X' not found" 或 "The method 'load' requires X"。`
+      + `这是源码级不兼容，工具链不擅自改写业务代码，需人工迁移源码后再构建。`,
+  };
+}
+
+/**
  * 隐式 flutter_ohos 依赖识别（第七轮实测，P-27）。
  * 输入 [{ plugin, declaresDep, importsFlutterOhos }]，返回「ArkTS import 了
  * @ohos/flutter_ohos、但 oh-package.json5 没声明该依赖」的包名。
@@ -615,6 +677,34 @@ async function mainFn() {
       push('B15', '非 handler、default 用 notImplemented、交互 API 有 result.error 兜底均不误报',
         findUnsafeMethodChannelHandlers(edges).length === 0,
         JSON.stringify(findUnsafeMethodChannelHandlers(edges)));
+
+      // B16 ★ pubspec 声明 SDK 上限解析（含 <3.0.0 这种 Dart 2 时代写法）
+      {
+        const a = parseSdkUpperBound('environment:\n  sdk: ">=2.12.0 <3.0.0"');
+        const b = parseSdkUpperBound('environment:\n  sdk: ^3.0.0');
+        const c = parseSdkUpperBound('name: x');
+        push('B16', '声明 SDK 上限解析：<3.0.0 → [3,0]，^3.0.0 → [4,0]，无 environment → null',
+          JSON.stringify(a) === '[3,0]' && JSON.stringify(b) === '[4,0]' && c === null,
+          JSON.stringify({ a, b, c }));
+      }
+
+      // B17 ★ flutter --version 里的 Dart 版本解析
+      {
+        const v = parseDartVersion('Flutter 3.47.9-ohos-1.0.0 • Dart 3.13.4 (stable)');
+        push('B17', '从 flutter --version 抠出 Dart [3,13]', JSON.stringify(v) === '[3,13]', JSON.stringify(v));
+      }
+
+      // B18 ★ 声明上限 < 实际 Dart 必须预警（Dart 3.0 移除 API），同向或反向不误报
+      {
+        const bad = judgeDeclaredSdkVsActual([2, 12], [3, 13]);
+        const same = judgeDeclaredSdkVsActual([3, 13], [3, 13]);
+        const ahead = judgeDeclaredSdkVsActual([3, 20], [3, 13]);
+        const nullC = judgeDeclaredSdkVsActual(null, [3, 13]);
+        push('B18', '声明上限低于实际 Dart 必须 warn；相等/超出/解析不出都不 warn',
+          bad.warn === true && bad.detail.includes('DecoderCallback')
+          && same.warn === false && ahead.warn === false && nullC.warn === false,
+          JSON.stringify({ bad: bad.warn, same: same.warn, ahead: ahead.warn, nullC: nullC.warn }));
+      }
     }
 
     const failed = results.filter((r) => !r.pass);
@@ -908,6 +998,24 @@ async function mainFn() {
             notes.push('本地没有任何 har（首次构建时尚未由工具链复制），SDK 版本比对跳过');
           } else if (sdkChecked === 0) {
             notes.push(`${harCandidates.length} 个 har 里都抠不到 compatibleSdkVersion，版本比对跳过`);
+          }
+
+          // ④ 声明 SDK 上限 vs 实际 Dart 版本（预测源码级 API 移除）
+          //    pub get 不校验根工程自身的 SDK 上限，于是 <3.0.0 的工程能在 Dart 3.13 上
+          //    解析并进入构建，直到 S4 才因已移除 API（DecoderCallback 等）炸。提前预警。
+          {
+            const pubText = await readText(path.join(projectDir, 'pubspec.yaml'));
+            const upper = parseSdkUpperBound(pubText);
+            const actual = parseDartVersion(report.meta.flutterVersion);
+            const j = judgeDeclaredSdkVsActual(upper, actual);
+            if (j.warn) {
+              // 这是"几乎必然 S4 失败"的强信号：归为 problem（critical），
+              // 但明确说清"需人工改源码"，不暗示工具链能自修。
+              problems.push(j.detail);
+              notes.push('★ 声明 SDK 上限远低于实际 Dart 版本：源码大概率用到已移除 API（见上方 problem）');
+            } else {
+              notes.push(j.detail);
+            }
           }
 
           if (problems.length > 0) {

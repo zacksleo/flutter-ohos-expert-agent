@@ -371,3 +371,34 @@
   绿灯不等于覆盖。AI-06 用三个 API 交叉断言
   （`id == null` 与 `authorized && limited == false` 不得同时成立）。
 - **自动化**：AI-06 用例已内化；接线前的权限声明核对待实现。
+
+## P-44 bundleName 至少 3 段反向域名（hvigor schema）
+
+- **一手依据**（工具链行为）：`l2_pikapika` S4 实跑
+  `flutter build hap --release --no-tree-shake-icons` 失败，
+  hvigor `00303038 Configuration Error / Schema validate failed`，
+  `instancePath: '/app/bundleName'`，pattern
+  `^(?:[a-zA-Z](?:\w*[0-9a-zA-Z])?)(?:\.[0-9a-zA-Z](?:\w*[0-9a-zA-Z])?){2,}$`。
+  工程原值 `opensource.pikapika`（2 段）。
+- **第二处证据**（环境事实）：AppScope/app.json5 由真实开源项目自带，
+  `flutter create . --platforms ohos` 对已存在文件不覆盖；
+  patch_ohos 旧逻辑 `exists && !force → continue` 同样跳过。
+  修复后 `com.example.pikapika`（3 段）通过同一 schema。
+- **核实方式**：`node scripts/patch_ohos.mjs --self-test`（P17–P20）；
+  `--write` 实跑后查 `scaffold-report.json` 的 `steps[step=bundleName]`。
+
+## P-45 根工程 SDK 上界不被 pub get 校验（Dart 3.0 移除 API 的前兆）
+
+- **一手依据**（工具链行为，两条独立证据）：
+  ① `l2_pikapika`（`environment.sdk: ">=2.12.0 <3.0.0"`，Dart 3.13.4）
+  `flutter pub get` / `dart pub get` 实测 rc=0、正常解析下载；
+  ② 同一工程 S4 编译报
+  `lib/screens/components/Images.dart:27: Error: Type 'DecoderCallback' not found`（4 处），
+  `DecoderCallback` 为 `ImageProvider.load` 旧签名参数、Dart 3.0 起移除。
+- **第二处证据**（运行时日志位置）：S4 控制台仅 log4js EPIPE 噪声，
+  真实首错在 `ohos/.hvigor/outputs/build-logs/build.log`（FlutterTask 段）。
+- **判别用途**：声明上限 < 实际 Dart 时 S2b 预检判 fail，
+  在 S4 之前给出「需人工迁移源码」的精确指向；
+  `^3.0.0`（兼容整个 3.x）不得误报（负向用例 B16/B18）。
+- **核实方式**：`node scripts/build.mjs --self-test`（B16–B18）；
+  实跑 `node scripts/build.mjs --project ... --out ...` 看 S2b 拦截文案。

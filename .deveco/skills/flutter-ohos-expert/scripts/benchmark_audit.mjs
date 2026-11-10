@@ -5,8 +5,9 @@
  * 存在的理由：`benchmarks/projects.yaml` 里的每一个字段都会进验收报告，
  * 而验收报告最容易被质疑的正是"这些数字哪来的"。所以清单不许手写，只许审计产出。
  *
- * 三种用法，职责不重叠：
+ * 四种用法，职责不重叠：
  *   --yaml <path>      离线校验清单结构（配额 / SHA / 许可 / 分母口径）
+ *   --snapshot         冻结源码指纹到 snapshots/<id>.json（需 --yaml，配 --cache / --id / --out）
  *   --project <dir>    审计一个**已 clone** 的工程（真实行数、真实依赖、真实 commit）
  *   --remote owner/repo 联网核验上游元数据（commit / license / pubspec），产出候选条目
  *
@@ -19,15 +20,17 @@
  *
  * 用法：
  *   node benchmark_audit.mjs --yaml benchmarks/projects.yaml
+ *   node benchmark_audit.mjs --yaml benchmarks/projects.yaml --snapshot --id l1_ebook
  *   node benchmark_audit.mjs --project /path/to/app --id l2_ebook
  *   node benchmark_audit.mjs --remote JideGuru/FlutterEbookApp
  *   node benchmark_audit.mjs --self-test
  */
 
 import path from 'node:path';
-import { readFile, stat } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { readFile, stat, writeFile } from 'node:fs/promises';
 import {
-  isDir, isFile, readText, walk, emit, parseArgs, main, run,
+  isDir, isFile, readText, walk, emit, parseArgs, main, run, ensureDir,
 } from './shared/utils.mjs';
 
 // ─────────────────────────────────────────────────────────────
@@ -563,6 +566,179 @@ projects:
       - url_launcher
 `;
 
+// ─────────────────────────────────────────────────────────────
+// 源码快照冻结（--snapshot）
+//
+// benchmarks/README.md 承诺 snapshots/<id>.json 记「commit + 源码哈希 +
+// 期望功能清单」，但很长一段时间脚本里根本没有 --snapshot 这个参数 ——
+// 和「文档引用了不存在的文件」是同一类缺口。这里补实：
+//   · 指纹 = 每个源文件 sha1 + 字节数，按路径排序后拼成清单，再取 sha256
+//   · 路径进哈希：只改内容不改文件数、或只加空文件，都必须让指纹变化
+//   · 适配产物（ohos/ .flutter-ohos/ 等）不进指纹，适配前后可重算复验
+//   · commit 必须与 .fetch.json 一致，否则拒绝冻结（防下载错版本）
+//   · 期望功能清单没采集到就写 not-collected，不编造
+// ─────────────────────────────────────────────────────────────
+
+/** 适配过程产生的目录不进「迁移前」指纹；重跑 --snapshot 应当幂等。 */
+export const SNAPSHOT_EXCLUDE_DIRS = new Set([
+  '.git', '.dart_tool', 'build', 'ohos', 'oh_modules', 'node_modules',
+  '.hvigor', '.idea', '.vscode', '.flutter-ohos', '.workbuddy',
+]);
+// pubspec.lock / .flutter-plugins* 是 `flutter pub get` 的生成物，不是上游源码。
+// 排除它们，适配前后重跑 --snapshot 才能幂等；否则「没改源码却指纹变了」会变成噪音。
+const SNAPSHOT_EXCLUDE_FILES = new Set([
+  '.fetch.json', '.DS_Store', 'pubspec.lock', '.packages',
+  '.flutter-plugins', '.flutter-plugins-dependencies',
+]);
+
+/** 相对路径是否纳入指纹。抽成纯函数是为了能写负向单测。 */
+export function isSnapshotFile(rel) {
+  const parts = String(rel ?? '').split('/');
+  if (parts.some((x) => SNAPSHOT_EXCLUDE_DIRS.has(x))) return false;
+  return !SNAPSHOT_EXCLUDE_FILES.has(parts[parts.length - 1]);
+}
+
+/** 排序后拼清单再取 sha256；entry 顺序变化不影响结果，内容/路径变化一定影响。 */
+export function computeSourceHash(entries) {
+  const norm = (entries ?? [])
+    .map((e) => ({
+      path: String(e.path ?? '').replace(/\\/g, '/'),
+      sha1: String(e.sha1 ?? ''),
+      bytes: Number(e.bytes ?? 0),
+    }))
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  const manifest = norm.map((e) => `${e.path}\t${e.sha1}\t${e.bytes}`).join('\n');
+  return createHash('sha256').update(manifest, 'utf8').digest('hex');
+}
+
+/** 清单 commit 不合格、或与本地源码标记不一致时，拒绝冻结。 */
+export function checkSnapshotCommit(yamlCommit, fetchedCommit) {
+  const ref = checkCommitRef(yamlCommit);
+  if (!ref.ok) return { ok: false, why: `projects.yaml 的 commit 不合格：${ref.why}` };
+  if (fetchedCommit != null && String(fetchedCommit) !== String(yamlCommit)) {
+    return { ok: false, why: `本地源码 commit ${fetchedCommit} 与清单 ${yamlCommit} 不一致` };
+  }
+  return { ok: true };
+}
+
+export async function collectSourceFingerprint(dir) {
+  const root = path.resolve(dir);
+  const all = await walk(root, { maxDepth: 16, skip: SNAPSHOT_EXCLUDE_DIRS });
+  const files = [];
+  let totalBytes = 0;
+  for (const f of all) {
+    const rel = path.relative(root, f).split(path.sep).join('/');
+    if (!isSnapshotFile(rel)) continue;
+    let buf;
+    try { buf = await readFile(f); } catch { continue; }
+    files.push({
+      path: rel,
+      sha1: createHash('sha1').update(buf).digest('hex'),
+      bytes: buf.length,
+    });
+    totalBytes += buf.length;
+  }
+  files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  return {
+    fileCount: files.length,
+    totalBytes,
+    sourceHash: computeSourceHash(files),
+    files,
+  };
+}
+
+/**
+ * 清单里的 `subdir`（如 localsend 的 `app`）指向真正的 Flutter 工程根。
+ * 指纹仍覆盖整个仓库，但行数/依赖审计必须落在工程根上，否则会把
+ * 「仓库根没有 pubspec.yaml」误记成「项目没有依赖、0 行代码」。
+ * 拒绝绝对路径与 `..`：清单是数据，不能让它越界读宿主机目录。
+ */
+export function resolveProjectRoot(root, subdir) {
+  const base = path.resolve(root);
+  if (!subdir) return base;
+  const s = String(subdir);
+  if (path.isAbsolute(s) || s.split(/[\\/]/).includes('..')) return null;
+  return path.resolve(base, s);
+}
+
+/** 生成一个可复核的快照对象。返回 { ok, value | error }，不直接写盘。 */
+export async function createSnapshot(project, srcDir) {
+  const root = path.resolve(srcDir);
+  const stampPath = path.join(root, '.fetch.json');
+  let fetchedCommit = null;
+  let tarballSha256 = null;
+  if (await isFile(stampPath)) {
+    try {
+      const stamp = JSON.parse(await readText(stampPath) ?? '{}');
+      fetchedCommit = stamp.commit ?? null;
+      tarballSha256 = stamp.tarballSha256 ?? null;
+    } catch { /* stamp 坏了就当成没有，由下面按目录内容判 */ }
+  }
+  const commitCheck = checkSnapshotCommit(project.commit, fetchedCommit);
+  if (!commitCheck.ok) return { ok: false, error: commitCheck.why };
+
+  const fp = await collectSourceFingerprint(root);
+  if (fp.fileCount === 0) return { ok: false, error: '源码目录里没有可纳入指纹的文件' };
+  const projectRoot = resolveProjectRoot(root, project.subdir);
+  if (!projectRoot) return { ok: false, error: `subdir 非法（越界）：${project.subdir}` };
+  if (!(await isDir(projectRoot))) {
+    return { ok: false, error: `subdir 指向的工程根不存在：${projectRoot}` };
+  }
+  const audit = await auditLocalProject(projectRoot);
+
+  const value = {
+    schema: 'flutter-ohos-benchmarks/snapshot@1',
+    id: project.id,
+    tier: project.tier,
+    repo: project.repo,
+    branch: project.branch ?? null,
+    commit: project.commit,
+    license: project.license,
+    generatedAt: new Date().toISOString(),
+    source: {
+      kind: 'upstream-tarball-at-commit',
+      commitVerifiedBy: fetchedCommit ? '.fetch.json 与 projects.yaml 一致' : '仅 projects.yaml（无本地下载标记）',
+      tarballSha256,
+    },
+    fingerprint: {
+      algorithm: 'sha1/文件 + 按路径排序拼清单后 sha256',
+      fileCount: fp.fileCount,
+      totalBytes: fp.totalBytes,
+      sourceHash: fp.sourceHash,
+      excludedDirs: [...SNAPSHOT_EXCLUDE_DIRS],
+      excludedFiles: [...SNAPSHOT_EXCLUDE_FILES],
+      files: fp.files,
+    },
+    projectRoot: project.subdir ?? '.',
+    fingerprintRoot: '.',
+    measurement: {
+      // projects.yaml 的 loc 是**总行数**口径（l2_pikapika 31635 ≈ 实测 totalLines 31858），
+      // 而 locMethod 旧文案写的是"排除空行与注释"的 codeLines 口径 —— 两者差约 10%。
+      // 此处两个都记，loc 对齐清单，codeLines 另行留证；不擅自改任何一个数。
+      loc: audit.dart.totalLines,
+      locDefinition: 'lib/**/*.dart 与 test/**/*.dart 的总行数（含空行与注释）',
+      totalLines: audit.dart.totalLines,
+      codeLines: audit.dart.codeLines,
+      codeLinesDefinition: '同一文件集，排除空行与以 // 开头的整行注释；脚本当前未排除 *.g.dart / generated/ 生成代码',
+      locSource: 'measured',
+      auditedRoot: project.subdir ?? '.',
+      dartFiles: audit.dart.files,
+      depCount: audit.deps.length,
+      deps: audit.deps,
+      plugins: project.plugins ?? [],
+      countedInDenominator: project.countedInDenominator === true,
+    },
+    // 功能清单必须来自真机遍历，没跑就写没跑 —— 不许用 pubspec 猜一份充数
+    featureChecklist: {
+      status: 'not-collected',
+      items: [],
+      note: '期望功能清单需逐个功能人工/真机确认后填入；此处不编造，也不从依赖名反推。',
+    },
+    reproduce: 'node scripts/benchmark_audit.mjs --yaml benchmarks/projects.yaml --snapshot --id <id> --cache benchmarks/_cache',
+  };
+  return { ok: true, value };
+}
+
 export function runSelfTest() {
   const results = [];
   const push = (assertion, desc, pass, got) => results.push({ assertion, desc, pass, got });
@@ -749,6 +925,57 @@ flutter:
     push('S2', '识别 Flutter 工程（有 flutter 依赖或 flutter 段）', p.isFlutter === true, String(p.isFlutter));
   }
 
+  // ── 源码快照指纹（--snapshot）──
+  {
+    const base = [
+      { path: 'lib/a.dart', sha1: 'a'.repeat(40), bytes: 10 },
+      { path: 'lib/b.dart', sha1: 'b'.repeat(40), bytes: 20 },
+    ];
+    const h = computeSourceHash(base);
+    push('F1', '同一组文件重复计算必须幂等', computeSourceHash(base) === h, h.slice(0, 12));
+    push('F2', '打乱 entry 顺序不改变指纹（排序生效）',
+      computeSourceHash([...base].reverse()) === h, '');
+    push('F3', '改一个文件内容必须改变指纹',
+      computeSourceHash([{ ...base[0], sha1: 'c'.repeat(40) }, base[1]]) !== h, '');
+    push('F4', '新增一个空文件也必须改变指纹（路径与文件数进哈希）',
+      computeSourceHash([...base, { path: 'lib/empty.dart', sha1: '0'.repeat(40), bytes: 0 }]) !== h, '');
+    push('F5', '改文件名但内容不变也要改变指纹',
+      computeSourceHash([{ ...base[0], path: 'lib/a2.dart' }, base[1]]) !== h, '');
+  }
+  {
+    const sha = '0123456789abcdef0123456789abcdef01234567';
+    const sha2 = 'fedcba9876543210fedcba9876543210fedcba98';
+    push('F6', 'commit 一致才允许冻结', checkSnapshotCommit(sha, sha).ok, '');
+    push('F7', '本地源码 commit 与清单不一致必须拒绝',
+      !checkSnapshotCommit(sha, sha2).ok, JSON.stringify(checkSnapshotCommit(sha, sha2)));
+    push('F8', '清单写成分支名必须拒绝冻结',
+      !checkSnapshotCommit('master', null).ok, JSON.stringify(checkSnapshotCommit('master', null)));
+  }
+  {
+    push('F9', 'ohos/ 与 .flutter-ohos/ 产物不进迁移前指纹',
+      !isSnapshotFile('ohos/entry/src/main/module.json5')
+      && !isSnapshotFile('.flutter-ohos/build.json'), '');
+    push('F10', '下载标记与 pub get 生成物不进指纹，但上游 .metadata 要进',
+      !isSnapshotFile('.fetch.json') && !isSnapshotFile('pubspec.lock')
+      && !isSnapshotFile('.flutter-plugins-dependencies')
+      && isSnapshotFile('.metadata') && isSnapshotFile('lib/main.dart'), '');
+  }
+  {
+    push('F11', 'subdir 指向仓库内的工程根，无 subdir 时就是仓库根',
+      resolveProjectRoot('/tmp/p', 'app') === path.resolve('/tmp/p/app')
+      && resolveProjectRoot('/tmp/p', null) === path.resolve('/tmp/p'), '');
+    push('F12', 'subdir 越界（.. 或绝对路径）必须拒绝',
+      resolveProjectRoot('/tmp/p', '../etc') === null
+      && resolveProjectRoot('/tmp/p', '/etc') === null, '');
+  }
+  {
+    // 锁死两个行数口径：清单 loc=totalLines，代码行数单独记。
+    // 曾有文档写"排除空行/注释"却填了总行数，差约 10%，验收时无法复算。
+    const c = countDartLines([{ path: 'lib/a.dart', text: '\n// 注释\nvoid f() {}\n' }]);
+    push('F13', 'totalLines 含空行与注释、codeLines 只数有效行，两者必须都能取到',
+      c.totalLines === 4 && c.codeLines === 1, JSON.stringify(c));
+  }
+
   const failed = results.filter((r) => !r.pass);
   return { schema: 'flutter-ohos-expert/benchmark_audit@1/self-test', total: results.length, pass: results.length - failed.length, fail: failed.length, failures: failed.map((r) => `${r.assertion}:${r.desc}`), results };
 }
@@ -764,6 +991,90 @@ async function mainFn() {
     const r = runSelfTest();
     await emit(r, { exitCode: r.fail === 0 ? 0 : 1 });
     return r.fail === 0 ? 0 : 1;
+  }
+
+  // `--snapshot` 必须放在 `--yaml` 之前：它需要读清单，但产出的是快照而不是结构校验。
+  if (args.snapshot) {
+    if (!args.yaml) {
+      await emit({
+        schema: 'flutter-ohos-expert/benchmark_audit@1/snapshot',
+        ok: false,
+        error: { message: '--snapshot 需要同时给 --yaml <path>（commit / 分层 / 许可都从清单取，不许手填）' },
+      }, { exitCode: 2 });
+      return 2;
+    }
+    const file = path.resolve(args.yaml);
+    if (!(await isFile(file))) throw new Error(`清单不存在：${file}`);
+    const manifest = parseProjectsYaml(await readText(file));
+    const base = path.dirname(file);
+    const cacheDir = path.resolve(args.cache ?? path.join(base, '_cache'));
+    const outDir = path.resolve(args.out ?? path.join(base, 'snapshots'));
+    const candidates = (manifest.projects ?? [])
+      .filter((p) => p.source === 'upstream' && !p.planned && isSha40(p.commit));
+    const targets = args.id
+      ? candidates.filter((p) => p.id === args.id)
+      : candidates;
+    if (args.id && targets.length === 0) {
+      await emit({
+        schema: 'flutter-ohos-expert/benchmark_audit@1/snapshot',
+        ok: false,
+        error: { message: `清单里找不到可冻结的 id=${args.id}（或该条目 commit 不是 40 位 SHA）` },
+      }, { exitCode: 2 });
+      return 2;
+    }
+    const rows = [];
+    for (const p of targets) {
+      const srcDir = args.project ? path.resolve(args.project) : path.join(cacheDir, p.id);
+      if (!(await isDir(srcDir))) {
+        rows.push({ id: p.id, status: 'skipped', reason: `本地源码不存在：${srcDir}` });
+        continue;
+      }
+      const snap = await createSnapshot(p, srcDir);
+      if (!snap.ok) {
+        rows.push({ id: p.id, status: 'error', reason: snap.error });
+        continue;
+      }
+      const outPath = path.join(outDir, `${p.id}.json`);
+      await ensureDir(path.dirname(outPath));
+      await writeFile(outPath, `${JSON.stringify(snap.value, null, 2)}\n`, 'utf8');
+      rows.push({
+        id: p.id,
+        status: 'frozen',
+        out: outPath,
+        sourceHash: snap.value.fingerprint.sourceHash,
+        fileCount: snap.value.fingerprint.fileCount,
+        loc: snap.value.measurement.loc,
+        locSource: snap.value.measurement.locSource,
+      });
+    }
+    const errors = rows.filter((r) => r.status === 'error');
+    const missing = rows.filter((r) => r.status === 'skipped');
+    const frozen = rows.filter((r) => r.status === 'frozen').length;
+    // 指定 --id 时，缺源码就是失败（不是"没跑"）—— 否则单点冻结会静默什么都不做
+    const ok = errors.length === 0 && !(args.id && missing.length > 0);
+    await emit({
+      schema: 'flutter-ohos-expert/benchmark_audit@1/snapshot',
+      ok,
+      yaml: file,
+      cacheDir,
+      outDir,
+      coverage: {
+        candidates: targets.length,
+        frozen,
+        skipped: missing.length,
+        complete: frozen === targets.length && targets.length > 0,
+      },
+      frozen,
+      skipped: missing,
+      errors,
+      rows,
+      nextAction: ok
+        ? (frozen === targets.length
+          ? '指纹已冻结；适配后重跑同一命令，sourceHash 应保持不变（产物目录已排除）'
+          : `只冻结了 ${frozen}/${targets.length}：其余条目本地源码未下载，分母仍不完整`)
+        : '先修 errors / 补齐本地源码，再谈跑分',
+    }, { exitCode: ok ? 0 : 1 });
+    return ok ? 0 : 1;
   }
 
   if (args.yaml) {
@@ -828,11 +1139,16 @@ async function mainFn() {
   await emit({
     schema: 'flutter-ohos-expert/benchmark_audit@1',
     ok: false,
-    error: { message: '需要 --yaml <path> / --project <dir> / --remote owner/repo / --self-test 之一' },
+    error: { message: '需要 --yaml <path> [+ --snapshot] / --project <dir> / --remote owner/repo / --self-test 之一' },
   }, { exitCode: 2 });
   return 2;
 }
 
 await main('benchmark_audit', mainFn);
 
-export default { parseProjectsYaml, validateManifest, validateProject, checkCommitRef, checkLicense, auditLocalProject, fetchRemoteMeta, runSelfTest };
+export default {
+  parseProjectsYaml, validateManifest, validateProject, checkCommitRef, checkLicense,
+  auditLocalProject, fetchRemoteMeta, runSelfTest,
+  isSnapshotFile, computeSourceHash, checkSnapshotCommit, collectSourceFingerprint,
+  createSnapshot, resolveProjectRoot, SNAPSHOT_EXCLUDE_DIRS,
+};

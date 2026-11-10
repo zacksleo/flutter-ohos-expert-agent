@@ -1,0 +1,1234 @@
+{
+  "schema": "flutter-ohos-expert/triage@1",
+  "ok": true,
+  "generatedAt": "2026-11-10T01:32:31.111Z",
+  "source": "/Users/zacksleo/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/results/benchmark-3proj-20261110/l2_pikapika/project-graph.json",
+  "project": "pikapika",
+  "offline": true,
+  "runtimeErrors": [],
+  "degraded": [
+    {
+      "package": "permission_handler",
+      "decidedBy": "hub-surface-unresolved",
+      "assertion": "N10"
+    },
+    {
+      "package": "url_launcher",
+      "decidedBy": "hub-surface-unresolved",
+      "assertion": "N10"
+    },
+    {
+      "package": "image_picker",
+      "decidedBy": "hub-surface-unresolved",
+      "assertion": "N10"
+    }
+  ],
+  "neverAssertions": [
+    {
+      "id": "N1",
+      "rule": "禁止用「包名像已适配」判定 T0",
+      "why": "包名像\"已适配\"但 platforms 里没有 ohos 的包不少；加了依赖却完全不生效",
+      "correct": "T0 判定必须落到 pubspec.yaml 的实际字段：platforms.ohos.pluginClass 存在 → 整合式"
+    },
+    {
+      "id": "N2",
+      "rule": "禁止用 atomgit 页面 HTTP 状态码判断仓库是否存在",
+      "why": "atomgit 是 SPA，对任何 URL 都返回 200；状态码不携带\"存在性\"信息",
+      "correct": "走 API：GET /api/v5/repos/<owner>/<repo>，以 404 与 200 的 JSON 区分"
+    },
+    {
+      "id": "N3",
+      "rule": "禁止用 pub.dev 的 platforms 字段判断是否支持鸿蒙",
+      "why": "鸿蒙适配库该字段常为 {} —— pubspec 里没有标准 ohos 平台声明时就留空",
+      "correct": "读该包 pubspec.yaml 的 flutter.plugin.platforms.ohos，或看包里是否有 ohos/ 目录"
+    },
+    {
+      "id": "N4",
+      "rule": "禁止用 flutter_<库名> 去找鸿蒙兼容包",
+      "why": "CPF 的命名约定是 fluttertpc_<库名>，不是 flutter_<库名>",
+      "correct": "按 fluttertpc_<name> 与 <name>_ohos 两种形态查"
+    },
+    {
+      "id": "N5",
+      "rule": "禁止用 atomgit raw URL 直接取文件内容",
+      "why": "raw URL 返回的是 SPA 的 HTML 壳，不是文件内容",
+      "correct": "走 API contents 接口，返回体是 base64，需解码"
+    },
+    {
+      "id": "N6",
+      "rule": "禁止用 versions 字段的顺序判断\"最新可用版本\"",
+      "why": "预发布版（dev/beta）会排在正式版前面，而 dev 版可能指向失效源",
+      "correct": "过滤预发布标记后取最高稳定版；并核对 repositoryUrl 是否 HTTPS"
+    },
+    {
+      "id": "N7",
+      "rule": "禁止把单个组织的检索结果当作生态全貌",
+      "why": "同一能力可能被多个组织适配过；只搜一个组织会漏判成\"无适配\"",
+      "correct": "全站搜（CPF 组织 + 关键字 + pub.dev 同族），交叉验证"
+    },
+    {
+      "id": "N8",
+      "rule": "禁止把\"没搜到\"等同于\"不存在\"",
+      "why": "检索失败、离线、网络受限都会导致没搜到，但包可能真实存在",
+      "correct": "区分三态：confirmed-exists / confirmed-absent / unknown。unknown 不得判 T3"
+    },
+    {
+      "id": "N9",
+      "rule": "禁止用候选适配包（<name>_ohos）的 platforms 判断主包是否\"整合式\"",
+      "why": "候选包自己的 platforms 里必然有 ohos —— 拿它当依据，integrated-union 恒成立，未整合式分支永远不可达。真实后果是把\"需要改主包 pubspec 才能生效\"的包判成\"零改动\"，编译通过、运行时 MissingPluginException。",
+      "correct": "只读**主包自己**的 flutter.plugin.platforms.ohos 是否存在"
+    },
+    {
+      "id": "N10",
+      "rule": "禁止因联邦插件主包自身没有原生代码就判 T3",
+      "why": "联邦插件的原生实现在 default_package 指向的子包里，主包目录下没有 android/ios 是**正常结构**，不是\"没有原生实现\"。据空 surface 判 T3，会把一个完全可适配的插件判成\"鸿蒙没有这个能力\"，直接放弃桥接。",
+      "correct": "联邦主包必须先把 surface 提取落到 default_package 子包；子包也空才算真的无原生面"
+    }
+  ],
+  "summary": {
+    "total": 25,
+    "T0": 0,
+    "T1": 18,
+    "T2": 0,
+    "T3": 0,
+    "T-NA": 0,
+    "T-PLAT": 0,
+    "unresolved": 7,
+    "coverage": 0.72
+  },
+  "gate": {
+    "id": "Gate2",
+    "name": "形态判定",
+    "open": false,
+    "reason": "7 个依赖未判定：permission_handler, url_launcher, image_cropper, image_picker, file_picker, uri_to_file, uni_links",
+    "nextAction": "恢复网络重跑，或人工确认未判定项；「待定」不是结论，是没做完"
+  },
+  "packages": [
+    {
+      "package": "cupertino_icons",
+      "version": "^1.0.2",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "isolate",
+      "version": "^2.1.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "event",
+      "version": "^2.0.5",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "flutter_svg",
+      "version": "^1.0.3",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "flutter_styled_toast",
+      "version": "2.0.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "another_xlider",
+      "version": "^1.0.1+2",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "scrollable_positioned_list",
+      "version": "^0.2.0-nullsafety.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "permission_handler",
+      "version": "^10.1.0",
+      "type": "T2?",
+      "typeLabel": "待定（联邦子包原生面未定位）",
+      "confidence": "none",
+      "decidedBy": "hub-surface-unresolved",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android",
+                "ios",
+                "windows"
+              ]
+            }
+          ]
+        },
+        {
+          "step": "A→FED",
+          "question": "原生代码在主包自身还是委派给子包？",
+          "answer": "委派给子包（联邦插件主包）",
+          "reasons": [
+            "platforms 中 android/ios/windows 均带 default_package → permission_handler_android, permission_handler_apple, permission_handler_windows",
+            "主包目录下 android=false ios=false → 自身无原生目录",
+            "后续判定：surface 提取落到子包；T0 形态看主包 platforms 而非候选包"
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "unknown",
+          "reasons": [],
+          "note": "离线模式：未做网络检索。按 N8，unknown 不得判 T3/无适配。"
+        },
+        {
+          "step": "C",
+          "question": "鸿蒙有没有对应能力？",
+          "answer": "联邦主包，原生面在子包 permission_handler_android/permission_handler_apple/permission_handler_windows 中",
+          "reasons": [
+            "判定 A 命中的\"原生实现\"来自 android/ios/windows 的 default_package 委派，主包自身无原生目录",
+            "实际扫描目录：permission_handler"
+          ]
+        },
+        {
+          "step": "C→?",
+          "question": "联邦主包空 surface 能否判 T3？",
+          "answer": "不能（N10）",
+          "reasons": [
+            "主包自身无原生目录是联邦插件的正常结构",
+            "未定位到 default_package 子包原生面 = 证据不完备，不等于平台无此能力"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "locate-federated-child",
+          "note": "解析 default_package 指向的子包重新提取 surface，或人工确认子包确无原生代码"
+        }
+      ],
+      "gap": {
+        "kind": "unknown-hub-surface",
+        "note": "N10：不得据联邦主包空 surface 判 T3"
+      },
+      "blockers": [],
+      "surface": {
+        "package": "permission_handler",
+        "channels": [],
+        "nativeCalls": [],
+        "permissions": [],
+        "scannedDirs": [
+          "permission_handler"
+        ]
+      },
+      "unresolved": true,
+      "neverViolation": {
+        "id": "N10",
+        "rule": "禁止因联邦插件主包自身没有原生代码就判 T3"
+      },
+      "summary": "T2? 待定：联邦子包原生面未定位（N10），不得判 T3"
+    },
+    {
+      "package": "url_launcher",
+      "version": "^6.0.9",
+      "type": "T2?",
+      "typeLabel": "待定（联邦子包原生面未定位）",
+      "confidence": "none",
+      "decidedBy": "hub-surface-unresolved",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android",
+                "ios",
+                "linux",
+                "macos",
+                "windows"
+              ]
+            }
+          ]
+        },
+        {
+          "step": "A→FED",
+          "question": "原生代码在主包自身还是委派给子包？",
+          "answer": "委派给子包（联邦插件主包）",
+          "reasons": [
+            "platforms 中 android/ios/linux/macos/web/windows 均带 default_package → url_launcher_android, url_launcher_ios, url_launcher_linux, url_launcher_macos, url_launcher_web, url_launcher_windows",
+            "主包目录下 android=false ios=false → 自身无原生目录",
+            "后续判定：surface 提取落到子包；T0 形态看主包 platforms 而非候选包"
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "unknown",
+          "reasons": [],
+          "note": "离线模式：未做网络检索。按 N8，unknown 不得判 T3/无适配。"
+        },
+        {
+          "step": "C",
+          "question": "鸿蒙有没有对应能力？",
+          "answer": "联邦主包，原生面在子包 url_launcher_android/url_launcher_ios/url_launcher_linux/url_launcher_macos/url_launcher_web/url_launcher_windows 中",
+          "reasons": [
+            "判定 A 命中的\"原生实现\"来自 android/ios/linux/macos/web/windows 的 default_package 委派，主包自身无原生目录",
+            "实际扫描目录：url_launcher"
+          ]
+        },
+        {
+          "step": "C→?",
+          "question": "联邦主包空 surface 能否判 T3？",
+          "answer": "不能（N10）",
+          "reasons": [
+            "主包自身无原生目录是联邦插件的正常结构",
+            "未定位到 default_package 子包原生面 = 证据不完备，不等于平台无此能力"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "locate-federated-child",
+          "note": "解析 default_package 指向的子包重新提取 surface，或人工确认子包确无原生代码"
+        }
+      ],
+      "gap": {
+        "kind": "unknown-hub-surface",
+        "note": "N10：不得据联邦主包空 surface 判 T3"
+      },
+      "blockers": [],
+      "surface": {
+        "package": "url_launcher",
+        "channels": [],
+        "nativeCalls": [],
+        "permissions": [],
+        "scannedDirs": [
+          "url_launcher"
+        ]
+      },
+      "unresolved": true,
+      "neverViolation": {
+        "id": "N10",
+        "rule": "禁止因联邦插件主包自身没有原生代码就判 T3"
+      },
+      "summary": "T2? 待定：联邦子包原生面未定位（N10），不得判 T3"
+    },
+    {
+      "package": "clipboard",
+      "version": "^0.1.3",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "photo_view",
+      "version": "0.14.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "multi_select_flutter",
+      "version": "^4.0.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "modal_bottom_sheet",
+      "version": "^3.0.0-pre",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "image_cropper",
+      "version": "1.5.0",
+      "type": "T2?",
+      "typeLabel": "待定（生态检索不完备）",
+      "confidence": "none",
+      "decidedBy": "insufficient-search",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android",
+                "ios"
+              ]
+            },
+            {
+              "site": "dir.android",
+              "hit": true
+            },
+            {
+              "site": "dir.ios",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "unknown",
+          "reasons": [],
+          "note": "离线模式：未做网络检索。按 N8，unknown 不得判 T3/无适配。"
+        },
+        {
+          "step": "C",
+          "question": "鸿蒙有没有对应能力？",
+          "answer": "提取到 2 处系统 API 调用",
+          "reasons": [
+            "android:Build.VERSION.SDK_INT",
+            "android:Build.VERSION_CODES.KITKAT"
+          ]
+        },
+        {
+          "step": "C→?",
+          "question": "生态检索不完备，能否判 T3？",
+          "answer": "不能（N8）",
+          "reasons": [
+            "没搜到 ≠ 不存在。检索失败/离线/受限都会导致 unknown，包可能真实存在"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "retry-search",
+          "note": "恢复网络后重跑；或人工确认适配包是否存在"
+        }
+      ],
+      "gap": {
+        "kind": "unknown-ecosystem",
+        "note": "N8：unknown 不得判 T3"
+      },
+      "blockers": [],
+      "surface": {
+        "package": "image_cropper",
+        "channels": [],
+        "nativeCalls": [
+          {
+            "platform": "android",
+            "line": 50,
+            "api": "Build.VERSION.SDK_INT",
+            "text": "final boolean isKitKat = Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT;",
+            "from": "image_cropper",
+            "file": "android/src/main/java/vn/hunghd/flutter/plugins/imagecropper/FileUtils.java"
+          },
+          {
+            "platform": "android",
+            "line": 50,
+            "api": "Build.VERSION_CODES.KITKAT",
+            "text": "final boolean isKitKat = Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT;",
+            "from": "image_cropper",
+            "file": "android/src/main/java/vn/hunghd/flutter/plugins/imagecropper/FileUtils.java"
+          }
+        ],
+        "permissions": [],
+        "scannedDirs": [
+          "image_cropper"
+        ]
+      },
+      "unresolved": true,
+      "summary": "T2? 待定：生态检索不完备，需重试或人工确认（不得按 N8 判 T3）"
+    },
+    {
+      "package": "image_picker",
+      "version": "^0.8.6",
+      "type": "T2?",
+      "typeLabel": "待定（联邦子包原生面未定位）",
+      "confidence": "none",
+      "decidedBy": "hub-surface-unresolved",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android",
+                "ios"
+              ]
+            }
+          ]
+        },
+        {
+          "step": "A→FED",
+          "question": "原生代码在主包自身还是委派给子包？",
+          "answer": "委派给子包（联邦插件主包）",
+          "reasons": [
+            "platforms 中 android/ios/web 均带 default_package → image_picker_android, image_picker_ios, image_picker_for_web",
+            "主包目录下 android=false ios=false → 自身无原生目录",
+            "后续判定：surface 提取落到子包；T0 形态看主包 platforms 而非候选包"
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "unknown",
+          "reasons": [],
+          "note": "离线模式：未做网络检索。按 N8，unknown 不得判 T3/无适配。"
+        },
+        {
+          "step": "C",
+          "question": "鸿蒙有没有对应能力？",
+          "answer": "联邦主包，原生面在子包 image_picker_android/image_picker_ios/image_picker_for_web 中",
+          "reasons": [
+            "判定 A 命中的\"原生实现\"来自 android/ios/web 的 default_package 委派，主包自身无原生目录",
+            "实际扫描目录：image_picker"
+          ]
+        },
+        {
+          "step": "C→?",
+          "question": "联邦主包空 surface 能否判 T3？",
+          "answer": "不能（N10）",
+          "reasons": [
+            "主包自身无原生目录是联邦插件的正常结构",
+            "未定位到 default_package 子包原生面 = 证据不完备，不等于平台无此能力"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "locate-federated-child",
+          "note": "解析 default_package 指向的子包重新提取 surface，或人工确认子包确无原生代码"
+        }
+      ],
+      "gap": {
+        "kind": "unknown-hub-surface",
+        "note": "N10：不得据联邦主包空 surface 判 T3"
+      },
+      "blockers": [],
+      "surface": {
+        "package": "image_picker",
+        "channels": [],
+        "nativeCalls": [],
+        "permissions": [],
+        "scannedDirs": [
+          "image_picker"
+        ]
+      },
+      "unresolved": true,
+      "neverViolation": {
+        "id": "N10",
+        "rule": "禁止因联邦插件主包自身没有原生代码就判 T3"
+      },
+      "summary": "T2? 待定：联邦子包原生面未定位（N10），不得判 T3"
+    },
+    {
+      "package": "file_picker",
+      "version": "5.2.5",
+      "type": "T2?",
+      "typeLabel": "待定（生态检索不完备）",
+      "confidence": "none",
+      "decidedBy": "insufficient-search",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android",
+                "ios",
+                "macos",
+                "windows",
+                "linux"
+              ]
+            },
+            {
+              "site": "dir.android",
+              "hit": true
+            },
+            {
+              "site": "dir.ios",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "unknown",
+          "reasons": [],
+          "note": "离线模式：未做网络检索。按 N8，unknown 不得判 T3/无适配。"
+        },
+        {
+          "step": "C",
+          "question": "鸿蒙有没有对应能力？",
+          "answer": "提取到 8 处系统 API 调用",
+          "reasons": [
+            "android:Build.VERSION.SDK_INT",
+            "android:Build.VERSION_CODES.LOLLIPOP",
+            "android:Build.VERSION_CODES.KITKAT",
+            "android:Build.VERSION.SDK_INT",
+            "android:Build.VERSION_CODES.R",
+            "android:Build.VERSION_CODES.LOLLIPOP",
+            "android:getSystemService(Context.STORAGE_SERVICE)",
+            "android:StorageManager.getClass"
+          ]
+        },
+        {
+          "step": "C→?",
+          "question": "生态检索不完备，能否判 T3？",
+          "answer": "不能（N8）",
+          "reasons": [
+            "没搜到 ≠ 不存在。检索失败/离线/受限都会导致 unknown，包可能真实存在"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "retry-search",
+          "note": "恢复网络后重跑；或人工确认适配包是否存在"
+        }
+      ],
+      "gap": {
+        "kind": "unknown-ecosystem",
+        "note": "N8：unknown 不得判 T3"
+      },
+      "blockers": [],
+      "surface": {
+        "package": "file_picker",
+        "channels": [],
+        "nativeCalls": [
+          {
+            "platform": "android",
+            "line": 110,
+            "api": "Build.VERSION.SDK_INT",
+            "text": "if (type.equals(\"dir\") && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {",
+            "from": "file_picker",
+            "file": "android/src/main/java/com/mr/flutter/plugin/filepicker/FilePickerDelegate.java"
+          },
+          {
+            "platform": "android",
+            "line": 110,
+            "api": "Build.VERSION_CODES.LOLLIPOP",
+            "text": "if (type.equals(\"dir\") && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {",
+            "from": "file_picker",
+            "file": "android/src/main/java/com/mr/flutter/plugin/filepicker/FilePickerDelegate.java"
+          },
+          {
+            "platform": "android",
+            "line": 181,
+            "api": "Build.VERSION_CODES.KITKAT",
+            "text": "@RequiresApi(api = Build.VERSION_CODES.KITKAT)",
+            "from": "file_picker",
+            "file": "android/src/main/java/com/mr/flutter/plugin/filepicker/FileUtils.java"
+          },
+          {
+            "platform": "android",
+            "line": 189,
+            "api": "Build.VERSION.SDK_INT",
+            "text": "if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {",
+            "from": "file_picker",
+            "file": "android/src/main/java/com/mr/flutter/plugin/filepicker/FileUtils.java"
+          },
+          {
+            "platform": "android",
+            "line": 189,
+            "api": "Build.VERSION_CODES.R",
+            "text": "if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {",
+            "from": "file_picker",
+            "file": "android/src/main/java/com/mr/flutter/plugin/filepicker/FileUtils.java"
+          },
+          {
+            "platform": "android",
+            "line": 254,
+            "api": "Build.VERSION_CODES.LOLLIPOP",
+            "text": "if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return null;",
+            "from": "file_picker",
+            "file": "android/src/main/java/com/mr/flutter/plugin/filepicker/FileUtils.java"
+          },
+          {
+            "platform": "android",
+            "line": 257,
+            "api": "getSystemService(Context.STORAGE_SERVICE)",
+            "text": "(StorageManager) context.getSystemService(Context.STORAGE_SERVICE);",
+            "from": "file_picker",
+            "file": "android/src/main/java/com/mr/flutter/plugin/filepicker/FileUtils.java"
+          },
+          {
+            "platform": "android",
+            "line": 259,
+            "api": "StorageManager.getClass",
+            "text": "Method getVolumeList = mStorageManager.getClass().getMethod(\"getVolumeList\");",
+            "from": "file_picker",
+            "file": "android/src/main/java/com/mr/flutter/plugin/filepicker/FileUtils.java"
+          }
+        ],
+        "permissions": [
+          "ohos.permission.READ_IMAGEVIDEO"
+        ],
+        "scannedDirs": [
+          "file_picker"
+        ]
+      },
+      "unresolved": true,
+      "summary": "T2? 待定：生态检索不完备，需重试或人工确认（不得按 N8 判 T3）"
+    },
+    {
+      "package": "crop_image",
+      "version": "1.0.2",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "image",
+      "version": "^3.1.3",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "path",
+      "version": "^1.8.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "uri_to_file",
+      "version": "^0.2.0",
+      "type": "T2?",
+      "typeLabel": "待定（生态检索不完备）",
+      "confidence": "none",
+      "decidedBy": "insufficient-search",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android",
+                "ios"
+              ]
+            },
+            {
+              "site": "dir.android",
+              "hit": true
+            },
+            {
+              "site": "dir.ios",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "unknown",
+          "reasons": [],
+          "note": "离线模式：未做网络检索。按 N8，unknown 不得判 T3/无适配。"
+        },
+        {
+          "step": "C",
+          "question": "鸿蒙有没有对应能力？",
+          "answer": "未提取到系统 API",
+          "reasons": []
+        },
+        {
+          "step": "C→?",
+          "question": "生态检索不完备，能否判 T3？",
+          "answer": "不能（N8）",
+          "reasons": [
+            "没搜到 ≠ 不存在。检索失败/离线/受限都会导致 unknown，包可能真实存在"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "retry-search",
+          "note": "恢复网络后重跑；或人工确认适配包是否存在"
+        }
+      ],
+      "gap": {
+        "kind": "unknown-ecosystem",
+        "note": "N8：unknown 不得判 T3"
+      },
+      "blockers": [],
+      "surface": {
+        "package": "uri_to_file",
+        "channels": [],
+        "nativeCalls": [],
+        "permissions": [],
+        "scannedDirs": [
+          "uri_to_file"
+        ]
+      },
+      "unresolved": true,
+      "summary": "T2? 待定：生态检索不完备，需重试或人工确认（不得按 N8 判 T3）"
+    },
+    {
+      "package": "uni_links",
+      "version": "^0.5.1",
+      "type": "T2?",
+      "typeLabel": "待定（生态检索不完备）",
+      "confidence": "none",
+      "decidedBy": "insufficient-search",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android",
+                "ios"
+              ]
+            },
+            {
+              "site": "dir.android",
+              "hit": true
+            },
+            {
+              "site": "dir.ios",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "unknown",
+          "reasons": [],
+          "note": "离线模式：未做网络检索。按 N8，unknown 不得判 T3/无适配。"
+        },
+        {
+          "step": "C",
+          "question": "鸿蒙有没有对应能力？",
+          "answer": "未提取到系统 API",
+          "reasons": []
+        },
+        {
+          "step": "C→?",
+          "question": "生态检索不完备，能否判 T3？",
+          "answer": "不能（N8）",
+          "reasons": [
+            "没搜到 ≠ 不存在。检索失败/离线/受限都会导致 unknown，包可能真实存在"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "retry-search",
+          "note": "恢复网络后重跑；或人工确认适配包是否存在"
+        }
+      ],
+      "gap": {
+        "kind": "unknown-ecosystem",
+        "note": "N8：unknown 不得判 T3"
+      },
+      "blockers": [],
+      "surface": {
+        "package": "uni_links",
+        "channels": [],
+        "nativeCalls": [],
+        "permissions": [],
+        "scannedDirs": [
+          "uni_links"
+        ]
+      },
+      "unresolved": true,
+      "summary": "T2? 待定：生态检索不完备，需重试或人工确认（不得按 N8 判 T3）"
+    },
+    {
+      "package": "filesystem_picker",
+      "version": "^3.0.0-beta.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "easy_localization",
+      "version": "^3.0.7+1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "zoomable_positioned_list",
+      "version": "1.0.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "flutter_lints",
+      "version": "^1.0.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    }
+  ]
+}

@@ -622,6 +622,166 @@
   并配 `reason` / `usedScene` 字符串资源；`atm perm -g -i <tokenId> -p ...`。
 - **可自动化**：AI-06 一致性用例已内化；「权限声明前置检查」列入待验证清单。
 
+### P-37 NEVER 护栏在运行期抛异常，把「拦住一个错误结论」变成「整轮判型 0 产出」
+
+- **现象**：对 3 个真实基准项目跑 `triage_plugins.mjs`，全部 `rc=3`、
+  `triage.json` 0 字节；错误信息是 `[N10] 禁止因联邦插件主包自身没有原生代码就判 T3`。
+  `l2_pikapika` 有 25 个依赖、`l3_localsend` 有 66 个，结果一个都没留下。
+- **复现条件**：工程里存在联邦主包（原生面在 `default_package` 子包），
+  而 `resolveNativeDirs` / `extractSurface` 没定位到子包原生面；
+  此时 `fed.isHub && surface.nativeCalls.length === 0` 命中 N10，
+  `assertNever()` 直接抛异常，外层没有 per-package 兜底。
+- **根因**：NEVER 断言的正确用途是「禁止某种推理」，不是「终止整个进程」。
+  9 轮自造对照工程的插件都手工 vendor 过、原生面齐备，从没触发过；
+  真实项目一上来就触发，等于把护栏变成了单点炸弹。
+- **判别**：看 `runtimeErrors` / `degraded` 字段。单包不该影响其余包，
+  `summary.total` 必须等于依赖数；`Gate2` 可以因未判定项关闭，但不能没有产物。
+- **修法**：新增 `classifyNeverEvidence()`（运行期只**判定**是否违规，不抛），
+  命中 N10 时返回 `hubSurfaceUnresolvedResult()`（`T2? / unresolved:true`）；
+  `mainFn` 对每包加 try/catch，异常走 `degradePackageFailure()`。
+  自检仍直接调 `assertNever` 验证「违反即抛」，护栏本身没被削弱。
+  修复后三个项目分别产出 34 / 25 / 66 条判型，`runtimeErrors=0`。
+- **可自动化**：已内化为 triage 的 `degraded` / `runtimeErrors` 输出与 4 条自检。
+
+### P-38 文档写了命令，脚本根本没实现这个参数
+
+- **现象**：`benchmarks/README.md` 写
+  `benchmark_audit.mjs --yaml ... --snapshot` 可冻结快照，
+  但脚本当时只有 `--yaml / --project / --remote / --self-test`，源码里连
+  `snapshot` 关键字都没有；同一份 README 还写了
+  `eval_report.mjs --results <目录>`，而该脚本只支持 `--dir / --project`。
+- **根因**：与上一轮「`AGENTS.md` 引用不存在的 delivery-checklist.md」同类 ——
+  清单/文档承诺了交付，实现没跟上。子智能体会照着文档去调，静默拿到
+  「参数不存在」而不是「功能没做」。
+- **判别**：交叉引用检查只查**文件路径**，查不到 CLI 参数。
+  必须逐个核对文档里的 `--xxx` 与脚本 `parseArgs()` 分支。
+- **修法**：补实 `--snapshot`（文件级 sha1 + 排序清单 sha256、commit 一致性校验、
+  `coverage` 显式报 `frozen/candidates/complete`）；README 把 `--results` 改回
+  逐目录 `--dir` 并注明「批量汇总由调用方做，脚本不假装有批处理模式」。
+- **可自动化**：`benchmark_audit` 自检 F1–F13；`delivery-checklist` 的悬空路径检查
+  仍只管文件，CLI 参数核对列入待验证清单。
+
+### P-39 清单的 `loc` 是总行数，`locMethod` 却写的是代码行数 —— 唯一 measured 值无法复算
+
+- **现象**：冻结 `l2_pikapika` 快照时按 `locMethod.definition`（排除空行与 `//` 注释）
+  数出 28568 行，而清单标 `measured` 的值是 31635；实测 `totalLines=31858`，
+  与 31635 只差 0.7%。
+- **根因**：清单里的 loc 一直是 **totalLines** 口径，
+  `estimatedBy` 的校准系数 29.56 字节/行也是用 31635 反推的；
+  唯独 `definition` 文案写成了 codeLines。两个口径差约 10%，
+  谁都没发现，因为此前 9/10 的 loc 是估算值、根本没被复算过。
+- **判别**：snapshot 同时记 `totalLines` / `codeLines` / `loc`，
+  并写明各自定义；`loc` 对齐清单口径，另一个数单独留证，不擅自改任何一个。
+  本轮三个项目实测：`l1_ollama` 9966/7854（估算 13717，偏差 -27%）、
+  `l2_pikapika` 31858/28568（估算 31635）、`l3_localsend` 见报告（估算 155163）。
+- **修法**：`locMethod.definition` 改为总行数口径并加 `codeLinesNote`；
+  估算系数重校准列入 `openQuestions Q4`，本轮不动其余 9 个 estimated 值，
+  避免连锁改动把未实测的数字也「看起来变准了」。
+- **可自动化**：`benchmark_audit` 自检 F13 锁死两个口径都能取到。
+
+### P-40 pub workspace 工程：`subdir` 不只是路径前缀，还决定 `pub get` 在哪跑
+
+- **现象**：`l3_localsend` 仓库根 `pubspec.yaml` 只有
+  `name: _localsend_workspace` + `workspace: [app, packages/...]`，
+  `app/pubspec.yaml` 里是 `resolution: workspace`。
+  清单只标了 `subdir: app`，脚本此前完全没用这个字段。
+- **根因**：把「代码在子目录」当成纯路径问题。实际上
+  `flutter pub get` 要在 workspace 根解析，行数/依赖审计要落在 `app/`，
+  指纹则要覆盖整个仓库 —— 三个作用域并不相同。
+- **判别**：`createSnapshot` 的 `projectRoot` 记录相对工程根，
+  `fingerprintRoot` 固定为仓库根；`measurement.auditedRoot` 写 `subdir`。
+- **修法**：`resolveProjectRoot(root, subdir)` 定位审计根，
+  拒绝 `..` 与绝对路径（清单是数据，不能越界读宿主机）；
+  subdir 指向的目录不存在直接报错，不 silently 退化成 0 行。
+- **可自动化**：自检 F11/F12；`--snapshot` 实跑 `projectRoot=app`、
+  940 个文件指纹、`loc` 来自 `app/` 而非仓库根。
+
+### P-41 precheck 必须区分「环境阻塞」与「能力不通过」
+
+- **现象**：4 个候选跑 `flutter pub get`，3 个 `rc=69`：
+  `l1_ollama` 与 `l3_localsend` 的 git 依赖克隆报
+  `CONNECT tunnel failed, response 502`（`git ls-remote` 复测稳定 502），
+  `l2_folio` 的 `git://github.com/...` 报连接超时；只有 `l2_pikapika` `rc=0`。
+- **根因**：代理对 `github.com` 的 git 智能 HTTP 端点稳定封禁，
+  但 `api.github.com` / `codeload.github.com` 可达。
+  这是**环境**问题，不是项目与鸿蒙适配能力的问题；
+  混在一起记成「precheck 失败」会把编译成功率无端拉低且无法归因。
+- **判别**：`precheck.json` 里分 `status` 与 `blockerKind`
+  （`environment-git-unreachable` / `sdk-incompatible` / `pass`），
+  「构建 Android/iOS 基线」本机无工具链，显式 `not-run`，不拿 pub get 冒充。
+- **修法**：本轮不绕过代理、不改上游 pubspec（那会产生「人工修复」并污染基线）。
+  三个项目停留在判型阶段，如实记录；`l2_folio` 作为已下载备选。
+- **可自动化**：判据入 verification-protocol 第 13 节；
+  git 依赖可达性预检脚本待实现。
+
+### P-42 `patch_ohos` Gate3 说「har 为空正常」，`build.mjs` S2 却把 har 当硬前置
+
+- **现象**：真实项目 `l2_pikapika` 走 `flutter create . --platforms ohos` 后，
+  `ohos/har/` 为空、`ohos/entry/oh-package.json5` 的 `dependencies` 也是 `{}`；
+  Gate3 返回 `open=true` 且 note 写「har 是阶段 4 的产物，此时为空是正常的」，
+  紧接着全链构建在 **S2** 失败：`既没有 ohos/har/*.har，也没有 ohpm 解析出的模块目录`。
+- **根因**：9 轮自造对照工程都由外部脚手架预先把 `flutter.har` 放进
+  `ohos/har/`，把工具链自身的缺口盖住了；接线脚本只**校验**不**归集**，
+  两个脚本对「谁负责 har」各说各话。
+- **判别**：`scaffold-report.json` 的 `harCollectionStep.action` 必须是
+  `copied` / `already-present`；出现 `unresolved` 时 Gate3 必须关闭。
+- **修法**：`patch_ohos.mjs --write` 从 SDK
+  `bin/cache/artifacts/engine/ohos-arm64-release/flutter.har` 归集到
+  `ohos/har/flutter.har`（release/debug/profile 目录随模式切换），
+  Gate3 文案改为「S2 硬前置」，找不到 har 时加入 `hardFailures`。
+  重跑后 `action=copied`、`harCheck.open=true`。
+- **可自动化**：自检 P14–P16；`--write` 实跑已验证。
+
+### P-43 只看 `environment.sdk` 文本判 precheck，会得出与实跑相反的结论
+
+- **现象**：`l2_pikapika` 的 `environment.sdk` 是 `">=2.12.0 <3.0.0"`，
+  本机 Dart 3.13.4 明显不在区间内，但 `flutter pub get` 实测 `rc=0`、
+  输出 `Resolving dependencies... / Downloading packages...`。
+- **根因**：pub 对根应用包的 SDK 上界处理与文本直觉不一致
+  （本轮不猜测内部机制）；任何「按约束文本预判准入」的逻辑都会误杀。
+- **判别**：precheck 只认 `flutter pub get` 的真实退出码与输出，
+  约束文本仅作为归因参考字段记录，不参与放行判定。
+- **修法**：`precheck.json` 同时记 `pubspec.sdk` 与 `pubGet.returncode`；
+  两者矛盾时不改写任何一方，在报告里标注「需进一步归因」。
+
+---
+
+### P-44 遗留 `ohos/` 的 bundleName 只有 2 段，S4 才被 hvigor schema 拦下
+
+- **现象**：真实基准项目 `l2_pikapika`（自带 `ohos/` 遗留配置）接线完成后，
+  S4 `flutter build hap` 失败：hvigor `00303038 Configuration Error / Schema validate failed`，
+  `instancePath: '/app/bundleName'`，pattern 要求至少 3 段反向域名
+  （`^(?:[a-zA-Z](?:\w*[0-9a-zA-Z])?)(?:\.[0-9a-zA-Z](?:\w*[0-9a-zA-Z])?){2,}$`）；
+  实际值 `opensource.pikapika` 仅 2 段。
+- **根因**：`flutter create . --platforms ohos` 对**已存在**的 `AppScope/app.json5` 不覆盖，
+  `patch_ohos` 的模板同样只在文件缺失时写入（`exists && !force → continue`），
+  于是真实项目遗留的非法 bundleName 绕过 `toBundleName` 一路留到 S4 才炸。
+- **判别**：`scaffold-report.json` 的 `steps[step=bundleName]`：
+  `action=repaired`（原值非法、已修，附 before/after）/ `ok`（合法、原样尊重）。
+- **修法**：接线阶段新增 `repairAppScopeBundleName`：尊重合法值，只对非法值归一为
+  `com.example.<sanitized pubspec name>`，并在 warnings 里说明原值为什么不合法；
+  `toBundleName` 对显式 override 非法值与 1~2 段名兜底为合法 3 段。
+  实跑验证：`opensource.pikapika → com.example.pikapika`，Gate3 全开。
+- **可自动化**：已自动化（自检 P17–P20 + `--write` 实跑验证）。
+
+### P-45 pubspec 声明 SDK 上限远低于实际 Dart，pub get 不拦、S4 才报已移除 API
+
+- **现象**：`l2_pikapika` 的 `environment.sdk: ">=2.12.0 <3.0.0"`，
+  本机 SDK 为 Flutter 3.47.9-ohos / Dart 3.13.4。`flutter pub get` 实测 rc=0（见 P-43），
+  S4 编译报 `lib/screens/components/Images.dart:27: Error: Type 'DecoderCallback' not found`
+  （全工程 4 处：Images.dart 3 处 + PkzImages.dart 1 处）。
+  控制台只有 log4js EPIPE 噪声，真实首错在 `ohos/.hvigor/outputs/build-logs/build.log`。
+- **根因**：Dart 3.0 移除了 `DecoderCallback`（`ImageProvider.load` 旧签名参数）等 API；
+  pub get 只校验**依赖**的约束、不校验根工程自身的 SDK 上界，
+  「声明 Dart 2 时代的工程」能一路走到编译期才炸。
+- **判别**：`build.mjs` S2b ④ 比对 `parseSdkUpperBound(pubspec)` 与
+  `parseDartVersion(flutter --version)`，声明上限低于实际 Dart 时 S2b 判
+  fail（critical），文案明确指向「源码级不兼容、需人工迁移」。
+- **修法**：检测侧已自动化（自检 B16–B18，含 `^3.0.0` 兼容 3.x 不误报的负向用例）；
+  源码侧（`ImageProvider.load` → 新签名迁移）属业务代码改造，按约定**不自动化**、
+  不由工具链擅自改写，报告只给精确 file:line 与迁移方向。
+- **可自动化**：检测自动化；修复保持人工（阶段 4 红线）。
+
 ---
 
 ## 待验证清单

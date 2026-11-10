@@ -21,14 +21,39 @@
 node .deveco/skills/flutter-ohos-expert/scripts/benchmark_audit.mjs \
   --yaml benchmarks/projects.yaml
 
-# 2. 冻结/刷新快照（联网，逐个 clone 到 _cache/ 后实测）
+# 2. 冻结/刷新快照（先把固定 commit 的源码放到 _cache/<id>/，脚本不负责 clone）
+#    可用 --id 只冻一个；不带 --id 则遍历清单里所有 upstream 且 40 位 SHA 的条目
 node .deveco/skills/flutter-ohos-expert/scripts/benchmark_audit.mjs \
-  --yaml benchmarks/projects.yaml --snapshot
+  --yaml benchmarks/projects.yaml --snapshot --cache benchmarks/_cache
+#    输出 coverage={candidates,frozen,skipped,complete}：只冻结了部分条目时
+#    complete=false 且 nextAction 会点明分母不完整，不会显示成"全绿"
 
-# 3. 跑评测（每个项目一套四阶段）
-node .deveco/skills/flutter-ohos-expert/scripts/eval_report.mjs \
-  --results benchmarks/results/<run-id>/
+# 3. 跑评测（eval_report.mjs 按单项目目录读产物，逐目录调用）
+for d in benchmarks/results/<run-id>/*/; do
+  node .deveco/skills/flutter-ohos-expert/scripts/eval_report.mjs \
+    --dir "$d" --project <对应工程目录>
+done
 ```
+
+> 旧版这里写的是 `--results <目录>`，但 `eval_report.mjs` 从未实现该参数 ——
+> 属于「文档承诺了脚本没做的命令」。现按真实接口改回 `--dir`；批量汇总由
+> 调用方逐目录跑完后再合并，脚本不假装有批处理模式。
+
+## 快照指纹怎么算（可复算，不是随手记个数）
+
+`--snapshot` 对 `_cache/<id>/` 下每个文件取 `sha1 + 字节数`，按相对路径排序拼成清单，
+再对整份清单取 `sha256` 存进 `fingerprint.sourceHash`；完整的文件级 `sha1` 列表也一并写入，
+验收方 checkout 到同一 commit 后可逐文件重算比对。
+
+- **排除**：`ohos/`、`.flutter-ohos/`、`.dart_tool/`、`build/` 等适配产物，以及
+  `pubspec.lock`、`.flutter-plugins*`、`.fetch.json` 等生成物 —— 这样适配前后重跑
+  同一命令，`sourceHash` 应当不变；若变了，说明上游源码被改动，需要人工归因。
+- **`subdir`**：清单里 `l3_localsend` 的 Flutter 工程在 `app/` 子目录。
+  指纹仍覆盖整个仓库，但行数/依赖审计落在 `app/` 上，`projectRoot` 字段记录该相对路径。
+- **commit 校验**：本地 `.fetch.json` 的 commit 与 `projects.yaml` 不一致时直接拒绝冻结；
+  清单写成分支名/短 SHA 也拒绝。
+- **功能清单**：没做真机遍历就写 `featureChecklist.status = not-collected`，
+  不从依赖名反推一份充数。
 
 ## 冻结规则（评审确认后不再变动）
 

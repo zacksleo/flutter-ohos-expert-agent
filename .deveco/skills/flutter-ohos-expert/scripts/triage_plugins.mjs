@@ -160,6 +160,76 @@ export function assertNever(evidence, assertionId) {
   return true;
 }
 
+/**
+ * 运行期只**判定**护栏是否触发，不抛异常。
+ *
+ * 实测教训（真实基准项目 l2_pikapika）：25 个依赖里只要有 1 个联邦主包
+ * 没定位到 default_package 子包的原生面，N10 就会抛异常，整个 mainFn 崩掉，
+ * 连其余 24 个包的结果一起丢失 —— 护栏从"拦住一个错误结论"变成"毁掉整轮证据"。
+ * 自检仍直接调 assertNever 验证「违反即抛」，运行期则改走这条降级路径。
+ */
+export function classifyNeverEvidence(evidence, assertionId) {
+  const a = NEVER_BY_ID.get(assertionId);
+  if (!a) return { id: assertionId, violation: false, unknown: true };
+  return {
+    id: a.id,
+    violation: a.violation(evidence),
+    rule: a.rule,
+    why: a.why,
+    correct: a.correct,
+  };
+}
+
+/** N10 单包降级：结论是"未判定"，绝不是 T3。 */
+export function hubSurfaceUnresolvedResult(pkg, chain, surface, never) {
+  return {
+    package: pkg?.name ?? null,
+    version: pkg?.version ?? null,
+    type: 'T2?',
+    typeLabel: '待定（联邦子包原生面未定位）',
+    confidence: 'none',
+    decidedBy: 'hub-surface-unresolved',
+    chain: [...(chain ?? []), {
+      step: 'C→?',
+      question: '联邦主包空 surface 能否判 T3？',
+      answer: `不能（${never?.id ?? 'N10'}）`,
+      reasons: [
+        '主包自身无原生目录是联邦插件的正常结构',
+        '未定位到 default_package 子包原生面 = 证据不完备，不等于平台无此能力',
+      ],
+    }],
+    actions: [{ op: 'locate-federated-child', note: '解析 default_package 指向的子包重新提取 surface，或人工确认子包确无原生代码' }],
+    gap: { kind: 'unknown-hub-surface', note: `${never?.id ?? 'N10'}：不得据联邦主包空 surface 判 T3` },
+    blockers: [],
+    surface: surface ?? null,
+    unresolved: true,
+    neverViolation: { id: never?.id ?? 'N10', rule: never?.rule ?? null },
+    summary: 'T2? 待定：联邦子包原生面未定位（N10），不得判 T3',
+  };
+}
+
+/** 任何单包运行期异常都降级成未判定，保住其余包的判型结果。 */
+export function degradePackageFailure(pkg, err) {
+  const msg = err instanceof Error ? err.message : String(err);
+  const m = msg.match(/^\[([A-Z]\d+)\]/);
+  return {
+    package: pkg?.name ?? null,
+    version: pkg?.version ?? null,
+    type: 'T2?',
+    typeLabel: '待定（判型异常，已降级）',
+    confidence: 'none',
+    decidedBy: 'triage-runtime-error',
+    chain: [],
+    actions: [{ op: 'inspect-triage-error', note: msg.split('\n')[0] }],
+    gap: { kind: 'runtime-error', note: msg.slice(0, 400) },
+    blockers: [],
+    surface: null,
+    unresolved: true,
+    runtimeError: { assertion: m?.[1] ?? null, message: msg.split('\n')[0] },
+    summary: 'T2? 待定：判型过程抛异常，已按单包降级（不得静默丢弃）',
+  };
+}
+
 // ─────────────────────────────────────────────────────────────
 // 判定 A：有没有原生实现（三处并查）
 // ─────────────────────────────────────────────────────────────
@@ -827,9 +897,12 @@ export async function triagePackage(pkg, ctx) {
     ],
   });
 
-  // N10 闸门：联邦主包 + 空 surface，不得据此判 T3
+  // N10 闸门：联邦主包 + 空 surface，不得据此判 T3。
+  // 运行期降级为「单包未判定」，不再抛异常毁掉整轮 ——
+  // 护栏仍被显式检查，只是处置从 fail-all 改成 fail-one。
   if (fed.isHub && surface.nativeCalls.length === 0) {
-    assertNever({ decidedBy: 'hub-empty-surface' }, 'N10');
+    const never = classifyNeverEvidence({ decidedBy: 'hub-empty-surface' }, 'N10');
+    if (never.violation) return hubSurfaceUnresolvedResult(pkg, chain, surface, never);
   }
 
   // N8 闸门：unknown 不得判 T3
@@ -1165,6 +1238,40 @@ export function runSelfTest() {
 
   const structuralCases = [
     {
+      // 真实基准项目暴露：护栏运行期抛异常导致 25 个包 0 产出。
+      // 修法是「单包降级」，但护栏本身不许被削弱 —— 违反仍必须被识别出来。
+      name: 'N10 护栏仍识别 hub-empty-surface 违规',
+      got: classifyNeverEvidence({ decidedBy: 'hub-empty-surface' }, 'N10').violation,
+      want: true,
+    },
+    {
+      name: '联邦主包空 surface 降级为未判定，绝不判 T3',
+      got: (() => {
+        const r = hubSurfaceUnresolvedResult(
+          { name: 'x', version: '1.0.0' }, [], { nativeCalls: [] },
+          classifyNeverEvidence({ decidedBy: 'hub-empty-surface' }, 'N10'));
+        return { type: r.type, unresolved: r.unresolved, decidedBy: r.decidedBy };
+      })(),
+      want: { type: 'T2?', unresolved: true, decidedBy: 'hub-surface-unresolved' },
+    },
+    {
+      name: '单包判型异常降级后仍保留包名与断言编号，Gate2 必须拦住',
+      got: (() => {
+        const r = degradePackageFailure({ name: 'bad_pkg', version: '2.0.0' },
+          new Error('[N10] boom\nstack'));
+        return { package: r.package, assertion: r.runtimeError.assertion, unresolved: r.unresolved };
+      })(),
+      want: { package: 'bad_pkg', assertion: 'N10', unresolved: true },
+    },
+    {
+      name: '未定位子包时不得把结论写成 T3 或 T0',
+      got: (() => {
+        const r = hubSurfaceUnresolvedResult({ name: 'y' }, [], null, { id: 'N10' });
+        return ['T3', 'T0', 'T1'].includes(r.type);
+      })(),
+      want: false,
+    },
+    {
       name: '联邦主包·主包无 ohos → 未整合式',
       got: {
         isHub: detectFederated(FED_HUB).isHub,
@@ -1299,12 +1406,18 @@ async function mainFn() {
 
   const opts = { offline: Boolean(args.offline) };
 
-  // 对每个包执行判定链
+  // 对每个包执行判定链。单包异常只降级该包，不许让整轮判型 0 产出。
   const results = [];
+  const runtimeErrors = [];
   for (const pkg of graph.packages ?? []) {
     if (pkg.name === 'flutter' || pkg.name === 'flutter_test') continue;
-    const r = await triagePackage(pkg, { graph, opts });
-    results.push(r);
+    try {
+      results.push(await triagePackage(pkg, { graph, opts }));
+    } catch (err) {
+      const degraded = degradePackageFailure(pkg, err);
+      results.push(degraded);
+      runtimeErrors.push({ package: degraded.package, ...degraded.runtimeError });
+    }
   }
 
   // ── Gate 2 判定 ──
@@ -1323,6 +1436,12 @@ async function mainFn() {
     source: graphPath,
     project: graph.project?.name ?? null,
     offline: opts.offline,
+    // 单包降级明细：护栏触发/运行期异常都留痕，不许静默吞掉
+    runtimeErrors,
+    degraded: results.filter((r) => r.decidedBy === 'hub-surface-unresolved'
+      || r.decidedBy === 'triage-runtime-error').map((r) => ({
+        package: r.package, decidedBy: r.decidedBy, assertion: r.runtimeError?.assertion ?? r.neverViolation?.id ?? null,
+      })),
     // 断言表随结果一起输出，让验收方看到"我们明确不做哪些推理"
     neverAssertions: NEVER_ASSERTIONS.map((a) => ({ id: a.id, rule: a.rule, why: a.why, correct: a.correct })),
     summary: {

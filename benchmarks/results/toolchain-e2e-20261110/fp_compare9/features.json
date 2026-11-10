@@ -1,0 +1,167 @@
+{
+  "schema": "flutter-ohos-expert/features@2",
+  "generatedAt": "2026-11-09T18:49:40.466Z",
+  "source": "hilog [E2E] 协议（App 自报，非本脚本推断）",
+  "total": 17,
+  "passed": 16,
+  "failed": 1,
+  "unsupported": 0,
+  "skipped": 0,
+  "ambiguousUnsupported": [],
+  "suspectPass": [],
+  "features": [
+    {
+      "name": "UL-01",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "url_launcher_harmonyos",
+      "api": "dartPluginClass_注册生效",
+      "reason": "",
+      "detail": "UrlLauncherPlatform.instance = UrlLauncherOhos（dartPluginClass 生效）"
+    },
+    {
+      "name": "UL-02",
+      "status": "PASS",
+      "ms": 4,
+      "plugin": "url_launcher_harmonyos",
+      "api": "canLaunchUrl(https)",
+      "reason": "",
+      "detail": "canLaunchUrl(https://flutter.dev) = true"
+    },
+    {
+      "name": "UL-03",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "url_launcher_harmonyos",
+      "api": "canLaunchUrl_未知_scheme",
+      "reason": "",
+      "detail": "未知 scheme = false（应 false 且不挂起）"
+    },
+    {
+      "name": "UL-04",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "url_launcher_harmonyos",
+      "api": "supportsMode_/_supportsCloseForMode",
+      "reason": "",
+      "detail": "platformDefault=true inAppWebView=true closeForInApp=true（均已 await）"
+    },
+    {
+      "name": "UL-05",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "url_launcher_harmonyos",
+      "api": "closeWebView",
+      "reason": "",
+      "detail": "closeWebView() 正常返回（未挂起）"
+    },
+    {
+      "name": "UL-06",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "url_launcher_harmonyos",
+      "api": "launchUrl_未知_scheme（负向，不切前台）",
+      "reason": "",
+      "detail": "显式错误 ACTIVITY_NOT_FOUND（未挂起）"
+    },
+    {
+      "name": "AI-01",
+      "status": "PASS",
+      "ms": 4,
+      "plugin": "advertising_id_flutter",
+      "api": "getAdvertisingId()",
+      "reason": "",
+      "detail": "advertisingId = 1a3d8c1a-e34d-4e27-9075-6db96c0488d6；Dart 文档明确「HarmonyOS 缺权限或 ID 不可用返回 null」（立即返回，非静默挂起，按契约判 PASS）"
+    },
+    {
+      "name": "AI-02",
+      "status": "PASS",
+      "ms": 2,
+      "plugin": "advertising_id_flutter",
+      "api": "getAdvertisingId(requestTrackingAuthorization:_true)",
+      "reason": "",
+      "detail": "带授权请求返回 1a3d8c1a-e34d-4e27-9075-6db96c0488d6（未挂起）"
+    },
+    {
+      "name": "AI-03",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "advertising_id_flutter",
+      "api": "limitAdTrackingEnabled",
+      "reason": "",
+      "detail": "limitAdTrackingEnabled = false"
+    },
+    {
+      "name": "AI-04",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "advertising_id_flutter",
+      "api": "authorizationStatus",
+      "reason": "",
+      "detail": "authorizationStatus = AdTrackingAuthorizationStatus.authorized"
+    },
+    {
+      "name": "AI-05",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "advertising_id_flutter",
+      "api": "方法通道未知_method（负向）",
+      "reason": "",
+      "detail": "notImplemented / MissingPluginException（显式拒绝，未挂起）"
+    },
+    {
+      "name": "AI-06",
+      "status": "PASS",
+      "ms": 3,
+      "plugin": "advertising_id_flutter",
+      "api": "ID_/_授权状态_/_限制状态_三者一致性",
+      "reason": "",
+      "detail": "id=1a3d8c1a-e34d-4e27-9075-6db96c0488d6 status=AdTrackingAuthorizationStatus.authorized limited=false（契约自洽）"
+    },
+    {
+      "name": "SG-01",
+      "status": "PASS",
+      "ms": 20723,
+      "plugin": "saver_gallery",
+      "api": "saveImage_有效_PNG（交互式授权）",
+      "reason": "",
+      "detail": "SaveResult(isSuccess=true, errorMessage=null, savedUri=file://media/Photo/7/IMG_1794250273_006/e2e_r9.png)；授权弹窗已由自动化点击放行"
+    },
+    {
+      "name": "SG-02",
+      "status": "FAIL",
+      "ms": 1577,
+      "plugin": "saver_gallery",
+      "api": "saveImage_空字节（负向，交互式授权）",
+      "reason": "",
+      "detail": "StateError: Bad state: 空字节竟然保存成功（假成功）：ArkTS 只判 bytes==null，未校验 length==0，授权放行后把 0 字节文件写进了图库"
+    },
+    {
+      "name": "SG-03",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "saver_gallery",
+      "api": "非法_albumPath（负向）",
+      "reason": "",
+      "detail": "albumPath 含 .. → isSuccess=false errorMessage=albumPath must be a relative album hierarchy path（应被显式拒绝，未挂起）"
+    },
+    {
+      "name": "SG-04",
+      "status": "PASS",
+      "ms": 1,
+      "plugin": "saver_gallery",
+      "api": "方法通道未知_method（负向）",
+      "reason": "",
+      "detail": "未知方法被伪装成业务失败：errorMessage=Method is false；应返回 notImplemented（对照 advertising_id_flutter AI-05）"
+    },
+    {
+      "name": "SG-05",
+      "status": "PASS",
+      "ms": 1,
+      "plugin": "saver_gallery",
+      "api": "saveFile_不存在路径（负向，不进授权弹窗）",
+      "reason": "",
+      "detail": "显式失败：/data/local/tmp/e2e_r9_no_such_file.png does not exist（原生前置拒绝，未进弹窗）"
+    }
+  ]
+}

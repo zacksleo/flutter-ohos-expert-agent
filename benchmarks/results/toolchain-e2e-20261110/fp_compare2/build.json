@@ -1,0 +1,209 @@
+{
+  "schema": "flutter-ohos-expert/build@1",
+  "generatedAt": "2026-11-08T07:44:12.297Z",
+  "platform": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "isMac": true,
+    "isWin": false,
+    "isLinux": false,
+    "emulatorSupported": true,
+    "emulatorNote": null
+  },
+  "project": "/Users/zacksleo/flutter-ohos-e2e/fp_compare2",
+  "mode": "release",
+  "targetPlatform": null,
+  "dryRun": false,
+  "tools": {
+    "flutter": {
+      "command": "/Users/zacksleo/fvm/versions/nutpi/3.47.9-ohos-1.0.0/bin/flutter",
+      "resolved": true,
+      "source": "fvm:nutpi/3.47.9-ohos-1.0.0"
+    },
+    "ohpm": {
+      "command": "/Applications/DevEco-Studio.app/Contents//tools/ohpm/bin/ohpm",
+      "resolved": true
+    }
+  },
+  "flutterVersion": "Flutter 3.47.9-ohos-1.0.0 • channel [user-branch] • https://atomgit.com/oh-flutter/flutter_flutter.git\nFramework • revision e5f752df3e (9 days ago) • 2026-10-30 23:24:40 +0800\nEngine • hash 9e025265bef30b838c0c1b68cad19decf97048f2 (revision 89c39edfdf) (11 days ago) • 2026-10-27 19:51:20.000Z\nTools • Dart 3.13.4 • DevTools 2.60.0",
+  "sdk": {
+    "root": "/Applications/DevEco-Studio.app/Contents/sdk",
+    "hitLayer": "PATH 反推（hvigorw 上溯）"
+  },
+  "summary": {
+    "total": 8,
+    "pass": 8,
+    "warn": 0,
+    "fail": 0,
+    "skip": 0,
+    "criticalFailed": [],
+    "criticalSkipped": [],
+    "substitutedSkips": [],
+    "gateOpen": true
+  },
+  "checks": [
+    {
+      "id": "S1",
+      "cls": "build",
+      "title": "flutter pub get",
+      "status": "pass",
+      "critical": true,
+      "detail": "exit=0，耗时 2.4s",
+      "evidence": "$ /Users/zacksleo/fvm/versions/nutpi/3.47.9-ohos-1.0.0/bin/flutter pub get\nexit=0\nstdout: Resolving dependencies...\nDownloading packages...\n  cross_file 0.3.5+5 (0.4.0 available)\n  cupertino_icons 1.0.9 (2.0.0 available)\n  flutter_lints 5.0.0 (6.0.0 available)\n  intl 0.18.1 (0.20.3 available)\n  lints 5.1.1 (6.1.0 available)\n  local_auth_android 1.0.56 (2.3.0 available)\n  local_auth_windows 1.0.11 (2.0.2 available)\n  material_color_utilities 0.13.0 (0.13.1 available)\n  test_api 0.7.12 (0.7.15 available)\nGot dependencies!\n9 packages have newer versions incompatible with dependency constraints.\nTry `flutter pub outdated` for more information.\n--- 完整输出尾部 ---\nResolving dependencies...\nDownloading packages...\n  cross_file 0.3.5+5 (0.4.0 available)\n  cupertino_icons 1.0.9 (2.0.0 available)\n  flutter_lints 5.0.0 (6.0.0 available)\n  intl 0.18.1 (0.20.3 available)\n  lints 5.1.1 (6.1.0 available)\n  local_auth_android 1.0.56 (2.3.0 available)\n  local_auth_windows 1.0.11 (2.0.2 available)\n  material_color_utilities 0.13.0 (0.13.1 available)\n  test_api 0.7.12 (0.7.15 available)\nGot dependencies!\n9 packages have newer versions incompatible with dependency constraints.\nTry `flutter pub outdated` for more information.\n",
+      "autofix": null,
+      "durationMs": 2354,
+      "substitutes": []
+    },
+    {
+      "id": "S2",
+      "cls": "build",
+      "title": "har 归集确认（flutter.har / flutter_embedding.har 可解析）",
+      "status": "pass",
+      "critical": true,
+      "detail": "ohpm 模块：oh_modules/.ohpm/@ohos+flutter_ohos@tg5enwgn7wuasnjbiz6qjockogimanx6azzvlanv8vo=/oh_modules/@ohos/flutter_ohos、entry/oh_modules/@ohos/flutter_ohos",
+      "evidence": "har 模块含 oh-package.json5 + src，可被 hvigor 解析",
+      "autofix": null,
+      "durationMs": 2,
+      "substitutes": []
+    },
+    {
+      "id": "S2b",
+      "cls": "build",
+      "title": "依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）",
+      "status": "pass",
+      "critical": true,
+      "detail": "预检通过：本地没有 ohos/har/*.har（首次构建时尚未由工具链复制），SDK 版本比对跳过；检查了 3 个插件 har 依赖：file_selector_ohos(存在)、local_auth_ohos(存在)、video_player_ohos(存在)",
+      "evidence": "本地没有 ohos/har/*.har（首次构建时尚未由工具链复制），SDK 版本比对跳过\n检查了 3 个插件 har 依赖：file_selector_ohos(存在)、local_auth_ohos(存在)、video_player_ohos(存在)",
+      "autofix": null,
+      "durationMs": 4,
+      "substitutes": []
+    },
+    {
+      "id": "S3",
+      "cls": "build",
+      "title": "ohpm install",
+      "status": "pass",
+      "critical": false,
+      "detail": "exit=0，耗时 1.1s",
+      "evidence": "$ /Applications/DevEco-Studio.app/Contents//tools/ohpm/bin/ohpm install --all\nexit=0\nstdout: ohpm INFO: remove useless folder succeed: \"/Users/zacksleo/flutter-ohos-e2e/fp_compare2/ohos/oh_modules/.ohpm/@ohos+flutter_ohos@tg5enwgn7wuasnjbiz6qjockogimanx6azzvlanv8vo=\"\nohpm INFO: remove useless folder succeed: \"/Users/zacksleo/flutter-ohos-e2e/fp_compare2/ohos/oh_modules/.ohpm/flutter_native_arm64_v8a@adk9alz44lj3w1hzcosk7nrywfwrhhoaucqm+bunwgo=\"\nohpm INFO: remove useless folder succeed: \"/Users/zacksleo/flutter-ohos-e2e/fp_compare2/ohos/entry/oh_modules/@ohos/flutter_ohos\"\nohpm INFO: delete useless empty folder succeed: \"/Users/zacksleo/flutter-ohos-e2e/fp_compare2/ohos/entry/oh_modules/@ohos\"\nohpm INFO: remove useless folder succeed: \"/Users/zacksleo/flutter-ohos-e2e/fp_compare2/ohos/entry/oh_modules/file_selector_ohos\"\nohpm INFO: remove useless folder succeed: \"/Users/zacksleo/flutter-ohos-e2e/fp_compare2/ohos/entry/oh_modules/flutter_native_arm64_v8a\"\nohpm INFO: remove useless folder succeed: \"/Users/zacksleo/flutter-ohos-e2e/fp_compare2/ohos/entry/oh_modules/local_auth_ohos\"\nohpm INFO: remove useless folder succeed: \"/Users/zacksleo/flutter-ohos-e2e/fp_compare2/ohos/entry/oh_modules/video_player_ohos\"\n\u001b[32minstall completed in 0s 621ms\u001b[39m\n--- 完整输出尾部 ---\nohpm INFO: remove useless folder succeed: \"/Users/zacksleo/flutter-ohos-e2e/fp_compare2/ohos/oh_modules/.ohpm/@ohos+flutter_ohos@tg5enwgn7wuasnjbiz6qjockogimanx6azzvlanv8vo=\"\nohpm INFO: remove useless folder succeed: \"/Users/zacksleo/flutter-ohos-e2e/fp_compare2/ohos/oh_modules/.ohpm/flutter_native_arm64_v8a@adk9alz44lj3w1hzcosk7nrywfwrhhoaucqm+bunwgo=\"\nohpm INFO: remove useless folder succeed: \"/Users/zacksleo/flutter-ohos-e2e/fp_compare2/ohos/entry/oh_modules/@ohos/flutter_ohos\"\nohpm INFO: delete useless empty folder succeed: \"/Users/zacksleo/flutter-ohos-e2e/fp_compare2/ohos/entry/oh_modules/@ohos\"\nohpm INFO: remove useless folder succeed: \"/Users/zacksleo/flutter-ohos-e2e/fp_compare2/ohos/entry/oh_modules/file_selector_ohos\"\nohpm INFO: remove useless folder succeed: \"/Users/zacksleo/flutter-ohos-e2e/fp_compare2/ohos/entry/oh_modules/flutter_native_arm64_v8a\"\nohpm INFO: remove useless folder succeed: \"/Users/zacksleo/flutter-ohos-e2e/fp_compare2/ohos/entry/oh_modules/local_auth_ohos\"\nohpm INFO: remove useless folder succeed: \"/Users/zacksleo/flutter-ohos-e2e/fp_compare2/ohos/entry/oh_modules/video_player_ohos\"\n\u001b[32minstall completed in 0s 621ms\u001b[39m\n",
+      "autofix": null,
+      "durationMs": 1053,
+      "substitutes": []
+    },
+    {
+      "id": "S4",
+      "cls": "build",
+      "title": "flutter build hap（含 --no-tree-shake-icons）",
+      "status": "pass",
+      "critical": true,
+      "detail": "exit=0，耗时 12.1s",
+      "evidence": "$ /Users/zacksleo/fvm/versions/nutpi/3.47.9-ohos-1.0.0/bin/flutter build hap --release --no-tree-shake-icons\nexit=0\nstdout: start hap build...\nRunning Hvigor task assembleHap...                                  8.9s\n✓ Built build/ohos/hap/entry-default-signed.hap (26.1MB).\n--- 完整输出尾部 ---\nstart hap build...\nRunning Hvigor task assembleHap...                                  8.9s\n✓ Built build/ohos/hap/entry-default-signed.hap (26.1MB).\n",
+      "autofix": null,
+      "durationMs": 12051,
+      "substitutes": []
+    },
+    {
+      "id": "S5",
+      "cls": "build",
+      "title": "hap 产物存在性",
+      "status": "pass",
+      "critical": true,
+      "detail": "1 个产物（1 个已签）：build/ohos/hap/entry-default-signed.hap(25481KB,已签)",
+      "evidence": "/Users/zacksleo/flutter-ohos-e2e/fp_compare2/build/ohos/hap/entry-default-signed.hap",
+      "autofix": null,
+      "durationMs": 3,
+      "substitutes": []
+    },
+    {
+      "id": "S6",
+      "cls": "build",
+      "title": "产物可解析（未签名的 hap 也是合法 zip）",
+      "status": "pass",
+      "critical": false,
+      "detail": "可解析，22 个条目",
+      "evidence": "$ unzip -l /Users/zacksleo/flutter-ohos-e2e/fp_compare2/build/ohos/hap/entry-default-signed.hap\nexit=0\nstdout: Archive:  /Users/zacksleo/flutter-ohos-e2e/fp_compare2/build/ohos/hap/entry-default-signed.hap\n  Length      Date    Time    Name\n---------  ---------- -----   ----\n   872168  11-08-2026 15:44   ets/modules.abc\n  3654536  11-08-2026 15:44   libs/arm64-v8a/libapp.so\n 16866016  11-08-2026 15:44   libs/arm64-v8a/libflutter.so\n     2616  11-08-2026 15:44   .pages.info\n     1399  11-08-2026 15:44   module.json",
+      "autofix": null,
+      "durationMs": 4,
+      "substitutes": []
+    },
+    {
+      "id": "S7",
+      "cls": "build",
+      "title": "构建产物清单落盘（供 parse_errors / verify_device 复用）",
+      "status": "pass",
+      "critical": false,
+      "detail": "产物清单写入 .flutter-ohos/build-artifacts.json",
+      "evidence": "/Users/zacksleo/flutter-ohos-e2e/fp_compare2/.flutter-ohos/build-artifacts.json",
+      "autofix": null,
+      "durationMs": 1,
+      "substitutes": []
+    }
+  ],
+  "steps": [
+    {
+      "id": "S1",
+      "name": "flutter pub get",
+      "status": "pass",
+      "detail": "exit=0，耗时 2.4s"
+    },
+    {
+      "id": "S2",
+      "name": "har 归集确认（flutter.har / flutter_embedding.har 可解析）",
+      "status": "pass",
+      "detail": "ohpm 模块：oh_modules/.ohpm/@ohos+flutter_ohos@tg5enwgn7wuasnjbiz6qjockogimanx6azzvlanv8vo=/oh_modules/@ohos/flutter_ohos、entry/oh_modules/@ohos/flutter_ohos"
+    },
+    {
+      "id": "S2b",
+      "name": "依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）",
+      "status": "pass",
+      "detail": "预检通过：本地没有 ohos/har/*.har（首次构建时尚未由工具链复制），SDK 版本比对跳过；检查了 3 个插件 har 依赖：file_selector_ohos(存在)、local_auth_ohos(存在)、video_player_ohos(存在)"
+    },
+    {
+      "id": "S3",
+      "name": "ohpm install",
+      "status": "pass",
+      "detail": "exit=0，耗时 1.1s"
+    },
+    {
+      "id": "S4",
+      "name": "flutter build hap（含 --no-tree-shake-icons）",
+      "status": "pass",
+      "detail": "exit=0，耗时 12.1s"
+    },
+    {
+      "id": "S5",
+      "name": "hap 产物存在性",
+      "status": "pass",
+      "detail": "1 个产物（1 个已签）：build/ohos/hap/entry-default-signed.hap(25481KB,已签)"
+    },
+    {
+      "id": "S6",
+      "name": "产物可解析（未签名的 hap 也是合法 zip）",
+      "status": "pass",
+      "detail": "可解析，22 个条目"
+    },
+    {
+      "id": "S7",
+      "name": "构建产物清单落盘（供 parse_errors / verify_device 复用）",
+      "status": "pass",
+      "detail": "产物清单写入 .flutter-ohos/build-artifacts.json"
+    }
+  ],
+  "hapArtifacts": [
+    {
+      "path": "/Users/zacksleo/flutter-ohos-e2e/fp_compare2/build/ohos/hap/entry-default-signed.hap",
+      "rel": "build/ohos/hap/entry-default-signed.hap",
+      "bytes": 26092412,
+      "signed": true
+    }
+  ],
+  "gate": {
+    "id": "Gate4(build)",
+    "name": "构建",
+    "open": true,
+    "reason": "关键步骤全部通过且产物已签名",
+    "nextAction": "node scripts/verify_device.mjs --project /Users/zacksleo/flutter-ohos-e2e/fp_compare2",
+    "signedArtifacts": 1,
+    "unsignedArtifacts": 0
+  }
+}

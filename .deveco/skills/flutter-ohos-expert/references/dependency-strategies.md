@@ -1,0 +1,93 @@
+# 依赖接线策略
+
+> 处理 T0 与第三方适配包时读。所有形态与陷阱均来自九轮对照工程的真实接线与真机实测
+> （`fp_compare` … `fp_compare9`），不是从模板推演的。T0–T3 **判型**见 `plugin-triage.md`。
+
+## 一、T0 三形态（`resolveUnionForm`）
+
+判据**只看主包**，不看候选适配包：
+
+| 形态 | 判定 | 处理动作 |
+|---|---|---|
+| `integrated-union` | 主包 `platforms` 已有 `ohos` | 加依赖即生效，零代码生成 |
+| `unintegrated-union` | 主包是联邦主包但未声明 `ohos` | **必须改主包 pubspec** 补 `default_package: <ohos 实现包>`，只加依赖不生效 |
+| `non-union` | 主包自带原生目录（非联合插件） | 需要 `dependency_overrides` 把平台实现指向 ohos 版 |
+
+判错一档的后果都是"加了依赖但完全不生效"：`integrated-union` 判成未整合式会做多余改动，
+反过来则会编译通过、运行时 `MissingPluginException`。
+
+## 二、单包自带 `platforms.ohos` 的形态
+
+九轮实测里另有三类不进联邦结构的包：`fl_channel`、`advertising_id_flutter`、
+`saver_gallery` 是**单包自带** `platforms.ohos`（Dart 入口与 ArkTS 实现同包）；
+`url_launcher_harmonyos` 用 `dartPluginClass: UrlLauncherOhos` 注册，
+与 `url_launcher_ohos` 构成「同主包两套实现」的对照。
+`dartPluginClass` 型要同时核对 Dart 注册与 ArkTS 注册两条链，只看一边会漏。
+
+## 三、`dependency_overrides` 的正确用法与代价
+
+该用：
+
+- 把本地 vendor 的 `*_platform_interface` 锁到与主包匹配的版本，避免 Pigeon 生成代码与接口版本错位；
+- 同名实现包（如 `screen_brightness_ohos` 无 `lib/` 且 `oh-package.json5` 依赖为空）必须 override 锁本地目录，否则会被解析成远端同名包。
+
+代价与陷阱：
+
+- override 会**掩盖版本契约错配**。锁完之后仍要做一次负向对照：用旧版方法名打通道，
+  确认 ArkTS 侧 `case` 分支确实对得上。
+- **通道名对齐 ≠ 方法契约对齐**（P-30）：`app_links 3.4.5` 与 `6.4.0` 通道名完全相同，
+  但方法名分代。实测做法是静态比对主包 / PI / ArkTS 三处，按 README 与 ArkTS `case`
+  锁定配套版本（`app_links 6.4.0` + PI `2.0.2`），再加一条旧方法名负向用例。
+
+## 四、裁剪无关平台实现依赖的两条纪律
+
+为让 ohos 目标不必编译全量 Dart 依赖，接线时要删主包 pubspec 里的
+`_android / _ios / _web / _windows / _linux / _macos / _foundation` 以及
+`flutter_plugin_android_lifecycle` 等实现包。两条必守：
+
+1. **同步清 `default_package` 悬空引用**（P-26）：删了实现包却留着
+   `flutter.plugin.platforms.<os>.default_package` 指向它，会刷出一批悬空警告。
+2. **不许把 `platforms:` 清成空映射**（P-35）：`url_launcher 6.3.2` 这类主包自身没有
+   `ohos:` 块，全删后 `flutter: plugin: platforms:` 变成 `{}`，直接
+   `Invalid "platforms" specification` 导致 `pub get` 失败。清理后要检查是否还有至少一个
+   平台声明，没有就整体回退 —— 宁留警告，不留空映射。
+
+另有一条包根裁剪纪律（P-28）：`test/` / `example/` 只能在**包根**裁剪。
+`flutter_secure_storage_ohos` 把被主入口 import 的 `TestFlutterSecureStoragePlatform`
+放在 `lib/test/` 下，按目录名全局忽略 `test` 会删掉生产源码，S4 直接编译失败。
+`build.mjs` S2b 的 `findMissingRelativeDartImports` 会在编译前把这类缺失扫出来。
+
+## 五、老适配包的 `environment.sdk` 放宽
+
+`device_info_plus_ohos 0.0.8` / `battery_plus_ohos 0.0.3` / `package_info_plus_ohos 0.0.7` /
+`wakelock_plus_ohos 0.0.3` 等仍写 `sdk <3.0.0`，在 Dart 3.13.4 下必须放宽。
+**只改 `environment:` 段里的 `sdk:`**：不要碰 `dev_dependencies` 里的 `sdk: flutter`，
+也不要碰顶层 `flutter:` plugin 声明段。放宽只是让包能被解析，**不代表它在新 SDK 下行为正确**，
+仍要真机逐 API 验。
+
+## 六、`file:` har 声明与实际文件（P-15）
+
+多个 pub.dev 包在 `oh-package.json5` 里声明 `file:./har/flutter.har` 或
+`file:libs/flutter.har`，但**包里根本没带 har**。接线时按声明逐一放置工程级
+`flutter.har`，并检查所有 `file:*flutter.har` 路径是否真实存在。
+`build.mjs` S2b 已把这条做成构建前预检；漏放的表现是 hvigor 解析依赖失败而非 Dart 编译错。
+
+## 七、隐式 `@ohos/flutter_ohos` 依赖（P-27）
+
+ArkTS 源码里 `import '@ohos/flutter_ohos'`，但插件自己的 `oh-package.json5`
+`dependencies` 为空 —— 靠工程级 `oh_modules` 透传能编译过，换个工程结构就断。
+S2b 对这种情况给 `⚠` note 而不拉闸门（不是所有包都该自己声明），
+但**迁移到新工程前必须补声明**。
+
+## 八、复核清单
+
+```bash
+# 1. 清理后 platforms 仍非空映射
+python3 -c "import yaml;d=yaml.safe_load(open('pubspec.yaml'));print(bool(d['flutter']['plugin']['platforms']))"
+# 2. lib 下相对 import 目标全部存在（build.mjs S2b 会自动做）
+node scripts/build.mjs --project <工程> --only S2b
+# 3. 真正注册进 ohos 的插件列表
+python3 -c "import json;d=json.load(open('.flutter-plugins-dependencies'));print([p['name'] for p in d['plugins']['ohos']])"
+```
+
+三条对不上就先别打包。九轮实测里，绝大多数"编译通过但插件没生效"都落在这一节。

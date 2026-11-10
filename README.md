@@ -11,58 +11,59 @@
 | | |
 |---|---|
 | **交付时间** | **2026-12-23** |
-| **当前进度（自行估算）** | **约 60%** |
-| 封版口径 | 剩余 45 天（今日 2026-11-08），对应设计方案 §八 的 W1–W7 排期 |
+| **当前进度（自行估算）** | **约 69%** |
+| 封版口径 | 剩余 43 天（今日 2026-11-10），对应设计方案 §八 的 W1–W7 排期 |
 | 估算口径 | 按**可被第三方重跑验证的端到端能力**加权，**不按文件数、不按代码行数** |
-| 上次更新 | 2026-11-08 |
+| 上次更新 | 2026-11-10 |
 
-**为什么不填更高。** 断点已经从"跑不通"挪到了"只跑通过两个工程"，本轮又把**基准集**从空目录变成了 10 个可核验的真实项目。但**清单不等于分母**：10 个项目的 `loc` 只有 1 个是实测的（`pikapika`，31635 行），其余 9 个是字节量折算（±30%），9 个项目一次评测都没跑过，`snapshots/` 与 `results/` 仍是空目录。验收三条指标的达成率**依然是 `无法计算`** —— 从"分母 0"变成"分母 10 但分子全是 0"，形态变了，结论没变。另外 `evals.json` 未建、`assets/templates` 三目录不存在、`capability-map` 的 6 个能力族 yaml 一份没有。这些才是剩下的 41%。
+**为什么不填更高。** 本轮补齐了知识库缺的 4 份文档、被 `AGENTS.md` 引用却一直不存在的 `docs/delivery-checklist.md`，并把 9 轮对照工程的验证产物回填入 `benchmarks/results/toolchain-e2e-20261110/`，三条验收指标已能按**单项目口径**复算。但**分母没变**：`projects.yaml` 仍是 `frozen: false`，10 个基准项目 0 轮评测、`snapshots/` 0/10，`results/` 里只有一组明确标注 `countedInAcceptanceDenominator: false` 的工具链压测。验收三条指标的达成率**依然无法计算**。剩下的 31% 主要是基准集实跑、capability-map 六族映射、三个模板目录的内容与 evals 用例集。
 
 ### 进度明细
 
 | 模块 | 权重 | 完成度 | 折合 | 现状 |
 |---|---|---|---|---|
-| 阶段 1–4 脚本（确定性工具链） | 25 | 99% | 24.75 | 12 个 `.mjs` 全部可执行且**全部有自检，共 199 条断言**（基准 184 → 第五轮 +7 → 第六轮 +2 → 第七轮 +5 → 第八轮 +1；条数一律取 `--self-test` 实跑值，不手抄）；断言有效性用**变异测试**验过——把历史缺陷改回去，对应断言必红 |
-| 真实项目压测与三个验收数字 | 20 | 50% | 10.0 | 3 个工程端到端跑通（demo 32 API + 第一轮对照 28 API + 第二轮对照 25 API = **85 个 API 全覆盖**）；三个数字可复算；**10 个基准项目已选定但 0 个跑过评测** |
-| references 知识库 | 10 | 60% | 6.0 | 已落 6 份（env-matrix / arkts-bridge-contract / verification-protocol / pitfall-catalog / criteria-sources / capability-map 的 api-index 数据）；**缺 4 份**：ohos-project-anatomy / plugin-triage / dependency-strategies / error-fingerprints.jsonl |
-| 文档（SKILL / FILES / README / 验收清单） | 10 | 80% | 8.0 | 缺 `docs/delivery-checklist.md`（`AGENTS.md` 已引用）；`SKILL.md` 阶段 4 章节缺实际命令与判据 |
-| benchmarks 基准集 | 10 | 40% | 4.0 | `projects.yaml` 已落：**10 个项目，配额 3/4/2/1，commit / license / 依赖全部真实核验**（`benchmark_audit.mjs --yaml` 零 problem）；缺 `snapshots/`（0/10 指纹）与 `results/`（0 轮评测），9/10 的 `loc` 仍是估算值 |
-| capability-map 能力族映射 | 8 | 35% | 2.8 | API 索引已建（634 个顶层 API 模块 → 10447 个符号，4 文件 9 MB）；**6 个能力族 yaml、`_schema.md`、`_index.md` 全缺** |
-| assets/templates | 7 | 0% | 0 | `assets/` 目录**尚不存在**（不是"空目录"）；设计要求的 `ohos-app/` `plugin-bridge/` `ability/` 三个模板目录均未建 |
-| evals 用例集 | 5 | 0% | 0 | `evals/` 目录**尚不存在**；`evals/evals.json` 未建（设计 10 条，含 1 条负向） |
+| 阶段 1–4 脚本（确定性工具链） | 25 | 99% | 24.75 | 12 个 `.mjs` 全部可执行且**全部有自检，共 206 条断言**（基准 184 → 第五至九轮 +19 → 本轮 +3；条数一律取 `--self-test` 实跑值，不手抄）；断言有效性用**变异测试**验过——把历史缺陷改回去，对应断言必红 |
+| 真实项目压测与三个验收数字 | 20 | 60% | 12.0 | 9 个对照工程的验证产物已回填 `benchmarks/results/toolchain-e2e-20261110/`，逐轮可用 `eval_report.mjs` 复算三个指标（单项目口径）；9/9 走完五步链、功能完备度 75.0%–100.0%；**10 个基准项目仍 0 轮评测，这组数字明确不进验收分母** |
+| references 知识库 | 10 | 100% | 10.0 | 10 份齐备：本轮补齐 `ohos-project-anatomy` / `plugin-triage` / `dependency-strategies` / `error-fingerprints.jsonl`（14 条指纹逐字取自 `parse_errors.mjs` 的 PATTERNS）；`FILES.md` 已不再指向不存在的文件 |
+| 文档（SKILL / FILES / README / 验收清单） | 10 | 95% | 9.5 | 补齐 `docs/delivery-checklist.md`（含交叉引用悬空检查）；`SKILL.md` 阶段 4 章节仍缺实际命令与判据 |
+| benchmarks 基准集 | 10 | 45% | 4.5 | `projects.yaml` 10 个项目，配额 3/4/2/1，commit / license 真实核验（`--yaml` 零 problem）；`results/` 已有一组工具链压测结果，但 `snapshots/` 0/10、基准项目 0 轮、9/10 的 `loc` 仍是估算值 |
+| capability-map 能力族映射 | 8 | 35% | 2.8 | API 索引已建（634 个顶层模块 → 10447 个符号，5 文件 9 MB）；6 个能力族 yaml 与 `_schema.md` / `_index.md` 全缺 |
+| assets/templates | 7 | 0% | 0 | 三个目录已建但内容为空。已核实其定位是**对照与补丁基线**，运行时模板内联在 `gen_bridge.mjs` / `patch_ohos.mjs`，与 `AGENTS.md` ④ 不冲突，权重不重分配 |
+| evals 用例集 | 5 | 0% | 0 | `evals/` 目录已建、内容为空；用例集（设计 10 条含 1 条负向）未落盘 |
 | 子智能体定义 | 5 | 100% | 5.0 | 4 个（scaffold-engineer / bridge-generator / build-fixer / device-verifier），含硬护栏与 NEVER 断言 |
-| **合计** | **100** | — | **≈60.6 → 60%** | |
+| **合计** | **100** | — | **≈68.6 → 69%** | |
 
 > 权重按"缺了它验收就过不了"的程度分：基准集与压测合计 30%，是当前唯一能让数字从"无法计算"变成"可复现"的路径，所以权重给得最高。
 >
-> **一处已修正的自身错报**：本表曾写"6 个脚本共 113 条断言"，逐个复跑实测只有 **86 条**（triage 14 / gen_bridge 34 / patch_ohos 13 / parse_errors 8 / verify_device 5 / utils 12），113 无法复现 —— 大概率是把同一断言的正负例重复计入。诚实口径以复跑为准。**技能自己的数字也要能被重跑验证，否则和它要消灭的"假通过"是同一类问题。** 当前 184 条的分布见下，每条都能用 `node <script>.mjs --self-test` 复算。
+> **一处已修正的自身错报**：本表曾写"6 个脚本共 113 条断言"，逐个复跑实测只有 **86 条**（triage 14 / gen_bridge 34 / patch_ohos 13 / parse_errors 8 / verify_device 5 / utils 12），113 无法复现 —— 大概率是把同一断言的正负例重复计入。诚实口径以复跑为准。**技能自己的数字也要能被重跑验证，否则和它要消灭的"假通过"是同一类问题。** 当前 206 条的分布见下，每条都能用 `node <script>.mjs --self-test` 复算。
 
-> **60% 衡量的是什么（别误读）。** 它衡量**工程准备度** —— 流水线建好没有、判据是不是可执行断言、知识有没有沉淀。它**不衡量验收达成率**。三条验收指标的达成率目前仍然**无法计算**：分母刚有（10 个项目已冻结候选），但分子是 0（0 轮评测、0 份功能清单、0 轮真机全量遍历）。所以此刻同时存在两个数字：**准备度 60%**，**验收达成率 `无法计算`**。把两者混起来，就会把"清单列出来了"当成"目标达成了"——这是这类课题最常见的自欺方式。
+> **69% 衡量的是什么（别误读）。** 它衡量**工程准备度** —— 流水线建好没有、判据是不是可执行断言、知识有没有沉淀。它**不衡量验收达成率**。三条验收指标的达成率目前仍然**无法计算**：分母虽已定（10 个候选项目），但分子是 0（0 轮基准评测、0 份冻结功能清单）。此刻同时存在三个数字：**准备度 69%**、**验收达成率 `无法计算`**、以及一组**可复算但不进分母**的工具链压测（9/9 五步链、功能完备度均值 90.74%）。把第三个数当成第二个，就会把"自己搭的靶子"当成"目标达成了"——这是这类课题最常见的自欺方式。
 
 <details>
-<summary>199 条断言的分布（可逐条复跑）</summary>
+<summary>206 条断言的分布（可逐条复跑）</summary>
 
-| 脚本 | 条数 | 本轮新增 |
+| 脚本 | 条数 | 最近新增 |
 |---|---:|---|
 | `triage_plugins` | 25 | — |
 | `gen_bridge` | 35 | — |
 | `patch_ohos` | 13 | — |
 | `parse_errors` | 8 | — |
-| `verify_device` | 9 | — |
+| `verify_device` | 11 | +2（第九轮：V9 用例假成功识别） |
 | `shared/utils` | 12 | — |
-| `eval_report` | 12 | **+12**（闸门/单项失败/五步链/无证据/分母口径/算不出来） |
-| `build_api_index` | 8 | **+8**（.d.ts 抽取：三种形态/enum 数值/jsdoc 标签/constructor 排除/负向） |
-| `scan_project` | 9 | **+2**（本轮：package_config 解析间接 path 依赖的 srcDir，正负例） |
-| `doctor` | 6 | **+6**（九类覆盖/★ 条数/evidence/status 合法/gate 一致/id 唯一） |
-| `build` | 13 | **+5**（本轮：S2b 预检——SDK 版本折算/冲突判定/tar 抠值/har 缺失，修法指向工程） |
-| `audit_ohos_plugins` | 15 | **+6**（本轮新增：Pigeon 通道差集/反向差集/clean/非构造调用/非 Pigeon 排除/跨行匹配） |
-| `benchmark_audit` | 34 | **+34**（YAML 子集解析 / 40 位 SHA / 许可白名单 / 配额 3-4-2-1 / 分母为 0 / 非实测 loc 状态机 / target 不进规模统计） |
-| **合计** | **199** | **+13**（本轮） |
+| `eval_report` | 15 | **+3**（本轮 E13–E15：产物清单证据回退，含负向单测） |
+| `build_api_index` | 8 | — |
+| `scan_project` | 9 | — |
+| `doctor` | 6 | — |
+| `build` | 15 | +2（第九轮：S2b 未知方法伪装 / 交互式授权无兜底） |
+| `audit_ohos_plugins` | 15 | — |
+| `benchmark_audit` | 34 | — |
+| **合计** | **206** | **+3**（本轮） |
 
-> 「本轮新增」列记录各脚本建立时的增量；后续对照测试轮次的增量为：
+> 「最近新增」列记录各脚本建立时的增量；后续对照测试轮次的增量为：
 > 第五轮 `audit_ohos_plugins` +7（A7–A13）、第六轮 `verify_device` +2（S6/S7）、
-> 第七轮 `audit_ohos_plugins` +2（A14/A15）、`verify_device` +2（S8/S9）、
-> `build` +1（B12）、第八轮 `build` +1（B13）。累计 184 → 191 → 193 → 198 → **199**。
+> 第七轮 `audit_ohos_plugins` +2（A14/A15）、`verify_device` +2（S8/S9）、`build` +1（B12）、
+> 第八轮 `build` +1（B13）、第九轮 `verify_device` +2（S10/S11）、`build` +2（B14/B15）、
+> 本轮 `eval_report` +3（E13–E15）。累计 184 → 191 → 193 → 198 → 199 → 203 → **206**。
 
 </details>
 
@@ -72,7 +73,7 @@
 
 1. 完成度只在**有可执行证据**时上调 —— 脚本通过自检、或真机实跑通过、或基准项目跑通。**写完文件不算完成。**
 2. 新增模块时同步加行，不同步调总权重；`合计` 必须仍为 100%。
-3. 下一次预计在基准集 `projects.yaml` 与 `evals.json` 落盘后（目标 60%），再下一次在 10 个基准项目跑满、三个数字可按项目复算后（目标 75%）。
+3. 下一次预计在 evals 用例集与 capability-map 六族映射落盘后（目标 75%），再下一次在 10 个基准项目跑满、三个数字可按项目复算后（目标 85%）。
 
 ### 本轮已闭环的证据链
 
@@ -385,17 +386,18 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
 │   ├── arkts-bridge-contract.md     ✓ ArkTS 桥接真实契约（源码级）
 │   ├── verification-protocol.md     ✓ 四类失败的观测与裁决
 │   ├── capability-map/
-│   │   └── api-index/               ✓ 634 个顶层 API 模块的索引（10447 符号，9 MB，4 文件）
-│   ├── ohos-project-anatomy.md      ○ 鸿蒙工程解剖
-│   ├── plugin-triage.md             ○ 四型判定可执行规则
-│   ├── dependency-strategies.md     ○ 依赖处置策略
-│   ├── pitfall-catalog.md           ○ 真机踩坑（只收实测过的）
-│   └── criteria-sources.md          ○ 判据溯源
-├── scripts/                         ✓ 确定性工具，10 个 .mjs + 共享库，零依赖（8621 行）
+│   │   └── api-index/               ✓ 634 个顶层 API 模块的索引（10447 符号，9 MB，5 文件）
+│   ├── ohos-project-anatomy.md      ✓ 鸿蒙工程解剖
+│   ├── plugin-triage.md             ✓ 四型判定可执行规则
+│   ├── dependency-strategies.md     ✓ 依赖处置策略
+│   ├── error-fingerprints.jsonl     ✓ 14 条报错指纹（逐字取自 parse_errors.mjs）
+│   ├── pitfall-catalog.md           ✓ 真机踩坑（只收实测过的，36 条）
+│   └── criteria-sources.md          ✓ 判据溯源
+├── scripts/                         ✓ 确定性工具，12 个 .mjs + 共享库，零依赖，206 条自检断言
 ├── agents/                          ✓ 4 个子智能体定义
-├── assets/templates/                ○ ohos 工程 / 桥接 / Ability 骨架
-└── evals/evals.json                 ○ 事实标准用例集
-benchmarks/                          ◐ 10 项目清单已落（候选态），快照与结果待跑
+├── assets/templates/                ○ 三目录已建，内容待补（对照与补丁基线）
+└── evals/                           ○ 目录已建，用例集待补
+benchmarks/                          ◐ 10 项目清单已落（候选态），快照待跑，results 仅一组不进分母的工具链压测
 docs/                                ✓ 设计方案、课题原文、社区核实台账
 ```
 

@@ -63,7 +63,24 @@ async function probe(dir, file, pick) {
  *   build.json 的 ok 只代表"构建通了"，不代表装上去了、也不代表没崩。
  *   必须把五步都看一遍，否则编译成功率会被高估 —— 而高估是验收里最危险的事。
  */
-function judgeProject({ build, verification }) {
+/**
+ * 产物清单的证据回退。
+ *
+ * build.mjs 支持 `--only S2b` 这类增量运行，此时写出的 build.json 只有那一个 check，
+ * hapArtifacts 为空 —— 但完整构建留下的 build-artifacts.json 里仍有 signed 产物清单。
+ * 把空清单当成"没有产物"会把一次成功的构建判成失败（假阴性）；
+ * 而忽略 build.json 直接读 build-artifacts.json 又可能读到过期产物。
+ * 所以：优先 build.json，为空才回退，并把证据来源写进 detail 供复核。
+ */
+export function resolveHapArtifacts(buildValue, artifactsValue) {
+  const primary = Array.isArray(buildValue?.hapArtifacts) ? buildValue.hapArtifacts : [];
+  if (primary.length > 0) return { artifacts: primary, source: 'build.json:hapArtifacts' };
+  const fallback = Array.isArray(artifactsValue?.hapArtifacts) ? artifactsValue.hapArtifacts : [];
+  if (fallback.length > 0) return { artifacts: fallback, source: 'build-artifacts.json:hapArtifacts' };
+  return { artifacts: [], source: null };
+}
+
+function judgeProject({ build, verification, hapFallback = null }) {
   const steps = [];
   const add = (id, name, ok, detail) => steps.push({ id, name, ok, detail });
 
@@ -71,12 +88,16 @@ function judgeProject({ build, verification }) {
   add('C1', 'build hap 成功', build?.gate?.open === true, build?.gate?.reason ?? '没有 build.json');
 
   // ② 产物存在
-  const haps = build?.hapArtifacts ?? [];
-  add('C2', 'hap 产物存在', haps.length > 0, haps.length ? `${haps.length} 个：${haps.map((h) => h.rel).join('、')}` : '无产物');
+  const { artifacts: haps, source: hapSource } = resolveHapArtifacts(build, hapFallback);
+  add('C2', 'hap 产物存在', haps.length > 0,
+    haps.length ? `${haps.length} 个：${haps.map((h) => h.rel).join('、')}（证据：${hapSource}）`
+      : '无产物清单：build.json 与 build-artifacts.json 均无 hapArtifacts');
 
   // ③ 签名（有 signed hap 才算）
   const signed = haps.filter((h) => h.signed);
-  add('C3', '产物已签名', signed.length > 0, signed.length ? signed.map((h) => h.rel).join('、') : '只有未签名产物，装不上真机');
+  add('C3', '产物已签名', signed.length > 0,
+    signed.length ? `${signed.map((h) => h.rel).join('、')}（证据：${hapSource}）`
+      : '只有未签名产物，装不上真机');
 
   // ④ 安装 + ⑤ 冷启：都在 verification 里
   if (!verification) {
@@ -395,6 +416,37 @@ async function mainFn() {
         JSON.stringify(project.steps.map((s) => `${s.id}:${(s.detail ?? '').slice(0, 20)}`)));
     }
 
+    // E13 增量 build.json（--only S2b 产物）无产物清单，但完整构建的清单在别处
+    {
+      const incremental = { gate: { open: true, reason: 'S2b pass' }, hapArtifacts: [] };
+      const full = { hapArtifacts: [{ rel: 'entry-default-signed.hap', signed: true }] };
+      const p = judgeProject({ build: incremental, verification: verOk, hapFallback: full });
+      const c3 = p.steps.find((s) => s.id === 'C3');
+      const pass = p.complete === true && c3.ok === true && c3.detail.includes('build-artifacts.json');
+      push('E13', '增量 build.json 无产物清单时回退读 build-artifacts.json，不误判构建失败', pass,
+        JSON.stringify(p.steps.map((s) => `${s.id}:${s.ok}`)));
+    }
+
+    // E14 负向：两处清单都为空仍必须判失败，回退不得变成放行
+    {
+      const incremental = { gate: { open: true }, hapArtifacts: [] };
+      const p = judgeProject({ build: incremental, verification: verOk, hapFallback: { hapArtifacts: [] } });
+      const pass = p.complete === false
+        && p.steps.find((s) => s.id === 'C2').ok === false
+        && p.steps.find((s) => s.id === 'C3').ok === false;
+      push('E14', '负向：两处产物清单都为空仍判链路未走完', pass,
+        JSON.stringify(p.steps.map((s) => `${s.id}:${s.ok}`)));
+    }
+
+    // E15 build.json 已有清单时优先使用，不被可能过期的 build-artifacts.json 覆盖
+    {
+      const stale = { hapArtifacts: [{ rel: 'stale-unsigned.hap', signed: false }] };
+      const r = resolveHapArtifacts(buildOk, stale);
+      const pass = r.source === 'build.json:hapArtifacts' && r.artifacts[0].signed === true;
+      push('E15', 'build.json 有清单时优先使用，不被 build-artifacts.json 覆盖', pass,
+        JSON.stringify(r));
+    }
+
     const failed = results.filter((r) => !r.pass);
     await emit({
       schema: 'flutter-ohos-expert/eval-selftest@1',
@@ -414,6 +466,7 @@ async function mainFn() {
   const outPath = args.output ?? path.join(dir, ARTIFACTS.evalReport ?? 'eval-report.json');
 
   const build = await probe(dir, ARTIFACTS.build ?? 'build.json', (j) => j);
+  const buildResult = await probe(dir, ARTIFACTS.buildResult ?? 'build-artifacts.json', (j) => j);
   const verification = await probe(dir, ARTIFACTS.verification ?? 'verification-report.json', (j) => j);
   const triage = await probe(dir, ARTIFACTS.triage ?? 'triage.json', (j) => j);
   const manifestPath = args.manifest ?? path.join(dir, 'features.json');
@@ -423,6 +476,7 @@ async function mainFn() {
   const project = judgeProject({
     build: build.value ?? null,
     verification: verification.value ?? null,
+    hapFallback: buildResult.value ?? null,
   });
 
   // ── ② 功能完备度 ──

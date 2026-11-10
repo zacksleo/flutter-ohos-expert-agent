@@ -1,0 +1,201 @@
+{
+  "schema": "flutter-ohos-expert/features@2",
+  "generatedAt": "2026-11-08T16:10:33.167Z",
+  "source": "hilog [E2E] 协议（App 自报，非本脚本推断）",
+  "total": 21,
+  "passed": 21,
+  "failed": 0,
+  "unsupported": 0,
+  "skipped": 0,
+  "features": [
+    {
+      "name": "SP-00",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "shared_preferences",
+      "api": "store.instance_注册",
+      "reason": "",
+      "detail": "instance = SharedPreferencesOhos"
+    },
+    {
+      "name": "SP-01",
+      "status": "PASS",
+      "ms": 2,
+      "plugin": "shared_preferences",
+      "api": "setString/getString_roundtrip",
+      "reason": "",
+      "detail": "set+get 一致"
+    },
+    {
+      "name": "SP-02",
+      "status": "PASS",
+      "ms": 2,
+      "plugin": "shared_preferences",
+      "api": "setInt/setBool/setDouble_类型",
+      "reason": "",
+      "detail": "int=42 bool=true double=3.14 全部一致"
+    },
+    {
+      "name": "SP-03",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "shared_preferences",
+      "api": "setStringList/getStringList",
+      "reason": "",
+      "detail": "list=[a, b, c] 一致"
+    },
+    {
+      "name": "SP-04",
+      "status": "PASS",
+      "ms": 5,
+      "plugin": "shared_preferences",
+      "api": "remove_后读_null",
+      "reason": "",
+      "detail": "remove 生效，key 不存在"
+    },
+    {
+      "name": "SP-05",
+      "status": "PASS",
+      "ms": 4,
+      "plugin": "shared_preferences",
+      "api": "overwrite_语义",
+      "reason": "",
+      "detail": "覆写生效 first→second"
+    },
+    {
+      "name": "SP-06",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "shared_preferences",
+      "api": "重新_getInstance_持久",
+      "reason": "",
+      "detail": "同进程重载实例仍读到 survives"
+    },
+    {
+      "name": "SP-07",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "shared_preferences",
+      "api": "未设置_key_读_null（负向）",
+      "reason": "",
+      "detail": "未设置 key 如实返回 null"
+    },
+    {
+      "name": "CP-00",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "connectivity_plus",
+      "api": "platform.instance_形态",
+      "reason": "",
+      "detail": "instance = MethodChannelConnectivity（默认实现 + ArkTS 同名通道）"
+    },
+    {
+      "name": "CP-01",
+      "status": "PASS",
+      "ms": 2,
+      "plugin": "connectivity_plus",
+      "api": "checkConnectivity",
+      "reason": "",
+      "detail": "check = ethernet"
+    },
+    {
+      "name": "CP-02",
+      "status": "PASS",
+      "ms": 2,
+      "plugin": "connectivity_plus",
+      "api": "onConnectivityChanged_首事件",
+      "reason": "",
+      "detail": "首事件 = ethernet"
+    },
+    {
+      "name": "CP-03",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "connectivity_plus",
+      "api": "subscribe/cancel_不抛",
+      "reason": "",
+      "detail": "listen + cancel 无异常"
+    },
+    {
+      "name": "CP-04",
+      "status": "PASS",
+      "ms": 6003,
+      "plugin": "connectivity_plus",
+      "api": "双订阅独立接收",
+      "reason": "",
+      "detail": "双订阅均收到 ethernet"
+    },
+    {
+      "name": "CP-05",
+      "status": "PASS",
+      "ms": 2,
+      "plugin": "connectivity_plus",
+      "api": "checkConnectivity_幂等",
+      "reason": "",
+      "detail": "两次一致 = ethernet"
+    },
+    {
+      "name": "PH-00",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "permission_handler_ohos",
+      "api": "platform.instance_形态",
+      "reason": "",
+      "detail": "instance = MethodChannelPermissionHandlerOhos"
+    },
+    {
+      "name": "PH-01",
+      "status": "PASS",
+      "ms": 1,
+      "plugin": "permission_handler_ohos",
+      "api": "checkPermissionStatus_system_grant",
+      "reason": "",
+      "detail": "GET_BUNDLE_INFO = granted（符合 system_grant 语义）"
+    },
+    {
+      "name": "PH-02",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "permission_handler_ohos",
+      "api": "checkPermissionStatus_user_grant_预授权",
+      "reason": "",
+      "detail": "CAMERA = granted（atm 预授权生效）"
+    },
+    {
+      "name": "PH-03",
+      "status": "PASS",
+      "ms": 1,
+      "plugin": "permission_handler_ohos",
+      "api": "requestPermissions_CAMERA",
+      "reason": "",
+      "detail": "request(CAMERA) = granted，map 键精确"
+    },
+    {
+      "name": "PH-04",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "permission_handler_ohos",
+      "api": "requestPermissions_APPROXIMATELY_LOCATION",
+      "reason": "",
+      "detail": "request(APPROXIMATELY_LOCATION) = granted"
+    },
+    {
+      "name": "PH-05",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "permission_handler_ohos",
+      "api": "check_未声明权限（负向）",
+      "reason": "",
+      "detail": "未声明权限如实返回 denied（不崩不挂）"
+    },
+    {
+      "name": "PH-06",
+      "status": "PASS",
+      "ms": 4,
+      "plugin": "permission_handler_ohos",
+      "api": "openAppSettings",
+      "reason": "",
+      "detail": "openAppSettings = true"
+    }
+  ]
+}

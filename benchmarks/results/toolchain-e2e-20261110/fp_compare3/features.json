@@ -1,0 +1,129 @@
+{
+  "schema": "flutter-ohos-expert/features@2",
+  "generatedAt": "2026-11-08T08:37:25.906Z",
+  "source": "hilog [E2E] 协议（App 自报，非本脚本推断）",
+  "total": 13,
+  "passed": 10,
+  "failed": 1,
+  "unsupported": 2,
+  "skipped": 0,
+  "features": [
+    {
+      "name": "PP-00",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "path_provider",
+      "api": "platform.instance_注册",
+      "reason": "",
+      "detail": "instance = PathProviderOhos"
+    },
+    {
+      "name": "PP-01",
+      "status": "PASS",
+      "ms": 20,
+      "plugin": "path_provider",
+      "api": "getTemporaryDirectory",
+      "reason": "",
+      "detail": "/data/storage/el2/base/cache（存在）"
+    },
+    {
+      "name": "PP-02",
+      "status": "PASS",
+      "ms": 2,
+      "plugin": "path_provider",
+      "api": "getApplicationDocumentsDirectory",
+      "reason": "",
+      "detail": "/data/storage/el2/base/files/flutter（存在）"
+    },
+    {
+      "name": "PP-03",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "path_provider",
+      "api": "getApplicationSupportDirectory",
+      "reason": "",
+      "detail": "/data/storage/el2/base/files（存在）"
+    },
+    {
+      "name": "PP-04",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "path_provider",
+      "api": "getExternalStorageDirectory",
+      "reason": "",
+      "detail": "/data/storage/el2/base/files"
+    },
+    {
+      "name": "PP-05",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "path_provider",
+      "api": "getExternalCacheDirectories",
+      "reason": "",
+      "detail": "1 个: /data/storage/el2/base/cache"
+    },
+    {
+      "name": "PP-06",
+      "status": "PASS",
+      "ms": 3,
+      "plugin": "path_provider",
+      "api": "临时目录可写性",
+      "reason": "",
+      "detail": "写入/读回/删除均成功"
+    },
+    {
+      "name": "CM-00",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "camera",
+      "api": "platform.instance_注册",
+      "reason": "",
+      "detail": "instance = OhosCamera"
+    },
+    {
+      "name": "CM-01",
+      "status": "PASS",
+      "ms": 76,
+      "plugin": "camera",
+      "api": "availableCameras",
+      "reason": "",
+      "detail": "2 台（back/front）"
+    },
+    {
+      "name": "CM-02",
+      "status": "PASS",
+      "ms": 312,
+      "plugin": "camera",
+      "api": "initialize_预览流",
+      "reason": "",
+      "detail": "initialized=true aspect=1.7777777777777777 previewSize=Instance of 'Size'"
+    },
+    {
+      "name": "CM-03",
+      "status": "FAIL",
+      "ms": 15001,
+      "plugin": "camera",
+      "api": "takePicture",
+      "reason": "",
+      "detail": "HANG — 15s 内无返回（静默挂起按 FAIL 计，不是 SKIP）"
+    },
+    {
+      "name": "CM-04",
+      "status": "UNSUPPORTED",
+      "ms": 90,
+      "plugin": "camera",
+      "api": "startVideoRecording→stop",
+      "reason": "",
+      "detail": "UnsupportedError: 模拟器无视频编码管线（videoRecordingFailed: [Prepare] Video encode config failed），错误如实回传非挂起"
+    },
+    {
+      "name": "CM-05",
+      "status": "UNSUPPORTED",
+      "ms": 0,
+      "plugin": "camera",
+      "api": "setFlashMode(off)",
+      "reason": "",
+      "detail": "UnsupportedError: 设备无闪光灯硬件（setFlashModeFailed: The camera device does not have flash.），错误如实回传非挂起"
+    }
+  ]
+}

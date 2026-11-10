@@ -1,0 +1,156 @@
+{
+  "schema": "flutter-ohos-expert/features@2",
+  "generatedAt": "2026-11-09T18:00:38.080Z",
+  "source": "hilog [E2E] 协议（App 自报，非本脚本推断）",
+  "total": 16,
+  "passed": 12,
+  "failed": 4,
+  "unsupported": 0,
+  "skipped": 0,
+  "features": [
+    {
+      "name": "SE-01",
+      "status": "FAIL",
+      "ms": 3001,
+      "plugin": "sensors_plus_ohos",
+      "api": "accelerometerEventStream_首事件（能力探测）",
+      "reason": "",
+      "detail": "SILENT-HANG — accelerometer: listen 后 3s 内既无事件也无 EventChannel.error 回传；平台无该硬件时插件仍应显式声明 not support，静默不回复按缺陷计"
+    },
+    {
+      "name": "SE-02",
+      "status": "FAIL",
+      "ms": 3006,
+      "plugin": "sensors_plus_ohos",
+      "api": "gyroscopeEventStream_首事件（能力探测）",
+      "reason": "",
+      "detail": "SILENT-HANG — gyroscope: listen 后 3s 内既无事件也无 EventChannel.error 回传；平台无该硬件时插件仍应显式声明 not support，静默不回复按缺陷计"
+    },
+    {
+      "name": "SE-03",
+      "status": "FAIL",
+      "ms": 3001,
+      "plugin": "sensors_plus_ohos",
+      "api": "userAccelerometerEventStream_首事件（能力探测）",
+      "reason": "",
+      "detail": "SILENT-HANG — userAccelerometer: listen 后 3s 内既无事件也无 EventChannel.error 回传；平台无该硬件时插件仍应显式声明 not support，静默不回复按缺陷计"
+    },
+    {
+      "name": "SE-04",
+      "status": "PASS",
+      "ms": 63,
+      "plugin": "sensors_plus_ohos",
+      "api": "magnetometerEventStream_首事件（能力探测）",
+      "reason": "",
+      "detail": "magnetometer 首事件 = [MagnetometerEvent (x: 0.0625, y: 0.0625, z: 0.0625)]"
+    },
+    {
+      "name": "SE-05",
+      "status": "PASS",
+      "ms": 2,
+      "plugin": "sensors_plus_ohos",
+      "api": "方法通道未知_method（负向）",
+      "reason": "",
+      "detail": "notImplemented / MissingPluginException（显式拒绝，未挂起）"
+    },
+    {
+      "name": "WL-01",
+      "status": "PASS",
+      "ms": 1,
+      "plugin": "wakelock_plus_ohos",
+      "api": "WakelockPlus.enabled_初始状态",
+      "reason": "",
+      "detail": "enabled = false"
+    },
+    {
+      "name": "WL-02",
+      "status": "PASS",
+      "ms": 1,
+      "plugin": "wakelock_plus_ohos",
+      "api": "enable_+_状态回读断言",
+      "reason": "",
+      "detail": "enable() 后 enabled = true"
+    },
+    {
+      "name": "WL-03",
+      "status": "PASS",
+      "ms": 1,
+      "plugin": "wakelock_plus_ohos",
+      "api": "disable_+_状态回读断言",
+      "reason": "",
+      "detail": "disable() 后 enabled = false"
+    },
+    {
+      "name": "WL-04",
+      "status": "PASS",
+      "ms": 2,
+      "plugin": "wakelock_plus_ohos",
+      "api": "toggle_状态一致性",
+      "reason": "",
+      "detail": "toggle 生效 false → true"
+    },
+    {
+      "name": "WL-05",
+      "status": "PASS",
+      "ms": 1,
+      "plugin": "wakelock_plus_ohos",
+      "api": "高层_API_与平台接口通道一致性",
+      "reason": "",
+      "detail": "facade = interface = true（Pigeon 通道契约对齐）"
+    },
+    {
+      "name": "SB-01",
+      "status": "PASS",
+      "ms": 7,
+      "plugin": "screen_brightness_ohos",
+      "api": "application_当前亮度",
+      "reason": "",
+      "detail": "application = 1.0"
+    },
+    {
+      "name": "SB-02",
+      "status": "FAIL",
+      "ms": 0,
+      "plugin": "screen_brightness_ohos",
+      "api": "system_系统亮度",
+      "reason": "",
+      "detail": "PlatformException(-9): value returns null"
+    },
+    {
+      "name": "SB-03",
+      "status": "PASS",
+      "ms": 1,
+      "plugin": "screen_brightness_ohos",
+      "api": "setApplicationScreenBrightness(0.5)_+_回读",
+      "reason": "",
+      "detail": "设 0.5 后 application = 0.5"
+    },
+    {
+      "name": "SB-04",
+      "status": "PASS",
+      "ms": 8,
+      "plugin": "screen_brightness_ohos",
+      "api": "resetApplicationScreenBrightness_+_回读",
+      "reason": "",
+      "detail": "reset 后 application = 1.0"
+    },
+    {
+      "name": "SB-05",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "screen_brightness_ohos",
+      "api": "越界亮度值（负向）",
+      "reason": "",
+      "detail": "Dart 侧前置校验 RangeError（未进通道）: RangeError: Invalid value: Not in inclusive range 0..1: -0.5"
+    },
+    {
+      "name": "SB-06",
+      "status": "PASS",
+      "ms": 2,
+      "plugin": "screen_brightness_ohos",
+      "api": "方法通道未知_method（负向）",
+      "reason": "",
+      "detail": "notImplemented / MissingPluginException（显式拒绝，未挂起）"
+    }
+  ]
+}

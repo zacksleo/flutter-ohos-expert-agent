@@ -1,0 +1,19 @@
+{
+  "schema": "flutter-ohos-expert/build-artifacts@1",
+  "generatedAt": "2026-11-07T21:18:06.439Z",
+  "project": "/Users/zacksleo/flutter-ohos-e2e/fp_compare",
+  "mode": "release",
+  "flutterVersion": "Flutter 3.35.8-ohos-1.0.4 • channel [user-branch] • https://atomgit.com/CPF-Flutter/flutter_flutter\nFramework • revision 04d2008b35 (6 weeks ago) • 2026-09-24 18:27:47 +0800\nEngine • hash 6b24e1b529bc46df7ff397667502719a2a8b6b72 (revision 035316565a) (12 months ago) • 2025-10-21 14:28:01.000Z\nTools • Dart 3.9.2 • DevTools 2.48.0",
+  "sdk": {
+    "root": "/Applications/DevEco-Studio.app/Contents/sdk",
+    "hitLayer": "flutter config --ohos-sdk"
+  },
+  "hapArtifacts": [
+    {
+      "path": "/Users/zacksleo/flutter-ohos-e2e/fp_compare/build/ohos/hap/entry-default-signed.hap",
+      "rel": "build/ohos/hap/entry-default-signed.hap",
+      "bytes": 22398960,
+      "signed": true
+    }
+  ]
+}

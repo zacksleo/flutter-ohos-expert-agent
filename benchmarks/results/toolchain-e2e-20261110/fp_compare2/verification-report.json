@@ -1,0 +1,186 @@
+{
+  "schema": "flutter-ohos-expert/verify-device@1",
+  "generatedAt": "2026-11-08T06:56:31.868Z",
+  "platform": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "isMac": true,
+    "isWin": false,
+    "isLinux": false,
+    "emulatorSupported": true,
+    "emulatorNote": null
+  },
+  "project": "/Users/zacksleo/flutter-ohos-e2e/fp_compare2",
+  "bundleName": "com.example.demo_app",
+  "tools": {
+    "hdc": "/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc",
+    "uitest": "hdc shell uitest",
+    "hilog": "hdc shell hilog"
+  },
+  "sdk": {
+    "root": "/Applications/DevEco-Studio.app/Contents/sdk",
+    "hitLayer": "PATH 反推（hvigorw 上溯）"
+  },
+  "summary": {
+    "total": 11,
+    "pass": 9,
+    "warn": 0,
+    "fail": 1,
+    "skip": 1,
+    "criticalFailed": [
+      "V9"
+    ],
+    "criticalSkipped": [],
+    "substitutedSkips": [
+      "V2←V2b"
+    ],
+    "gateOpen": false
+  },
+  "checks": [
+    {
+      "id": "V1",
+      "cls": "device",
+      "title": "设备连接（hdc list targets）",
+      "status": "pass",
+      "critical": true,
+      "detail": "1 个目标：127.0.0.1:5555",
+      "evidence": "$ /Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc list targets\nexit=0\nstdout: 127.0.0.1:5555",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": []
+    },
+    {
+      "id": "V2",
+      "cls": "device",
+      "title": "签名材料 SPKI 一致性",
+      "status": "skip",
+      "critical": true,
+      "detail": "无法导出 p12 公钥，SPKI 比对跳过（不判通过）。证书侧：default_ohos_ie0zg52-tbZrViaOpIYdjc52DVtJbujPhuah3-r6_lg=.cer=9c7731c3/07e36073/37190584、default_ohos_wfgP3cA2epcfYQf817RDKfR1CFkVANjyDXD47jLXc0=.cer=9c7731c3/07e36073/d376b430。设 $OHOS_P12_PASSWORD 后可完成比对。",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": 127,
+      "substitutes": []
+    },
+    {
+      "id": "V2b",
+      "cls": "device",
+      "title": "签名产物自洽（verify-app + profile bundleName）",
+      "status": "pass",
+      "critical": true,
+      "detail": "verify-app 通过；profile 绑定 bundleName 与工程一致（com.example.demo_app，type=debug）",
+      "evidence": "$ /usr/bin/java -jar /Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/lib/hap-sign-tool.jar verify-app -inFile /Users/zacksleo/flutter-ohos-e2e/fp_compare2/build/ohos/hap/entry-default-signed.hap -outCertChain /Users/zacksleo/flutter-ohos-e2e/fp_compare2/.flutter-ohos/.verify-chain.cer -outProfile /Users/zacksleo/flutter-ohos-e2e/fp_compare2/.flutter-ohos/.verify-profile.p7b\nexit=0\nstdout: 11-08 14:56:32.453  INFO - Start verify-app\n11-08 14:56:32.477  INFO - Find Hap Signing Block success, version: 3, block count: 3\n11-08 14:56:32.480  INFO - trying verify codesign block\n11-08 14:56:32.552  INFO - profile type is: debug\n11-08 14:56:32.624  INFO - verify lib: libs/arm64-v8a/libapp.so\n11-08 14:56:32.631  INFO - verify lib: libs/arm64-v8a/libflutter.so\n11-08 14:56:32.649  INFO - verify codesign success\n11-08 14:56:32.657  INFO - +++++++++++++++++++++++++++certificate #0 +++++++++++++++++++++++++++++++\n11-08 14:56:32.658  INFO - Subject: CN=Huawei CBG Root CA G2, OU=Huawei CBG, O=Huawei, C=CN\n11-08 14:56:32.658  INFO - Issuer: CN=Huawei CBG Root CA G2, OU=Huawei CBG, O=Huawei, C=CN\n11-08 14:56:32.658  INFO - SerialNumber: 4a18699f9d7d8cd0\n11-08 14:56:32.658  INFO - Validity: 2020-03-16 11:04:39 ~ 2049-03-16 11:04:39\nstderr: 11-08 14:56:32.473  WARN - Missing parameter: outproof\nprofile.type=debug  profile.bundle-name=com.example.demo_app  工程 bundleName=com.example.demo_app",
+      "autofix": null,
+      "durationMs": 699,
+      "substitutes": [
+        "V2"
+      ]
+    },
+    {
+      "id": "V3",
+      "cls": "device",
+      "title": "安装 hap（hdc install -r）",
+      "status": "pass",
+      "critical": true,
+      "detail": "已安装 entry-default-signed.hap",
+      "evidence": "$ /Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc install -r /Users/zacksleo/flutter-ohos-e2e/fp_compare2/build/ohos/hap/entry-default-signed.hap\nexit=0\nstdout: [Info]App install path:/Users/zacksleo/flutter-ohos-e2e/fp_compare2/build/ohos/hap/entry-default-signed.hap msg:install bundle successfully. \nAppMod finish",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": []
+    },
+    {
+      "id": "V4",
+      "cls": "device",
+      "title": "冷启动（aa start）",
+      "status": "pass",
+      "critical": true,
+      "detail": "已启动 com.example.demo_app/EntryAbility",
+      "evidence": "$ /Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc shell aa start -b com.example.demo_app -a EntryAbility\nexit=0\nstdout: start ability successfully.",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": []
+    },
+    {
+      "id": "V5",
+      "cls": "device",
+      "title": "冷启 5s 后进程存活",
+      "status": "pass",
+      "critical": true,
+      "detail": "pid=21150",
+      "evidence": "$ /Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc shell pidof com.example.demo_app\nexit=0\nstdout: 21150",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": []
+    },
+    {
+      "id": "V5b",
+      "cls": "device",
+      "title": "应用信息可读（bm dump）",
+      "status": "pass",
+      "critical": false,
+      "detail": "bm dump 成功",
+      "evidence": "$ /Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc shell bm dump -n com.example.demo_app\nexit=0\nstdout: com.example.demo_app:\n{\n    \"appId\": \"com.example.demo_app_BGCXRzWOtPm3Yb0F333gODwDALIPzdKMDhTGpR1xdlOQ+2P6lTLtEwrLVFy0iHbVwB4NzhW94WAE081HnUmYpZk=\",\n    \"appIdentifier\": \"6918747081186991069\",\n    \"appIndex\": 0,\n    \"applicationInfo\": {\n        \"GWPAsanEnabled\": false,\n        \"accessTokenId\": 537837589,\n        \"accessTokenIdEx\": 34897575957,\n        \"accessible\": false,\n        \"allowAppRunWhenDeviceFirstLocked\": false,\n        \"allowArkTsLargeHeap\": false,",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": []
+    },
+    {
+      "id": "V6",
+      "cls": "device",
+      "title": "日志免疫检查（hilog 模式匹配）",
+      "status": "pass",
+      "critical": true,
+      "detail": "无致命模式命中（1 条 warn）",
+      "evidence": "[L7/warn] 权限被拒\n  原因：权限未授予。功能是否失败取决于是否做了降级。\n  原文：11-08 14:56:35.503 21150 21150 I C02401/com.example.demo_app/USER_AUTH_NAPI: [GenerateBusinessErrorV9@0149:158] get msg Permission denied. 11-08 14:56:35.503 21150 21348 E C02401/com.example.demo_app/USER_AUTH_COMMON: [Load@0180:37] Failed to get canonical path: /system/etc/useriam/useriam_api_event_report.cfg, error: No such file or directory 11-08 14:56:35.503 21150 21348 I C02401/com.example.demo_app/USER_AUTH_COM",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": []
+    },
+    {
+      "id": "V7",
+      "cls": "device",
+      "title": "控件树可达性（uitest dumpLayout）",
+      "status": "pass",
+      "critical": true,
+      "detail": "控件树 195 个节点，含 XComponent（Flutter 视图已挂载）",
+      "evidence": "{\"attributes\":{\"accessibilityId\":\"\",\"backgroundColor\":\"\",\"backgroundImage\":\"\",\"blur\":\"\",\"bounds\":\"[0,0][1280,2832]\",\"checkable\":\"\",\"checked\":\"\",\"clickable\":\"\",\"clip\":\"\",\"description\":\"\",\"displayId\":\"\",\"enabled\":\"\",\"focused\":\"\",\"hitTestBehavior\":\"\",\"hostWindowId\":\"\",\"id\":\"\",\"key\":\"\",\"longClickable\":\"\",\"opacity\":\"\",\"origBounds\":\"\",\"originalText\":\"\",\"scrollable\":\"\",\"selected\":\"\",\"text\":\"\",\"type\":\"\",\"zIndex\":\"\"},\"children\":[{\"attributes\":{\"abilityName\":\"EntryAbility\",\"accessibilityId\":\"0\",\"backgroundColor\":\"#00000000\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[0,137][1280,2832]\",\"bundleName\":\"com.example.demo_app\",\"checkable\":\"false\",\"checked\":\"false\",\"clickable\":\"false\",\"clip\":\"false\",\"description\":\"\",\"displayId\":\"0\",\"enabled\":\"true\",\"focused\":\"true\",\"hashcode\":\"78:0\",\"hierarchy\":\"ROOT78\",\"hint\":\"\",\"hitTestBehavior\":\"HitTestMode.Default\",\"hostWindowId\":\"78\",\"id\":\"\",\"key\":\"\",\"longClickable\":\"false\",\"opacity\":\"1.000000\",\"origBounds\":\"[0,0][1280,2832]\",\"originalText\":\"\",\"pagePath\":\"pages/Index\",\"scrollable\":\"false\",\"selected\":\"false\",\"text\":\"\",\"type\":\"root\",\"visible\":\"true\",\"zIndex\":\"0\"},\"children\":[{\"attributes\":{\"accessibilityId\":\"4\",\"backgroundColor\":\"#00000000\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[0,137][1280,2832]\",\"checkable\":\"false\",\"checked\":\"false\",\"clickable\":\"false\",\"clip\":\"false\",\"description\":\"\",\"displayId\":\"0\",\"enabled\":\"true\",\"focused\":\"false\",\"hashcode\":\"78:4\",\"hierarchy\":\"ROOT78,0\",\"hint\":\"\",\"hitTestBehavior\":\"HitTestMode.Default\",\"hostW",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": []
+    },
+    {
+      "id": "V8",
+      "cls": "device",
+      "title": "截图留证（snapshot_display）",
+      "status": "pass",
+      "critical": false,
+      "detail": "已截图到设备 /data/local/tmp/verify.jpeg；拉回：hdc file recv /data/local/tmp/verify.jpeg ./verify.jpeg",
+      "evidence": "$ /Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc shell snapshot_display -f /data/local/tmp/verify.jpeg\nexit=0\nstdout: fileType: \nprocess: display 0, file type: jpeg, width: 1280, height: 2832\nfileType: jpeg\nsnapshot: pixel format is: 3\nsnapshot: convert rgba8888 to rgb888 successfully.\n",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": []
+    },
+    {
+      "id": "V9",
+      "cls": "device",
+      "title": "用例级结果（[E2E] 协议）",
+      "status": "fail",
+      "critical": true,
+      "detail": "25 个 API：PASS 17 / FAIL 4 / UNSUPPORTED 0 / SKIP 4；失败：file_selector.getSaveLocation、file_selector.getDirectoryPath、video_player.dispose_+_资源释放、video_player.负向：不存在的_asset",
+      "evidence": "local_auth.platform.instance_注册 PASS 0ms :: instance = LocalAuthOhos\nlocal_auth.canCheckBiometrics PASS 3ms :: canCheckBiometrics = true\nlocal_auth.isDeviceSupported PASS 3ms :: isDeviceSupported = true\nlocal_auth.getAvailableBiometrics PASS 1ms :: getAvailableBiometrics = []\nlocal_auth.deviceSupportsBiometrics（Ohos_专有） PASS 1ms :: deviceSupportsBiometrics = true\nlocal_auth.getEnrolledBiometrics（Ohos_专有） PASS 4ms :: getEnrolledBiometrics = []\nlocal_auth.stopAuthentication PASS 0ms :: stopAuthentication = true\nlocal_auth.authenticate SKIP 7ms :: ui-returned — 3s 内返回：authenticate = false\nfile_selector.platform.instance_注册 PASS 0ms :: instance = FileSelectorOhos\nfile_selector.openFile（无类型限制） SKIP 3041ms :: ui-opened — 系统界面已拉起且 3s 内无操作，通道可达（非挂起）\nfile_selector.openFile（extensions_过滤） SKIP 3002ms :: ui-opened — 系统界面已拉起且 3s 内无操作，通道可达（非挂起）\nfile_selector.openFiles（多选） SKIP 3001ms :: ui-opened — 系统界面已拉起且 3s 内无操作，通道可达（非挂起）\nfile_selector.getSaveLocation FAIL 0ms :: UnimplementedError: UnimplementedError: getSavePath() has not been implemented.\nfile_selector.getDirectoryPath FAIL 0ms :: 拉起即失败 channel-error: Unable to establish connection on channel.\nvideo_player.platform.instance_注册 PASS 0ms :: instance = OhosVideoPlayer\nvideo_player.initialize（asset） PASS 272ms :: isInitialized=true, size=1280x720\nvideo_player.duration PASS 0ms :: duration = 7540ms\nvideo_player.play PASS 259ms :: play() 后 isPlaying=true\nvideo_player.position_推进 PASS 701ms :: position 0ms → 1199ms\nvideo_player.seekTo PASS 406ms :: seekTo(2s) → position=2000ms（偏差 0ms）\nvideo_player.setVolume PASS 151ms :: volume = 0.35\nvideo_player.setPlaybackSpeed PASS 151ms :: playbackSpeed = 1.5\nvideo_player.pause PASS 604ms :: pause() 后 isPlaying=false\nvideo_player.dispose_+_资源释放 FAIL 9ms :: StateError: Bad state: dispose 后 play() 竟然成功 —— 原生资源未真正释放\nvideo_player.负向：不存在的_asset FAIL 10001ms :: HANG — 10s 内无返回（静默挂起按 FAIL 计，不是 SKIP）",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": []
+    }
+  ],
+  "conclusion": "failed",
+  "gate": {
+    "id": "Gate4(device)",
+    "name": "设备验证",
+    "open": false,
+    "reason": "关键检查失败：V9。注意：日志命中即失败，即使 UI 看起来正常",
+    "substitutions": [
+      "V2←V2b"
+    ],
+    "nextAction": "按失败项归因：编译期漏检 → 回阶段 3；权限缺失 → 补 module.json5；能力不支持 → 转 T3 降级"
+  }
+}

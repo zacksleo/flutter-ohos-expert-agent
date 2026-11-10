@@ -1,0 +1,209 @@
+{
+  "schema": "flutter-ohos-expert/build@1",
+  "generatedAt": "2026-11-09T17:35:46.235Z",
+  "platform": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "isMac": true,
+    "isWin": false,
+    "isLinux": false,
+    "emulatorSupported": true,
+    "emulatorNote": null
+  },
+  "project": "/Users/zacksleo/flutter-ohos-e2e/fp_compare6",
+  "mode": "release",
+  "targetPlatform": null,
+  "dryRun": false,
+  "tools": {
+    "flutter": {
+      "command": "/Users/zacksleo/fvm/versions/nutpi/3.47.9-ohos-1.0.0/bin/flutter",
+      "resolved": true,
+      "source": "fvm:nutpi/3.47.9-ohos-1.0.0"
+    },
+    "ohpm": {
+      "command": "/Applications/DevEco-Studio.app/Contents//tools/ohpm/bin/ohpm",
+      "resolved": true
+    }
+  },
+  "flutterVersion": "Flutter 3.47.9-ohos-1.0.0 • channel [user-branch] • https://atomgit.com/oh-flutter/flutter_flutter.git\nFramework • revision e5f752df3e (10 days ago) • 2026-10-30 23:24:40 +0800\nEngine • hash 9e025265bef30b838c0c1b68cad19decf97048f2 (revision 89c39edfdf) (12 days ago) • 2026-10-27 19:51:20.000Z\nTools • Dart 3.13.4 • DevTools 2.60.0",
+  "sdk": {
+    "root": "/Applications/DevEco-Studio.app/Contents/sdk",
+    "hitLayer": "PATH 反推（hvigorw 上溯）"
+  },
+  "summary": {
+    "total": 8,
+    "pass": 8,
+    "warn": 0,
+    "fail": 0,
+    "skip": 0,
+    "criticalFailed": [],
+    "criticalSkipped": [],
+    "substitutedSkips": [],
+    "gateOpen": true
+  },
+  "checks": [
+    {
+      "id": "S1",
+      "cls": "build",
+      "title": "flutter pub get",
+      "status": "pass",
+      "critical": true,
+      "detail": "exit=0，耗时 10.3s",
+      "evidence": "$ /Users/zacksleo/fvm/versions/nutpi/3.47.9-ohos-1.0.0/bin/flutter pub get\nexit=0\nstdout: Resolving dependencies...\nDownloading packages...\n+ args 2.7.0\n+ async 2.13.1\n+ battery_plus 5.0.3 from path third_party/battery_plus\n+ battery_plus_ohos 0.0.3 from path third_party/battery_plus_ohos\n! battery_plus_platform_interface 2.0.1 from path third_party/battery_plus_platform_interface (overridden)\n+ characters 1.4.1\n+ collection 1.19.1\n+ cupertino_icons 1.0.9 (2.0.0 available)\n+ dbus 0.7.15 (0.8.0 available)\n+ device_info_plus 12.4.0 from path third_party/device_info_plus\n+ device_info_plus_ohos 0.0.8 from path third_party/device_info_plus_ohos\n! device_info_plus_platform_interface 7.0.3 from path third_party/device_info_plus_platform_interface (overridden)\n+ ffi 2.2.0\n+ file 7.0.1\n+ flutter 0.0.0 from sdk flutter\n+ flutter_lints 2.0.3 (6.0.0 available)\n+ flutter_web_plugins 0.0.0 from sdk flutter\n+ http 1.6.0\n+ http_parser 4.1.2\n+ lints 2.1.1 (6.1.0 available)\n+ material_color_utilities 0.13.0 (0.13.1 available)\n+ meta 1.19.0\n+ package_info_plus 4.2.0 from path third_party/package_info_plus\n+ package_info_plus_ohos 0.0.7 from path third_party/package_info_plus_ohos\n! package_info_plus_platform_interface 2.0.1 from path third_party/package_info_plus_platform_interface (overridden)\n+ path 1.9.1\n+ petitparser 7.1.0\n+ plugin_platform_interface 2.1.8\n+ sky_engine 0.0.0 from sdk flutter\n+ source_span 1.10.2\n+ string_scanner 1.4.1\n+ term_glyph 1.2.2\n+ typed_data 1.4.0\n+ upower 0.7.0\n+ vector_math 2.4.4\n+ web 1.1.2\n+ win32 5.15.0 (6.4.0 available)\n+ win32_registry 2.1.0 (3.0.3 available)\n--- 完整输出尾部 ---\nResolving dependencies...\nDownloading packages...\n+ args 2.7.0\n+ async 2.13.1\n+ battery_plus 5.0.3 from path third_party/battery_plus\n+ battery_plus_ohos 0.0.3 from path third_party/battery_plus_ohos\n! battery_plus_platform_interface 2.0.1 from path third_party/battery_plus_platform_interface (overridden)\n+ characters 1.4.1\n+ collection 1.19.1\n+ cupertino_icons 1.0.9 (2.0.0 available)\n+ dbus 0.7.15 (0.8.0 available)\n+ device_info_plus 12.4.0 from path third_party/device_info_plus\n+ device_info_plus_ohos 0.0.8 from path third_party/device_info_plus_ohos\n! device_info_plus_platform_interface 7.0.3 from path third_party/device_info_plus_platform_interface (overridden)\n+ ffi 2.2.0\n+ file 7.0.1\n+ flutter 0.0.0 from sdk flutter\n+ flutter_lints 2.0.3 (6.0.0 available)\n+ flutter_web_plugins 0.0.0 from sdk flutter\n+ http 1.6.0\n+ http_parser 4.1.2\n+ lints 2.1.1 (6.1.0 available)\n+ material_color_utilities 0.13.0 (0.13.1 available)\n+ meta 1.19.0\n+ package_info_plus 4.2.0 from path third_party/package_info_plus\n+ package_info_plus_ohos 0.0.7 from path third_party/package_info_plus_ohos\n! package_info_plus_platform_interface 2.0.1 from path third_party/package_info_plus_platform_interface (overridden)\n+ path 1.9.1\n+ petitparser 7.1.0\n+ plugin_platform_interface 2.1.8\n+ sky_engine 0.0.0 from sdk flutter\n+ source_span 1.10.2\n+ string_scanner 1.4.1\n+ term_glyph 1.2.2\n+ typed_data 1.4.0\n+ upower 0.7.0\n+ vector_math 2.4.4\n+ web 1.1.2\n+ win32 5.15.0 (6.4.0 available)\n+ win32_registry 2.1.0 (3.0.3 available)\n+ xml 7.1.0\nChanged 36 dependencies!\n7 packages have newer versions incompatible with dependency constraints.\nTry `flutter pub outdated` for more information.\n",
+      "autofix": null,
+      "durationMs": 10269,
+      "substitutes": []
+    },
+    {
+      "id": "S2",
+      "cls": "build",
+      "title": "har 归集确认（flutter.har / flutter_embedding.har 可解析）",
+      "status": "pass",
+      "critical": true,
+      "detail": "1 个 har：flutter.har(190 项)",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": 96,
+      "substitutes": []
+    },
+    {
+      "id": "S2b",
+      "cls": "build",
+      "title": "依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）",
+      "status": "pass",
+      "critical": true,
+      "detail": "预检通过：检查了 3 个插件 har 依赖：battery_plus_ohos(存在)、device_info_plus_ohos(存在)、package_info_plus_ohos(存在)",
+      "evidence": "检查了 3 个插件 har 依赖：battery_plus_ohos(存在)、device_info_plus_ohos(存在)、package_info_plus_ohos(存在)",
+      "autofix": null,
+      "durationMs": 378,
+      "substitutes": []
+    },
+    {
+      "id": "S3",
+      "cls": "build",
+      "title": "ohpm install",
+      "status": "pass",
+      "critical": false,
+      "detail": "exit=0，耗时 5.2s",
+      "evidence": "$ /Applications/DevEco-Studio.app/Contents//tools/ohpm/bin/ohpm install --all\nexit=0\nstdout: ohpm INFO: MetaDataFetcher fetching meta info of package '@ohos/hypium' from https://ohpm.openharmony.cn/ohpm/\nohpm INFO: fetch meta info of package '@ohos/hypium' success https://ohpm.openharmony.cn/ohpm/@ohos/hypium\n\u001b[32minstall completed in 0s 795ms\u001b[39m\n--- 完整输出尾部 ---\nohpm INFO: MetaDataFetcher fetching meta info of package '@ohos/hypium' from https://ohpm.openharmony.cn/ohpm/\nohpm INFO: fetch meta info of package '@ohos/hypium' success https://ohpm.openharmony.cn/ohpm/@ohos/hypium\n\u001b[32minstall completed in 0s 795ms\u001b[39m\n",
+      "autofix": null,
+      "durationMs": 5247,
+      "substitutes": []
+    },
+    {
+      "id": "S4",
+      "cls": "build",
+      "title": "flutter build hap（含 --no-tree-shake-icons）",
+      "status": "pass",
+      "critical": true,
+      "detail": "exit=0，耗时 97.6s",
+      "evidence": "$ /Users/zacksleo/fvm/versions/nutpi/3.47.9-ohos-1.0.0/bin/flutter build hap --release --no-tree-shake-icons\nexit=0\nstdout: start hap build...\nRunning Hvigor task assembleHap...                                 90.3s\n✓ Built build/ohos/hap/entry-default-signed.hap (22.9MB).\n--- 完整输出尾部 ---\nstart hap build...\nRunning Hvigor task assembleHap...                                 90.3s\n✓ Built build/ohos/hap/entry-default-signed.hap (22.9MB).\n",
+      "autofix": null,
+      "durationMs": 97560,
+      "substitutes": []
+    },
+    {
+      "id": "S5",
+      "cls": "build",
+      "title": "hap 产物存在性",
+      "status": "pass",
+      "critical": true,
+      "detail": "1 个产物（1 个已签）：build/ohos/hap/entry-default-signed.hap(22401KB,已签)",
+      "evidence": "/Users/zacksleo/flutter-ohos-e2e/fp_compare6/build/ohos/hap/entry-default-signed.hap",
+      "autofix": null,
+      "durationMs": 8,
+      "substitutes": []
+    },
+    {
+      "id": "S6",
+      "cls": "build",
+      "title": "产物可解析（未签名的 hap 也是合法 zip）",
+      "status": "pass",
+      "critical": false,
+      "detail": "可解析，21 个条目",
+      "evidence": "$ unzip -l /Users/zacksleo/flutter-ohos-e2e/fp_compare6/build/ohos/hap/entry-default-signed.hap\nexit=0\nstdout: Archive:  /Users/zacksleo/flutter-ohos-e2e/fp_compare6/build/ohos/hap/entry-default-signed.hap\n  Length      Date    Time    Name\n---------  ---------- -----   ----\n   785788  11-10-2026 01:37   ets/modules.abc\n  3015560  11-10-2026 01:37   libs/arm64-v8a/libapp.so\n 16866016  11-10-2026 01:37   libs/arm64-v8a/libflutter.so\n     2528  11-10-2026 01:37   .pages.info\n     1973  11-10-2026 01:37   module.json",
+      "autofix": null,
+      "durationMs": 9,
+      "substitutes": []
+    },
+    {
+      "id": "S7",
+      "cls": "build",
+      "title": "构建产物清单落盘（供 parse_errors / verify_device 复用）",
+      "status": "pass",
+      "critical": false,
+      "detail": "产物清单写入 .flutter-ohos/build-artifacts.json",
+      "evidence": "/Users/zacksleo/flutter-ohos-e2e/fp_compare6/.flutter-ohos/build-artifacts.json",
+      "autofix": null,
+      "durationMs": 21,
+      "substitutes": []
+    }
+  ],
+  "steps": [
+    {
+      "id": "S1",
+      "name": "flutter pub get",
+      "status": "pass",
+      "detail": "exit=0，耗时 10.3s"
+    },
+    {
+      "id": "S2",
+      "name": "har 归集确认（flutter.har / flutter_embedding.har 可解析）",
+      "status": "pass",
+      "detail": "1 个 har：flutter.har(190 项)"
+    },
+    {
+      "id": "S2b",
+      "name": "依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）",
+      "status": "pass",
+      "detail": "预检通过：检查了 3 个插件 har 依赖：battery_plus_ohos(存在)、device_info_plus_ohos(存在)、package_info_plus_ohos(存在)"
+    },
+    {
+      "id": "S3",
+      "name": "ohpm install",
+      "status": "pass",
+      "detail": "exit=0，耗时 5.2s"
+    },
+    {
+      "id": "S4",
+      "name": "flutter build hap（含 --no-tree-shake-icons）",
+      "status": "pass",
+      "detail": "exit=0，耗时 97.6s"
+    },
+    {
+      "id": "S5",
+      "name": "hap 产物存在性",
+      "status": "pass",
+      "detail": "1 个产物（1 个已签）：build/ohos/hap/entry-default-signed.hap(22401KB,已签)"
+    },
+    {
+      "id": "S6",
+      "name": "产物可解析（未签名的 hap 也是合法 zip）",
+      "status": "pass",
+      "detail": "可解析，21 个条目"
+    },
+    {
+      "id": "S7",
+      "name": "构建产物清单落盘（供 parse_errors / verify_device 复用）",
+      "status": "pass",
+      "detail": "产物清单写入 .flutter-ohos/build-artifacts.json"
+    }
+  ],
+  "hapArtifacts": [
+    {
+      "path": "/Users/zacksleo/flutter-ohos-e2e/fp_compare6/build/ohos/hap/entry-default-signed.hap",
+      "rel": "build/ohos/hap/entry-default-signed.hap",
+      "bytes": 22938840,
+      "signed": true
+    }
+  ],
+  "gate": {
+    "id": "Gate4(build)",
+    "name": "构建",
+    "open": true,
+    "reason": "关键步骤全部通过且产物已签名",
+    "nextAction": "node scripts/verify_device.mjs --project /Users/zacksleo/flutter-ohos-e2e/fp_compare6",
+    "signedArtifacts": 1,
+    "unsignedArtifacts": 0
+  }
+}

@@ -1,0 +1,187 @@
+{
+  "schema": "flutter-ohos-expert/verify-device@1",
+  "generatedAt": "2026-11-09T18:00:01.595Z",
+  "platform": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "isMac": true,
+    "isWin": false,
+    "isLinux": false,
+    "emulatorSupported": true,
+    "emulatorNote": null
+  },
+  "project": "/Users/zacksleo/flutter-ohos-e2e/fp_compare7",
+  "bundleName": "com.example.demo_app",
+  "tools": {
+    "hdc": "/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc",
+    "uitest": "hdc shell uitest",
+    "hilog": "hdc shell hilog"
+  },
+  "sdk": {
+    "root": "/Applications/DevEco-Studio.app/Contents/sdk",
+    "hitLayer": "PATH 反推（hvigorw 上溯）"
+  },
+  "summary": {
+    "total": 11,
+    "pass": 8,
+    "warn": 0,
+    "fail": 2,
+    "skip": 1,
+    "criticalFailed": [
+      "V6",
+      "V9"
+    ],
+    "criticalSkipped": [],
+    "substitutedSkips": [
+      "V2←V2b"
+    ],
+    "gateOpen": false
+  },
+  "checks": [
+    {
+      "id": "V1",
+      "cls": "device",
+      "title": "设备连接（hdc list targets）",
+      "status": "pass",
+      "critical": true,
+      "detail": "1 个目标：127.0.0.1:5555",
+      "evidence": "$ /Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc list targets\nexit=0\nstdout: 127.0.0.1:5555",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": []
+    },
+    {
+      "id": "V2",
+      "cls": "device",
+      "title": "签名材料 SPKI 一致性",
+      "status": "skip",
+      "critical": true,
+      "detail": "无法导出 p12 公钥，SPKI 比对跳过（不判通过）。证书侧：default_ohos_C8sulDcdZlkoh82QH-j1ffifs2XmIrF29oOk1xIqvcY=.cer=9c7731c3/07e36073/35afdf3c、default_ohos_ie0zg52-tbZrViaOpIYdjc52DVtJbujPhuah3-r6_lg=.cer=9c7731c3/07e36073/37190584、default_ohos_wfgP3cA2epcfYQf817RDKfR1CFkVANjyDXD47jLXc0=.cer=9c7731c3/07e36073/d376b430。设 $OHOS_P12_PASSWORD 后可完成比对。",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": 235,
+      "substitutes": []
+    },
+    {
+      "id": "V2b",
+      "cls": "device",
+      "title": "签名产物自洽（verify-app + profile bundleName）",
+      "status": "pass",
+      "critical": true,
+      "detail": "verify-app 通过；profile 绑定 bundleName 与工程一致（com.example.demo_app，type=debug）",
+      "evidence": "$ /usr/bin/java -jar /Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/lib/hap-sign-tool.jar verify-app -inFile /Users/zacksleo/flutter-ohos-e2e/fp_compare7/build/ohos/hap/entry-default-signed.hap -outCertChain /Users/zacksleo/flutter-ohos-e2e/fp_compare7/.flutter-ohos/.verify-chain.cer -outProfile /Users/zacksleo/flutter-ohos-e2e/fp_compare7/.flutter-ohos/.verify-profile.p7b\nexit=0\nstdout: 11-10 02:00:02.254  INFO - Start verify-app\n11-10 02:00:02.274  INFO - Find Hap Signing Block success, version: 3, block count: 3\n11-10 02:00:02.277  INFO - trying verify codesign block\n11-10 02:00:02.344  INFO - profile type is: debug\n11-10 02:00:02.393  INFO - verify lib: libs/arm64-v8a/libapp.so\n11-10 02:00:02.400  INFO - verify lib: libs/arm64-v8a/libflutter.so\n11-10 02:00:02.416  INFO - verify codesign success\n11-10 02:00:02.423  INFO - +++++++++++++++++++++++++++certificate #0 +++++++++++++++++++++++++++++++\n11-10 02:00:02.424  INFO - Subject: CN=Huawei CBG Root CA G2, OU=Huawei CBG, O=Huawei, C=CN\n11-10 02:00:02.424  INFO - Issuer: CN=Huawei CBG Root CA G2, OU=Huawei CBG, O=Huawei, C=CN\n11-10 02:00:02.424  INFO - SerialNumber: 4a18699f9d7d8cd0\n11-10 02:00:02.425  INFO - Validity: 2020-03-16 11:04:39 ~ 2049-03-16 11:04:39\nstderr: 11-10 02:00:02.272  WARN - Missing parameter: outproof\nprofile.type=debug  profile.bundle-name=com.example.demo_app  工程 bundleName=com.example.demo_app",
+      "autofix": null,
+      "durationMs": 641,
+      "substitutes": [
+        "V2"
+      ]
+    },
+    {
+      "id": "V3",
+      "cls": "device",
+      "title": "安装 hap（hdc install -r）",
+      "status": "pass",
+      "critical": true,
+      "detail": "已安装 entry-default-signed.hap",
+      "evidence": "$ /Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc install -r /Users/zacksleo/flutter-ohos-e2e/fp_compare7/build/ohos/hap/entry-default-signed.hap\nexit=0\nstdout: [Info]App install path:/Users/zacksleo/flutter-ohos-e2e/fp_compare7/build/ohos/hap/entry-default-signed.hap msg:install bundle successfully. \nAppMod finish",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": []
+    },
+    {
+      "id": "V4",
+      "cls": "device",
+      "title": "冷启动（aa start）",
+      "status": "pass",
+      "critical": true,
+      "detail": "已启动 com.example.demo_app/EntryAbility",
+      "evidence": "$ /Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc shell aa start -b com.example.demo_app -a EntryAbility\nexit=0\nstdout: start ability successfully.",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": []
+    },
+    {
+      "id": "V5",
+      "cls": "device",
+      "title": "冷启 5s 后进程存活",
+      "status": "pass",
+      "critical": true,
+      "detail": "pid=26247",
+      "evidence": "$ /Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc shell pidof com.example.demo_app\nexit=0\nstdout: 26247",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": []
+    },
+    {
+      "id": "V5b",
+      "cls": "device",
+      "title": "应用信息可读（bm dump）",
+      "status": "pass",
+      "critical": false,
+      "detail": "bm dump 成功",
+      "evidence": "$ /Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc shell bm dump -n com.example.demo_app\nexit=0\nstdout: com.example.demo_app:\n{\n    \"appId\": \"com.example.demo_app_BGCXRzWOtPm3Yb0F333gODwDALIPzdKMDhTGpR1xdlOQ+2P6lTLtEwrLVFy0iHbVwB4NzhW94WAE081HnUmYpZk=\",\n    \"appIdentifier\": \"6918747081186991069\",\n    \"appIndex\": 0,\n    \"applicationInfo\": {\n        \"GWPAsanEnabled\": false,\n        \"accessTokenId\": 537538064,\n        \"accessTokenIdEx\": 34897276432,\n        \"accessible\": false,\n        \"allowAppRunWhenDeviceFirstLocked\": false,\n        \"allowArkTsLargeHeap\": false,",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": []
+    },
+    {
+      "id": "V6",
+      "cls": "device",
+      "title": "日志免疫检查（hilog 模式匹配）",
+      "status": "fail",
+      "critical": true,
+      "detail": "1 条致命模式命中：ChannelError / PlatformException —— 即使 UI 正常也判失败",
+      "evidence": "[L2/fatal] ChannelError / PlatformException\n  原因：桥接方法抛错。多半是参数类型不符（call.argument 只接受 Map/Object）。\n  原文：:41) 11-10 02:00:04.207 26247 26247 W A00000/com.example.demo_app/XComFlutterOHOS_Native: flutter settings log message: PlatformException(error, Permission denied., null, null) 11-10 02:00:04.207 26247 26247 W A00000/com.example.demo_app/XComFlutterOHOS_Native: flutter settings log message: #0 StandardMethodCodec.decodeEnvelope (package:flutter/src/services/message_codecs.dart:653) 11-10 02:00:04.207 26247 26247\n\n[L7/warn] 权限被拒\n  原因：权限未授予。功能是否失败取决于是否做了降级。\n  原文：pp/UIAbility: [JUA1352]formatRegex: [] 11-10 02:00:03.853 26247 26247 E C04200/com.example.demo_app/WMS: SetWindowType: permission denied! 11-10 02:00:03.857 26247 26247 W C0420A/com.example.demo_app/WMSLife: IsWindowSessionInvalid: id: 0 state_: 0 11-10 02:00:03.857 26247 26247 W C04200/com.example.demo_app/WindowSceneSessionImpl: AdjustWindowAnimationFlag: session invalid! 11-10 02:00:03.875 26247 26324 W C04208/co",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": []
+    },
+    {
+      "id": "V7",
+      "cls": "device",
+      "title": "控件树可达性（uitest dumpLayout）",
+      "status": "pass",
+      "critical": true,
+      "detail": "控件树 52 个节点，含 XComponent（Flutter 视图已挂载）",
+      "evidence": "{\"attributes\":{\"accessibilityId\":\"\",\"backgroundColor\":\"\",\"backgroundImage\":\"\",\"blur\":\"\",\"bounds\":\"[0,0][1280,2832]\",\"checkable\":\"\",\"checked\":\"\",\"clickable\":\"\",\"clip\":\"\",\"description\":\"\",\"displayId\":\"\",\"enabled\":\"\",\"focused\":\"\",\"hitTestBehavior\":\"\",\"hostWindowId\":\"\",\"id\":\"\",\"key\":\"\",\"longClickable\":\"\",\"opacity\":\"\",\"origBounds\":\"\",\"originalText\":\"\",\"scrollable\":\"\",\"selected\":\"\",\"text\":\"\",\"type\":\"\",\"zIndex\":\"\"},\"children\":[{\"attributes\":{\"abilityName\":\"EntryAbility\",\"accessibilityId\":\"0\",\"backgroundColor\":\"#00000000\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[0,137][1280,2832]\",\"bundleName\":\"com.example.demo_app\",\"checkable\":\"false\",\"checked\":\"false\",\"clickable\":\"false\",\"clip\":\"false\",\"description\":\"\",\"displayId\":\"0\",\"enabled\":\"true\",\"focused\":\"true\",\"hashcode\":\"41:0\",\"hierarchy\":\"ROOT41\",\"hint\":\"\",\"hitTestBehavior\":\"HitTestMode.Default\",\"hostWindowId\":\"41\",\"id\":\"\",\"key\":\"\",\"longClickable\":\"false\",\"opacity\":\"1.000000\",\"origBounds\":\"[0,0][1280,2832]\",\"originalText\":\"\",\"pagePath\":\"pages/Index\",\"scrollable\":\"false\",\"selected\":\"false\",\"text\":\"\",\"type\":\"root\",\"visible\":\"true\",\"zIndex\":\"0\"},\"children\":[{\"attributes\":{\"accessibilityId\":\"4\",\"backgroundColor\":\"#00000000\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[0,137][1280,2832]\",\"checkable\":\"false\",\"checked\":\"false\",\"clickable\":\"false\",\"clip\":\"false\",\"description\":\"\",\"displayId\":\"0\",\"enabled\":\"true\",\"focused\":\"true\",\"hashcode\":\"41:4\",\"hierarchy\":\"ROOT41,0\",\"hint\":\"\",\"hitTestBehavior\":\"HitTestMode.Default\",\"hostWi",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": []
+    },
+    {
+      "id": "V8",
+      "cls": "device",
+      "title": "截图留证（snapshot_display）",
+      "status": "pass",
+      "critical": false,
+      "detail": "已截图到设备 /data/local/tmp/verify.jpeg；拉回：hdc file recv /data/local/tmp/verify.jpeg ./verify.jpeg",
+      "evidence": "$ /Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc shell snapshot_display -f /data/local/tmp/verify.jpeg\nexit=0\nstdout: fileType: \nprocess: display 0, file type: jpeg, width: 1280, height: 2832\nfileType: jpeg\nsnapshot: pixel format is: 3\nsnapshot: convert rgba8888 to rgb888 successfully.\n",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": []
+    },
+    {
+      "id": "V9",
+      "cls": "device",
+      "title": "用例级结果（[E2E] 协议）",
+      "status": "fail",
+      "critical": true,
+      "detail": "16 个 API：PASS 12 / FAIL 4 / UNSUPPORTED 0 / SKIP 0；失败：sensors_plus_ohos.accelerometerEventStream_首事件（能力探测）、sensors_plus_ohos.gyroscopeEventStream_首事件（能力探测）、sensors_plus_ohos.userAccelerometerEventStream_首事件（能力探测）、screen_brightness_ohos.system_系统亮度",
+      "evidence": "sensors_plus_ohos.accelerometerEventStream_首事件（能力探测） FAIL 3001ms :: SILENT-HANG — accelerometer: listen 后 3s 内既无事件也无 EventChannel.error 回传；平台无该硬件时插件仍应显式声明 not support，静默不回复按缺陷计\nsensors_plus_ohos.gyroscopeEventStream_首事件（能力探测） FAIL 3006ms :: SILENT-HANG — gyroscope: listen 后 3s 内既无事件也无 EventChannel.error 回传；平台无该硬件时插件仍应显式声明 not support，静默不回复按缺陷计\nsensors_plus_ohos.userAccelerometerEventStream_首事件（能力探测） FAIL 3001ms :: SILENT-HANG — userAccelerometer: listen 后 3s 内既无事件也无 EventChannel.error 回传；平台无该硬件时插件仍应显式声明 not support，静默不回复按缺陷计\nsensors_plus_ohos.magnetometerEventStream_首事件（能力探测） PASS 63ms :: magnetometer 首事件 = [MagnetometerEvent (x: 0.0625, y: 0.0625, z: 0.0625)]\nsensors_plus_ohos.方法通道未知_method（负向） PASS 2ms :: notImplemented / MissingPluginException（显式拒绝，未挂起）\nwakelock_plus_ohos.WakelockPlus.enabled_初始状态 PASS 1ms :: enabled = false\nwakelock_plus_ohos.enable_+_状态回读断言 PASS 1ms :: enable() 后 enabled = true\nwakelock_plus_ohos.disable_+_状态回读断言 PASS 1ms :: disable() 后 enabled = false\nwakelock_plus_ohos.toggle_状态一致性 PASS 2ms :: toggle 生效 false → true\nwakelock_plus_ohos.高层_API_与平台接口通道一致性 PASS 1ms :: facade = interface = true（Pigeon 通道契约对齐）\nscreen_brightness_ohos.application_当前亮度 PASS 7ms :: application = 1.0\nscreen_brightness_ohos.system_系统亮度 FAIL 0ms :: PlatformException(-9): value returns null\nscreen_brightness_ohos.setApplicationScreenBrightness(0.5)_+_回读 PASS 1ms :: 设 0.5 后 application = 0.5\nscreen_brightness_ohos.resetApplicationScreenBrightness_+_回读 PASS 8ms :: reset 后 application = 1.0\nscreen_brightness_ohos.越界亮度值（负向） PASS 0ms :: Dart 侧前置校验 RangeError（未进通道）: RangeError: Invalid value: Not in inclusive range 0..1: -0.5\nscreen_brightness_ohos.方法通道未知_method（负向） PASS 2ms :: notImplemented / MissingPluginException（显式拒绝，未挂起）",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": []
+    }
+  ],
+  "conclusion": "failed",
+  "gate": {
+    "id": "Gate4(device)",
+    "name": "设备验证",
+    "open": false,
+    "reason": "关键检查失败：V6、V9。注意：日志命中即失败，即使 UI 看起来正常",
+    "substitutions": [
+      "V2←V2b"
+    ],
+    "nextAction": "按失败项归因：编译期漏检 → 回阶段 3；权限缺失 → 补 module.json5；能力不支持 → 转 T3 降级"
+  }
+}

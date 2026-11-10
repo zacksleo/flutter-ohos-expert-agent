@@ -1,0 +1,2311 @@
+{
+  "schema": "flutter-ohos-expert/triage@1",
+  "ok": true,
+  "generatedAt": "2026-11-07T21:00:11.592Z",
+  "source": "/Users/zacksleo/flutter-ohos-e2e/fp_compare/.flutter-ohos/project-graph.json",
+  "project": "fp_compare",
+  "offline": false,
+  "neverAssertions": [
+    {
+      "id": "N1",
+      "rule": "禁止用「包名像已适配」判定 T0",
+      "why": "包名像\"已适配\"但 platforms 里没有 ohos 的包不少；加了依赖却完全不生效",
+      "correct": "T0 判定必须落到 pubspec.yaml 的实际字段：platforms.ohos.pluginClass 存在 → 整合式"
+    },
+    {
+      "id": "N2",
+      "rule": "禁止用 atomgit 页面 HTTP 状态码判断仓库是否存在",
+      "why": "atomgit 是 SPA，对任何 URL 都返回 200；状态码不携带\"存在性\"信息",
+      "correct": "走 API：GET /api/v5/repos/<owner>/<repo>，以 404 与 200 的 JSON 区分"
+    },
+    {
+      "id": "N3",
+      "rule": "禁止用 pub.dev 的 platforms 字段判断是否支持鸿蒙",
+      "why": "鸿蒙适配库该字段常为 {} —— pubspec 里没有标准 ohos 平台声明时就留空",
+      "correct": "读该包 pubspec.yaml 的 flutter.plugin.platforms.ohos，或看包里是否有 ohos/ 目录"
+    },
+    {
+      "id": "N4",
+      "rule": "禁止用 flutter_<库名> 去找鸿蒙兼容包",
+      "why": "CPF 的命名约定是 fluttertpc_<库名>，不是 flutter_<库名>",
+      "correct": "按 fluttertpc_<name> 与 <name>_ohos 两种形态查"
+    },
+    {
+      "id": "N5",
+      "rule": "禁止用 atomgit raw URL 直接取文件内容",
+      "why": "raw URL 返回的是 SPA 的 HTML 壳，不是文件内容",
+      "correct": "走 API contents 接口，返回体是 base64，需解码"
+    },
+    {
+      "id": "N6",
+      "rule": "禁止用 versions 字段的顺序判断\"最新可用版本\"",
+      "why": "预发布版（dev/beta）会排在正式版前面，而 dev 版可能指向失效源",
+      "correct": "过滤预发布标记后取最高稳定版；并核对 repositoryUrl 是否 HTTPS"
+    },
+    {
+      "id": "N7",
+      "rule": "禁止把单个组织的检索结果当作生态全貌",
+      "why": "同一能力可能被多个组织适配过；只搜一个组织会漏判成\"无适配\"",
+      "correct": "全站搜（CPF 组织 + 关键字 + pub.dev 同族），交叉验证"
+    },
+    {
+      "id": "N8",
+      "rule": "禁止把\"没搜到\"等同于\"不存在\"",
+      "why": "检索失败、离线、网络受限都会导致没搜到，但包可能真实存在",
+      "correct": "区分三态：confirmed-exists / confirmed-absent / unknown。unknown 不得判 T3"
+    },
+    {
+      "id": "N9",
+      "rule": "禁止用候选适配包（<name>_ohos）的 platforms 判断主包是否\"整合式\"",
+      "why": "候选包自己的 platforms 里必然有 ohos —— 拿它当依据，integrated-union 恒成立，未整合式分支永远不可达。真实后果是把\"需要改主包 pubspec 才能生效\"的包判成\"零改动\"，编译通过、运行时 MissingPluginException。",
+      "correct": "只读**主包自己**的 flutter.plugin.platforms.ohos 是否存在"
+    },
+    {
+      "id": "N10",
+      "rule": "禁止因联邦插件主包自身没有原生代码就判 T3",
+      "why": "联邦插件的原生实现在 default_package 指向的子包里，主包目录下没有 android/ios 是**正常结构**，不是\"没有原生实现\"。据空 surface 判 T3，会把一个完全可适配的插件判成\"鸿蒙没有这个能力\"，直接放弃桥接。",
+      "correct": "联邦主包必须先把 surface 提取落到 default_package 子包；子包也空才算真的无原生面"
+    }
+  ],
+  "summary": {
+    "total": 69,
+    "T0": 2,
+    "T1": 40,
+    "T2": 1,
+    "T3": 1,
+    "T-NA": 3,
+    "T-PLAT": 22,
+    "unresolved": 0,
+    "coverage": 1
+  },
+  "gate": {
+    "id": "Gate2",
+    "name": "形态判定",
+    "open": true,
+    "reason": "全部 69 个条目均有明确结论（T0=2 T1=40 T2=1 T3=1，平台实现包=22，不适用=3）",
+    "nextAction": "node scripts/patch_ohos.mjs --project <dir> --plan <migration-plan.json>"
+  },
+  "packages": [
+    {
+      "package": "fp_compare",
+      "version": "1.0.0+1",
+      "type": "T-NA",
+      "typeLabel": "不适用（应用自身）",
+      "confidence": "high",
+      "decidedBy": "source-root",
+      "chain": [
+        {
+          "step": "PRE0",
+          "question": "这是待迁移的第三方依赖吗？",
+          "answer": "不是",
+          "reasons": [
+            "source=root：这是应用工程自身（fp_compare），是迁移主体，不是依赖",
+            "这两类不存在\"要不要鸿蒙化\"的问题，判 T1/T0/T2/T3 都不适用",
+            "按 N8 精神：不适用 ≠ 未知。标 T-NA 且不计入未判定"
+          ]
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-NA 应用工程自身，不参与依赖判定"
+    },
+    {
+      "package": "flutter_lints",
+      "version": "5.0.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "lints",
+      "version": "5.1.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "stream_channel",
+      "version": "2.1.4",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "async",
+      "version": "2.13.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "meta",
+      "version": "1.16.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "collection",
+      "version": "1.19.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "leak_tracker_flutter_testing",
+      "version": "3.0.10",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "matcher",
+      "version": "0.12.17",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "test_api",
+      "version": "0.7.6",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "term_glyph",
+      "version": "1.2.2",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "string_scanner",
+      "version": "1.4.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "source_span",
+      "version": "1.10.2",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "path",
+      "version": "1.9.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "stack_trace",
+      "version": "1.12.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "boolean_selector",
+      "version": "2.1.2",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "leak_tracker_testing",
+      "version": "3.0.2",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "leak_tracker",
+      "version": "11.0.2",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "vm_service",
+      "version": "15.4.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "clock",
+      "version": "1.1.2",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "sky_engine",
+      "version": "0.0.0",
+      "type": "T-NA",
+      "typeLabel": "不适用（Flutter SDK 内置）",
+      "confidence": "high",
+      "decidedBy": "source-sdk",
+      "chain": [
+        {
+          "step": "PRE0",
+          "question": "这是待迁移的第三方依赖吗？",
+          "answer": "不是",
+          "reasons": [
+            "source=sdk：sky_engine 随 Flutter SDK 一起分发，鸿蒙化由 SDK 侧负责",
+            "这两类不存在\"要不要鸿蒙化\"的问题，判 T1/T0/T2/T3 都不适用",
+            "按 N8 精神：不适用 ≠ 未知。标 T-NA 且不计入未判定"
+          ]
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-NA Flutter SDK 内置包（source=sdk），不参与依赖判定"
+    },
+    {
+      "package": "vector_math",
+      "version": "2.2.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "material_color_utilities",
+      "version": "0.11.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "characters",
+      "version": "1.4.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "fake_async",
+      "version": "1.3.3",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "image_picker",
+      "version": "1.2.1",
+      "type": "T2",
+      "typeLabel": "需生成桥接",
+      "confidence": "medium",
+      "decidedBy": "native-surface-extracted",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android",
+                "ios",
+                "linux",
+                "macos",
+                "windows"
+              ]
+            }
+          ]
+        },
+        {
+          "step": "A→FED",
+          "question": "原生代码在主包自身还是委派给子包？",
+          "answer": "委派给子包（联邦插件主包）",
+          "reasons": [
+            "platforms 中 android/ios/linux/macos/web/windows 均带 default_package → image_picker_android, image_picker_ios, image_picker_linux, image_picker_macos, image_picker_for_web, image_picker_windows",
+            "主包目录下 android=false ios=false → 自身无原生目录",
+            "后续判定：surface 提取落到子包；T0 形态看主包 platforms 而非候选包"
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "confirmed-absent",
+          "reasons": [
+            "fluttertpc_image_picker: exists=false hasOhos=? (pub-api-status)",
+            "image_picker_ohos: exists=false hasOhos=? (pub-api-status)",
+            "image_picker_ohos_plugin: exists=false hasOhos=? (pub-api-status)"
+          ],
+          "note": null
+        },
+        {
+          "step": "C",
+          "question": "鸿蒙有没有对应能力？",
+          "answer": "提取到 7 处系统 API 调用",
+          "reasons": [
+            "判定 A 命中的\"原生实现\"来自 android/ios/linux/macos/web/windows 的 default_package 委派，主包自身无原生目录",
+            "实际扫描目录：image_picker_android, image_picker_ios",
+            "android:FileProvider.getUriForFile (来自 image_picker_android)",
+            "android:Build.VERSION.SDK_INT (来自 image_picker_android)",
+            "android:Build.VERSION_CODES.TIRAMISU (来自 image_picker_android)",
+            "android:Build.VERSION_CODES.O (来自 image_picker_android)",
+            "android:Build.VERSION.SDK_INT (来自 image_picker_android)",
+            "android:Build.VERSION_CODES.TIRAMISU (来自 image_picker_android)",
+            "android:Build.VERSION_CODES.R (来自 image_picker_android)"
+          ]
+        },
+        {
+          "step": "C→T2",
+          "question": "是否判定为 T2 生成桥接？",
+          "answer": "是",
+          "reasons": [
+            "提取到 7 处系统 API 调用，需逐条查 api-index 做语义映射",
+            "未从 manifest 反推出权限",
+            "通道：未扫到字面量通道名（可能动态拼接，需人工确认）"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "generate-bridge",
+          "note": "进入阶段 3：提取 → 映射 → 生成"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "surface": {
+        "package": "image_picker",
+        "channels": [],
+        "nativeCalls": [
+          {
+            "platform": "android",
+            "line": 182,
+            "api": "FileProvider.getUriForFile",
+            "text": "return FileProvider.getUriForFile(activity, fileProviderName, file);",
+            "from": "image_picker_android",
+            "file": "android/src/main/java/io/flutter/plugins/imagepicker/ImagePickerDelegate.java"
+          },
+          {
+            "platform": "android",
+            "line": 614,
+            "api": "Build.VERSION.SDK_INT",
+            "text": "if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {",
+            "from": "image_picker_android",
+            "file": "android/src/main/java/io/flutter/plugins/imagepicker/ImagePickerDelegate.java"
+          },
+          {
+            "platform": "android",
+            "line": 614,
+            "api": "Build.VERSION_CODES.TIRAMISU",
+            "text": "if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {",
+            "from": "image_picker_android",
+            "file": "android/src/main/java/io/flutter/plugins/imagepicker/ImagePickerDelegate.java"
+          },
+          {
+            "platform": "android",
+            "line": 1031,
+            "api": "Build.VERSION_CODES.O",
+            "text": "if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {",
+            "from": "image_picker_android",
+            "file": "android/src/main/java/io/flutter/plugins/imagepicker/ImagePickerDelegate.java"
+          },
+          {
+            "platform": "android",
+            "line": 23,
+            "api": "Build.VERSION.SDK_INT",
+            "text": "if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {",
+            "from": "image_picker_android",
+            "file": "android/src/main/java/io/flutter/plugins/imagepicker/ImagePickerUtils.java"
+          },
+          {
+            "platform": "android",
+            "line": 23,
+            "api": "Build.VERSION_CODES.TIRAMISU",
+            "text": "if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {",
+            "from": "image_picker_android",
+            "file": "android/src/main/java/io/flutter/plugins/imagepicker/ImagePickerUtils.java"
+          },
+          {
+            "platform": "android",
+            "line": 72,
+            "api": "Build.VERSION_CODES.R",
+            "text": "&& SdkExtensions.getExtensionVersion(Build.VERSION_CODES.R) >= 2)) {",
+            "from": "image_picker_android",
+            "file": "android/src/main/java/io/flutter/plugins/imagepicker/ImagePickerUtils.java"
+          }
+        ],
+        "permissions": [],
+        "scannedDirs": [
+          "image_picker_android",
+          "image_picker_ios"
+        ]
+      },
+      "summary": "T2 生成桥接（0 通道 / 7 处系统 API）"
+    },
+    {
+      "package": "image_picker_windows",
+      "version": "0.2.2",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（image_picker 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=image_picker，说明它是 image_picker 的平台实现包",
+            "自带平台=windows，不含 ohos",
+            "真机只在 windows 生效；鸿蒙侧该由 image_picker 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。image_picker 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT image_picker 的平台实现包（windows），不参与鸿蒙化"
+    },
+    {
+      "package": "image_picker_platform_interface",
+      "version": "2.11.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "plugin_platform_interface",
+      "version": "2.1.8",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "http",
+      "version": "1.6.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "web",
+      "version": "1.1.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "http_parser",
+      "version": "4.1.2",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "typed_data",
+      "version": "1.4.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "cross_file",
+      "version": "0.3.5+2",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "file_selector_windows",
+      "version": "0.9.3+5",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（file_selector 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=file_selector，说明它是 file_selector 的平台实现包",
+            "自带平台=windows，不含 ohos",
+            "真机只在 windows 生效；鸿蒙侧该由 file_selector 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。file_selector 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT file_selector 的平台实现包（windows），不参与鸿蒙化"
+    },
+    {
+      "package": "file_selector_platform_interface",
+      "version": "2.7.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "image_picker_macos",
+      "version": "0.2.2+1",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（image_picker 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=image_picker，说明它是 image_picker 的平台实现包",
+            "自带平台=macos，不含 ohos",
+            "真机只在 macos 生效；鸿蒙侧该由 image_picker 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。image_picker 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT image_picker 的平台实现包（macos），不参与鸿蒙化"
+    },
+    {
+      "package": "file_selector_macos",
+      "version": "0.9.5",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（file_selector 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=file_selector，说明它是 file_selector 的平台实现包",
+            "自带平台=macos，不含 ohos",
+            "真机只在 macos 生效；鸿蒙侧该由 file_selector 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。file_selector 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT file_selector 的平台实现包（macos），不参与鸿蒙化"
+    },
+    {
+      "package": "image_picker_linux",
+      "version": "0.2.2",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（image_picker 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=image_picker，说明它是 image_picker 的平台实现包",
+            "自带平台=linux，不含 ohos",
+            "真机只在 linux 生效；鸿蒙侧该由 image_picker 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。image_picker 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT image_picker 的平台实现包（linux），不参与鸿蒙化"
+    },
+    {
+      "package": "file_selector_linux",
+      "version": "0.9.4",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（file_selector 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=file_selector，说明它是 file_selector 的平台实现包",
+            "自带平台=linux，不含 ohos",
+            "真机只在 linux 生效；鸿蒙侧该由 file_selector 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。file_selector 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT file_selector 的平台实现包（linux），不参与鸿蒙化"
+    },
+    {
+      "package": "image_picker_ios",
+      "version": "0.8.13+3",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（image_picker 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=image_picker，说明它是 image_picker 的平台实现包",
+            "自带平台=ios，不含 ohos",
+            "真机只在 ios 生效；鸿蒙侧该由 image_picker 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。image_picker 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT image_picker 的平台实现包（ios），不参与鸿蒙化"
+    },
+    {
+      "package": "image_picker_for_web",
+      "version": "3.1.1",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（image_picker 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=image_picker，说明它是 image_picker 的平台实现包",
+            "自带平台=web，不含 ohos",
+            "真机只在 web 生效；鸿蒙侧该由 image_picker 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。image_picker 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT image_picker 的平台实现包（web），不参与鸿蒙化"
+    },
+    {
+      "package": "mime",
+      "version": "2.1.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "flutter_web_plugins",
+      "version": "0.0.0",
+      "type": "T-NA",
+      "typeLabel": "不适用（Flutter SDK 内置）",
+      "confidence": "high",
+      "decidedBy": "source-sdk",
+      "chain": [
+        {
+          "step": "PRE0",
+          "question": "这是待迁移的第三方依赖吗？",
+          "answer": "不是",
+          "reasons": [
+            "source=sdk：flutter_web_plugins 随 Flutter SDK 一起分发，鸿蒙化由 SDK 侧负责",
+            "这两类不存在\"要不要鸿蒙化\"的问题，判 T1/T0/T2/T3 都不适用",
+            "按 N8 精神：不适用 ≠ 未知。标 T-NA 且不计入未判定"
+          ]
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-NA Flutter SDK 内置包（source=sdk），不参与依赖判定"
+    },
+    {
+      "package": "image_picker_android",
+      "version": "0.8.13+17",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（image_picker 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=image_picker，说明它是 image_picker 的平台实现包",
+            "自带平台=android，不含 ohos",
+            "真机只在 android 生效；鸿蒙侧该由 image_picker 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。image_picker 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT image_picker 的平台实现包（android），不参与鸿蒙化"
+    },
+    {
+      "package": "flutter_plugin_android_lifecycle",
+      "version": "2.0.34",
+      "type": "T3",
+      "typeLabel": "无法自动覆盖 · 显式降级",
+      "confidence": "high",
+      "decidedBy": "no-capability",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android"
+              ]
+            },
+            {
+              "site": "dir.android",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "confirmed-absent",
+          "reasons": [
+            "fluttertpc_flutter_plugin_android_lifecycle: exists=false hasOhos=? (pub-api-status)",
+            "flutter_plugin_android_lifecycle_ohos: exists=false hasOhos=? (pub-api-status)",
+            "flutter_plugin_android_lifecycle_ohos_plugin: exists=false hasOhos=? (pub-api-status)"
+          ],
+          "note": null
+        },
+        {
+          "step": "C",
+          "question": "鸿蒙有没有对应能力？",
+          "answer": "未提取到系统 API",
+          "reasons": []
+        },
+        {
+          "step": "C→T3",
+          "question": "无对应能力，判 T3？",
+          "answer": "是",
+          "reasons": [
+            "android-only-native: Android Gradle 仓库"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "generate-degraded-stub",
+          "requirement": "生成可诊断空实现：抛 UnimplementedError 并带能力名，**不得**让它静默炸成 MissingPluginException",
+          "note": "同时进功能清单缺口表，供 device-verifier 逐条确认"
+        }
+      ],
+      "gap": {
+        "kind": "capability-unavailable",
+        "capability": "flutter_plugin_android_lifecycle",
+        "blockers": [
+          {
+            "package": "flutter_plugin_android_lifecycle",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          }
+        ],
+        "note": "T3 的承诺是\"可诊断 + 可降级 + 可统计\"，不是\"能跑\""
+      },
+      "blockers": [
+        {
+          "package": "flutter_plugin_android_lifecycle",
+          "kind": "android-only-native",
+          "file": "android/build.gradle.kts",
+          "why": "Android Gradle 仓库",
+          "severity": "high"
+        }
+      ],
+      "surface": {
+        "package": "flutter_plugin_android_lifecycle",
+        "channels": [],
+        "nativeCalls": [],
+        "permissions": [],
+        "scannedDirs": [
+          "flutter_plugin_android_lifecycle"
+        ]
+      },
+      "summary": "T3 显式降级（1 个阻塞项）"
+    },
+    {
+      "package": "url_launcher",
+      "version": "6.3.2",
+      "type": "T0",
+      "typeLabel": "生态已适配（未整合式联合插件）",
+      "confidence": "high",
+      "decidedBy": "pubspec-platforms-field",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android",
+                "ios",
+                "linux",
+                "macos",
+                "windows"
+              ]
+            }
+          ]
+        },
+        {
+          "step": "A→FED",
+          "question": "原生代码在主包自身还是委派给子包？",
+          "answer": "委派给子包（联邦插件主包）",
+          "reasons": [
+            "platforms 中 android/ios/linux/macos/web/windows 均带 default_package → url_launcher_android, url_launcher_ios, url_launcher_linux, url_launcher_macos, url_launcher_web, url_launcher_windows",
+            "主包目录下 android=false ios=false → 自身无原生目录",
+            "后续判定：surface 提取落到子包；T0 形态看主包 platforms 而非候选包"
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "confirmed-exists",
+          "reasons": [
+            "fluttertpc_url_launcher: exists=false hasOhos=? (pub-api-status)",
+            "url_launcher_ohos: exists=true hasOhos=true (pub-api-pubspec)",
+            "url_launcher_ohos_plugin: exists=false hasOhos=? (pub-api-status)"
+          ],
+          "note": null
+        },
+        {
+          "step": "B→T0",
+          "question": "T0 的哪种形态？",
+          "answer": "unintegrated-union",
+          "reasons": [
+            "主包 url_launcher 的 platforms 只有 android/ios/linux/macos/web/windows，**没有 ohos**",
+            "主包是联邦插件（android/ios 委派给 android/ios/linux/macos/web/windows），自身无原生目录",
+            "存在独立适配包 url_launcher_ohos@6.3.0，但主包没声明它 → 未整合式",
+            "必须改主包 pubspec：platforms 追加 ohos.default_package + dependencies 追加适配包，否则 Dart 侧不会注册该实现，运行时直接 MissingPluginException"
+          ],
+          "evidence": {
+            "decidedBy": "pubspec-platforms-field",
+            "mainPackage": {
+              "name": "url_launcher",
+              "version": "6.3.2",
+              "platforms": [
+                "android",
+                "ios",
+                "linux",
+                "macos",
+                "web",
+                "windows"
+              ],
+              "ohos": null
+            },
+            "candidatePackage": {
+              "name": "url_launcher_ohos",
+              "version": "6.3.0",
+              "hasOhosPlatform": true
+            }
+          }
+        }
+      ],
+      "actions": [
+        {
+          "op": "patch-main-pubspec",
+          "dependency": "url_launcher_ohos",
+          "version": "6.3.0",
+          "note": "改主包 pubspec 两处：platforms 加 ohos.default_package: url_launcher_ohos；dependencies 加 url_launcher_ohos: 6.3.0"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "summary": "T0 换源（url_launcher_ohos@6.3.0）· unintegrated-union"
+    },
+    {
+      "package": "url_launcher_windows",
+      "version": "3.1.5",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（url_launcher 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=url_launcher，说明它是 url_launcher 的平台实现包",
+            "自带平台=windows，不含 ohos",
+            "真机只在 windows 生效；鸿蒙侧该由 url_launcher 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。url_launcher 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT url_launcher 的平台实现包（windows），不参与鸿蒙化"
+    },
+    {
+      "package": "url_launcher_platform_interface",
+      "version": "2.3.2",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "url_launcher_web",
+      "version": "2.4.1",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（url_launcher 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=url_launcher，说明它是 url_launcher 的平台实现包",
+            "自带平台=web，不含 ohos",
+            "真机只在 web 生效；鸿蒙侧该由 url_launcher 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。url_launcher 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT url_launcher 的平台实现包（web），不参与鸿蒙化"
+    },
+    {
+      "package": "url_launcher_macos",
+      "version": "3.2.5",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（url_launcher 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=url_launcher，说明它是 url_launcher 的平台实现包",
+            "自带平台=macos，不含 ohos",
+            "真机只在 macos 生效；鸿蒙侧该由 url_launcher 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。url_launcher 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT url_launcher 的平台实现包（macos），不参与鸿蒙化"
+    },
+    {
+      "package": "url_launcher_linux",
+      "version": "3.2.2",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（url_launcher 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=url_launcher，说明它是 url_launcher 的平台实现包",
+            "自带平台=linux，不含 ohos",
+            "真机只在 linux 生效；鸿蒙侧该由 url_launcher 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。url_launcher 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT url_launcher 的平台实现包（linux），不参与鸿蒙化"
+    },
+    {
+      "package": "url_launcher_ios",
+      "version": "6.3.6",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（url_launcher 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=url_launcher，说明它是 url_launcher 的平台实现包",
+            "自带平台=ios，不含 ohos",
+            "真机只在 ios 生效；鸿蒙侧该由 url_launcher 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。url_launcher 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT url_launcher 的平台实现包（ios），不参与鸿蒙化"
+    },
+    {
+      "package": "url_launcher_android",
+      "version": "6.3.29",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（url_launcher 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=url_launcher，说明它是 url_launcher 的平台实现包",
+            "自带平台=android，不含 ohos",
+            "真机只在 android 生效；鸿蒙侧该由 url_launcher 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。url_launcher 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT url_launcher 的平台实现包（android），不参与鸿蒙化"
+    },
+    {
+      "package": "shared_preferences",
+      "version": "2.5.4",
+      "type": "T0",
+      "typeLabel": "生态已适配（未整合式联合插件）",
+      "confidence": "high",
+      "decidedBy": "pubspec-platforms-field",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android",
+                "ios",
+                "linux",
+                "macos",
+                "windows"
+              ]
+            }
+          ]
+        },
+        {
+          "step": "A→FED",
+          "question": "原生代码在主包自身还是委派给子包？",
+          "answer": "委派给子包（联邦插件主包）",
+          "reasons": [
+            "platforms 中 android/ios/linux/macos/web/windows 均带 default_package → shared_preferences_android, shared_preferences_foundation, shared_preferences_linux, shared_preferences_web, shared_preferences_windows",
+            "主包目录下 android=false ios=false → 自身无原生目录",
+            "后续判定：surface 提取落到子包；T0 形态看主包 platforms 而非候选包"
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "confirmed-exists",
+          "reasons": [
+            "fluttertpc_shared_preferences: exists=false hasOhos=? (pub-api-status)",
+            "shared_preferences_ohos: exists=true hasOhos=true (pub-api-pubspec)",
+            "shared_preferences_ohos_plugin: exists=false hasOhos=? (pub-api-status)"
+          ],
+          "note": null
+        },
+        {
+          "step": "B→T0",
+          "question": "T0 的哪种形态？",
+          "answer": "unintegrated-union",
+          "reasons": [
+            "主包 shared_preferences 的 platforms 只有 android/ios/linux/macos/web/windows，**没有 ohos**",
+            "主包是联邦插件（android/ios 委派给 android/ios/linux/macos/web/windows），自身无原生目录",
+            "存在独立适配包 shared_preferences_ohos@2.2.0，但主包没声明它 → 未整合式",
+            "必须改主包 pubspec：platforms 追加 ohos.default_package + dependencies 追加适配包，否则 Dart 侧不会注册该实现，运行时直接 MissingPluginException"
+          ],
+          "evidence": {
+            "decidedBy": "pubspec-platforms-field",
+            "mainPackage": {
+              "name": "shared_preferences",
+              "version": "2.5.4",
+              "platforms": [
+                "android",
+                "ios",
+                "linux",
+                "macos",
+                "web",
+                "windows"
+              ],
+              "ohos": null
+            },
+            "candidatePackage": {
+              "name": "shared_preferences_ohos",
+              "version": "2.2.0",
+              "hasOhosPlatform": true
+            }
+          }
+        }
+      ],
+      "actions": [
+        {
+          "op": "patch-main-pubspec",
+          "dependency": "shared_preferences_ohos",
+          "version": "2.2.0",
+          "note": "改主包 pubspec 两处：platforms 加 ohos.default_package: shared_preferences_ohos；dependencies 加 shared_preferences_ohos: 2.2.0"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "summary": "T0 换源（shared_preferences_ohos@2.2.0）· unintegrated-union"
+    },
+    {
+      "package": "shared_preferences_windows",
+      "version": "2.4.1",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（shared_preferences 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=shared_preferences，说明它是 shared_preferences 的平台实现包",
+            "自带平台=windows，不含 ohos",
+            "真机只在 windows 生效；鸿蒙侧该由 shared_preferences 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。shared_preferences 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT shared_preferences 的平台实现包（windows），不参与鸿蒙化"
+    },
+    {
+      "package": "shared_preferences_platform_interface",
+      "version": "2.4.2",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "path_provider_windows",
+      "version": "2.3.0",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（path_provider 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=path_provider，说明它是 path_provider 的平台实现包",
+            "自带平台=windows，不含 ohos",
+            "真机只在 windows 生效；鸿蒙侧该由 path_provider 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。path_provider 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT path_provider 的平台实现包（windows），不参与鸿蒙化"
+    },
+    {
+      "package": "path_provider_platform_interface",
+      "version": "2.1.2",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "platform",
+      "version": "3.1.6",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "ffi",
+      "version": "2.2.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "file",
+      "version": "7.0.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "shared_preferences_web",
+      "version": "2.4.3",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（shared_preferences 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=shared_preferences，说明它是 shared_preferences 的平台实现包",
+            "自带平台=web，不含 ohos",
+            "真机只在 web 生效；鸿蒙侧该由 shared_preferences 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。shared_preferences 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT shared_preferences 的平台实现包（web），不参与鸿蒙化"
+    },
+    {
+      "package": "shared_preferences_linux",
+      "version": "2.4.1",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（shared_preferences 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=shared_preferences，说明它是 shared_preferences 的平台实现包",
+            "自带平台=linux，不含 ohos",
+            "真机只在 linux 生效；鸿蒙侧该由 shared_preferences 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。shared_preferences 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT shared_preferences 的平台实现包（linux），不参与鸿蒙化"
+    },
+    {
+      "package": "path_provider_linux",
+      "version": "2.2.1",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（path_provider 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=path_provider，说明它是 path_provider 的平台实现包",
+            "自带平台=linux，不含 ohos",
+            "真机只在 linux 生效；鸿蒙侧该由 path_provider 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。path_provider 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT path_provider 的平台实现包（linux），不参与鸿蒙化"
+    },
+    {
+      "package": "xdg_directories",
+      "version": "1.1.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "shared_preferences_foundation",
+      "version": "2.5.6",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（shared_preferences 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=shared_preferences，说明它是 shared_preferences 的平台实现包",
+            "自带平台=ios,macos，不含 ohos",
+            "真机只在 ios/macos 生效；鸿蒙侧该由 shared_preferences 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。shared_preferences 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT shared_preferences 的平台实现包（ios/macos），不参与鸿蒙化"
+    },
+    {
+      "package": "shared_preferences_android",
+      "version": "2.4.23",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（shared_preferences 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=shared_preferences，说明它是 shared_preferences 的平台实现包",
+            "自带平台=android，不含 ohos",
+            "真机只在 android 生效；鸿蒙侧该由 shared_preferences 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。shared_preferences 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT shared_preferences 的平台实现包（android），不参与鸿蒙化"
+    },
+    {
+      "package": "cupertino_icons",
+      "version": "1.0.9",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    }
+  ]
+}

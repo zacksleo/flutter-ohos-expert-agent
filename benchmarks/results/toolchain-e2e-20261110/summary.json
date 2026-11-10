@@ -1,0 +1,219 @@
+{
+  "schema": "flutter-ohos-expert/toolchain-e2e-summary@1",
+  "kind": "toolchain-e2e-comparison",
+  "generatedAt": "2026-11-10T01:01:59.200548+00:00",
+  "countedInAcceptanceDenominator": false,
+  "denominatorNote": "这 9 个是自造的插件对照工程，不是 benchmarks/projects.yaml 冻结的 10 个基准项目；本组数字只用于工具链自身的回归与归因，不得计入课题验收的编译成功率 / 功能完备度分母。",
+  "source": "~/flutter-ohos-e2e/fp_compare ... fp_compare9 的 .flutter-ohos 产物快照",
+  "aggregate": {
+    "runs": 9,
+    "compileSuccessTrue": 9,
+    "featureMin": 0.75,
+    "featureMax": 1,
+    "featureMean": 0.9074,
+    "manualEditsComputable": 1,
+    "conclusionAccept": 0
+  },
+  "caveats": [
+    "第 7/8/9 轮的 build.json 是 --only S2b 增量运行写出的快照（summary.total=1、hapArtifacts=[]）；已补入完整构建的 build-artifacts.json 作为一手证据。",
+    "eval_report.mjs 新增 resolveHapArtifacts：build.json 无产物清单时回退读 build-artifacts.json，并把证据来源写进 C2/C3 的 detail；E13/E14/E15 三条断言含负向单测。",
+    "8 个对照工程不在 git 仓库内，人工修复数返回 null（无法计算），脚本不把它当 0。fp_compare 算出 1 处：COMPARISON-REPORT.md 无 provenance 记录，按保守口径计入人工修复。",
+    "全部 conclusion=reject：对照测试的目的是暴露插件缺陷，不是刷绿；FAIL 与低完备度是预期结果。"
+  ],
+  "reproduce": "node .deveco/skills/flutter-ohos-expert/scripts/eval_report.mjs --dir benchmarks/results/toolchain-e2e-20261110/<id> --project <工程目录>",
+  "runs": [
+    {
+      "id": "fp_compare",
+      "compileSuccess": true,
+      "featureCompleteness": 1,
+      "featureReached": 22,
+      "featureTotal": 22,
+      "manualEdits": 1,
+      "conclusion": "reject",
+      "blockers": [
+        "人工修复 1 处（要求 0）"
+      ],
+      "evidenceFiles": [
+        "build-artifacts.json",
+        "build.json",
+        "eval-report.json",
+        "features.json",
+        "triage.json",
+        "verification-report.json"
+      ]
+    },
+    {
+      "id": "fp_compare2",
+      "compileSuccess": true,
+      "featureCompleteness": 0.8095,
+      "featureReached": 17,
+      "featureTotal": 21,
+      "manualEdits": null,
+      "conclusion": "reject",
+      "blockers": [
+        "设备闸门（Gate4 device）未通过：V9 用例级结果（[E2E] 协议）",
+        "4 个 API 失败：file_selector.getSaveLocation、file_selector.getDirectoryPath、video_player.dispose_+_资源释放、video_player.负向：不存在的_asset",
+        "人工修复数无法计算（非 git 仓库）—— 不判通过"
+      ],
+      "evidenceFiles": [
+        "build-artifacts.json",
+        "build.json",
+        "eval-report.json",
+        "features.json",
+        "plugin-audit.json",
+        "triage.json",
+        "verification-report.json"
+      ]
+    },
+    {
+      "id": "fp_compare3",
+      "compileSuccess": true,
+      "featureCompleteness": 0.7692,
+      "featureReached": 10,
+      "featureTotal": 13,
+      "manualEdits": null,
+      "conclusion": "reject",
+      "blockers": [
+        "设备闸门（Gate4 device）未通过：V9 用例级结果（[E2E] 协议）",
+        "1 个 API 失败：camera.takePicture",
+        "功能完备度 76.9% < 80%",
+        "人工修复数无法计算（非 git 仓库）—— 不判通过"
+      ],
+      "evidenceFiles": [
+        "build-artifacts.json",
+        "build.json",
+        "eval-report.json",
+        "features.json",
+        "plugin-audit.json",
+        "verification-report.json"
+      ]
+    },
+    {
+      "id": "fp_compare4",
+      "compileSuccess": true,
+      "featureCompleteness": 1,
+      "featureReached": 21,
+      "featureTotal": 21,
+      "manualEdits": null,
+      "conclusion": "reject",
+      "blockers": [
+        "人工修复数无法计算（非 git 仓库）—— 不判通过"
+      ],
+      "evidenceFiles": [
+        "build-artifacts.json",
+        "build.json",
+        "eval-report.json",
+        "features.json",
+        "plugin-audit.json",
+        "verification-report.json"
+      ]
+    },
+    {
+      "id": "fp_compare5",
+      "compileSuccess": true,
+      "featureCompleteness": 0.9524,
+      "featureReached": 20,
+      "featureTotal": 21,
+      "manualEdits": null,
+      "conclusion": "reject",
+      "blockers": [
+        "人工修复数无法计算（非 git 仓库）—— 不判通过"
+      ],
+      "evidenceFiles": [
+        "build-artifacts.json",
+        "build.json",
+        "eval-report.json",
+        "features.json",
+        "plugin-audit.json",
+        "verification-report.json"
+      ]
+    },
+    {
+      "id": "fp_compare6",
+      "compileSuccess": true,
+      "featureCompleteness": 1,
+      "featureReached": 13,
+      "featureTotal": 13,
+      "manualEdits": null,
+      "conclusion": "reject",
+      "blockers": [
+        "人工修复数无法计算（非 git 仓库）—— 不判通过"
+      ],
+      "evidenceFiles": [
+        "build-artifacts.json",
+        "build.json",
+        "eval-report.json",
+        "features.json",
+        "plugin-audit.json",
+        "verification-report.json"
+      ]
+    },
+    {
+      "id": "fp_compare7",
+      "compileSuccess": true,
+      "featureCompleteness": 0.75,
+      "featureReached": 12,
+      "featureTotal": 16,
+      "manualEdits": null,
+      "conclusion": "reject",
+      "blockers": [
+        "设备闸门（Gate4 device）未通过：V6 日志免疫检查（hilog 模式匹配）、V9 用例级结果（[E2E] 协议）",
+        "4 个 API 失败：sensors_plus_ohos.accelerometerEventStream_首事件（能力探测）、sensors_plus_ohos.gyroscopeEventStream_首事件（能力探测）、sensors_plus_ohos.userAccelerometerEventStream_首事件（能力探测）、screen_brightness_ohos.system_系统亮度",
+        "功能完备度 75.0% < 80%",
+        "人工修复数无法计算（非 git 仓库）—— 不判通过"
+      ],
+      "evidenceFiles": [
+        "build-artifacts.json",
+        "build.json",
+        "eval-report.json",
+        "features.json",
+        "plugin-audit.json",
+        "verification-report.json"
+      ]
+    },
+    {
+      "id": "fp_compare8",
+      "compileSuccess": true,
+      "featureCompleteness": 0.9444,
+      "featureReached": 17,
+      "featureTotal": 18,
+      "manualEdits": null,
+      "conclusion": "reject",
+      "blockers": [
+        "设备闸门（Gate4 device）未通过：V9 用例级结果（[E2E] 协议）",
+        "1 个 API 失败：flutter_secure_storage_ohos.containsKey_+_readAll",
+        "人工修复数无法计算（非 git 仓库）—— 不判通过"
+      ],
+      "evidenceFiles": [
+        "build-artifacts.json",
+        "build.json",
+        "eval-report.json",
+        "features.json",
+        "plugin-audit.json",
+        "verification-report.json"
+      ]
+    },
+    {
+      "id": "fp_compare9",
+      "compileSuccess": true,
+      "featureCompleteness": 0.9412,
+      "featureReached": 16,
+      "featureTotal": 17,
+      "manualEdits": null,
+      "conclusion": "reject",
+      "blockers": [
+        "设备闸门（Gate4 device）未通过：V9 用例级结果（[E2E] 协议）",
+        "1 个 API 失败：saver_gallery.saveImage_空字节（负向，交互式授权）",
+        "人工修复数无法计算（非 git 仓库）—— 不判通过"
+      ],
+      "evidenceFiles": [
+        "build-artifacts.json",
+        "build.json",
+        "eval-report.json",
+        "features.json",
+        "plugin-audit.json",
+        "verification-report.json"
+      ]
+    }
+  ]
+}

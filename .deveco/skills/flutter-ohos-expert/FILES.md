@@ -21,7 +21,7 @@
 | `node scripts/patch_ohos.mjs --self-test` | 13 | 纯函数（路径/版本/模块声明） |
 | `node scripts/parse_errors.mjs --self-test` | 8 | 指纹稳定性为主 |
 | `node scripts/verify_device.mjs --self-test` | 11 | 证书链 SPKI（含一条反证）、V6 免疫日志剔除 E2E 行、V6 真实异常仍保留、V9 伪 UNSUPPORTED 识别与合法 UNSUPPORTED 不误报、V9 PASS 行未求值对象（用例假成功）识别 |
-| `node scripts/eval_report.mjs --self-test` | 12 | 闸门必须进 blocker、单项 FAIL 不得被平均分掩盖、缺证据不得算通过 |
+| `node scripts/eval_report.mjs --self-test` | 15 | 闸门必须进 blocker、单项 FAIL 不得被平均分掩盖、缺证据不得算通过、产物清单证据回退（E13/E14/E15，含负向单测） |
 | `node scripts/build_api_index.mjs --self-test` | 8 | `.d.ts` 抽取：形态/enum 数值/jsdoc 标签/constructor 排除/注释负向 |
 | `node scripts/scan_project.mjs --self-test` | 9 | 通道常量解析、注释排除、路由三形态、零宽死循环、package_config 解析间接 path 依赖（正负例） |
 | `node scripts/doctor.mjs --self-test` | 6 | 九类全覆盖、★ 恰好 6 项、evidence 齐全、id 唯一、gate 与 critical 一致 |
@@ -29,7 +29,7 @@
 | `node scripts/audit_ohos_plugins.mjs --self-test` | 15 | Pigeon 通道差集审计：死代码命中、反向差集、clean、非构造调用不算注册、非 Pigeon 排除、跨行匹配、platforms.ohos 声明解析、插值后缀、动态注册、跨包 Pigeon 声明归类 |
 | `node scripts/benchmark_audit.mjs --self-test` | 34 | YAML 子集解析、commit 必须是 40 位 SHA、许可白名单、配额 3/4/2/1、分母不许为 0、估算值不许冒充实测 |
 
-**合计 203 条断言，全绿才算可提交。**
+**合计 206 条断言，全绿才算可提交。**
 
 > 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值。
 > 断言有效性靠**变异测试**验证：把历史缺陷改回代码，对应断言必须变红；不会变红的断言等于没有。
@@ -87,13 +87,16 @@
 
 ### references/capability-map/
 
-- `_schema.md` — 映射表 YAML schema。
-- `_index.md` — 能力域总索引。
-- `storage.yaml` `path.yaml` `device.yaml` `network.yaml` `media.yaml` `permission.yaml` — 六大能力族的映射与 ArkTS 片段。
-- `api-index/by-capability.json` — syscap → 模块列表（约 300 个能力域）。
-- `api-index/by-module.json` — 模块 → kit / syscap / permission / since / 导出符号。
-- `api-index/symbols.jsonl` — 每个导出符号一行，含签名、since、permission、throws。
-- `api-index/names.zh.json` — ★ 中文语义桥（人工维护，唯一非自动项）。查"闪光灯"这类业务词先查这里。
+@note 当前**只有 api-index 数据落盘**（5 个文件，9 MB）。映射表本身尚未落盘：
+_schema.md、_index.md 与 storage / path / device / network / media / permission 六个能力族 yaml
+均在 README 进度明细里记为未完成（8% 权重 / 35%），运行时不要尝试读取它们。
+这 8 份不写进本文件的路径清单，避免白名单指向不存在的文件。
+
+- `references/capability-map/api-index/by-capability.json` — syscap → 模块列表（约 300 个能力域）。
+- `references/capability-map/api-index/by-module.json` — 模块 → kit / syscap / permission / since / 导出符号。
+- `references/capability-map/api-index/symbols.jsonl` — 每个导出符号一行，含签名、since、permission、throws。
+- `references/capability-map/api-index/names.zh.json` — ★ 中文语义桥（人工维护，唯一非自动项）。查"闪光灯"这类业务词先查这里。
+- `references/capability-map/api-index/_index-manifest.json` — 索引清单与统计。
 
 ## benchmarks/ — 验收基准集（10 个项目 = 验收分母）
 
@@ -108,10 +111,15 @@
 
 ## assets/templates/
 
+@note 三个目录已建但内容为空（README 进度明细记 0%）。它们是**对照与补丁基线**，
+不参与运行时代码生成 —— 生成模板按 `AGENTS.md` ④ 内联在 `gen_bridge.mjs` / `patch_ohos.mjs`
+里，因此与「模板内联」的硬约定并不冲突，无需把这份权重挪走。
+
 - `assets/templates/ohos-app/` — `ohos/` 工程骨架（API20 / API26 两套）。优先用 `flutter create . --platforms ohos` 生成，此处供对照与补丁基线。
 - `assets/templates/plugin-bridge/` — 插件桥接骨架（ArkTS 三接口，已与 embedding har 源码互证）。
 - `assets/templates/ability/` — EntryAbility 变体（单 Ability / 混合开发）。
 
 ## evals/
 
-- `evals/evals.json` — 官方事实标准格式的用例集。10 条，含 1 条负向用例（验证不越界抢官方 Skill 的活）。
+目录已建，用例集尚未落盘。设计为 10 条（含 1 条负向，验证不越界抢官方 Skill 的活），
+状态见 README 进度明细（5% 权重 / 0%）。运行时不要尝试读取 evals.json。

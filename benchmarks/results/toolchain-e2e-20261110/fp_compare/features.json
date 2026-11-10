@@ -1,0 +1,264 @@
+{
+  "schema": "flutter-ohos-expert/features@2",
+  "generatedAt": "2026-11-08T04:41:44.783Z",
+  "source": "hilog [E2E] 协议（App 自报，非本脚本推断）",
+  "total": 22,
+  "passed": 22,
+  "failed": 0,
+  "unsupported": 0,
+  "skipped": 6,
+  "features": [
+    {
+      "name": "SP-01",
+      "status": "PASS",
+      "ms": 22,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "写入 42，读回 42 | plugin=shared_preferences api=setInt/getInt"
+    },
+    {
+      "name": "SP-02",
+      "status": "PASS",
+      "ms": 7,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "UTF-8 中文往返一致 | plugin=shared_preferences api=setString/getString"
+    },
+    {
+      "name": "SP-03",
+      "status": "PASS",
+      "ms": 3,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "true 往返一致 | plugin=shared_preferences api=setBool/getBool"
+    },
+    {
+      "name": "SP-04",
+      "status": "PASS",
+      "ms": 3,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "3.14159 往返一致 | plugin=shared_preferences api=setDouble/getDouble"
+    },
+    {
+      "name": "SP-05",
+      "status": "PASS",
+      "ms": 5,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "3 元素列表往返一致 | plugin=shared_preferences api=setStringList/getStringList"
+    },
+    {
+      "name": "SP-06",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "存在/不存在判定正确 | plugin=shared_preferences api=containsKey"
+    },
+    {
+      "name": "SP-07",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "返回 5 个 key | plugin=shared_preferences api=getKeys"
+    },
+    {
+      "name": "SP-08",
+      "status": "PASS",
+      "ms": 18,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "remove 返回 true，key 已消失 | plugin=shared_preferences api=remove"
+    },
+    {
+      "name": "SP-09",
+      "status": "PASS",
+      "ms": 1,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "reload 后数据仍在 | plugin=shared_preferences api=reload"
+    },
+    {
+      "name": "SP-10",
+      "status": "PASS",
+      "ms": 16,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "clear 后剩 0 个 key | plugin=shared_preferences api=clear"
+    },
+    {
+      "name": "SP-11",
+      "status": "PASS",
+      "ms": 4,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "新 API（Async）写入读出正常 | plugin=shared_preferences api=SharedPreferencesAsync.set/get"
+    },
+    {
+      "name": "SP-12",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "getAll 返回 1 项 | plugin=shared_preferences api=SharedPreferencesAsync.getAll"
+    },
+    {
+      "name": "SP-13",
+      "status": "PASS",
+      "ms": 2,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "Async clear 生效 | plugin=shared_preferences api=SharedPreferencesAsync.clear"
+    },
+    {
+      "name": "UL-01",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "canLaunchUrl(https://flutter.dev) = true | plugin=url_launcher api=canLaunchUrl(https)"
+    },
+    {
+      "name": "UL-02",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "canLaunchUrl(tel:10086) = true | plugin=url_launcher api=canLaunchUrl(tel)"
+    },
+    {
+      "name": "UL-03",
+      "status": "PASS",
+      "ms": 1,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "伪 scheme 正确返回 false | plugin=url_launcher api=canLaunchUrl(伪 scheme)"
+    },
+    {
+      "name": "UL-04",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "external=true inAppWebView=true platformDefault=true | plugin=url_launcher api=supportsLaunchMode"
+    },
+    {
+      "name": "UL-05",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "supportsCloseForLaunchMode(inAppWebView) = true | plugin=url_launcher api=supportsCloseForLaunchMode"
+    },
+    {
+      "name": "UL-06",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "无在用 webview 时安全返回 | plugin=url_launcher api=closeInAppWebView()"
+    },
+    {
+      "name": "IP-01",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "gallery 支持 | plugin=image_picker api=supportsImageSource(gallery)"
+    },
+    {
+      "name": "IP-02",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "camera 支持 | plugin=image_picker api=supportsImageSource(camera)"
+    },
+    {
+      "name": "IP-03",
+      "status": "PASS",
+      "ms": 0,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "返回空 LostDataResponse（符合本平台语义） | plugin=image_picker api=retrieveLostData"
+    },
+    {
+      "name": "IP-04",
+      "status": "SKIP",
+      "ms": 3003,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "ui-opened — 系统界面已拉起且 3s 内无操作，通道可达（非挂起） | plugin=image_picker api=pickImage(gallery)"
+    },
+    {
+      "name": "IP-05",
+      "status": "SKIP",
+      "ms": 92,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "ui-returned — 3s 内返回：返回 null | plugin=image_picker api=pickImage(camera)"
+    },
+    {
+      "name": "IP-06",
+      "status": "SKIP",
+      "ms": 3003,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "ui-opened — 系统界面已拉起且 3s 内无操作，通道可达（非挂起） | plugin=image_picker api=pickMultiImage"
+    },
+    {
+      "name": "IP-07",
+      "status": "SKIP",
+      "ms": 3001,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "ui-opened — 系统界面已拉起且 3s 内无操作，通道可达（非挂起） | plugin=image_picker api=pickVideo(gallery)"
+    },
+    {
+      "name": "IP-08",
+      "status": "SKIP",
+      "ms": 3000,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "ui-opened — 系统界面已拉起且 3s 内无操作，通道可达（非挂起） | plugin=image_picker api=pickMedia"
+    },
+    {
+      "name": "UL-07",
+      "status": "SKIP",
+      "ms": 2,
+      "plugin": "-",
+      "api": "-",
+      "reason": "",
+      "detail": "ui-returned — 3s 内返回：launchUrl = true | plugin=url_launcher api=launchUrl(https)"
+    }
+  ]
+}

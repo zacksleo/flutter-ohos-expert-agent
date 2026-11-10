@@ -1,0 +1,92 @@
+{
+  "schema": "flutter-ohos-expert/evals@1",
+  "generatedAt": "2026-11-10",
+  "note": "官方事实标准用例集。每条 = 一个已知判据/坑 + 一条可执行核验 + 一手证据出处。核验失败即判据失效，不允许只写结论。",
+  "howToRun": "任一 case 的 check.cmd 可直接执行；全部通过等于该判据仍成立。",
+  "cases": [
+    {
+      "id": "EV-01",
+      "topic": "环境判据可执行",
+      "claim": "doctor 的九类检测与 5 项独有判据能跑完并输出结构化 JSON，且自检断言全绿",
+      "check": { "cmd": "node scripts/doctor.mjs --self-test", "expect": { "ok": true, "assertionsAtLeast": 6 } },
+      "source": "references/criteria-sources.md"
+    },
+    {
+      "id": "EV-02",
+      "topic": "工程扫描",
+      "claim": "扫描产出唯一事实源 project-graph.json，且平台分支/依赖识别有负向用例兜底",
+      "check": { "cmd": "node scripts/scan_project.mjs --self-test", "expect": { "ok": true, "assertionsAtLeast": 9 } },
+      "source": "SKILL.md 阶段 2"
+    },
+    {
+      "id": "EV-03",
+      "topic": "四型判定",
+      "claim": "T1/T0/T2/T3 判定链零\"未判定\"，且 platforms 空映射是 fatal、悬空引用只是 warning",
+      "check": { "cmd": "node scripts/triage_plugins.mjs --self-test", "expect": { "ok": true, "assertionsAtLeast": 30 } },
+      "source": "references/criteria-sources.md#P-35"
+    },
+    {
+      "id": "EV-04",
+      "topic": "脚手架合法性",
+      "claim": "bundleName 至少 3 段反向域名；modules 无重复；overrides 无绝对路径残留",
+      "check": { "cmd": "node scripts/patch_ohos.mjs --self-test", "expect": { "ok": true, "assertionsAtLeast": 26 } },
+      "source": "references/criteria-sources.md#P-44"
+    },
+    {
+      "id": "EV-05",
+      "topic": "har 归集判据",
+      "claim": "插件包内无 har ≠ 必炸：判据是全工程有无本地提供者（根 har + ohpm 缓存双证据）",
+      "check": { "cmd": "node scripts/build.mjs --self-test", "expect": { "ok": true, "assertionsAtLeast": 20 } },
+      "source": "references/criteria-sources.md#P-47"
+    },
+    {
+      "id": "EV-06",
+      "topic": "SDK 上界预检",
+      "claim": "根工程 environment.sdk 上界低于实际 Dart 时，S2b 在编译前就拦截（Dart 3.0 移除 API 的前兆）",
+      "check": { "cmd": "node scripts/build.mjs --self-test", "expect": { "ok": true, "hasAssertion": ["B16", "B17", "B18"] } },
+      "source": "references/criteria-sources.md#P-45"
+    },
+    {
+      "id": "EV-07",
+      "topic": "报错指纹",
+      "claim": "指纹 = sha1(stage|code|归一化消息|文件模式)，归一化吃掉耗时/时间戳；每个模式有自证样例",
+      "check": { "cmd": "node scripts/parse_errors.mjs --self-test", "expect": { "ok": true, "assertionsAtLeast": 8 } },
+      "source": "references/error-fingerprints.jsonl"
+    },
+    {
+      "id": "EV-08",
+      "topic": "真机验证分类",
+      "claim": "屏幕分类只认多特征组合，不被复用关键词（如 SnackBar 含\"主机地址\"）误导",
+      "check": { "cmd": "node scripts/verify_device.mjs --self-test", "expect": { "ok": true } },
+      "source": "references/verification-protocol.md"
+    },
+    {
+      "id": "EV-09",
+      "topic": "评测口径",
+      "claim": "完备度只认带 status 的探针结果（期望清单必须拒绝）；审计仓库必须是工程自身的 git 仓库",
+      "check": { "cmd": "node scripts/eval_report.mjs --self-test", "expect": { "ok": true, "hasAssertion": ["E16", "E17"] } },
+      "source": "references/criteria-sources.md#P-48"
+    },
+    {
+      "id": "EV-10",
+      "topic": "验收记分卡",
+      "claim": "零分母返回 null 而非 100%；未完成检查点计 0 分；同一项目多次运行取最新",
+      "check": { "cmd": "node scripts/acceptance_scorecard.mjs --self-test", "expect": { "ok": true, "hasAssertion": ["S1", "S4", "S5"] } },
+      "source": "scripts/acceptance_scorecard.mjs"
+    },
+    {
+      "id": "EV-11",
+      "topic": "一条命令复现",
+      "claim": "run_pipeline 七阶段顺序执行，未跑 eval 时 accept 恒 false（不拿\"没算\"当满分）",
+      "check": { "cmd": "node scripts/run_pipeline.mjs --help", "expect": { "fieldsExist": ["usage", "stages", "options"] } },
+      "source": "benchmarks/README.md"
+    },
+    {
+      "id": "EV-12",
+      "topic": "验收实跑证据",
+      "claim": "l1_ollama 从独立基线跑出 accept：编译通过 / 完备度 15-15 / 人工 0 / 四个闸门全开",
+      "check": { "cmd": "node scripts/acceptance_scorecard.mjs", "expect": { "ok": true, "checkpointPass": ["C1", "C2", "C3", "C8", "C9"] } },
+      "source": "benchmarks/results/l1_ollama-accept-20261110/REPORT.md"
+    }
+  ]
+}

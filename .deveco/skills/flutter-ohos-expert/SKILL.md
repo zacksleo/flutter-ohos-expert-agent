@@ -299,6 +299,11 @@ evals/evals.json               ← 官方事实标准的用例集
 node scripts/benchmark_audit.mjs --yaml benchmarks/projects.yaml
 node scripts/benchmark_audit.mjs --project <已clone工程> --id <条目id>
 
+# 收尾 · 一条命令跑完七阶段并归档（验收要的是"第三方能重跑"，不是"我们跑过一次"）
+node scripts/run_pipeline.mjs --project <工程目录> --id <条目id> \
+  --results benchmarks/results/<run-id> --manifest benchmarks/features/<id>.json \
+  --flutter-bin <flutter bin 目录> --sdk-home <$TOOL_HOME/sdk>
+
 # 阶段 1
 node scripts/doctor.mjs --project . --out .flutter-ohos/doctor.json
 

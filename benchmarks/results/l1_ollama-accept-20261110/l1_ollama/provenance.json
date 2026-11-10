@@ -1,0 +1,11 @@
+{
+  "schema": "flutter-ohos-expert/provenance@1",
+  "written": [
+    {
+      "path": "pubspec.yaml",
+      "by": "patch_ohos/t0-ohos-deps",
+      "reason": "注入 4 个 T0 ohos 依赖",
+      "at": "2026-11-10T11:04:00.463Z"
+    }
+  ]
+}

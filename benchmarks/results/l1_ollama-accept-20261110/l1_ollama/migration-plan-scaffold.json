@@ -1,0 +1,149 @@
+{
+  "schema": "flutter-ohos-expert/patch-ohos@1",
+  "ok": true,
+  "generatedAt": "2026-11-10T11:04:00.476Z",
+  "projectDir": "/Users/zacksleo/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama",
+  "projectName": "ollama_app",
+  "bundleName": "com.freakurl.apps.ollama_app",
+  "scaffoldPath": "existing",
+  "dryRun": false,
+  "sdk": {
+    "sdkRoot": "/Applications/DevEco-Studio.app/Contents/sdk",
+    "hitLayer": "flutter config --ohos-sdk",
+    "picked": "/Users/zacksleo/.ark-cli/runtime/sdk/default/sdk-pkg.json",
+    "pickedRoot": "/Users/zacksleo/.ark-cli/runtime/sdk",
+    "harRequiredApi": 24,
+    "harSource": "/Users/zacksleo/fvm/versions/nutpi/3.47.9-ohos-1.0.0/bin/cache/artifacts/engine/ohos-arm64-release/flutter.har",
+    "selectionRule": "max(候选 SDK 最低 API, embedding har 要求 API 24)，在满足硬下限的候选里取最低",
+    "compatibleSdkVersion": "6.1.1(24)",
+    "displayName": "HarmonyOS 6.1.1",
+    "candidates": [
+      {
+        "root": "/Users/zacksleo/Library/OpenHarmony/Sdk",
+        "apiDir": "20",
+        "api": "20",
+        "compatible": "6.0.0(20)",
+        "displayName": "HarmonyOS 6.0.0",
+        "eligible": false
+      },
+      {
+        "root": "/Users/zacksleo/.ark-cli/runtime/sdk",
+        "apiDir": "default",
+        "api": "24",
+        "compatible": "6.1.1(24)",
+        "displayName": "HarmonyOS 6.1.1",
+        "eligible": true
+      },
+      {
+        "root": "/Applications/DevEco-Studio.app/Contents/sdk",
+        "apiDir": "default",
+        "api": "26",
+        "compatible": "26.0.0",
+        "displayName": "HarmonyOS 26.0.0",
+        "eligible": true
+      }
+    ]
+  },
+  "steps": [
+    {
+      "step": "t0-ohos-deps",
+      "action": "按 triage 追加联邦插件 ohos 依赖",
+      "ok": true,
+      "detail": "注入 4 个：permission_handler_ohos: 0.0.8（来自 permission_handler）；file_selector_ohos: 0.5.0+2（来自 file_selector）；url_launcher_ohos: 6.3.0（来自 url_launcher）；shared_preferences_ohos: 2.2.0（来自 shared_preferences）"
+    },
+    {
+      "step": "scaffold",
+      "action": "skip",
+      "detail": "ohos/ 已存在，跳过生成（--force 可强制重建）"
+    },
+    {
+      "step": "compatibleSdkVersion",
+      "action": "skip",
+      "detail": "已是 6.1.1(24)"
+    },
+    {
+      "step": "har-collection",
+      "action": "already-present",
+      "detail": "/Users/zacksleo/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/har/flutter.har"
+    },
+    {
+      "step": "bundleName",
+      "action": "ok",
+      "bundleName": "com.freakurl.apps.ollama_app"
+    }
+  ],
+  "permissions": {
+    "added": [],
+    "reasonKeys": []
+  },
+  "permissionHints": [],
+  "harCollection": {
+    "checks": [
+      {
+        "id": "H1",
+        "name": "har/ 产物齐全且 debug/release 引擎未混用",
+        "pass": true,
+        "detail": "1 个 har，齐全",
+        "harFiles": [
+          "flutter.har"
+        ]
+      },
+      {
+        "id": "H2",
+        "name": "oh-package.json5 的 overrides 无残留绝对路径",
+        "pass": true,
+        "detail": "无 overrides 段落（首次构建前正常）",
+        "absolutePaths": []
+      },
+      {
+        "id": "H3",
+        "name": "build-profile.json5 的 modules 无重复",
+        "pass": true,
+        "detail": "2 个 module，无重复",
+        "duplicates": []
+      }
+    ],
+    "open": true
+  },
+  "harCollectionStep": {
+    "action": "already-present",
+    "detail": "/Users/zacksleo/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/har/flutter.har"
+  },
+  "signing": {
+    "checks": [
+      {
+        "id": "S1",
+        "name": "~/.ohos/config 存在",
+        "pass": true,
+        "detail": "/Users/zacksleo/.ohos/config 已存在"
+      },
+      {
+        "id": "S2",
+        "name": "hdc 可执行",
+        "pass": true,
+        "detail": "/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc"
+      },
+      {
+        "id": "S3",
+        "name": "签名材料完整性（无材料时由 SDK 自动生成，不阻断）",
+        "pass": true,
+        "detail": "材料：cer=true p12=true p7b=true",
+        "info": true
+      }
+    ],
+    "open": true
+  },
+  "evidence": [
+    "SDK 根：/Applications/DevEco-Studio.app/Contents/sdk（命中层级 flutter config --ohos-sdk）；跨 4 个候选根找到 3 个可用版本；har 要求 API=24；compatibleSdkVersion=6.1.1(24)",
+    "T0 依赖注入：triage=/Users/zacksleo/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/.flutter-ohos/triage.json；候选 4，实际注入 4"
+  ],
+  "gate": {
+    "id": "Gate3(scaffold)",
+    "name": "脚手架",
+    "open": true,
+    "reason": "骨架合法 + 版本自洽 + 签名前置就绪",
+    "nextAction": "进入阶段 3：node scripts/build_api_index.mjs 然后 node scripts/gen_bridge.mjs",
+    "note": "har 归集在接线阶段完成（already-present）；S2 以它为硬前置，不再留到阶段 4"
+  },
+  "warnings": []
+}

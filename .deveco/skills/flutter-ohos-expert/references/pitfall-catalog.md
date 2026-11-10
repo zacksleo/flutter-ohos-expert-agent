@@ -800,6 +800,42 @@
 - **可自动化**：检测自动化（parse_errors 自检 P4 样例覆盖）；版本升级本身需先核对
   API 兼容性，按"依赖升级 + 兼容性核对"处理，不盲目自动升大版本。
 
+### P-47 联邦插件 `_ohos` 包内不带 har 被 S2b 误判为必炸
+
+- **现象**：`l1_ollama` 注入 4 个 T0 联邦插件（`shared_preferences_ohos` / `url_launcher_ohos` /
+  `file_selector_ohos` / `permission_handler_ohos`）后，`build.mjs` S2b 报 4 条
+  “oh-package 声明 `file:./har/flutter.har` 但文件不存在”，闸门关闭，S4 之前被拦下。
+- **真相**：这 4 个包（hosted，且被复制进 `ohos/entry/oh_modules/`）本身都不携带 har；
+  `@ohos/flutter_ohos` 由工程根 `ohos/har/flutter.har`（7.4MB）提供。直接
+  `flutter build hap --release --no-tree-shake-icons` 实测成功（28.5s / 29.7MB），
+  `ohos/oh_modules/.ohpm/` 有 `@ohos+flutter_ohos@<hash>=`（带 hash 的键名只出现在本地
+  `file:` 依赖上），`oh-package-lock.json5` 内无 registry 版本 `flutter_ohos` —— **未发生回落**。
+- **根因**：旧判据只查“插件包目录内有没有 har”，把 **Flutter ohos 工具的常态布局**
+  （根 har + hoist）当成了缺失；而它原本要防的是“全工程没有任何本地提供者”。
+- **判别**：`judgePluginHarDeps(entries, { rootProvider })` —— 提供者需两项证据同时成立：
+  ① `ohos/har/flutter.har` 存在；② ohpm 缓存有 `@ohos+flutter_ohos@<hash>=`
+  （只有①不算，文件躺着没被装不能据此豁免）。有提供者→note，无提供者→fatal。
+- **修法**：见上；断言 `build.mjs --self-test` B11 覆盖 4 种情形（含两类负向）。
+- **可自动化**：已自动化（判据与断言同源）。
+
+### P-48 完备度/人工修复数被“喂错输入”污染成假数
+
+- **现象（两起，同一类错）**：
+  ① 完备度报 `0.0%（0/15）`，看起来像迁移全失败；
+  ② 人工修复报 `3 处`，明细却是 `build.mjs`、`run_pipeline.mjs`、`benchmarks/results/...`
+     —— 全是本仓库自己的文件，与迁移工程无关。
+- **真相**：① `--manifest` 被传成“期望清单（`feature-manifest@1`，只有 expect）”，
+  `judgeFeatures` 找不到 `status` → PASS 计 0；② 工程目录被外层仓库 gitignore，
+  `git -C <工程> status` **向上取到外层仓库**，返回外层仓库的改动
+  （外层干净时则会给出 `0 处` —— 什么都没审计到却报零）。
+- **根因**：两条判据都假定“输入形态正确”，却没有校验。参数事故因此冒充质量结论。
+- **判别**：`manifestKind()` 三态（probe / expectation / none，只认“有 status”）；
+  `isOwnRepo(toplevel, projectDir)` 要求 `rev-parse --show-toplevel` 等于工程目录。
+  两者不满足都必须进 blocker，**不判通过、不判 0**。
+- **修法**：拒绝折算法 + 审计对象校验；工程侧建独立基线仓库，写盘方自报
+  `.flutter-ohos/provenance.json`（谁写的谁记，不让编排脚本事后自证）。
+- **可自动化**：已自动化（`eval --self-test` E16/E17，`patch --self-test` P26 幂等）。
+
 ---
 
 ## 待验证清单

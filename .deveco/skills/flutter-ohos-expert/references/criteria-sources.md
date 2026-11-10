@@ -403,6 +403,39 @@
 - **核实方式**：`node scripts/build.mjs --self-test`（B16–B18）；
   实跑 `node scripts/build.mjs --project ... --out ...` 看 S2b 拦截文案。
 
+## P-47 插件包内无 har ≠ 必炸：判据要看“全工程有无本地提供者”
+
+- **一手依据**（工具链行为，两条独立证据）：
+  ① `l1_ollama` 的 4 个 T0 联邦插件包内均无 `har/flutter.har`，而
+  `flutter build hap --release --no-tree-shake-icons` 实测成功（28.5s、29.7MB 已签 hap）；
+  ② `ohos/oh_modules/.ohpm/` 存在 `@ohos+flutter_ohos@<hash>=`，且
+  `oh-package-lock.json5` 中没有任何 registry 版本的 `flutter_ohos` —— 说明 ohpm 是从
+  工程根 `ohos/har/flutter.har` 的本地 `file:` 依赖装入并 hoist，未回落 registry。
+- **第二处证据**（环境事实）：`ohos/har/flutter.har` 为 7761244 字节的 gzip tar；
+  4 个插件的 `oh-package.json5` 各自声明 `file:./har/flutter.har` 或 `file:libs/flutter.har`，
+  而 pub-cache 与 `entry/oh_modules/<pkg>/` 下均无该文件。
+- **判别用途**：`judgePluginHarDeps` 的致命条件从“插件包内缺失”改为“全工程无本地提供者”；
+  提供者判定需 ① 根 har 存在 **且** ② ohpm 缓存有 `@ohos+flutter_ohos@<hash>=`。
+- **核实方式**：`node scripts/build.mjs --self-test`（B11 覆盖 fatal/note/存在/非 har 四态）；
+  实跑 `flutter build hap` 与 `ls ohos/oh_modules/.ohpm/`。
+
+## P-48 评测输入形态与审计对象必须校验，否则假数冒充结论
+
+- **一手依据**（工具链行为，两条独立证据）：
+  ① 把期望清单（`feature-manifest@1`）当 `--manifest` 传给 `eval_report.mjs`，
+  完备度输出 `0.0%（0/15）`；换成探针结果 `features.json` 后同一命令输出 `100.0%（15/15）`；
+  ② 工程目录被外层仓库 gitignore 时，`git -C <工程> status` 返回外层仓库改动，
+  人工修复数报 `3 处`（`build.mjs`、`run_pipeline.mjs`、`results/` 目录）。
+- **第二处证据**（实现事实）：`judgeFeatures` 以 `features[].status` 计数，
+  期望清单无该字段；`countManualEdits` 直接调用 `git -C projectDir status`，
+  git 会向上查找仓库，导致审计对象错位。
+- **判别用途**：`manifestKind()` 三态判别（probe/expectation/none）；
+  `isOwnRepo(toplevel, projectDir)` 要求 toplevel 等于工程目录。
+  两者不满足均进 blocker —— 完备度“算不出来”与人工修复“审计不到”都不许放行。
+- **核实方式**：`node scripts/eval_report.mjs --self-test`（E16/E17）；
+  实跑“对结果目录复算”`eval_report.mjs --dir results/<run>/<id> --project <工程>`
+  必须与 accept 时三个数字一致（前提：`provenance.json` 一并归档）。
+
 ## P-46 依赖 extends 已 final 的类（依赖源码不兼容，非业务代码错）
 
 - **一手依据**（工具链行为，两条独立证据）：

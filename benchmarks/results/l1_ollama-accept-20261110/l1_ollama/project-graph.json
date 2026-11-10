@@ -1,0 +1,3809 @@
+{
+  "schema": "flutter-ohos-expert/project-graph@1",
+  "ok": true,
+  "generatedAt": "2026-11-10T11:02:53.300Z",
+  "project": {
+    "dir": "/Users/zacksleo/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama",
+    "name": "ollama_app",
+    "version": "1.2.0+9",
+    "environment": {
+      "sdk": ">=3.3.4 <4.0.0",
+      "flutter": "3.29.0"
+    },
+    "isPlugin": false,
+    "isFlutterApp": true
+  },
+  "platform": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "isMac": true,
+    "isWin": false,
+    "isLinux": false,
+    "emulatorSupported": true,
+    "emulatorNote": null
+  },
+  "flutter": {
+    "path": "/Users/zacksleo/fvm/versions/nutpi/3.47.9-ohos-1.0.0/bin/flutter",
+    "frameworkVersion": "3.47.9-ohos-1.0.0",
+    "dartSdkVersion": "3.13.4",
+    "doctorGateOpen": true
+  },
+  "scale": {
+    "dart_loc": 11089,
+    "dart_files": 26,
+    "packages": 145,
+    "direct": 36,
+    "transitive": 109
+  },
+  "depsResolved": {
+    "ok": true,
+    "error": null,
+    "evidence": "解析到 145 个包"
+  },
+  "packages": [
+    {
+      "name": "ollama_app",
+      "version": "1.2.0+9",
+      "source": "root",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": false,
+        "ohos": true
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_lints",
+      "version": "4.0.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/flutter_lints-4.0.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "lints",
+      "version": "4.0.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/lints-4.0.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_test",
+      "version": "0.0.0",
+      "source": "sdk",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/fvm/versions/nutpi/3.47.9-ohos-1.0.0/packages/flutter_test",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "stream_channel",
+      "version": "2.1.4",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/stream_channel-2.1.4",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "async",
+      "version": "2.13.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/async-2.13.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "meta",
+      "version": "1.19.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/meta-1.19.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "collection",
+      "version": "1.19.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/collection-1.19.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "leak_tracker_flutter_testing",
+      "version": "3.0.10",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/leak_tracker_flutter_testing-3.0.10",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "matcher",
+      "version": "0.12.20",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/matcher-0.12.20",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "test_api",
+      "version": "0.7.12",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/test_api-0.7.12",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "term_glyph",
+      "version": "1.2.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/term_glyph-1.2.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "string_scanner",
+      "version": "1.4.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/string_scanner-1.4.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "source_span",
+      "version": "1.10.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/source_span-1.10.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "path",
+      "version": "1.9.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/path-1.9.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "stack_trace",
+      "version": "1.12.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/stack_trace-1.12.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "boolean_selector",
+      "version": "2.1.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/boolean_selector-2.1.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "leak_tracker_testing",
+      "version": "3.0.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/leak_tracker_testing-3.0.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "leak_tracker",
+      "version": "11.0.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/leak_tracker-11.0.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "vm_service",
+      "version": "15.4.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/vm_service-15.4.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "clock",
+      "version": "1.1.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/clock-1.1.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter",
+      "version": "0.0.0",
+      "source": "sdk",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/fvm/versions/nutpi/3.47.9-ohos-1.0.0/packages/flutter",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "sky_engine",
+      "version": "0.0.0",
+      "source": "sdk",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/fvm/versions/nutpi/3.47.9-ohos-1.0.0/bin/cache/pkg/sky_engine",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "vector_math",
+      "version": "2.4.4",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/vector_math-2.4.4",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "material_color_utilities",
+      "version": "0.13.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/material_color_utilities-0.13.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "characters",
+      "version": "1.4.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/characters-1.4.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "fake_async",
+      "version": "1.3.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/fake_async-1.3.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "pwa_install",
+      "version": "0.0.6",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/pwa_install-0.0.6",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "js",
+      "version": "0.7.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/js-0.7.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "universal_html",
+      "version": "2.3.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/universal_html-2.3.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "universal_io",
+      "version": "2.3.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/universal_io-2.3.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "typed_data",
+      "version": "1.4.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/typed_data-1.4.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "html",
+      "version": "0.15.7",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/html-0.15.7",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "csslib",
+      "version": "1.0.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/csslib-1.0.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "charcode",
+      "version": "1.4.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/charcode-1.4.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "volume_controller",
+      "version": "3.7.1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/volume_controller-3.7.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "package": "com.kurenai7968.volume_controller",
+          "pluginClass": "VolumeControllerPlugin"
+        },
+        "ios": {
+          "pluginClass": "VolumeControllerPlugin"
+        },
+        "macos": {
+          "pluginClass": "VolumeControllerPlugin"
+        },
+        "linux": {
+          "pluginClass": "VolumeControllerPlugin"
+        },
+        "windows": {
+          "pluginClass": "VolumeControllerPluginCApi"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "dynamic_color",
+      "version": "1.9.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/dynamic_color-1.9.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "package": "io.material.plugins.dynamic_color",
+          "pluginClass": "DynamicColorPlugin"
+        },
+        "linux": {
+          "package": "io.material.plugins.dynamic_color",
+          "pluginClass": "DynamicColorPlugin"
+        },
+        "macos": {
+          "package": "io.material.plugins.dynamic_color",
+          "pluginClass": "DynamicColorPlugin"
+        },
+        "windows": {
+          "package": "io.material.plugins.dynamic_color",
+          "pluginClass": "DynamicColorPluginCApi"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "datetime_loop",
+      "version": "1.6.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/datetime_loop-1.6.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "permission_handler",
+      "version": "11.4.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/permission_handler-11.4.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "default_package": "permission_handler_android"
+        },
+        "ios": {
+          "default_package": "permission_handler_apple"
+        },
+        "web": {
+          "default_package": "permission_handler_html"
+        },
+        "windows": {
+          "default_package": "permission_handler_windows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "permission_handler_platform_interface",
+      "version": "4.4.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/permission_handler_platform_interface-4.4.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "plugin_platform_interface",
+      "version": "2.1.8",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/plugin_platform_interface-2.1.8",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "permission_handler_windows",
+      "version": "0.2.4",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/permission_handler_windows-0.2.4",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "windows": {
+          "pluginClass": "PermissionHandlerWindowsPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "permission_handler",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "permission_handler_html",
+      "version": "0.1.4+1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/permission_handler_html-0.1.4+1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "web": {
+          "pluginClass": "WebPermissionHandler",
+          "fileName": "permission_handler_html.dart"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "permission_handler",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "web",
+      "version": "1.1.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/web-1.1.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_web_plugins",
+      "version": "0.0.0",
+      "source": "sdk",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/fvm/versions/nutpi/3.47.9-ohos-1.0.0/packages/flutter_web_plugins",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "permission_handler_apple",
+      "version": "9.6.5",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/permission_handler_apple-9.6.5",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "ios": {
+          "pluginClass": "PermissionHandlerPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "permission_handler",
+      "dirs": {
+        "android": false,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "yaml",
+      "version": "3.1.4",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/yaml-3.1.4",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "permission_handler_android",
+      "version": "12.1.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/permission_handler_android-12.1.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "package": "com.baseflow.permissionhandler",
+          "pluginClass": "PermissionHandlerPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "permission_handler",
+      "dirs": {
+        "android": true,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_tts",
+      "version": "4.2.2",
+      "source": "path",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8",
+      "srcDirSource": "path-dependency",
+      "pluginPlatforms": {
+        "android": {
+          "package": "com.tundralabs.fluttertts",
+          "pluginClass": "FlutterTtsPlugin"
+        },
+        "ios": {
+          "pluginClass": "FlutterTtsPlugin"
+        },
+        "macos": {
+          "pluginClass": "FlutterTtsPlugin"
+        },
+        "windows": {
+          "pluginClass": "FlutterTtsPlugin",
+          "supportedVariants": ""
+        },
+        "web": {
+          "pluginClass": "FlutterTtsPlugin",
+          "fileName": "flutter_tts_web.dart"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "speech_to_text",
+      "version": "7.5.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/speech_to_text-7.5.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "package": "com.csdcorp.speech_to_text",
+          "pluginClass": "SpeechToTextPlugin"
+        },
+        "ios": {
+          "pluginClass": "SpeechToTextPlugin",
+          "sharedDarwinSource": "true"
+        },
+        "web": {
+          "pluginClass": "SpeechToTextPlugin",
+          "fileName": "speech_to_text_web.dart"
+        },
+        "macos": {
+          "pluginClass": "SpeechToTextPlugin",
+          "sharedDarwinSource": "true"
+        },
+        "windows": {
+          "default_package": "speech_to_text_windows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "speech_to_text_windows",
+      "version": "1.0.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/speech_to_text_windows-1.0.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "windows": {
+          "pluginClass": "SpeechToTextWindows",
+          "dartPluginClass": "SpeechToTextWindows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "speech_to_text",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "speech_to_text_platform_interface",
+      "version": "2.5.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/speech_to_text_platform_interface-2.5.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "json_annotation",
+      "version": "4.12.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/json_annotation-4.12.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "duration_picker",
+      "version": "1.3.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/duration_picker-1.3.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_displaymode",
+      "version": "0.6.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/flutter_displaymode-0.6.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "package": "com.ajinasokan.flutterdisplaymode",
+          "pluginClass": "DisplayModePlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "version",
+      "version": "3.0.2",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/version-3.0.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "package_info_plus",
+      "version": "8.3.1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/package_info_plus-8.3.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "package": "dev.fluttercommunity.plus.packageinfo",
+          "pluginClass": "PackageInfoPlugin"
+        },
+        "ios": {
+          "pluginClass": "FPPPackageInfoPlusPlugin"
+        },
+        "linux": {
+          "dartPluginClass": "PackageInfoPlusLinuxPlugin"
+        },
+        "macos": {
+          "pluginClass": "FPPPackageInfoPlusPlugin"
+        },
+        "web": {
+          "pluginClass": "PackageInfoPlusWebPlugin",
+          "fileName": "src/package_info_plus_web.dart"
+        },
+        "windows": {
+          "dartPluginClass": "PackageInfoPlusWindowsPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "win32",
+      "version": "5.15.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/win32-5.15.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "ffi",
+      "version": "2.2.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/ffi-2.2.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "package_info_plus_platform_interface",
+      "version": "3.2.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/package_info_plus_platform_interface-3.2.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "http",
+      "version": "1.6.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/http-1.6.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "http_parser",
+      "version": "4.1.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/http_parser-4.1.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_install_referrer",
+      "version": "2.1.1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/flutter_install_referrer-2.1.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "package": "com.allwinsolutions.flutter_install_referrer",
+          "pluginClass": "InstallReferrerPlugin"
+        },
+        "ios": {
+          "pluginClass": "InstallReferrerPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "bitsdojo_window",
+      "version": "0.1.6",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/bitsdojo_window-0.1.6",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "windows": {
+          "default_package": "bitsdojo_window_windows"
+        },
+        "macos": {
+          "default_package": "bitsdojo_window_macos"
+        },
+        "linux": {
+          "default_package": "bitsdojo_window_linux"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "bitsdojo_window_linux",
+      "version": "0.1.4",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/bitsdojo_window_linux-0.1.4",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "linux": {
+          "pluginClass": "BitsdojoWindowPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "bitsdojo_window_platform_interface",
+      "version": "0.1.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/bitsdojo_window_platform_interface-0.1.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "bitsdojo_window_macos",
+      "version": "0.1.4",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/bitsdojo_window_macos-0.1.4",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "macos": {
+          "pluginClass": "BitsdojoWindowPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "bitsdojo_window_windows",
+      "version": "0.1.6",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/bitsdojo_window_windows-0.1.6",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "windows": {
+          "pluginClass": "BitsdojoWindowPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "file_selector",
+      "version": "1.1.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/file_selector-1.1.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "default_package": "file_selector_android"
+        },
+        "ios": {
+          "default_package": "file_selector_ios"
+        },
+        "linux": {
+          "default_package": "file_selector_linux"
+        },
+        "macos": {
+          "default_package": "file_selector_macos"
+        },
+        "web": {
+          "default_package": "file_selector_web"
+        },
+        "windows": {
+          "default_package": "file_selector_windows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "file_selector_windows",
+      "version": "0.9.3+6",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/file_selector_windows-0.9.3+6",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "windows": {
+          "dartPluginClass": "FileSelectorWindows",
+          "pluginClass": "FileSelectorWindows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "file_selector",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "file_selector_platform_interface",
+      "version": "2.7.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/file_selector_platform_interface-2.7.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "cross_file",
+      "version": "0.3.5+5",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/cross_file-0.3.5+5",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "file_selector_web",
+      "version": "0.9.5",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/file_selector_web-0.9.5",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "web": {
+          "pluginClass": "FileSelectorWeb",
+          "fileName": "file_selector_web.dart"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "file_selector",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "file_selector_macos",
+      "version": "0.9.5+2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/file_selector_macos-0.9.5+2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "macos": {
+          "dartPluginClass": "FileSelectorMacOS",
+          "pluginClass": "FileSelectorPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "file_selector",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "file_selector_linux",
+      "version": "0.9.4+1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/file_selector_linux-0.9.4+1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "linux": {
+          "pluginClass": "FileSelectorPlugin",
+          "dartPluginClass": "FileSelectorLinux"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "file_selector",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "file_selector_ios",
+      "version": "0.5.3+7",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/file_selector_ios-0.5.3+7",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "ios": {
+          "dartPluginClass": "FileSelectorIOS",
+          "pluginClass": "FileSelectorPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "file_selector",
+      "dirs": {
+        "android": false,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "file_selector_android",
+      "version": "0.5.2+11",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/file_selector_android-0.5.2+11",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "dartPluginClass": "FileSelectorAndroid",
+          "package": "dev.flutter.packages.file_selector_android",
+          "pluginClass": "FileSelectorAndroidPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "file_selector",
+      "dirs": {
+        "android": true,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "file_picker",
+      "version": "8.3.7",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/file_picker-8.3.7",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "package": "com.mr.flutter.plugin.filepicker",
+          "pluginClass": "FilePickerPlugin",
+          "dartPluginClass": "FilePickerIO"
+        },
+        "ios": {
+          "pluginClass": "FilePickerPlugin",
+          "dartPluginClass": "FilePickerIO"
+        },
+        "web": {
+          "pluginClass": "FilePickerWeb",
+          "fileName": "_internal/file_picker_web.dart"
+        },
+        "macos": {
+          "pluginClass": "FilePickerPlugin",
+          "dartPluginClass": "FilePickerMacOS"
+        },
+        "windows": {
+          "dartPluginClass": "FilePickerWindows"
+        },
+        "linux": {
+          "dartPluginClass": "FilePickerLinux"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_plugin_android_lifecycle",
+      "version": "2.0.35",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/flutter_plugin_android_lifecycle-2.0.35",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "package": "io.flutter.plugins.flutter_plugin_android_lifecycle",
+          "pluginClass": "FlutterAndroidLifecyclePlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_markdown",
+      "version": "0.7.7+1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/flutter_markdown-0.7.7+1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "markdown",
+      "version": "7.3.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/markdown-7.3.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "args",
+      "version": "2.7.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/args-2.7.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher",
+      "version": "6.3.3",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/url_launcher-6.3.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "default_package": "url_launcher_android"
+        },
+        "ios": {
+          "default_package": "url_launcher_ios"
+        },
+        "linux": {
+          "default_package": "url_launcher_linux"
+        },
+        "macos": {
+          "default_package": "url_launcher_macos"
+        },
+        "web": {
+          "default_package": "url_launcher_web"
+        },
+        "windows": {
+          "default_package": "url_launcher_windows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher_windows",
+      "version": "3.1.6",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/url_launcher_windows-3.1.6",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "windows": {
+          "pluginClass": "UrlLauncherWindows",
+          "dartPluginClass": "UrlLauncherWindows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "url_launcher",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher_platform_interface",
+      "version": "2.3.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/url_launcher_platform_interface-2.3.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher_web",
+      "version": "2.4.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/url_launcher_web-2.4.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "web": {
+          "pluginClass": "UrlLauncherPlugin",
+          "fileName": "url_launcher_web.dart"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "url_launcher",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher_macos",
+      "version": "3.2.6",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/url_launcher_macos-3.2.6",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "macos": {
+          "pluginClass": "UrlLauncherPlugin",
+          "fileName": "url_launcher_macos.dart",
+          "dartPluginClass": "UrlLauncherMacOS"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "url_launcher",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher_linux",
+      "version": "3.2.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/url_launcher_linux-3.2.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "linux": {
+          "pluginClass": "UrlLauncherPlugin",
+          "dartPluginClass": "UrlLauncherLinux"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "url_launcher",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher_ios",
+      "version": "6.4.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/url_launcher_ios-6.4.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "ios": {
+          "pluginClass": "URLLauncherPlugin",
+          "dartPluginClass": "UrlLauncherIOS"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "url_launcher",
+      "dirs": {
+        "android": false,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher_android",
+      "version": "6.3.33",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/url_launcher_android-6.3.33",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "package": "io.flutter.plugins.urllauncher",
+          "pluginClass": "UrlLauncherPlugin",
+          "dartPluginClass": "UrlLauncherAndroid"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "url_launcher",
+      "dirs": {
+        "android": true,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "simple_icons",
+      "version": "16.23.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/simple_icons-16.23.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "transparent_image",
+      "version": "2.0.1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/transparent_image-2.0.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "smooth_page_indicator",
+      "version": "1.2.1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/smooth_page_indicator-1.2.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "dartx",
+      "version": "1.2.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/dartx-1.2.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "time",
+      "version": "2.1.6",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/time-2.1.6",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "crypto",
+      "version": "3.0.8",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/crypto-3.0.8",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "visibility_detector",
+      "version": "0.4.0+2",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/visibility_detector-0.4.0+2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "image_picker",
+      "version": "1.2.4",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/image_picker-1.2.4",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "default_package": "image_picker_android"
+        },
+        "ios": {
+          "default_package": "image_picker_ios"
+        },
+        "linux": {
+          "default_package": "image_picker_linux"
+        },
+        "macos": {
+          "default_package": "image_picker_macos"
+        },
+        "web": {
+          "default_package": "image_picker_for_web"
+        },
+        "windows": {
+          "default_package": "image_picker_windows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "image_picker_windows",
+      "version": "0.2.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/image_picker_windows-0.2.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "windows": {
+          "dartPluginClass": "ImagePickerWindows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "image_picker",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "image_picker_platform_interface",
+      "version": "2.11.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/image_picker_platform_interface-2.11.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "image_picker_macos",
+      "version": "0.2.2+1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/image_picker_macos-0.2.2+1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "macos": {
+          "dartPluginClass": "ImagePickerMacOS"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "image_picker",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "image_picker_linux",
+      "version": "0.2.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/image_picker_linux-0.2.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "linux": {
+          "dartPluginClass": "ImagePickerLinux"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "image_picker",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "image_picker_ios",
+      "version": "0.8.13+15",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/image_picker_ios-0.8.13+15",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "ios": {
+          "dartPluginClass": "ImagePickerIOS",
+          "pluginClass": "ImagePickerPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "image_picker",
+      "dirs": {
+        "android": false,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "image_picker_for_web",
+      "version": "3.1.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/image_picker_for_web-3.1.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "web": {
+          "pluginClass": "ImagePickerPlugin",
+          "fileName": "image_picker_for_web.dart"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "image_picker",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "mime",
+      "version": "2.1.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/mime-2.1.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "image_picker_android",
+      "version": "0.8.13+25",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/image_picker_android-0.8.13+25",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "package": "io.flutter.plugins.imagepicker",
+          "pluginClass": "ImagePickerPlugin",
+          "dartPluginClass": "ImagePickerAndroid"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "image_picker",
+      "dirs": {
+        "android": true,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "animated_text_kit",
+      "version": "4.3.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/animated_text_kit-4.3.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "uuid",
+      "version": "4.6.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/uuid-4.6.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "fixnum",
+      "version": "1.1.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/fixnum-1.1.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "scroll_to_index",
+      "version": "3.0.1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/scroll_to_index-3.0.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_chat_ui",
+      "version": "1.6.15",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/flutter_chat_ui-1.6.15",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "photo_view",
+      "version": "0.15.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/photo_view-0.15.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "intl",
+      "version": "0.20.3",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/intl-0.20.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_parsed_text",
+      "version": "2.2.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/flutter_parsed_text-2.2.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_link_previewer",
+      "version": "3.2.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/flutter_link_previewer-3.2.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "linkify",
+      "version": "5.0.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/linkify-5.0.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_linkify",
+      "version": "6.0.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/flutter_linkify-6.0.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_chat_types",
+      "version": "3.6.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/flutter_chat_types-3.6.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "equatable",
+      "version": "2.1.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/equatable-2.1.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "diffutil_dart",
+      "version": "4.0.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/diffutil_dart-4.0.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "shared_preferences",
+      "version": "2.5.6",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/shared_preferences-2.5.6",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "default_package": "shared_preferences_android"
+        },
+        "ios": {
+          "default_package": "shared_preferences_foundation"
+        },
+        "linux": {
+          "default_package": "shared_preferences_linux"
+        },
+        "macos": {
+          "default_package": "shared_preferences_foundation"
+        },
+        "web": {
+          "default_package": "shared_preferences_web"
+        },
+        "windows": {
+          "default_package": "shared_preferences_windows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "shared_preferences_windows",
+      "version": "2.4.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/shared_preferences_windows-2.4.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "windows": {
+          "dartPluginClass": "SharedPreferencesWindows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "shared_preferences",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "shared_preferences_platform_interface",
+      "version": "2.4.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/shared_preferences_platform_interface-2.4.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "path_provider_windows",
+      "version": "2.3.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/path_provider_windows-2.3.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "windows": {
+          "dartPluginClass": "PathProviderWindows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "path_provider",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "path_provider_platform_interface",
+      "version": "2.1.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/path_provider_platform_interface-2.1.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "platform",
+      "version": "3.2.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/platform-3.2.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "file",
+      "version": "7.0.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/file-7.0.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "shared_preferences_web",
+      "version": "2.4.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/shared_preferences_web-2.4.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "web": {
+          "pluginClass": "SharedPreferencesPlugin",
+          "fileName": "shared_preferences_web.dart"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "shared_preferences",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "shared_preferences_linux",
+      "version": "2.4.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/shared_preferences_linux-2.4.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "linux": {
+          "dartPluginClass": "SharedPreferencesLinux"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "shared_preferences",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "path_provider_linux",
+      "version": "2.2.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/path_provider_linux-2.2.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "linux": {
+          "dartPluginClass": "PathProviderLinux"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "path_provider",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "xdg_directories",
+      "version": "1.1.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/xdg_directories-1.1.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "shared_preferences_foundation",
+      "version": "2.6.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/shared_preferences_foundation-2.6.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "ios": {
+          "pluginClass": "SharedPreferencesPlugin",
+          "dartPluginClass": "SharedPreferencesFoundation",
+          "sharedDarwinSource": "true"
+        },
+        "macos": {
+          "pluginClass": "SharedPreferencesPlugin",
+          "dartPluginClass": "SharedPreferencesFoundation",
+          "sharedDarwinSource": "true"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "shared_preferences",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "objective_c",
+      "version": "9.6.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/objective_c-9.6.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "pub_semver",
+      "version": "2.2.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/pub_semver-2.2.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "logging",
+      "version": "1.3.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/logging-1.3.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "hooks",
+      "version": "2.2.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/hooks-2.2.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "record_use",
+      "version": "1.1.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/record_use-1.1.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "code_assets",
+      "version": "2.2.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/code_assets-2.2.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "shared_preferences_android",
+      "version": "2.5.4",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/shared_preferences_android-2.5.4",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "package": "io.flutter.plugins.sharedpreferences",
+          "pluginClass": "SharedPreferencesPlugin",
+          "dartPluginClass": "SharedPreferencesAndroid"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "shared_preferences",
+      "dirs": {
+        "android": true,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "jni",
+      "version": "1.1.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/jni-1.1.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "linux": {
+          "ffiPlugin": "true"
+        },
+        "windows": {
+          "ffiPlugin": "true"
+        },
+        "android": {
+          "ffiPlugin": "true",
+          "package": "com.github.dart_lang.jni",
+          "pluginClass": "JniPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "package_config",
+      "version": "3.0.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/package_config-3.0.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "jni_util",
+      "version": "1.0.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/jni_util-1.0.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "ollama_dart",
+      "version": "0.2.5",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/ollama_dart-0.2.5",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "freezed_annotation",
+      "version": "3.1.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/freezed_annotation-3.1.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_localizations",
+      "version": "0.0.0",
+      "source": "sdk",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/fvm/versions/nutpi/3.47.9-ohos-1.0.0/packages/flutter_localizations",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    }
+  ],
+  "platform_branches": [
+    {
+      "kind": "kIsWeb",
+      "file": "lib/main.dart",
+      "line": 208,
+      "text": "(desktopLayoutNotRequired(context) || kIsWeb)",
+      "inLocalDep": false,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "lib/main.dart",
+      "line": 494,
+      "text": "(kIsWeb && desktopLayoutNotRequired(context)))",
+      "inLocalDep": false,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "lib/main.dart",
+      "line": 546,
+      "text": "(kIsWeb &&",
+      "inLocalDep": false,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "lib/main.dart",
+      "line": 714,
+      "text": "(kIsWeb && desktopLayoutNotRequired(context))) ||",
+      "inLocalDep": false,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "lib/main.dart",
+      "line": 761,
+      "text": "if (kIsWeb) {",
+      "inLocalDep": false,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "lib/settings/export.dart",
+      "line": 55,
+      "text": "if (kIsWeb) {",
+      "inLocalDep": false,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "lib/settings/export.dart",
+      "line": 131,
+      "text": "if (kIsWeb) {",
+      "inLocalDep": false,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/worker/desktop.dart",
+      "line": 12,
+      "text": "Platform.isMacOS ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "lib/worker/desktop.dart",
+      "line": 10,
+      "text": "return (Platform.isWindows ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "lib/worker/desktop.dart",
+      "line": 11,
+      "text": "Platform.isLinux ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "lib/worker/desktop.dart",
+      "line": 13,
+      "text": "(web ? kIsWeb : false));",
+      "inLocalDep": false,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "lib/worker/desktop.dart",
+      "line": 15,
+      "text": "return web ? kIsWeb : false;",
+      "inLocalDep": false,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "lib/worker/setter.dart",
+      "line": 356,
+      "text": "if (kIsWeb) {",
+      "inLocalDep": false,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/worker/theme.dart",
+      "line": 13,
+      "text": "TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "line": 355,
+      "text": "if (!kIsWeb && Platform.isAndroid) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "line": 447,
+      "text": "if (!Platform.isIOS) return;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "line": 5,
+      "text": "import 'package:flutter/foundation.dart' show kIsWeb;",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "line": 355,
+      "text": "if (!kIsWeb && Platform.isAndroid) {",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    }
+  ],
+  "channels": [
+    {
+      "kind": "MethodChannel",
+      "channel": "flutter_tts",
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "line": 330,
+      "inLocalDep": true
+    },
+    {
+      "kind": "MethodChannel",
+      "channel": "flutter_tts",
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts_web.dart",
+      "line": 32,
+      "inLocalDep": true,
+      "resolvedFrom": "platformChannel"
+    }
+  ],
+  "invoke_sites": [
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 346,
+      "api": "invokeMethod",
+      "method": "awaitSpeakCompletion",
+      "text": "await _channel.invokeMethod('awaitSpeakCompletion', awaitCompletion);"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 351,
+      "api": "invokeMethod",
+      "method": "awaitSynthCompletion",
+      "text": "await _channel.invokeMethod('awaitSynthCompletion', awaitCompletion);"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 356,
+      "api": "invokeMethod",
+      "method": "speak",
+      "text": "return await _channel.invokeMethod('speak', <String, dynamic>{"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 361,
+      "api": "invokeMethod",
+      "method": "speak",
+      "text": "return await _channel.invokeMethod('speak', text);"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 366,
+      "api": "invokeMethod",
+      "method": "pause",
+      "text": "Future<dynamic> pause() async => await _channel.invokeMethod('pause');"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 371,
+      "api": "invokeMethod",
+      "method": "getMaxSpeechInputLength",
+      "text": "return await _channel.invokeMethod<int?>('getMaxSpeechInputLength');"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 378,
+      "api": "invokeMethod",
+      "method": "synthesizeToFile",
+      "text": "_channel.invokeMethod('synthesizeToFile', <String, dynamic>{"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 386,
+      "api": "invokeMethod",
+      "method": "setLanguage",
+      "text": "await _channel.invokeMethod('setLanguage', language);"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 391,
+      "api": "invokeMethod",
+      "method": "setSpeechRate",
+      "text": "await _channel.invokeMethod('setSpeechRate', rate);"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 396,
+      "api": "invokeMethod",
+      "method": "setVolume",
+      "text": "await _channel.invokeMethod('setVolume', volume);"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 401,
+      "api": "invokeMethod",
+      "method": "setSharedInstance",
+      "text": "await _channel.invokeMethod('setSharedInstance', sharedSession);"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 407,
+      "api": "invokeMethod",
+      "method": "autoStopSharedSession",
+      "text": "await _channel.invokeMethod('autoStopSharedSession', autoStop);"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 450,
+      "api": "invokeMethod",
+      "method": "setIosAudioCategory",
+      "text": ".invokeMethod<dynamic>('setIosAudioCategory', <String, dynamic>{"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 465,
+      "api": "invokeMethod",
+      "method": "setEngine",
+      "text": "await _channel.invokeMethod('setEngine', engine);"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 471,
+      "api": "invokeMethod",
+      "method": "setPitch",
+      "text": "await _channel.invokeMethod('setPitch', pitch);"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 476,
+      "api": "invokeMethod",
+      "method": "setVoice",
+      "text": "await _channel.invokeMethod('setVoice', voice);"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 480,
+      "api": "invokeMethod",
+      "method": "clearVoice",
+      "text": "await _channel.invokeMethod('clearVoice');"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 483,
+      "api": "invokeMethod",
+      "method": "stop",
+      "text": "Future<dynamic> stop() async => await _channel.invokeMethod('stop');"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 489,
+      "api": "invokeMethod",
+      "method": "getLanguages",
+      "text": "final languages = await _channel.invokeMethod('getLanguages');"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 497,
+      "api": "invokeMethod",
+      "method": "getEngines",
+      "text": "final engines = await _channel.invokeMethod('getEngines');"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 505,
+      "api": "invokeMethod",
+      "method": "getDefaultEngine",
+      "text": "final engineName = await _channel.invokeMethod('getDefaultEngine');"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 513,
+      "api": "invokeMethod",
+      "method": "getDefaultVoice",
+      "text": "final voice = await _channel.invokeMethod('getDefaultVoice');"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 522,
+      "api": "invokeMethod",
+      "method": "getVoices",
+      "text": "final voices = await _channel.invokeMethod('getVoices');"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 529,
+      "api": "invokeMethod",
+      "method": "isLanguageAvailable",
+      "text": "await _channel.invokeMethod('isLanguageAvailable', language);"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 535,
+      "api": "invokeMethod",
+      "method": "isLanguageInstalled",
+      "text": "await _channel.invokeMethod('isLanguageInstalled', language);"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 541,
+      "api": "invokeMethod",
+      "method": "areLanguagesInstalled",
+      "text": "await _channel.invokeMethod('areLanguagesInstalled', languages);"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 544,
+      "api": "invokeMethod",
+      "method": "getSpeechRateValidRange",
+      "text": "final validRange = await _channel.invokeMethod('getSpeechRateValidRange')"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 560,
+      "api": "invokeMethod",
+      "method": "setSilence",
+      "text": "await _channel.invokeMethod('setSilence', timems);"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 568,
+      "api": "invokeMethod",
+      "method": "setQueueMode",
+      "text": "await _channel.invokeMethod('setQueueMode', queueMode);"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts.dart",
+      "inLocalDep": true,
+      "line": 664,
+      "api": "invokeMethod",
+      "method": "setAudioAttributesForNavigation",
+      "text": "await _channel.invokeMethod('setAudioAttributesForNavigation');"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts_web.dart",
+      "inLocalDep": true,
+      "line": 56,
+      "api": "invokeMethod",
+      "method": "speak.onStart",
+      "text": "channel.invokeMethod(\"speak.onStart\", null);"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts_web.dart",
+      "inLocalDep": true,
+      "line": 80,
+      "api": "invokeMethod",
+      "method": "speak.onComplete",
+      "text": "channel.invokeMethod(\"speak.onComplete\", null);"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts_web.dart",
+      "inLocalDep": true,
+      "line": 85,
+      "api": "invokeMethod",
+      "method": "speak.onPause",
+      "text": "channel.invokeMethod(\"speak.onPause\", null);"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts_web.dart",
+      "inLocalDep": true,
+      "line": 90,
+      "api": "invokeMethod",
+      "method": "speak.onContinue",
+      "text": "channel.invokeMethod(\"speak.onContinue\", null);"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts_web.dart",
+      "inLocalDep": true,
+      "line": 100,
+      "api": "invokeMethod",
+      "method": "speak.onError",
+      "text": "channel.invokeMethod(\"speak.onError\", event[\"error\"]);"
+    },
+    {
+      "file": "../../../../../../../.pub-cache/git/flutter_tts-607fd86d44592407f9df5c980614c7bf7141f4f8/lib/flutter_tts_web.dart",
+      "inLocalDep": true,
+      "line": 120,
+      "api": "invokeMethod",
+      "method": "speak.onProgress",
+      "text": "channel.invokeMethod(\"speak.onProgress\", progressArgs);"
+    }
+  ],
+  "routes": [],
+  "ffi_sites": [],
+  "dependency_overrides": {},
+  "blockers": [
+    {
+      "package": "ollama_app",
+      "kind": "android-only-native",
+      "file": "android/build.gradle.kts",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "volume_controller",
+      "kind": "android-only-native",
+      "file": "android/build.gradle",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "dynamic_color",
+      "kind": "android-only-native",
+      "file": "android/build.gradle.kts",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "permission_handler_android",
+      "kind": "android-only-native",
+      "file": "android/build.gradle",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "flutter_tts",
+      "kind": "android-only-native",
+      "file": "android/build.gradle",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "speech_to_text",
+      "kind": "android-only-native",
+      "file": "android/build.gradle",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "flutter_displaymode",
+      "kind": "android-only-native",
+      "file": "android/build.gradle",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "package_info_plus",
+      "kind": "android-only-native",
+      "file": "android/build.gradle",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "flutter_install_referrer",
+      "kind": "android-only-native",
+      "file": "android/build.gradle",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "file_selector_android",
+      "kind": "android-only-native",
+      "file": "android/build.gradle.kts",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "file_picker",
+      "kind": "android-only-native",
+      "file": "android/build.gradle",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "file_picker",
+      "kind": "ffi-dynamic-library",
+      "file": "lib/src/windows/file_picker_windows.dart",
+      "why": "dart:ffi 动态加载原生库，需 OHOS 交叉编译产物",
+      "severity": "high"
+    },
+    {
+      "package": "flutter_plugin_android_lifecycle",
+      "kind": "android-only-native",
+      "file": "android/build.gradle.kts",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "url_launcher_android",
+      "kind": "android-only-native",
+      "file": "android/build.gradle.kts",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "image_picker_android",
+      "kind": "android-only-native",
+      "file": "android/build.gradle.kts",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "shared_preferences_android",
+      "kind": "android-only-native",
+      "file": "android/build.gradle.kts",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "jni",
+      "kind": "android-only-native",
+      "file": "android/build.gradle",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "jni",
+      "kind": "ffi-dynamic-library",
+      "file": "lib/src/jni.dart",
+      "why": "dart:ffi 动态加载原生库，需 OHOS 交叉编译产物",
+      "severity": "high"
+    }
+  ],
+  "facts": {
+    "has_android_dir": true,
+    "has_ios_dir": true,
+    "has_ohos_dir": true,
+    "packages_with_native": 20,
+    "packages_with_ohos": 1,
+    "platform_branch_count": 18,
+    "channel_count": 2,
+    "invoke_site_count": 36
+  },
+  "gatePreview": {
+    "readyForTriage": true,
+    "reason": "依赖已解析（145 个包）"
+  }
+}

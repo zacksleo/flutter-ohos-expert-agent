@@ -28,16 +28,46 @@ node .deveco/skills/flutter-ohos-expert/scripts/benchmark_audit.mjs \
 #    输出 coverage={candidates,frozen,skipped,complete}：只冻结了部分条目时
 #    complete=false 且 nextAction 会点明分母不完整，不会显示成"全绿"
 
-# 3. 跑评测（eval_report.mjs 按单项目目录读产物，逐目录调用）
-for d in benchmarks/results/<run-id>/*/; do
-  node .deveco/skills/flutter-ohos-expert/scripts/eval_report.mjs \
-    --dir "$d" --project <对应工程目录>
-done
+# 3. 跑评测（一条命令，七阶段全链 + 产物归档）
+node .deveco/skills/flutter-ohos-expert/scripts/run_pipeline.mjs \
+  --project benchmarks/_cache/<id> --id <id> \
+  --results benchmarks/results/<run-id> \
+  --manifest benchmarks/features/<id>.json \
+  --flutter-bin "$HOME/fvm/versions/nutpi/3.47.9-ohos-1.0.0/bin" \
+  --sdk-home /Applications/DevEco-Studio.app/Contents/sdk
 ```
 
-> 旧版这里写的是 `--results <目录>`，但 `eval_report.mjs` 从未实现该参数 ——
-> 属于「文档承诺了脚本没做的命令」。现按真实接口改回 `--dir`；批量汇总由
-> 调用方逐目录跑完后再合并，脚本不假装有批处理模式。
+> 这里原先写的是"for 循环逐目录调 eval_report"。那只能**汇总**已有产物，
+> 不能**重跑**流水线 —— 而验收要的是后者。`run_pipeline.mjs` 才是那个入口：
+> 它按 `doctor → scan → triage → patch(--write) → build → verify → eval` 顺序执行，
+> 逐阶段记 rc/耗时/闸门并归档产物，任一闸门显式关闭即停；
+> 没有跑 eval 时 `summary.accept` 恒为 false（不拿"没算"当满分）。
+>
+> `--sdk-home` 只做环境归一（`DEVECO_SDK_HOME` + ohpm/hvigor/hdc 的 PATH），
+> 判据仍由各阶段自己给，不在编排层做第二套判定。
+
+结果目录结构（`results/<run-id>/`）：
+
+```
+pipeline.json                 ← 七阶段的 rc/耗时/闸门 + 三个数字的汇总（机器可读）
+REPORT.md                     ← 人读版：结论 / 环境事实 / 走查表 / 缺陷清单
+<id>/{doctor,project-graph,triage,scaffold-report,build,verification-report,features,eval-report}.json
+```
+
+> 单个工程的三个数字可以**独立复算**：对 `<id>/` 目录重跑
+> `eval_report.mjs --dir benchmarks/results/<run-id>/<id> --project <工程目录>`
+> 即可，不需要重跑构建与设备验证。
+
+## 人工修复数怎么审计（口径写死，避免自欺）
+
+`eval_report.mjs` 用 `git status` 判定人工修复数，因此有两道前置：
+
+1. **工程目录必须是它自己的 git 仓库**（`rev-parse --show-toplevel` == 工程目录）。
+   工程被外层仓库 gitignore 时，`git -C <工程> status` 会向上取到外层仓库：
+   外层干净给 0（什么都没审计到却报零），外层有改动就报出与本工程无关的文件。
+   两种情况都返回 `null` 并进 blocker，**不判 0**。
+2. **工具写盘必须自报**（`.flutter-ohos/provenance.json`）。没被记录且非生成物的改动
+   一律算人工修复 —— 偏保守，宁可把 agent 改动误判成人改，也不反着来。
 
 ## 快照指纹怎么算（可复算，不是随手记个数）
 

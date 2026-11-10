@@ -247,6 +247,52 @@ export function readProjectName(pubspecText) {
 }
 
 /**
+ * 在 pubspec.yaml 的顶层 dependencies 段幂等追加一个依赖（纯函数，零依赖）。
+ * 已存在同名依赖时原样返回（changed=false），保证重复执行不产生重复行。
+ * 返回 { text, changed, reason }。
+ *
+ * 为什么只追加 dependencies 就够：未整合式联邦插件的 ohos 实现包自带
+ * `plugin.implements: 主包` 与 `platforms.ohos`，Flutter 工具在 pub get 后
+ * 通过联邦关系自动发现并经 har 归集注册，无需改 pub-cache 里主包的 platforms。
+ */
+export function ensurePubspecDependency(pubspecText, depName, version) {
+  const text = String(pubspecText ?? '');
+  const safeName = String(depName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const depLineRe = new RegExp(`^\\s{2}${safeName}\\s*:`, 'm');
+  if (depLineRe.test(text)) {
+    return { text, changed: false, reason: `依赖 ${depName} 已存在，跳过` };
+  }
+  const entry = `  ${depName}: ${version}`;
+  const lines = text.split('\n');
+  const headIdx = lines.findIndex((l) => /^dependencies:\s*(#.*)?$/.test(l));
+  if (headIdx === -1) {
+    // 没有 dependencies 段：在文件开头新建
+    return { text: `dependencies:\n${entry}\n${text}`, changed: true, reason: '新建 dependencies 段' };
+  }
+  lines.splice(headIdx + 1, 0, entry);
+  return { text: lines.join('\n'), changed: true, reason: `在 dependencies 段追加 ${depName}: ${version}` };
+}
+
+/**
+ * 从 triage 的 T0 包中提取需要注入工程 pubspec 的依赖（纯函数）。
+ * 只收 op=patch-main-pubspec 且带 dependency/version 的动作。
+ */
+export function collectT0PubspecDeps(triage) {
+  const out = [];
+  for (const pkg of triage?.packages ?? []) {
+    if (pkg.type !== 'T0') continue;
+    for (const act of pkg.actions ?? []) {
+      if (act?.op === 'patch-main-pubspec' && act.dependency && act.version) {
+        out.push({ dependency: act.dependency, version: act.version, source: pkg.package });
+      }
+    }
+  }
+  // 同依赖去重（保留首个）
+  const seen = new Set();
+  return out.filter((d) => (seen.has(d.dependency) ? false : seen.add(d.dependency)));
+}
+
+/**
  * 鸿蒙 bundleName 的 schema 正则（来自 hvigor 实测报错 00303038 Schema validate failed）。
  * 要求反向域名：首段字母开头，后接 **≥2 个**点分段（即至少 3 段），
  * 每段以字母或数字开头、仅含字母数字与下划线。
@@ -729,6 +775,8 @@ async function mainFn() {
   const projectDir = path.resolve(args.project ?? args._[0] ?? '.');
   const planPath = args.plan ?? null;
   const outDir = args.out ?? path.join(projectDir, '.flutter-ohos');
+  // T0 联邦插件依赖注入的事实源：默认取阶段 2 产出的 triage.json
+  const triagePath = args.triage ?? path.join(outDir, 'triage.json');
   const doWrite = args.write === true || args.write === 'true';
   const force = args.force === true;
   const bundleNameOverride = args['bundle-name'] ?? null;
@@ -849,6 +897,33 @@ async function mainFn() {
   const steps = [];
   // 版本校准过程中产生的"必须让人看见"的告警，最后并入 payload.warnings。
   const versionWarnings = [];
+
+  // ── 步骤 1.5：T0 未整合式联邦插件 —— 自动追加 ohos 实现包依赖 ──
+  // 手动实例：shared_preferences 主包 platforms 无 ohos，需工程依赖 shared_preferences_ohos。
+  // 这里把 triage 的 patch-main-pubspec 动作自动落地，消除手工改 pubspec。
+  let workingPubspec = pubspec;
+  const triageLoaded = triagePath && await isFile(triagePath)
+    ? (await readJson(triagePath)).value
+    : null;
+  const t0Deps = collectT0PubspecDeps(triageLoaded);
+  const injected = [];
+  for (const dep of t0Deps) {
+    const r = ensurePubspecDependency(workingPubspec, dep.dependency, dep.version);
+    workingPubspec = r.text;
+    if (r.changed) injected.push(`${dep.dependency}: ${dep.version}（来自 ${dep.source}）`);
+  }
+  if (injected.length && doWrite) {
+    await writeFile(path.join(projectDir, 'pubspec.yaml'), workingPubspec, 'utf8');
+  }
+  steps.push({
+    step: 't0-ohos-deps',
+    action: '按 triage 追加联邦插件 ohos 依赖',
+    ok: true,
+    detail: injected.length
+      ? `注入 ${injected.length} 个：${injected.join('；')}${doWrite ? '' : '（dry-run，未写盘，加 --write 生效）'}`
+      : `无新增（${t0Deps.length} 个 T0 依赖均已存在或 triage 无 patch-main-pubspec 动作）`,
+  });
+  evidence.push(`T0 依赖注入：triage=${triageLoaded ? triagePath : '(未找到)'}；候选 ${t0Deps.length}，实际注入 ${injected.length}`);
 
   // ── 步骤 2：生成骨架（或降级）──
   let scaffoldPath = null; // 'flutter-create' | 'builtin-template' | 'existing'
@@ -1521,6 +1596,39 @@ export async function runPatchSelfTest() {
       pass: missing === null && empty === null,
       got: `missing=${missing} empty=${empty}`,
     });
+  }
+
+  // P23 ensurePubspecDependency 追加新依赖到 dependencies 段
+  {
+    const base = 'name: demo\n\ndependencies:\n  foo: 1.0.0\n';
+    const r = ensurePubspecDependency(base, 'shared_preferences_ohos', '2.2.0');
+    const ok = r.changed
+      && /^  shared_preferences_ohos: 2\.2\.0$/m.test(r.text)
+      && r.text.includes('  foo: 1.0.0');
+    cases.push({ id: 'P23', name: '新依赖被正确插入且保留原有依赖', pass: ok, got: r.text });
+  }
+
+  // P24 负向：已存在同名依赖时幂等，不产生重复行
+  {
+    const base = 'dependencies:\n  shared_preferences_ohos: 2.2.0\n';
+    const r = ensurePubspecDependency(base, 'shared_preferences_ohos', '2.2.0');
+    const count = (r.text.match(/shared_preferences_ohos/g) || []).length;
+    cases.push({ id: 'P24', name: '依赖已存在时不重复写入（幂等）', pass: !r.changed && count === 1, got: `changed=${r.changed} count=${count}` });
+  }
+
+  // P25 collectT0PubspecDeps：只收 T0 + patch-main-pubspec，且去重
+  {
+    const triage = {
+      packages: [
+        { package: 'shared_preferences', type: 'T0', actions: [{ op: 'patch-main-pubspec', dependency: 'shared_preferences_ohos', version: '2.2.0' }] },
+        { package: 'shared_preferences', type: 'T0', actions: [{ op: 'patch-main-pubspec', dependency: 'shared_preferences_ohos', version: '2.2.0' }] },
+        { package: 'some_t2', type: 'T2', actions: [{ op: 'patch-main-pubspec', dependency: 'should_not_collect', version: '1.0.0' }] },
+        { package: 'other_t0', type: 'T0', actions: [{ op: 'other-op', dependency: 'x', version: '1.0.0' }] },
+      ],
+    };
+    const deps = collectT0PubspecDeps(triage);
+    const ok = deps.length === 1 && deps[0].dependency === 'shared_preferences_ohos' && deps[0].source === 'shared_preferences';
+    cases.push({ id: 'P25', name: 'T0 依赖提取：过滤非 T0/其它 op 且去重', pass: ok, got: JSON.stringify(deps) });
   }
 
   return cases;

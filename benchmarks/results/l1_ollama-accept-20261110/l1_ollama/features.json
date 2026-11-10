@@ -1,6 +1,6 @@
 {
   "schema": "flutter-ohos-expert/features@2",
-  "generatedAt": "2026-11-10T11:06:33.911Z",
+  "generatedAt": "2026-11-10T11:35:39.167Z",
   "source": "外部探针（uitest 控件树 + 坐标注入；非应用 [E2E] 自报）",
   "total": 15,
   "passed": 15,
@@ -14,7 +14,7 @@
       "category": "launch",
       "status": "PASS",
       "logClean": true,
-      "ms": 2799,
+      "ms": 2808,
       "detail": "ok",
       "steps": [
         "goHome=true",
@@ -29,7 +29,7 @@
       "category": "launch",
       "status": "PASS",
       "logClean": true,
-      "ms": 1403,
+      "ms": 1415,
       "detail": "ok",
       "steps": [
         "goHome=true",
@@ -42,7 +42,7 @@
       "category": "navigation",
       "status": "PASS",
       "logClean": true,
-      "ms": 3192,
+      "ms": 3212,
       "detail": "ok",
       "steps": [
         "goHome=true",
@@ -56,7 +56,7 @@
       "category": "navigation",
       "status": "PASS",
       "logClean": true,
-      "ms": 6813,
+      "ms": 6784,
       "detail": "ok",
       "steps": [
         "goHome=true",
@@ -71,7 +71,7 @@
       "category": "navigation",
       "status": "PASS",
       "logClean": true,
-      "ms": 4999,
+      "ms": 4978,
       "detail": "ok",
       "steps": [
         "goHome=true",
@@ -86,7 +86,7 @@
       "category": "navigation",
       "status": "PASS",
       "logClean": true,
-      "ms": 8649,
+      "ms": 8583,
       "detail": "ok",
       "steps": [
         "goHome=true",
@@ -102,7 +102,7 @@
       "category": "settings",
       "status": "PASS",
       "logClean": true,
-      "ms": 10414,
+      "ms": 10421,
       "detail": "ok",
       "steps": [
         "goHome=true",
@@ -120,7 +120,7 @@
       "category": "settings",
       "status": "PASS",
       "logClean": true,
-      "ms": 10453,
+      "ms": 10380,
       "detail": "ok",
       "steps": [
         "goHome=true",
@@ -138,7 +138,7 @@
       "category": "settings",
       "status": "PASS",
       "logClean": true,
-      "ms": 10393,
+      "ms": 10770,
       "detail": "ok",
       "steps": [
         "goHome=true",
@@ -156,7 +156,7 @@
       "category": "settings",
       "status": "PASS",
       "logClean": true,
-      "ms": 10501,
+      "ms": 10498,
       "detail": "ok",
       "steps": [
         "goHome=true",
@@ -174,7 +174,7 @@
       "category": "settings",
       "status": "PASS",
       "logClean": true,
-      "ms": 10463,
+      "ms": 10451,
       "detail": "ok",
       "steps": [
         "goHome=true",
@@ -192,7 +192,7 @@
       "category": "interaction",
       "status": "PASS",
       "logClean": true,
-      "ms": 3198,
+      "ms": 3225,
       "detail": "ok",
       "steps": [
         "goHome=true",
@@ -206,12 +206,12 @@
       "category": "interaction",
       "status": "PASS",
       "logClean": true,
-      "ms": 5883,
+      "ms": 7437,
       "detail": "ok",
       "steps": [
         "goHome=true",
         "click(640,2734) rc=0",
-        "inputText@(640,2734)=\"probe-hello\" rc=0",
+        "inputText@(640,2734) attempt=1 rc=0 readback=true",
         "assert: 断言满足"
       ]
     },
@@ -221,7 +221,7 @@
       "category": "interaction",
       "status": "PASS",
       "logClean": true,
-      "ms": 5198,
+      "ms": 5216,
       "detail": "ok",
       "steps": [
         "goHome=true",
@@ -236,7 +236,7 @@
       "category": "storage",
       "status": "PASS",
       "logClean": true,
-      "ms": 6270,
+      "ms": 6415,
       "detail": "ok",
       "steps": [
         "restart",

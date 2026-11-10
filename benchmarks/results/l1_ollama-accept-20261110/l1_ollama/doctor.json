@@ -1,6 +1,6 @@
 {
   "schema": "flutter-ohos-expert/doctor@1",
-  "generatedAt": "2026-11-10T11:02:51.490Z",
+  "generatedAt": "2026-11-10T11:32:07.643Z",
   "platform": {
     "platform": "darwin",
     "arch": "arm64",
@@ -43,10 +43,10 @@
       "title": "磁盘可用空间",
       "status": "pass",
       "critical": false,
-      "detail": "可用 200.4 GB",
-      "evidence": "$ df -k /Users/zacksleo/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama\nexit=0\nstdout: Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on\n/dev/disk3s5   482797652 231630640 210134412    53% 1673559 2101344120    0%   /System/Volumes/Data",
+      "detail": "可用 198.0 GB",
+      "evidence": "$ df -k /Users/zacksleo/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama\nexit=0\nstdout: Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on\n/dev/disk3s5   482797652 232019412 207648488    53% 1674391 2076484880    0%   /System/Volumes/Data",
       "autofix": null,
-      "durationMs": 3,
+      "durationMs": 4,
       "substitutes": []
     },
     {
@@ -70,7 +70,7 @@
       "detail": "flutter --version 含 ohos 标识（来源：PATH）",
       "evidence": "path=/Users/zacksleo/fvm/versions/nutpi/3.47.9-ohos-1.0.0/bin/flutter\nsource=PATH\npreferredFromFvmrc=(none)\n候选与选取理由（正式版 > 预发布版；HTTPS > SSH；.fvmrc 指定 > 其他）：\n  1. PATH [setup/https/3.47.9-ohos-1.0.0] ← 选中\n  2. fvm:nutpi/3.47.9-ohos-1.0.0 [setup/https/3.47.9-ohos-1.0.0] \n  3. fvm:nutpi/3.47.8-ohos-1.0.0 [setup/https/3.47.8-ohos-1.0.0] \n  4. fvm:nutpi/3.47.7-ohos-1.0.1 [setup/https/3.47.7-ohos-1.0.1] \n  5. fvm:nutpi/3.47.7-ohos-1.0.0 [setup/https/3.47.7-ohos-1.0.0] \n  6. fvm:ohos/oh-3.47.5-release [setup/https/3.47.5-ohos-1.0.0] \n  7. fvm:ohos/oh-3.35.7-release [setup/https/3.35.8-ohos-1.0.4] \n  8. fvm:ohos/oh-3.32.0-release [setup/https/3.32.4-ohos-0.0.1] \n  9. fvm:nutpi/3.47.9-ohos-dev [setup/⚠️ssh/3.47.9-ohos-dev] \n$ /Users/zacksleo/fvm/versions/nutpi/3.47.9-ohos-1.0.0/bin/flutter --version\nexit=0\nstdout: Flutter 3.47.9-ohos-1.0.0 • channel [user-branch] • https://atomgit.com/oh-flutter/flutter_flutter.git\nFramework • revision e5f752df3e (11 days ago) • 2026-10-30 23:24:40 +0800\nEngine • hash 9e025265bef30b838c0c1b68cad19decf97048f2 (revision 89c39edfdf) (13 days ago) • 2026-10-27 19:51:20.000Z\nTools • Dart 3.13.4 • DevTools 2.60.0",
       "autofix": null,
-      "durationMs": 231,
+      "durationMs": 274,
       "substitutes": []
     },
     {
@@ -82,7 +82,7 @@
       "detail": "frameworkVersion=3.47.9-ohos-1.0.0 dartSdkVersion=3.13.4",
       "evidence": "path=/Users/zacksleo/fvm/versions/nutpi/3.47.9-ohos-1.0.0/bin/cache/flutter.version.json\nframeworkVersion=3.47.9-ohos-1.0.0\ndartSdkVersion=3.13.4\nchannel=[user-branch]\nrepositoryUrl=https://atomgit.com/oh-flutter/flutter_flutter.git\nengineRevision=89c39edfdfae2949f6806e4a315c0c08522238b7\n判据：版本以本文件为准，不看分支名与目录名\n  （用 type == \"release\" 判断装成功与否会误判：分支装的版本 type 显示 unknownRef，但完全可用）",
       "autofix": null,
-      "durationMs": 1,
+      "durationMs": 0,
       "substitutes": []
     },
     {
@@ -94,7 +94,7 @@
       "detail": "repositoryUrl 是 HTTPS（https://atomgit.com/oh-flutter/flutter_flutter.git）",
       "evidence": "repositoryUrl=https://atomgit.com/oh-flutter/flutter_flutter.git",
       "autofix": null,
-      "durationMs": 0,
+      "durationMs": 1,
       "substitutes": []
     },
     {
@@ -118,7 +118,7 @@
       "detail": "SDK 根 = /Applications/DevEco-Studio.app/Contents/sdk（命中层：flutter config --ohos-sdk）",
       "evidence": "flutter config --ohos-sdk=/Applications/DevEco-Studio.app/Contents/sdk\nOHOS_HOME=(not set) (not set)\nOHOS_SDK_HOME=(not set) (not set)\nPATH 反推（hvigorw 上溯）=/Applications/DevEco-Studio.app/Contents/sdk\nresolved=/Applications/DevEco-Studio.app/Contents/sdk\nhitLayer=flutter config --ohos-sdk\n配置层生效，可复现",
       "autofix": null,
-      "durationMs": 198,
+      "durationMs": 206,
       "substitutes": []
     },
     {
@@ -130,7 +130,7 @@
       "detail": "层级正确，含 openharmony + hms",
       "evidence": "DEVECO_SDK_HOME=/Applications/DevEco-Studio.app/Contents/sdk\nHOS_SDK_HOME=(not set)\n存在 /Applications/DevEco-Studio.app/Contents/sdk/default = true\n存在 /Applications/DevEco-Studio.app/Contents/sdk/default/openharmony = true\n存在 /Applications/DevEco-Studio.app/Contents/sdk/default/hms = true",
       "autofix": null,
-      "durationMs": 1,
+      "durationMs": 0,
       "substitutes": []
     },
     {
@@ -154,7 +154,7 @@
       "detail": "已安装 API：20, 24, 26",
       "evidence": "逐根扫描结果：\n  /Applications/DevEco-Studio.app/Contents/sdk → API 26\n  /Users/zacksleo/Library/OpenHarmony/Sdk → API 20\n  /Users/zacksleo/Library/Huawei/Sdk → 无可用版本\n  /Users/zacksleo/.ark-cli/runtime/sdk → API 24\n\nAPI 20 位于：/Users/zacksleo/Library/OpenHarmony/Sdk\nAPI 24 位于：/Users/zacksleo/.ark-cli/runtime/sdk\nAPI 26 位于：/Applications/DevEco-Studio.app/Contents/sdk\n\nAPI 20 存在\nAPI 26+ 存在",
       "autofix": null,
-      "durationMs": 3,
+      "durationMs": 4,
       "substitutes": []
     },
     {
@@ -178,7 +178,7 @@
       "detail": "ohpm 26.0.0.630",
       "evidence": "resolved=/Applications/DevEco-Studio.app/Contents/tools/ohpm/bin/ohpm\nsource=PATH\n$ /Applications/DevEco-Studio.app/Contents/tools/ohpm/bin/ohpm -v\nexit=0\nstdout: 26.0.0.630",
       "autofix": null,
-      "durationMs": 442,
+      "durationMs": 449,
       "substitutes": []
     },
     {
@@ -190,7 +190,7 @@
       "detail": "hvigorw 6.26.8",
       "evidence": "resolved=/Applications/DevEco-Studio.app/Contents/tools/hvigor/bin/hvigorw\nsource=PATH\n$ /Applications/DevEco-Studio.app/Contents/tools/hvigor/bin/hvigorw --version\nexit=0\nstdout: 6.26.8",
       "autofix": null,
-      "durationMs": 74,
+      "durationMs": 73,
       "substitutes": []
     },
     {
@@ -214,7 +214,7 @@
       "detail": "node v22.23.2（Node ≥ 22 是 DevEco Code 自身前置，本 Skill 不额外增加负担）",
       "evidence": "resolved=node\nsource=PATH\n$ node -v\nexit=0\nstdout: v22.23.2",
       "autofix": null,
-      "durationMs": 14,
+      "durationMs": 15,
       "substitutes": []
     },
     {
@@ -250,7 +250,7 @@
       "detail": "全部在 PATH",
       "evidence": "ohpm: /Applications/DevEco-Studio.app/Contents/tools/ohpm/bin/ohpm\nhvigorw: /Applications/DevEco-Studio.app/Contents/tools/hvigor/bin/hvigorw\nnode: /Users/zacksleo/Library/Application Support/DoubaoWork/sandbox_runtime/bases/98670218a5f0d8bc9b9ebf3f70881304/bin/node",
       "autofix": null,
-      "durationMs": 7,
+      "durationMs": 6,
       "substitutes": []
     },
     {
@@ -286,7 +286,7 @@
       "detail": "在线设备：127.0.0.1:5555",
       "evidence": "cmd=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc\n$ /Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc list targets\nexit=0\nstdout: 127.0.0.1:5555",
       "autofix": null,
-      "durationMs": 16,
+      "durationMs": 17,
       "substitutes": []
     },
     {
@@ -298,7 +298,7 @@
       "detail": "预计会触发 Invalid SDK hash —— S4 阶段必须带 --no-tree-shake-icons",
       "evidence": "flutter sdkRoot: /Users/zacksleo/fvm/versions/nutpi/3.47.9-ohos-1.0.0\nhost dart-sdk: /Users/zacksleo/fvm/versions/nutpi/3.47.9-ohos-1.0.0/bin/cache/dart-sdk (exists=true)\ndart-sdk-ohos candidate: /Users/zacksleo/fvm/versions/nutpi/3.47.9-ohos-1.0.0/bin/cache/dart-sdk-ohos (exists=true)\ndart-sdk-ohos candidate: /Users/zacksleo/fvm/versions/nutpi/3.47.9-ohos-1.0.0/bin/cache/artifacts/engine/dart-sdk-ohos (exists=false)\ndart-sdk-ohos candidate: /Users/zacksleo/fvm/versions/nutpi/3.47.9-ohos-1.0.0/bin/cache/artifacts/engine/darwin-arm64/dart-sdk-ohos (exists=false)\nhost/version: 3.13.4\n\nhost buildId=3.13.4\nohos buildId=(unreadable)\ndart-sdk-ohos 目录=/Users/zacksleo/fvm/versions/nutpi/3.47.9-ohos-1.0.0/bin/cache/dart-sdk-ohos\n可比对=false，预计不匹配=true\n\n根因：aot_ohos_asset_bundle 的 IconTreeShaker 用 host 侧 dart-sdk 去校验 dart-sdk-ohos 的产物，\n      两边 build ID 不可能一致。属 oh-flutter 工具链自身缺陷，加入自动签名之前就存在。\n结论：这不是项目的错。修法是加参数，不是改项目代码。\n  ✅ flutter build hap --release --no-tree-shake-icons\n  ❌ 禁止用 patch_text 改项目代码规避\n  ❌ 禁止降级为 --debug（release 语义必须保留）\n为什么必须默认带：等失败再重试，每个项目白烧 20 秒 AOT，10 个项目 3 分钟以上，还污染指纹命中统计",
       "autofix": null,
-      "durationMs": 1,
+      "durationMs": 0,
       "substitutes": []
     },
     {

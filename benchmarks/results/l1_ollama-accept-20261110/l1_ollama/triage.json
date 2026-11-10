@@ -1,7 +1,7 @@
 {
   "schema": "flutter-ohos-expert/triage@1",
   "ok": true,
-  "generatedAt": "2026-11-10T11:04:00.019Z",
+  "generatedAt": "2026-11-10T11:33:04.725Z",
   "source": "/Users/zacksleo/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/.flutter-ohos/project-graph.json",
   "project": "ollama_app",
   "offline": false,
@@ -70,13 +70,13 @@
     }
   ],
   "summary": {
-    "total": 143,
+    "total": 147,
     "T0": 7,
-    "T1": 90,
+    "T1": 91,
     "T2": 5,
     "T3": 6,
     "T-NA": 4,
-    "T-PLAT": 31,
+    "T-PLAT": 34,
     "unresolved": 0,
     "coverage": 1
   },
@@ -84,7 +84,7 @@
     "id": "Gate2",
     "name": "形态判定",
     "open": true,
-    "reason": "全部 143 个条目均有明确结论（T0=7 T1=90 T2=5 T3=6，平台实现包=31，不适用=4）",
+    "reason": "全部 147 个条目均有明确结论（T0=7 T1=91 T2=5 T3=6，平台实现包=34，不适用=4）",
     "nextAction": "node scripts/patch_ohos.mjs --project <dir> --plan <migration-plan.json>"
   },
   "packages": [
@@ -5355,6 +5355,125 @@
       "blockers": [],
       "unresolved": false,
       "summary": "T-NA Flutter SDK 内置包（source=sdk），不参与依赖判定"
+    },
+    {
+      "package": "permission_handler_ohos",
+      "version": "0.0.8",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "file_selector_ohos",
+      "version": "0.5.0+2",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（file_selector 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=file_selector，说明它是 file_selector 的平台实现包",
+            "自带平台=ohos，不含 ohos",
+            "真机只在 ohos 生效；鸿蒙侧该由 file_selector 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。file_selector 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT file_selector 的平台实现包（ohos），不参与鸿蒙化"
+    },
+    {
+      "package": "url_launcher_ohos",
+      "version": "6.3.0",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（url_launcher 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=url_launcher，说明它是 url_launcher 的平台实现包",
+            "自带平台=ohos，不含 ohos",
+            "真机只在 ohos 生效；鸿蒙侧该由 url_launcher 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。url_launcher 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT url_launcher 的平台实现包（ohos），不参与鸿蒙化"
+    },
+    {
+      "package": "shared_preferences_ohos",
+      "version": "2.2.0",
+      "type": "T-PLAT",
+      "typeLabel": "不适用（shared_preferences 的平台实现包）",
+      "confidence": "high",
+      "decidedBy": "plugin-implements",
+      "chain": [
+        {
+          "step": "PRE0.5",
+          "question": "这是某个平台的专属实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 声明 plugin.implements=shared_preferences，说明它是 shared_preferences 的平台实现包",
+            "自带平台=ohos，不含 ohos",
+            "真机只在 ohos 生效；鸿蒙侧该由 shared_preferences 的 ohos 实现承担",
+            "对它生成鸿蒙桥接没有意义：这份代码在鸿蒙上根本不会被注册"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "no-op",
+          "note": "不做鸿蒙化。shared_preferences 在鸿蒙上的实现请看该父包的判定（T0/T2）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-PLAT shared_preferences 的平台实现包（ohos），不参与鸿蒙化"
     }
   ]
 }

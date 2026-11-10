@@ -1,7 +1,7 @@
 {
   "schema": "flutter-ohos-expert/patch-ohos@1",
   "ok": true,
-  "generatedAt": "2026-11-10T11:04:00.476Z",
+  "generatedAt": "2026-11-10T11:33:05.169Z",
   "projectDir": "/Users/zacksleo/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama",
   "projectName": "ollama_app",
   "bundleName": "com.freakurl.apps.ollama_app",
@@ -49,7 +49,7 @@
       "step": "t0-ohos-deps",
       "action": "按 triage 追加联邦插件 ohos 依赖",
       "ok": true,
-      "detail": "注入 4 个：permission_handler_ohos: 0.0.8（来自 permission_handler）；file_selector_ohos: 0.5.0+2（来自 file_selector）；url_launcher_ohos: 6.3.0（来自 url_launcher）；shared_preferences_ohos: 2.2.0（来自 shared_preferences）"
+      "detail": "无新增（4 个 T0 依赖均已存在或 triage 无 patch-main-pubspec 动作）"
     },
     {
       "step": "scaffold",
@@ -135,7 +135,7 @@
   },
   "evidence": [
     "SDK 根：/Applications/DevEco-Studio.app/Contents/sdk（命中层级 flutter config --ohos-sdk）；跨 4 个候选根找到 3 个可用版本；har 要求 API=24；compatibleSdkVersion=6.1.1(24)",
-    "T0 依赖注入：triage=/Users/zacksleo/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/.flutter-ohos/triage.json；候选 4，实际注入 4"
+    "T0 依赖注入：triage=/Users/zacksleo/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/.flutter-ohos/triage.json；候选 4，实际注入 0"
   ],
   "gate": {
     "id": "Gate3(scaffold)",

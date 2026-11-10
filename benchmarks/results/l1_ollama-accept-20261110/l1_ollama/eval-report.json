@@ -1,7 +1,7 @@
 {
   "schema": "flutter-ohos-expert/eval-report@1",
   "ok": true,
-  "generatedAt": "2026-11-10T11:08:55.669Z",
+  "generatedAt": "2026-11-10T11:35:39.254Z",
   "project": "/Users/zacksleo/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama",
   "artifactsDir": "/Users/zacksleo/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/.flutter-ohos",
   "metrics": {
@@ -37,7 +37,7 @@
           "id": "C5",
           "name": "冷启不崩溃",
           "ok": true,
-          "detail": "pid=13254"
+          "detail": "pid=12926"
         }
       ],
       "source": {
@@ -83,13 +83,13 @@
     "completeChain": true
   },
   "triage": {
-    "total": 143,
+    "total": 147,
     "byType": {
       "T-NA": 4,
-      "T1": 90,
+      "T1": 91,
       "T2": 5,
       "T0": 7,
-      "T-PLAT": 31,
+      "T-PLAT": 34,
       "T3": 6
     },
     "undetermined": 0

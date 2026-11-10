@@ -1,7 +1,7 @@
 {
   "schema": "flutter-ohos-expert/pipeline@1",
   "runId": "l1_ollama-accept-20261110",
-  "generatedAt": "2026-11-10T11:06:34.005Z",
+  "generatedAt": "2026-11-10T11:35:39.258Z",
   "project": {
     "id": "l1_ollama",
     "root": "benchmarks/_cache/l1_ollama",
@@ -15,7 +15,7 @@
     "sdkHitLayer": "默认候选路径（平台常见安装位置）",
     "hdc": "/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc",
     "DEVECO_SDK_HOME": "/Applications/DevEco-Studio.app/Contents/sdk",
-    "commit": "8e7a7cc970b663ff9206a45f92507623e9659918",
+    "commit": "f1ca4e8d6810f89d2ee9e4a1815f11ef258cf93e",
     "dirty": true
   },
   "stages": [
@@ -24,7 +24,7 @@
       "label": "阶段 1 环境就绪",
       "status": "pass",
       "rc": 0,
-      "seconds": 1.3,
+      "seconds": 1.4,
       "stdoutBytes": 18091,
       "gate": {
         "id": "Gate1",
@@ -52,7 +52,7 @@
       "status": "pass",
       "rc": 0,
       "seconds": 0.5,
-      "stdoutBytes": 109865,
+      "stdoutBytes": 112716,
       "gate": null,
       "parsed": {
         "ok": true,
@@ -199,13 +199,13 @@
       "label": "阶段 2 插件分型",
       "status": "pass",
       "rc": 0,
-      "seconds": 66.7,
-      "stdoutBytes": 149479,
+      "seconds": 55.2,
+      "stdoutBytes": 152765,
       "gate": {
         "id": "Gate2",
         "name": "形态判定",
         "open": true,
-        "reason": "全部 143 个条目均有明确结论（T0=7 T1=90 T2=5 T3=6，平台实现包=31，不适用=4）",
+        "reason": "全部 147 个条目均有明确结论（T0=7 T1=91 T2=5 T3=6，平台实现包=34，不适用=4）",
         "nextAction": "node scripts/patch_ohos.mjs --project <dir> --plan <migration-plan.json>"
       },
       "parsed": {
@@ -226,8 +226,8 @@
       "label": "阶段 2′ 脚手架 + T0 依赖注入",
       "status": "pass",
       "rc": 0,
-      "seconds": 0.5,
-      "stdoutBytes": 4624,
+      "seconds": 0.4,
+      "stdoutBytes": 4472,
       "gate": {
         "id": "Gate3(scaffold)",
         "name": "脚手架",
@@ -255,8 +255,8 @@
       "label": "阶段 4 构建 S1–S8",
       "status": "pass",
       "rc": 0,
-      "seconds": 15.3,
-      "stdoutBytes": 18704,
+      "seconds": 14.3,
+      "stdoutBytes": 16222,
       "gate": {
         "id": "Gate4(build)",
         "name": "构建",
@@ -285,8 +285,8 @@
       "label": "阶段 4 设备验证 + 外部探针",
       "status": "pass",
       "rc": 0,
-      "seconds": 138.1,
-      "stdoutBytes": 11780,
+      "seconds": 139.7,
+      "stdoutBytes": 11779,
       "gate": {
         "id": "Gate4(device)",
         "name": "设备验证",
@@ -317,7 +317,7 @@
       "status": "pass",
       "rc": 0,
       "seconds": 0.1,
-      "stdoutBytes": 4055,
+      "stdoutBytes": 4065,
       "gate": null,
       "parsed": {
         "ok": true,
@@ -328,7 +328,8 @@
         "error": null
       },
       "artifacts": [
-        "eval-report.json"
+        "eval-report.json",
+        "provenance.json"
       ],
       "missingArtifacts": []
     }
@@ -346,7 +347,7 @@
     "metrics": {
       "compileSuccess": true,
       "featureCompleteness": "100.0%（15/15）",
-      "featureRatio": null,
+      "featureRatio": 1,
       "manualEdits": 0,
       "blockers": []
     },

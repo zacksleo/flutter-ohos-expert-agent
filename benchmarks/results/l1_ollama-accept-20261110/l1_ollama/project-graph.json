@@ -1,7 +1,7 @@
 {
   "schema": "flutter-ohos-expert/project-graph@1",
   "ok": true,
-  "generatedAt": "2026-11-10T11:02:53.300Z",
+  "generatedAt": "2026-11-10T11:32:09.523Z",
   "project": {
     "dir": "/Users/zacksleo/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama",
     "name": "ollama_app",
@@ -31,14 +31,14 @@
   "scale": {
     "dart_loc": 11089,
     "dart_files": 26,
-    "packages": 145,
-    "direct": 36,
+    "packages": 149,
+    "direct": 40,
     "transitive": 109
   },
   "depsResolved": {
     "ok": true,
     "error": null,
-    "evidence": "解析到 145 个包"
+    "evidence": "解析到 149 个包"
   },
   "packages": [
     {
@@ -3206,6 +3206,104 @@
       },
       "evidenceIncomplete": false,
       "evidenceNote": null
+    },
+    {
+      "name": "permission_handler_ohos",
+      "version": "0.0.8",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/permission_handler_ohos-0.0.8",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "ohos": {
+          "pluginClass": "PermissionHandlerOhosPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": true
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "file_selector_ohos",
+      "version": "0.5.0+2",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/file_selector_ohos-0.5.0+2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "ohos": {
+          "dartPluginClass": "FileSelectorOhos",
+          "package": "dev.flutter.packages.file_selector_ohos",
+          "pluginClass": "FileSelectorOhosPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "file_selector",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": true
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher_ohos",
+      "version": "6.3.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/url_launcher_ohos-6.3.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "ohos": {
+          "package": "io.flutter.plugins.urllauncher",
+          "pluginClass": "UrlLauncherPlugin",
+          "dartPluginClass": "UrlLauncherOhos"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "url_launcher",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": true
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "shared_preferences_ohos",
+      "version": "2.2.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/Users/zacksleo/.pub-cache/hosted/pub.dev/shared_preferences_ohos-2.2.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "ohos": {
+          "package": "io.flutter.plugins.sharedpreferences",
+          "pluginClass": "SharedPreferencesPlugin",
+          "dartPluginClass": "SharedPreferencesOhos"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "shared_preferences",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": true
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
     }
   ],
   "platform_branches": [
@@ -3797,13 +3895,13 @@
     "has_ios_dir": true,
     "has_ohos_dir": true,
     "packages_with_native": 20,
-    "packages_with_ohos": 1,
+    "packages_with_ohos": 5,
     "platform_branch_count": 18,
     "channel_count": 2,
     "invoke_site_count": 36
   },
   "gatePreview": {
     "readyForTriage": true,
-    "reason": "依赖已解析（145 个包）"
+    "reason": "依赖已解析（149 个包）"
   }
 }

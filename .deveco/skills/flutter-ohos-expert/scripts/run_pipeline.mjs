@@ -178,6 +178,29 @@ function relToRepo(p) {
 
 async function mainFn() {
   const args = parseArgs();
+
+  // 用法说明要先于工程校验给出：首次使用时最可能的动作就是 --help 或参数写错，
+  // 此时回一句"不是 Flutter 工程"会把参数问题误导成工程问题。
+  if (args.help || args.h) {
+    console.log(JSON.stringify({
+      schema: 'flutter-ohos-expert/pipeline@1',
+      usage: 'node scripts/run_pipeline.mjs --project <工程目录> --id <条目id> --results <结果目录> [选项]',
+      stages: STAGES.map((s) => `${s.id}(${s.script})`),
+      options: {
+        '--project': 'Flutter 工程目录（必须含 pubspec.yaml）',
+        '--id': '基准条目 id，默认取工程目录名',
+        '--results': '结果目录（必填，不自动猜；会进 git）',
+        '--manifest': '功能清单（期望），传给 verify_device 用，不是 eval 的清单',
+        '--flutter-bin': 'flutter 可执行文件所在目录，会前置进 PATH',
+        '--sdk-home': 'DevEco sdk 根（$TOOL_HOME/sdk），会设 DEVECO_SDK_HOME 并派生 tools PATH',
+        '--only': '只跑指定阶段（逗号分隔）',
+        '--keep-going': '阶段失败不中断（默认遇错即停）',
+      },
+      note: 'accept 仅在七阶段全过且 eval.ok 时为 true；未跑 eval 时 metrics 为 null 而非满分',
+    }, null, 2));
+    return 0;
+  }
+
   const projectDir = path.resolve(args.project ?? '.');
   if (!(await isFile(path.join(projectDir, 'pubspec.yaml')))) {
     console.log(JSON.stringify({

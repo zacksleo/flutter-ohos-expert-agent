@@ -1344,13 +1344,35 @@ export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
           stepLog.push(`click(${c[0]},${c[1]}) rc=${r.code}`);
           await sleep(900);
         } else if (step.action === 'inputText') {
-          const node = locateNode(flat, step.locator, w, h);
-          if (!node) { status = 'FAIL'; failDetail = `输入定位失败：${JSON.stringify(step.locator)}`; break; }
-          const b = parseBounds(node.attributes.bounds);
-          const r = await run(hdc, ['shell', 'uitest', 'uiInput', 'inputText',
-            String(b.cx), String(b.cy), step.text], { cwd: projectDir, timeoutMs: 30_000 });
-          stepLog.push(`inputText@(${b.cx},${b.cy})="${step.text}" rc=${r.code}`);
-          await sleep(600);
+          // ★ inputText 是唯一"命令成功但字没进去"的动作：
+          //   `uitest uiInput inputText` 在焦点/软键盘就绪前会 rc=0 却丢字。
+          //   单次发送 + 固定 sleep 因此在跨进程重跑时不可复现 ——
+          //   实测同一条命令第一次 15/15 全 PASS，第二次 F13 FAIL（读回不含预期文本）。
+          //   判据改成"以读回值为准"：发 → 重新 dumpLayout → 读回含预期才算成功，
+          //   最多重发 3 次；命令返回码只进日志，不作为成功依据。
+          let typed = false;
+          let lastRc = null;
+          for (let attempt = 1; attempt <= 3 && !typed; attempt += 1) {
+            const treeNow = await captureLayout(hdc, projectDir);
+            if (!treeNow) { lastRc = 'dump-failed'; break; }
+            const nodeNow = locateNode(flattenNodes(treeNow), step.locator, w, h);
+            if (!nodeNow) { lastRc = 'locate-failed'; break; }
+            const b = parseBounds(nodeNow.attributes.bounds);
+            const r = await run(hdc, ['shell', 'uitest', 'uiInput', 'inputText',
+              String(b.cx), String(b.cy), step.text], { cwd: projectDir, timeoutMs: 30_000 });
+            lastRc = r.code;
+            await sleep(700);
+            const after = await captureLayout(hdc, projectDir);
+            typed = after
+              ? flattenNodes(after).some((n) => String(n.attributes?.text ?? '').includes(step.text))
+              : false;
+            stepLog.push(`inputText@(${b.cx},${b.cy}) attempt=${attempt} rc=${r.code} readback=${typed}`);
+          }
+          if (!typed) {
+            status = 'FAIL';
+            failDetail = `输入未生效：重发 3 次后仍读回不含「${step.text}」（末次 rc=${lastRc}）`;
+            break;
+          }
         } else if (step.action === 'back') {
           await run(hdc, ['shell', 'uitest', 'uiInput', 'keyEvent', 'Back'],
             { cwd: projectDir, timeoutMs: 30_000 });

@@ -34,6 +34,7 @@ export const SCRIPT_LIST = [
   'build.mjs',
   'audit_ohos_plugins.mjs',
   'benchmark_audit.mjs',
+  'acceptance_scorecard.mjs',
 ];
 
 /** 从一份自检 JSON 里归一化出 (ok, count, pass, fail)，兼容三种字段命名。 */

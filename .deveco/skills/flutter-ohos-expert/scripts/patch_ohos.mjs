@@ -35,11 +35,12 @@
  */
 
 import path from 'node:path';
-import { writeFile, readdir } from 'node:fs/promises';
+import { writeFile, readdir, copyFile } from 'node:fs/promises';
 import {
   ARTIFACTS, main, emit, parseArgs, readText, readJson, writeJson,
   exists, isDir, isFile, ensureDir, run, evidenceFromRun,
-  resolveSdkRoot, readSdkPkgVersions, resolveFlutter, resolveTool,
+  resolveSdkRoot, readSdkPkgVersions, collectSdkAcrossRoots,
+  resolveFlutter, resolveTool,
 } from './shared/utils.mjs';
 
 // ─────────────────────────────────────────────────────────────
@@ -244,14 +245,64 @@ export function readProjectName(pubspecText) {
 }
 
 /**
+ * 鸿蒙 bundleName 的 schema 正则（来自 hvigor 实测报错 00303038 Schema validate failed）。
+ * 要求反向域名：首段字母开头，后接 **≥2 个**点分段（即至少 3 段），
+ * 每段以字母或数字开头、仅含字母数字与下划线。
+ * 仅 1~2 段（如 `opensource.pikapika`）仍不合法 —— 这是真实项目踩到的坑。
+ */
+export const OHOS_BUNDLE_NAME_RE =
+  /^(?:[a-zA-Z](?:\w*[0-9a-zA-Z])?)(?:\.[0-9a-zA-Z](?:\w*[0-9a-zA-Z])?){2,}$/;
+
+export function isValidBundleName(name) {
+  return OHOS_BUNDLE_NAME_RE.test(String(name ?? ''));
+}
+
+/**
  * bundleName 生成规则。
- * 鸿蒙要求 7~128 字符、必须含至少一个点、只能小写字母数字下划线和点。
- * 直接把 pubspec name（可能是 `sample_app`）当 bundleName 不行，必须加点。
+ * 鸿蒙要求反向域名且**至少 3 段**（schema：首段字母开头，后接 ≥2 个点分段）。
+ * 直接把 pubspec name（可能是 `sample_app`）当 bundleName 不行，必须加点补足 3 段。
+ * 显式 override 也要兜底：若它本身就是非法值（如只有 2 段），归一成有效值，
+ * 否则会带着合法外衣把错误留到 S4 的 schema 校验才炸（实测事故）。
  */
 export function toBundleName(projectName, override) {
-  if (override) return override;
-  const clean = String(projectName).toLowerCase().replace(/[^a-z0-9_]/g, '_');
-  return clean.includes('.') ? clean : `com.example.${clean}`;
+  if (override) {
+    if (isValidBundleName(override)) return override;
+    const base = String(projectName).toLowerCase().replace(/[^a-z0-9_]/g, '_');
+    return `com.example.${base}`;
+  }
+  const clean = String(projectName).toLowerCase().replace(/[^a-z0-9_.]/g, '_');
+  if (isValidBundleName(clean)) return clean;
+  // clean 含点但不足 3 段（如 opensource.pikapika）→ 强制补足到 3 段
+  return `com.example.${clean.replace(/\./g, '_')}`;
+}
+
+/**
+ * 校准 AppScope/app.json5 里的 bundleName。
+ *
+ * ★ 为什么需要（实测事故，pikapika 基准项目）：
+ *   `flutter create . --platforms ohos` 对**已存在**的 ohos/ 不覆盖 AppScope/app.json5，
+ *   而真实开源项目自带的遗留配置里 bundleName 是 `opensource.pikapika`（仅 2 段）。
+ *   这个值绕过了 toBundleName、一路留到 S4 才被 hvigor schema 校验拦下，
+ *   错误信息还混着 "Try the following: check the following fields" 这种指向模糊的提示。
+ *   所以接线阶段必须**主动复核并修复**已有的 bundleName，不能假设脚手架一定产出合法值。
+ *
+ * 行为：尊重已有的合法值；只对非法值归一成 `com.example.<sanitized name>`；
+ * 不在 --write 时不改文件，只报 would-repair。
+ */
+export async function repairAppScopeBundleName(ohosDir, projectName, { doWrite } = {}) {
+  const p = path.join(ohosDir, 'AppScope', 'app.json5');
+  if (!(await exists(p))) return { action: 'skip', reason: 'AppScope/app.json5 不存在' };
+  const text = await readText(p);
+  const m = text.match(/"bundleName"\s*:\s*"([^"]*)"/);
+  const current = m ? m[1] : null;
+  if (current == null) return { action: 'skip', reason: '未找到 bundleName 字段' };
+  if (isValidBundleName(current)) return { action: 'ok', bundleName: current };
+  const fixed = `com.example.${String(projectName).toLowerCase().replace(/[^a-z0-9_]/g, '_')}`;
+  if (doWrite) {
+    const next = text.replace(/"bundleName"\s*:\s*"[^"]*"/, `"bundleName": "${fixed}"`);
+    await writeFile(p, next, 'utf8');
+  }
+  return { action: doWrite ? 'repaired' : 'would-repair', before: current, after: fixed };
 }
 
 /**
@@ -708,33 +759,39 @@ async function mainFn() {
   const evidence = [];
   const pubspec = await readText(path.join(projectDir, 'pubspec.yaml'));
   const projectName = readProjectName(pubspec);
-  const bundleName = toBundleName(projectName, bundleNameOverride);
+  let bundleName = toBundleName(projectName, bundleNameOverride);
 
-  // ── SDK 版本：必须从 sdk-pkg.json 读，不猜 ──
+  // ── SDK 版本：必须从 SDK 元数据读，不猜 ──
   const sdk = await resolveSdkRoot({ cwd: projectDir });
   // ★ 字段名易错：resolveSdkRoot 返回 { resolved, hitLayer, layers, evidence }，
   //   不是 { root, level }。doctor.mjs 用的是对的，patch_ohos 第一版写成 sdk.root
   //   导致 sdkEvidence 恒为 null、compatibleSdkVersion 读不到，闸门误报。
+  //
+  // 跨所有候选根收集（SDK 可能分散在多个安装位置），再按 apiVersion 升序取**最低**：
+  // compatibleSdkVersion 是工程"最低支持的 API"，取最低才能覆盖最多设备；
+  // 旧实现取最高且只看单根，与 readSdkPkgVersions 的 lowest 语义自相矛盾。
   let compatibleSdkVersion = null;
   let sdkEvidence = null;
-  if (sdk.resolved) {
-    const pkg = await readSdkPkgVersions(sdk.resolved);
-    const usable = (pkg.results ?? []).filter((r) => r.compatibleSdkVersion);
-    // 取 API 最高的那个
-    usable.sort((a, b) => Number(b.apiVersion ?? 0) - Number(a.apiVersion ?? 0));
-    if (usable[0]) {
-      compatibleSdkVersion = usable[0].compatibleSdkVersion;
-      sdkEvidence = {
-        sdkRoot: sdk.resolved,
-        hitLayer: sdk.hitLayer,
-        picked: usable[0].path,
-        compatibleSdkVersion,
-        displayName: usable[0].displayName,
-        candidates: usable.map((r) => ({ apiDir: r.apiDir, compatible: r.compatibleSdkVersion, displayName: r.displayName })),
-      };
-    }
+  const collected = await collectSdkAcrossRoots(sdk.resolved);
+  const allUsable = collected.versions;
+  if (allUsable[0]) {
+    const picked = allUsable[0]; // 已按 apiVersion 升序，[0] 即最低支持版本
+    compatibleSdkVersion = picked.compatibleSdkVersion;
+    sdkEvidence = {
+      sdkRoot: sdk.resolved,
+      hitLayer: sdk.hitLayer,
+      picked: picked.path,
+      pickedRoot: picked.root,
+      selectionRule: '跨全部候选根取最低 API（compatibleSdkVersion = 最低支持版本）',
+      compatibleSdkVersion,
+      displayName: picked.displayName,
+      candidates: allUsable.map((r) => ({
+        root: r.root, apiDir: r.apiDir, api: r.apiVersion,
+        compatible: r.compatibleSdkVersion, displayName: r.displayName,
+      })),
+    };
   }
-  evidence.push(`SDK 根：${sdk.resolved ?? '(未解析到)'}（命中层级 ${sdk.hitLayer ?? 'none'}）；compatibleSdkVersion=${compatibleSdkVersion ?? '(未知)'}`);
+  evidence.push(`SDK 根：${sdk.resolved ?? '(未解析到)'}（命中层级 ${sdk.hitLayer ?? 'none'}）；跨 ${collected.roots.length} 个候选根找到 ${allUsable.length} 个可用版本；compatibleSdkVersion=${compatibleSdkVersion ?? '(未知)'}`);
 
   // ── 计划：需要哪些权限 / 哪些插件 ──
   let plan = null;
@@ -957,7 +1014,46 @@ async function mainFn() {
     }
   }
 
-  // ── 步骤 5：har 归集校验 ──
+  // ── 步骤 5：har 归集（先归集，再校验）──
+  // build.mjs S2 把 ohos/har/flutter.har 当硬前置；接线阶段不补，
+  // 真实项目第一次跑全链就会在 S2 断，而 Gate3 却还写着"har 为空是正常的"。
+  const harTarget = harTargetPath(ohosDir);
+  const flutterForHar = await resolveFlutter({ cwd: projectDir }).catch(() => null);
+  const harSources = flutterHarCandidates(flutterForHar?.path ?? null, 'release');
+  let harSource = null;
+  for (const c of harSources) {
+    if (await isFile(c)) { harSource = c; break; }
+  }
+  let harCollection;
+  if (await isFile(harTarget)) {
+    harCollection = { action: 'already-present', detail: harTarget };
+  } else if (harSource) {
+    if (doWrite) {
+      await ensureDir(path.dirname(harTarget));
+      await copyFile(harSource, harTarget);
+      harCollection = { action: 'copied', source: harSource, target: harTarget, ok: true };
+      evidence.push(`har 归集：${harSource} → ${harTarget}`);
+    } else {
+      harCollection = { action: 'would-copy', source: harSource, target: harTarget };
+    }
+  } else {
+    // 找不到就明说找不到 —— 不把"没归集"伪装成"阶段 4 再补"
+    harCollection = {
+      action: 'unresolved',
+      detail: `SDK engine 下未找到 flutter.har（候选 ${harSources.length} 个）；build.mjs S2 会拦截`,
+      ok: false,
+    };
+  }
+  steps.push({ step: 'har-collection', ...harCollection });
+
+  // ── 步骤 5b：bundleName schema 复核与修复 ──
+  // 已存在的 ohos/ 配置（真实开源项目遗留）可能带非法 bundleName（仅 2 段），
+  // 它绕过 toBundleName、留到 S4 才被 hvigor 拦下。这里主动修掉。
+  const bundleRepair = await repairAppScopeBundleName(ohosDir, projectName, { doWrite });
+  if (bundleRepair.bundleName) bundleName = bundleRepair.bundleName;
+  else if (bundleRepair.after) bundleName = bundleRepair.after;
+  steps.push({ step: 'bundleName', ...bundleRepair });
+
   const harCheck = await checkHarCollected(ohosDir, expectedPlugins);
 
   // ── 步骤 6：签名前置 ──
@@ -971,6 +1067,7 @@ async function mainFn() {
     ...signing.checks.filter((c) => !c.info && !c.pass).map((c) => `签名前置 ${c.id}：${c.name}`),
     ...(scaffoldPath === null ? ['脚手架未生成'] : []),
     ...(compatibleSdkVersion === null ? ['未能从 sdk-pkg.json 读到 compatibleSdkVersion'] : []),
+    ...(harCollection.action === 'unresolved' ? ['SDK 下未找到 flutter.har：build.mjs S2 必然拦截，先补齐 SDK engine 产物'] : []),
   ];
 
   const payload = {
@@ -994,6 +1091,7 @@ async function mainFn() {
         declared: permResult.added.includes(permission),
       })),
     harCollection: harCheck,
+    harCollectionStep: harCollection,
     signing,
     evidence,
     gate: {
@@ -1004,14 +1102,21 @@ async function mainFn() {
       nextAction: hardFailures.length
         ? '按 steps / signing.checks 的 detail 修复；签名问题优先用 DevEco Studio 保存一次 Signing Configs'
         : '进入阶段 3：node scripts/build_api_index.mjs 然后 node scripts/gen_bridge.mjs',
-      note: 'har 归集校验不阻断首次执行 —— har 是阶段 4 的产物，此时为空是正常的',
+      note: harCollection.action === 'unresolved'
+        ? 'har 是 build.mjs S2 的硬前置：SDK 下没找到 flutter.har，闸门必须关'
+        : `har 归集在接线阶段完成（${harCollection.action}）；S2 以它为硬前置，不再留到阶段 4`,
     },
     warnings: [
       ...versionWarnings,
       ...(scaffoldPath === 'builtin-template'
         ? ['使用了内置降级模板：不含图标二进制 / ohosTest / hvigor-config.json5。建议在装有 flutter 工具的机器上重跑以获取官方骨架。']
         : []),
-      ...(harCheck.open ? [] : [`har 归集有 ${harCheck.checks.filter((c) => !c.pass).length} 项未通过，首次构建前为空属正常；构建后再跑一次本脚本即可复核。`]),
+      ...(harCheck.open ? [] : [`har 归集仍有 ${harCheck.checks.filter((c) => !c.pass).length} 项未通过（本轮动作：${harCollection.action}）；S2 会拦截，需按 steps.har-collection 修完再构建。`]),
+      // ★ 真实项目遗留的非法 bundleName 会被静默带到 S4 才炸（hvigor 00303038）。
+      //   修复了就必须喊出来，并说明原值为什么不行。
+      ...(bundleRepair.action === 'repaired' || bundleRepair.action === 'would-repair'
+        ? [`AppScope/app.json5 的 bundleName 原值为 ${bundleRepair.before ?? '?'}（仅 2 段，不满足鸿蒙 ≥3 段反向域名 schema），${bundleRepair.action === 'repaired' ? `已修复为 ${bundleRepair.after}` : `预览将修复为 ${bundleRepair.after}`}。该非法值若不被修，S4 会报 hvigor 00303038 Schema validate failed。`,]
+        : []),
       // ★ 缺权限是"构建全绿、运行必炸"的典型：不报错，只是功能永久挂起。
       //   所以有提示就必须喊出来，而且要指明"这是提示不是自动加"。
       ...(() => {
@@ -1033,6 +1138,31 @@ async function mainFn() {
 // ─────────────────────────────────────────────────────────────
 // 六、纯函数自检
 // ─────────────────────────────────────────────────────────────
+
+/**
+ * SDK engine 里的 flutter.har 候选位置。
+ *
+ * 实测背景：真实基准项目走 `flutter create . --platforms ohos` 后，
+ * `ohos/har/` 是空的、`oh-package.json5` 的 dependencies 也是空的；
+ * 而 build.mjs 的 S2 把 `ohos/har/flutter.har` 当硬前置，于是全链在 S2 就断。
+ * 之前 9 轮自造对照工程都由外部脚手架偷偷补了 har，把这个洞盖住了。
+ * har 属于接线资产，就该由 patch_ohos --write 自己归集。
+ */
+export function flutterHarCandidates(flutterBinPath, mode = 'release') {
+  if (!flutterBinPath) return [];
+  // <sdk>/bin/flutter → <sdk>
+  const sdk = path.resolve(path.dirname(path.dirname(flutterBinPath)));
+  const engine = path.join(sdk, 'bin', 'cache', 'artifacts', 'engine');
+  const m = ['debug', 'profile', 'release'].includes(mode) ? mode : 'release';
+  return [
+    path.join(engine, `ohos-arm64-${m}`, 'flutter.har'),
+    path.join(engine, `ohos-x64-${m}`, 'flutter.har'),
+  ];
+}
+
+export function harTargetPath(ohosDir) {
+  return path.join(ohosDir, 'har', 'flutter.har');
+}
 
 export function runPatchSelfTest() {
   const cases = [];
@@ -1232,6 +1362,85 @@ export function runPatchSelfTest() {
       name: '括号不配对时拒绝写入并给出 error（越修越烂比不修更糟）',
       pass: Boolean(r.error) && r.text === broken && r.added.length === 0,
       got: r.error ?? `无 error，text 被改成 ${r.text.length} 字符`,
+    });
+  }
+
+  // ── P14–P16：har 归集前置（真实基准项目 S2 断裂暴露）──
+  {
+    const c = flutterHarCandidates('/opt/flutter/bin/flutter', 'release');
+    cases.push({
+      id: 'P14',
+      name: 'release 模式优先取 ohos-arm64-release/flutter.har，并保留 x64 备选',
+      pass: c.length === 2 && c[0] === '/opt/flutter/bin/cache/artifacts/engine/ohos-arm64-release/flutter.har'
+        && c[1].includes('ohos-x64-release'),
+      got: JSON.stringify(c),
+    });
+  }
+  {
+    const d = flutterHarCandidates('/opt/flutter/bin/flutter', 'debug');
+    const p = flutterHarCandidates('/opt/flutter/bin/flutter', 'profile');
+    const other = flutterHarCandidates('/opt/flutter/bin/flutter', 'weird');
+    cases.push({
+      id: 'P15',
+      name: 'debug/profile 目录随之切换，非法 mode 回落 release',
+      pass: d[0].includes('ohos-arm64-debug') && p[0].includes('ohos-arm64-profile')
+        && other[0].includes('ohos-arm64-release'),
+      got: `${d[0]} | ${p[0]}`,
+    });
+  }
+  {
+    cases.push({
+      id: 'P16',
+      name: '解析不到 flutter 可执行文件时返回空候选，不许伪造 har 来源',
+      pass: flutterHarCandidates(null).length === 0
+        && flutterHarCandidates('').length === 0
+        && harTargetPath('/tmp/app/ohos') === '/tmp/app/ohos/har/flutter.har',
+      got: JSON.stringify(flutterHarCandidates(null)),
+    });
+  }
+
+  // P17 ★ 2 段 bundleName 非法（实测：opensource.pikapika 被 hvigor 00303038 拦下）
+  {
+    cases.push({
+      id: 'P17',
+      name: '2 段 bundleName 不合法（鸿蒙要求 ≥3 段反向域名）',
+      pass: isValidBundleName('opensource.pikapika') === false
+        && isValidBundleName('com.example.foo') === true
+        && isValidBundleName('com.opensource.pikapika') === true,
+      got: `${isValidBundleName('opensource.pikapika')}/${isValidBundleName('com.example.foo')}`,
+    });
+  }
+
+  // P18 ★ 无 override 时，2 段工程名必须补足到合法 3 段（不保留非法的 2 段）
+  {
+    const r = toBundleName('opensource.pikapika');
+    cases.push({
+      id: 'P18',
+      name: 'toBundleName 对 2 段名兜底为合法 3 段',
+      pass: isValidBundleName(r) && r.startsWith('com.example.'),
+      got: r,
+    });
+  }
+
+  // P19 ★ 普通工程名 → com.example.<name>
+  {
+    const r = toBundleName('pikapika');
+    cases.push({
+      id: 'P19',
+      name: 'toBundleName 普通名产出 com.example.<name>',
+      pass: r === 'com.example.pikapika' && isValidBundleName(r),
+      got: r,
+    });
+  }
+
+  // P20 ★ 显式 override 若是非法 2 段，也要兜底成合法值，不能原样放行
+  {
+    const r = toBundleName('pikapika', 'opensource.pikapika');
+    cases.push({
+      id: 'P20',
+      name: 'override 非法 2 段时归一成有效值',
+      pass: r === 'com.example.pikapika' && isValidBundleName(r),
+      got: r,
     });
   }
 

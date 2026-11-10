@@ -50,9 +50,9 @@ node scripts/doctor.mjs --project <工程目录> --out <工程目录>/.flutter-o
 
 | ★ 判据 | 为什么必须查 |
 |---|---|
-| SDK 路径的**实际命中层级** | 环境变量设了但不生效，是本课题最典型的"看不出原因"故障。必须报告 `flutter config` / `OHOS_HOME` / `OHOS_SDK_HOME` / PATH 四级里**哪一级真正生效**、哪些被覆盖 |
+| SDK 路径的**实际命中层级** | 环境变量设了但不生效，是本课题最典型的"看不出原因"故障。必须报告 `flutter config` / `OHOS_HOME` / `OHOS_SDK_HOME` / PATH / 平台默认候选位置 五级里**哪一级真正生效**、哪些被覆盖；默认候选逐个核实"存在且含可用分量"，只有 system-image/licenses 的空壳会跳过 |
 | `DEVECO_SDK_HOME` **层级正确性** | 正确值是 `$TOOL_HOME/sdk`，**不是** `.../sdk/default`。填深一层就报 `No Hmos SDK found`，而错的是路径不是配置项名 |
-| 读 `sdk-pkg.json` 取 `compatibleSdkVersion` | **这个字段不可猜**。实测三种猜法三种报错（`18 cannot be lower than 24` / `00303083` / 通过），只能读 |
+| 读 SDK 元数据取 `compatibleSdkVersion` | **这个字段不可猜**。实测三种猜法三种报错（`18 cannot be lower than 24` / `00303083` / 通过），只能读。新结构读 `sdk-pkg.json`，旧版（API 20 实测）读 `ets/oh-uni-package.json`，跨全部候选根取**最低** API 作为最低支持版本 |
 | `Invalid SDK hash` 预判 | host `dart-sdk`（624 MB，带 `version`+`revision`）与 `dart-sdk-ohos`（24 MB，只有 `dartaotruntime`，**无任何构建标识**）形态本身不可比。构建必须预置 `--no-tree-shake-icons` |
 | flutter 版本选取的**理由** | fvm 下常有多个版本，`3.47.9-ohos-dev` 的字典序比 `3.47.9-ohos-1.0.0` 大，但 dev 的 `repositoryUrl` 是 SSH 形式会炸依赖解析。选取须按「正式版 > 预发布 / HTTPS > SSH / `.fvmrc` 指定 > 其他」打分，并把候选清单与选中理由全部写进 evidence |
 
@@ -118,7 +118,7 @@ node scripts/patch_ohos.mjs --project <工程目录> --plan <...>/migration-plan
 关键点，每条都有源码级依据：
 
 - **`ohos/` 目录优先用 `flutter create . --platforms ohos` 生成**，再打补丁。不要自造骨架——会与 SDK 版本漂移。
-- **`compatibleSdkVersion` 从 `sdk-pkg.json` 读**，不试错。
+- **`compatibleSdkVersion` 从 SDK 元数据读**（新结构 `sdk-pkg.json`、旧结构 `ets/oh-uni-package.json`），跨候选根取最低 API，不试错。
 - **`.har` 归集不要自己写**：`ohos_plugins_manager.dart` 里的 `checkOhosPluginsDependencies` / `addPluginsModules` / `addFlutterModuleAndPluginsOverrides` 已自动处理。脚本只**校验**三件事：`har/` 产物齐全且 debug/release 引擎未混用、`oh-package.json5` 的 `overrides` 无残留绝对路径、`build-profile.json5` 的 `modules` 无重复。
 - **权限 `reason` 必须是 `$string:xxx_reason` 资源引用**，不是内联中文。
 - **签名不自研**：交给 SDK 内置的 `ensureOhosSignedInfo`。脚本只做前置检查——AGC 已实名、`hdc` 能列设备、`~/.ohos/config` 存在且权限 0700。

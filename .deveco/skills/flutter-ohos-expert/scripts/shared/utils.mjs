@@ -481,6 +481,60 @@ export class ProbeReport {
  *
  * 注意：`DEVECO_SDK_HOME` 的正确值是 `$TOOL_HOME/sdk`，不是 `.../sdk/default`。
  */
+/**
+ * 平台常见的 SDK 安装位置 —— 显式配置（flutter config / OHOS_HOME / PATH）全部缺失时的兜底。
+ *
+ * 实测本机三套 SDK 都不在任何 env 变量里：
+ *   - `~/Library/OpenHarmony/Sdk/{20,26}`（IDE SDK Manager 下载的用户目录，多版本并存）
+ *   - `/Applications/DevEco-Studio.app/Contents/sdk/default`（IDE 内嵌）
+ *   - `~/.ark-cli/runtime/sdk/default`（ark-cli 运行时）
+ * 只靠 env 探测会在装了 SDK 的机器上返回 null。
+ *
+ * @returns {string[]} 按优先级排列的候选 SDK 根目录（已去重）
+ */
+export function defaultSdkCandidates({ home = HOME } = {}) {
+  const list = process.platform === 'darwin'
+    ? [
+        path.join(home, 'Library', 'OpenHarmony', 'Sdk'),
+        path.join(home, 'Library', 'Huawei', 'Sdk'),
+        '/Applications/DevEco-Studio.app/Contents/sdk',
+        path.join(home, '.ark-cli', 'runtime', 'sdk'),
+      ]
+    : process.platform === 'win32'
+      ? [
+          path.join(home, 'AppData', 'Local', 'OpenHarmony', 'Sdk'),
+          'C:\\Program Files\\Huawei\\DevEco Studio\\sdk',
+          path.join(home, '.ark-cli', 'runtime', 'sdk'),
+        ]
+      : [
+          path.join(home, 'Library', 'OpenHarmony', 'Sdk'),
+          path.join(home, '.ark-cli', 'runtime', 'sdk'),
+        ];
+  return [...new Set(list)];
+}
+
+/**
+ * 判断一个 SDK 根目录是否真含可用版本分量。
+ * 反例：`~/Library/Huawei/Sdk` 只有 `system-image/` 与 `licenses/`，目录存在但无法用于编译，
+ * 必须跳过继续找下一个候选，而不是命中即返回。
+ */
+export async function sdkRootHasContent(dir) {
+  if (await isFile(path.join(dir, 'sdk-pkg.json'))) return true;
+  if (await isFile(path.join(dir, 'default', 'sdk-pkg.json'))) return true;
+  let entries = [];
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch {
+    return false;
+  }
+  for (const e of entries) {
+    if (!e.isDirectory() || e.name.startsWith('.')) continue;
+    const sub = path.join(dir, e.name);
+    if (await isDir(path.join(sub, 'openharmony')) || await isDir(path.join(sub, 'ets'))) return true;
+  }
+  return false;
+}
+
 export async function resolveSdkRoot({ cwd = process.cwd(), env = process.env } = {}) {
   const layers = [];
   const push = (layer, rawValue, note = '') => {
@@ -538,6 +592,21 @@ export async function resolveSdkRoot({ cwd = process.cwd(), env = process.env } 
     if (await isDir(candidate)) { hit = { ...l, resolved: candidate }; break; }
   }
 
+  // 第 5 层：平台默认安装位置（仅当显式配置全未命中时启用）
+  // 逐个核实"存在且含可用分量"，只有 system-image/licenses 的空壳要跳过。
+  const candidateProbes = [];
+  if (!hit) {
+    for (const c of defaultSdkCandidates({ env })) {
+      const existsDir = await isDir(c);
+      const hasContent = existsDir && await sdkRootHasContent(c);
+      candidateProbes.push({ path: c, exists: existsDir, hasContent });
+      if (existsDir && hasContent) {
+        hit = { layer: '默认候选路径（平台常见安装位置）', value: c, resolved: c, note: '' };
+        break;
+      }
+    }
+  }
+
   const overridden = layers
     .filter((l) => {
       const c = l.corrected || l.value;
@@ -545,15 +614,20 @@ export async function resolveSdkRoot({ cwd = process.cwd(), env = process.env } 
     })
     .map((l) => ({ layer: l.layer, value: l.corrected || l.value }));
 
+  const candidateEvidence = candidateProbes
+    .map((c) => `候选 ${c.path} → ${!c.exists ? '不存在' : c.hasContent ? '可用' : '存在但无 SDK 分量（跳过）'}`)
+    .join('\n');
+
   return {
     resolved: hit?.resolved ?? null,
     hitLayer: hit?.layer ?? null,
     layers,
+    candidateProbes,
     overriddenByHigherPriority: overridden,
-    // evidence 直接给出"哪层生效、哪些被覆盖"，这是判据可复核的关键
+    // evidence 直接给出"哪层生效、哪些被覆盖、每个候选的核实结果"，这是判据可复核的关键
     evidence: layers
       .map((l) => `${l.layer}=${l.corrected ?? l.value ?? '(not set)'}${l.corrected ? ' [已纠正]' : ''}${l.note ? ` (${l.note})` : ''}`)
-      .join('\n'),
+      .join('\n') + (candidateEvidence ? `\n${candidateEvidence}` : ''),
   };
 }
 
@@ -636,34 +710,61 @@ export async function readSdkPkgVersions(sdkRoot) {
     return { results, evidence: `列目录失败：${e.message}` };
   }
 
+  // 每个版本目录的候选元数据文件：
+  //   - sdk-pkg.json：新结构（default/ 或多版本目录，字段嵌在 data 下）
+  //   - ets/oh-uni-package.json：旧版多分量结构（API 20 实测，无 sdk-pkg.json，
+  //     版本信息在各分量目录的 oh-uni-package.json，以 ets 分量为权威）
   const candidates = [];
   for (const vDir of versionDirs) {
     const base = path.join(sdkRoot, vDir);
-    candidates.push({ apiDir: vDir, file: path.join(base, 'sdk-pkg.json') });
+    candidates.push({ apiDir: vDir, base, file: path.join(base, 'sdk-pkg.json'), kind: 'sdk-pkg' });
     // 旧布局：<sdk>/<api>/<module>/sdk-pkg.json
     try {
       const subs = (await readdir(base, { withFileTypes: true }))
         .filter((d) => d.isDirectory())
         .map((d) => d.name);
       for (const s of subs) {
-        candidates.push({ apiDir: vDir, file: path.join(base, s, 'sdk-pkg.json') });
+        candidates.push({ apiDir: vDir, base, file: path.join(base, s, 'sdk-pkg.json'), kind: 'sdk-pkg' });
       }
     } catch { /* 无权限或已删除，跳过 */ }
+    // 旧版多分量结构兜底
+    candidates.push({ apiDir: vDir, base, file: path.join(base, 'ets', 'oh-uni-package.json'), kind: 'oh-uni' });
   }
 
   const seen = new Set();
-  for (const { apiDir, file } of candidates) {
+  const seenApiDir = new Set();
+  for (const { apiDir, base, file, kind } of candidates) {
     if (seen.has(file)) continue;
     seen.add(file);
     const { value, error } = await readJson(file);
     if (!value || error) continue;
 
-    // 优先 data 层；无 data 时退回顶层（兼容其它 DevEco 版本）
-    const d = value.data ?? value;
-    const apiVersion = d.apiVersion ?? d.api ?? null;
-    // platformVersion 才是能进 compatibleSdkVersion 的形态；version 带构建号，不能直接用
-    const platformVersion = d.platformVersion ?? null;
-    const buildVersion = d.version ?? d.sdkVersion ?? null;
+    let displayName;
+    let platformVersion;
+    let buildVersion;
+    let apiVersion;
+
+    if (kind === 'oh-uni') {
+      // 旧结构：顶层即 {apiVersion, version:"6.0.0.47", displayName:"Ets", path:"ets"}
+      // 同一版本目录只收一条（ets 分量权威；native/toolchains 未入候选，天然去重）
+      if (seenApiDir.has(apiDir)) continue;
+      apiVersion = value.apiVersion ?? value.api ?? null;
+      buildVersion = value.version ?? value.sdkVersion ?? null;
+      // 无 platformVersion 字段：从四段 version 取前三段（6.0.0.47 → 6.0.0）
+      platformVersion = buildVersion
+        ? String(buildVersion).split('.').slice(0, 3).join('.')
+        : null;
+      displayName = platformVersion ? `HarmonyOS ${platformVersion}` : null;
+    } else {
+      // 优先 data 层；无 data 时退回顶层（兼容其它 DevEco 版本）
+      const d = value.data ?? value;
+      apiVersion = d.apiVersion ?? d.api ?? null;
+      // platformVersion 才是能进 compatibleSdkVersion 的形态；version 带构建号，不能直接用
+      platformVersion = d.platformVersion ?? null;
+      buildVersion = d.version ?? d.sdkVersion ?? null;
+      displayName = d.displayName ?? null;
+    }
+    seenApiDir.add(apiDir);
 
     let compatible = null;
     if (apiVersion && platformVersion) compatible = formatSdkVersion(platformVersion, apiVersion);
@@ -676,15 +777,17 @@ export async function readSdkPkgVersions(sdkRoot) {
     results.push({
       path: file,
       apiDir,
-      displayName: d.displayName ?? null,
+      kind,
+      displayName,
       platformVersion,
       buildVersion,
       apiVersion,
       compatibleSdkVersion: compatible,
-      // 该版本目录下是否真的是可用的 SDK（而非残留空壳）
-      hasOpenHarmony: await isDir(path.join(path.dirname(file), 'openharmony'))
-        || await isDir(path.join(path.dirname(file), 'ets'))
-        || await isDir(path.join(path.dirname(file), 'js')),
+      // 该版本目录下是否真的是可用的 SDK（而非残留空壳）；统一按版本目录根判断，
+      // 不按元数据文件所在目录（旧结构 file 在 ets/ 内，dirname 会指到 ets 自己）
+      hasOpenHarmony: await isDir(path.join(base, 'openharmony'))
+        || await isDir(path.join(base, 'ets'))
+        || await isDir(path.join(base, 'js')),
     });
   }
 
@@ -693,11 +796,11 @@ export async function readSdkPkgVersions(sdkRoot) {
 
   const evidence = results.length
     ? results
-      .map((r) => `${r.path}\n  apiVersion=${r.apiVersion} platformVersion=${r.platformVersion} buildVersion=${r.buildVersion}`
+      .map((r) => `${r.path}（来源 ${r.kind}）\n  apiVersion=${r.apiVersion} platformVersion=${r.platformVersion} buildVersion=${r.buildVersion}`
         + `\n  ⇒ compatibleSdkVersion="${r.compatibleSdkVersion}"${r.hasOpenHarmony ? '' : ' ⚠️ 该目录下无 openharmony/ets/js'}`
         + `${r.displayName ? `\n  displayName=${r.displayName}` : ''}`)
       .join('\n')
-    : `在 ${sdkRoot} 下未找到任何 sdk-pkg.json（已检查 ${versionDirs.length} 个版本目录：${versionDirs.join(', ') || '无'}）`;
+    : `在 ${sdkRoot} 下未找到任何可用 SDK 元数据（sdk-pkg.json / ets/oh-uni-package.json；已检查 ${versionDirs.length} 个版本目录：${versionDirs.join(', ') || '无'}）`;
 
   return {
     results,
@@ -705,6 +808,38 @@ export async function readSdkPkgVersions(sdkRoot) {
     // 便利字段：最低 / 最高 API 版本，`compatibleSdkVersion` 应取最低可用版本
     lowest: results[0] ?? null,
     highest: results[results.length - 1] ?? null,
+  };
+}
+
+/**
+ * 跨全部候选根收集可用 SDK 版本（SDK 分散在多个安装位置时的统一入口）。
+ *
+ * 把"命中根 + defaultSdkCandidates()"去重后逐个读元数据，扁平化成
+ * `{root, ...版本字段}` 列表并按 apiVersion 升序。
+ * doctor 的版本覆盖度与 patch_ohos 的版本选择都基于它，避免两处各写一套聚合。
+ *
+ * @param {string|null} [preferredRoot] resolveSdkRoot 命中的根（可选）
+ * @returns {Promise<{versions: object[], roots: string[], evidence: string,
+ *          lowest: object|null, highest: object|null}>}
+ */
+export async function collectSdkAcrossRoots(preferredRoot = null) {
+  const roots = [...new Set([preferredRoot, ...defaultSdkCandidates()].filter(Boolean))];
+  const versions = [];
+  const probes = [];
+  for (const root of roots) {
+    if (!(await isDir(root))) { probes.push(`${root} → 不存在`); continue; }
+    const r = await readSdkPkgVersions(root);
+    const usable = r.results.filter((x) => x.compatibleSdkVersion);
+    probes.push(`${root} → ${usable.length ? `API ${usable.map((x) => x.apiVersion).join(', ')}` : '无可用版本'}`);
+    for (const v of usable) versions.push({ root, ...v });
+  }
+  versions.sort((a, b) => Number(a.apiVersion ?? 0) - Number(b.apiVersion ?? 0));
+  return {
+    versions,
+    roots,
+    lowest: versions[0] ?? null,
+    highest: versions[versions.length - 1] ?? null,
+    evidence: probes.join('\n'),
   };
 }
 
@@ -1113,6 +1248,105 @@ export async function runUtilsSelfTest() {
     });
   }
 
+  // ── U13–U17：SDK 多版本/多安装位置探测（API 20 安装后暴露的真实缺口）──
+  // U13 候选清单：非空、全绝对路径、去重（错一个都会让兜底在某些机器上失效或误报）
+  {
+    const cands = defaultSdkCandidates();
+    cases.push({
+      id: 'U13',
+      name: 'defaultSdkCandidates：非空、全部绝对路径、无重复',
+      pass: cands.length > 0
+        && cands.every((c) => path.isAbsolute(c))
+        && new Set(cands).size === cands.length,
+      got: `共 ${cands.length} 个：${cands.join(' | ')}`,
+    });
+  }
+
+  // U14 本机实跑：显式 env 全空时，兜底必须解析出真实 SDK，且逐个候选留证
+  {
+    const r = await resolveSdkRoot();
+    cases.push({
+      id: 'U14',
+      name: 'resolveSdkRoot：env 全未设置时经默认候选解析到真实 SDK 根',
+      pass: Boolean(r.resolved) && r.hitLayer?.includes('默认候选')
+        && Array.isArray(r.candidateProbes) && r.candidateProbes.length > 0
+        && r.evidence.includes('候选'),
+      got: `resolved=${r.resolved} hitLayer=${r.hitLayer} 候选数=${r.candidateProbes.length}`,
+    });
+  }
+
+  // U15 旧结构（API 20 实测）：oh-uni-package.json 必须被识别，版本串分档正确，空壳不入库
+  {
+    const userSdkRoot = path.join(HOME, 'Library', 'OpenHarmony', 'Sdk');
+    const v = await readSdkPkgVersions(userSdkRoot);
+    const api20 = v.results.find((r) => String(r.apiVersion) === '20');
+    const emptyShells = v.results.filter((r) => ['26', '26.0.0'].includes(r.apiDir));
+    cases.push({
+      id: 'U15',
+      name: '旧结构 API 20 经 ets/oh-uni-package.json 识别，compatibleSdkVersion=6.0.0(20)，空壳目录不产生结果',
+      pass: api20?.kind === 'oh-uni'
+        && api20.compatibleSdkVersion === '6.0.0(20)'
+        && api20.platformVersion === '6.0.0'
+        && api20.hasOpenHarmony === true
+        && emptyShells.length === 0,
+      got: `api20=${JSON.stringify(api20 && { c: api20.compatibleSdkVersion, p: api20.platformVersion, h: api20.hasOpenHarmony })} 空壳结果数=${emptyShells.length}`,
+    });
+  }
+
+  // U16 反证：无内容/不存在的位置必须判否，不许命中
+  {
+    const fake = await sdkRootHasContent(path.join(HOME, 'Library', 'Huawei', 'Sdk'));
+    const missing = await sdkRootHasContent('/no/such/path/xyz');
+    const empty = await readSdkPkgVersions('/no/such/path/xyz');
+    cases.push({
+      id: 'U16',
+      name: '反证：空壳与不存在路径 sdkRootHasContent=false，readSdkPkgVersions 零结果',
+      pass: fake === false && missing === false && empty.results.length === 0,
+      got: `空壳=${fake} 不存在=${missing} 结果数=${empty.results.length}`,
+    });
+  }
+
+  // U17 新结构未被破坏：API 26 仍走纯点分、API 24 走括号（回归保护）
+  {
+    const studio = await readSdkPkgVersions('/Applications/DevEco-Studio.app/Contents/sdk');
+    const ark = await readSdkPkgVersions(path.join(HOME, '.ark-cli', 'runtime', 'sdk'));
+    const a26 = studio.results.find((r) => String(r.apiVersion) === '26');
+    const a24 = ark.results.find((r) => String(r.apiVersion) === '24');
+    cases.push({
+      id: 'U17',
+      name: '新结构回归：API 26 纯点分、API 24 括号形态，旧结构改造不影响新结构',
+      pass: a26?.compatibleSdkVersion === '26.0.0' && a24?.compatibleSdkVersion === '6.1.1(24)',
+      got: `26=${a26?.compatibleSdkVersion} 24=${a24?.compatibleSdkVersion}`,
+    });
+  }
+
+  // U18 跨根聚合：本机三套 SDK 必须全部收齐，lowest=20、highest=26
+  {
+    const c = await collectSdkAcrossRoots();
+    const apiList = c.versions.map((v) => Number(v.apiVersion));
+    cases.push({
+      id: 'U18',
+      name: 'collectSdkAcrossRoots：跨根收齐 20/24/26，lowest=20、highest=26',
+      pass: apiList.includes(20) && apiList.includes(24) && apiList.includes(26)
+        && Number(c.lowest.apiVersion) === 20 && Number(c.highest.apiVersion) === 26
+        && c.versions.every((v) => v.root && v.compatibleSdkVersion),
+      got: `apis=${apiList.join(',')} lowest=${c.lowest?.apiVersion} highest=${c.highest?.apiVersion}`,
+    });
+  }
+
+  // U19 反证：传入不存在的首选根不得污染结果或抛异常，默认候选仍能正常收集
+  {
+    const c = await collectSdkAcrossRoots('/no/such/preferred-root');
+    const ok = Array.isArray(c.versions) && c.versions.length > 0
+      && !c.versions.some((v) => v.root === '/no/such/preferred-root');
+    cases.push({
+      id: 'U19',
+      name: '反证：无效首选根被跳过，不崩溃、不混入结果',
+      pass: ok,
+      got: `版本数=${c.versions.length}，含假根=${c.versions.some((v) => v.root === '/no/such/preferred-root')}`,
+    });
+  }
+
   return cases;
 }
 
@@ -1122,6 +1356,7 @@ export default {
   exists, isDir, isFile, readText, readJson, walk, ensureDir, writeJson,
   sha1, normalizeMessage, fingerprint,
   ProbeReport, resolveSdkRoot, readSdkPkgVersions, formatSdkVersion,
+  defaultSdkCandidates, sdkRootHasContent, collectSdkAcrossRoots,
   resolveTool, resolveFlutter,
   emit, parseArgs, main, runUtilsSelfTest,
 };

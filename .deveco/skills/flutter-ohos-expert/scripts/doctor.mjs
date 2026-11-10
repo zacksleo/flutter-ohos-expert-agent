@@ -24,6 +24,7 @@ import os from 'node:os';
 import {
   ARTIFACTS, HOME, ProbeReport, exists, isDir, isFile, readText, readJson,
   run, emit, parseArgs, main, probePlatform, resolveSdkRoot, readSdkPkgVersions,
+  collectSdkAcrossRoots,
   resolveTool, resolveFlutter,
   evidenceFromRun, headLines,
 } from './shared/utils.mjs';
@@ -195,7 +196,11 @@ async function checkFlutter(rep, ctx) {
   await rep.guarded('env.flutter.version_json', 'flutter', 'Flutter 版本（权威来源 flutter.version.json）', async () => {
     const f = ctx.flutter ?? await resolveFlutter();
     if (!f.sdkRoot) {
-      return { status: 'skip', detail: 'Flutter SDK 未定位，无法读取版本文件' };
+      return {
+        status: 'skip',
+        detail: 'Flutter SDK 未定位，无法读取版本文件',
+        evidence: `resolveFlutter 未找到可用 SDK（候选数=${f.candidates?.length ?? 0}），已尝试：\n${(f.candidates ?? []).map((c) => `${c.source}: ${c.path ?? '(无路径)'}`).join('\n') || '(无候选记录)'}`,
+      };
     }
     const vjPath = path.join(f.sdkRoot, 'bin', 'cache', 'flutter.version.json');
     const { value, error } = await readJson(vjPath);
@@ -309,7 +314,7 @@ async function checkDeveco(rep) {
         `hitLayer=${sdk.hitLayer}`,
         viaEnv
           ? '配置层生效，可复现'
-          : '⚠️ 仅靠 PATH 反推命中：当前机器能跑，但换机器/换 shell 会失效。建议显式设置 HOS_SDK_HOME 或 flutter config --ohos-sdk',
+          : `⚠️ 靠「${sdk.hitLayer}」命中而非显式配置：当前机器能跑，但换机器/换 shell 会失效。建议显式设置 HOS_SDK_HOME 或 flutter config --ohos-sdk`,
         sdk.overriddenByHigherPriority.length
           ? `被更高优先级覆盖的候选：\n${sdk.overriddenByHigherPriority.map((o) => `  ${o.layer}=${o.value}`).join('\n')}`
           : '',
@@ -330,8 +335,8 @@ async function checkDeveco(rep) {
       return {
         status: 'warn',
         critical: false,
-        detail: 'DEVECO_SDK_HOME / HOS_SDK_HOME 均未设置（当前靠 PATH 反推，能跑但不可复现）',
-        evidence: lines.join('\n'),
+        detail: `DEVECO_SDK_HOME / HOS_SDK_HOME 均未设置（当前靠「${sdk?.hitLayer ?? '未知层'}」命中，能跑但不可复现）`,
+        evidence: [...lines, `实际解析到的 SDK 根：${sdk?.resolved ?? '(null)'}`].join('\n'),
       };
     }
     // 正确值 = $TOOL_HOME/sdk；错误值 = .../sdk/default（填深一层）
@@ -371,7 +376,11 @@ async function checkDeveco(rep) {
   // ★ 判据 3：读 sdk-pkg.json 取 compatibleSdkVersion（不可猜）
   await rep.guarded('env.sdk.pkg_version', 'deveco', '★ compatibleSdkVersion 来自 sdk-pkg.json', async () => {
     if (!sdk?.resolved) {
-      return { status: 'skip', detail: 'SDK 根未解析，跳过' };
+      return {
+        status: 'skip',
+        detail: 'SDK 根未解析，跳过',
+        evidence: `resolveSdkRoot.resolved=null\n各层探测结果：\n${sdk?.evidence ?? '(sdk 对象为空)'}`,
+      };
     }
     const r = await readSdkPkgVersions(sdk.resolved);
     if (!r.results.length) {
@@ -402,22 +411,41 @@ async function checkDeveco(rep) {
     };
   });
 
-  // SDK API 版本覆盖度
+  // SDK API 版本覆盖度 —— 跨所有候选根聚合（SDK 可能分散在多个安装位置，
+  // 只读命中的单一根会漏掉别处的 API 26，把已装齐的双版本误报成 warn）
   await rep.guarded('env.sdk.api_versions', 'deveco', 'SDK API 版本数量', async () => {
-    if (!sdk?.resolved) return { status: 'skip', detail: 'SDK 根未解析' };
-    const r = await readSdkPkgVersions(sdk.resolved);
-    const apis = r.results.map((x) => x.apiVersion).filter(Boolean);
-    if (!apis.length) return { status: 'skip', detail: '无 sdk-pkg.json' };
+    // 跨所有候选根聚合（collectSdkAcrossRoots 已去重、按 apiVersion 排序）
+    const collected = await collectSdkAcrossRoots(sdk?.resolved ?? null);
+
+    // apiVersion → 该版本所在的根（同一 api 多根时都记录）
+    const apiToRoots = new Map();
+    for (const v of collected.versions) {
+      const a = Number(v.apiVersion);
+      if (!apiToRoots.has(a)) apiToRoots.set(a, new Set());
+      apiToRoots.get(a).add(v.root);
+    }
+    const apis = [...apiToRoots.keys()].sort((a, b) => a - b);
+    if (!apis.length) {
+      return {
+        status: 'skip',
+        detail: '所有候选根均无可用 SDK 元数据',
+        evidence: `扫描了 ${collected.roots.length} 个候选根：\n${collected.evidence}`,
+      };
+    }
     // 设计目标是 API 20 与 API 26 双版本（跨版本兼容性验证）
-    const has20 = apis.some((a) => Number(a) === 20);
-    const has26 = apis.some((a) => Number(a) >= 26);
+    const has20 = apis.some((a) => a === 20);
+    const has26 = apis.some((a) => a >= 26);
     const status = (has20 && has26) ? 'pass' : 'warn';
     return {
       status,
       critical: false,
       detail: `已安装 API：${apis.join(', ')}${has20 ? '' : '（缺 API 20）'}${has26 ? '' : '（缺 API 26+）'}`,
       evidence: [
-        `已安装 API 版本：${apis.join(', ')}`,
+        '逐根扫描结果：',
+        ...collected.evidence.split('\n').map((l) => `  ${l}`),
+        '',
+        ...apis.map((a) => `API ${a} 位于：${[...apiToRoots.get(a)].join('；')}`),
+        '',
         has20 ? 'API 20 存在' : '⚠️ 缺 API 20：无法验证跨版本兼容性（课题要求 HarmonyOS 6.0.0 及以上）',
         has26 ? 'API 26+ 存在' : '⚠️ 缺 API 26+',
       ].join('\n'),
@@ -666,7 +694,11 @@ async function checkStarCriteria(rep, projectDir, sdk, ctx) {
   await rep.guarded('star.invalid_sdk_hash', 'star', '★ Invalid SDK hash 风险预判', async () => {
     const f = ctx.flutter ?? await resolveFlutter();
     if (!f.sdkRoot) {
-      return { status: 'skip', detail: 'Flutter SDK 未定位，无法比对两套 dart-sdk' };
+      return {
+        status: 'skip',
+        detail: 'Flutter SDK 未定位，无法比对两套 dart-sdk',
+        evidence: `resolveFlutter 未找到可用 SDK（候选数=${f.candidates?.length ?? 0}），已尝试：\n${(f.candidates ?? []).map((c) => `${c.source}: ${c.path ?? '(无路径)'}`).join('\n') || '(无候选记录)'}`,
+      };
     }
     const sdkRoot = f.sdkRoot;
     const hostDart = path.join(sdkRoot, 'bin', 'cache', 'dart-sdk');
@@ -746,7 +778,13 @@ async function checkStarCriteria(rep, projectDir, sdk, ctx) {
   // 不含 version/revision，无法与 host 的 624M 完整 SDK 比对 build ID。
   await rep.guarded('star.dual_dart_sdk', 'star', '★ 双 Dart SDK 形态（Invalid SDK hash 的成因）', async () => {
     const f = ctx.flutter ?? await resolveFlutter();
-    if (!f.sdkRoot) return { status: 'skip', detail: 'Flutter SDK 未定位' };
+    if (!f.sdkRoot) {
+      return {
+        status: 'skip',
+        detail: 'Flutter SDK 未定位',
+        evidence: `resolveFlutter 未找到可用 SDK（候选数=${f.candidates?.length ?? 0}），已尝试：\n${(f.candidates ?? []).map((c) => `${c.source}: ${c.path ?? '(无路径)'}`).join('\n') || '(无候选记录)'}`,
+      };
+    }
 
     const hostDart = path.join(f.sdkRoot, 'bin', 'cache', 'dart-sdk');
     const ohosDart = path.join(f.sdkRoot, 'bin', 'cache', 'dart-sdk-ohos');

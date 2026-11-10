@@ -15,32 +15,34 @@
 
 | 命令 | 条数 | 覆盖重点 |
 |---|---:|---|
-| `node scripts/shared/utils.mjs --self-test` | 12 | `run()` 超时必须返回、指纹稳定性、`formatSdkVersion`、critical skip 的等价替代 |
-| `node scripts/triage_plugins.mjs --self-test` | 25 | N1–N10 负向断言（含联邦插件形态与适配包版本对齐） |
+| `node scripts/shared/utils.mjs --self-test` | 19 | `run()` 超时必须返回、指纹稳定性、`formatSdkVersion`、critical skip 等价替代、多安装位置/旧结构 SDK 探测、跨根聚合 |
+| `node scripts/triage_plugins.mjs --self-test` | 29 | N1–N10 负向断言（含联邦插件形态与适配包版本对齐） |
 | `node scripts/gen_bridge.mjs --self-test` | 35 | 锚表 + 绑定/幂等 + C10（有通道就必须有方法映射） |
-| `node scripts/patch_ohos.mjs --self-test` | 13 | 纯函数（路径/版本/模块声明） |
+| `node scripts/patch_ohos.mjs --self-test` | 20 | 纯函数（路径/版本/模块声明） |
 | `node scripts/parse_errors.mjs --self-test` | 8 | 指纹稳定性为主 |
 | `node scripts/verify_device.mjs --self-test` | 11 | 证书链 SPKI（含一条反证）、V6 免疫日志剔除 E2E 行、V6 真实异常仍保留、V9 伪 UNSUPPORTED 识别与合法 UNSUPPORTED 不误报、V9 PASS 行未求值对象（用例假成功）识别 |
 | `node scripts/eval_report.mjs --self-test` | 15 | 闸门必须进 blocker、单项 FAIL 不得被平均分掩盖、缺证据不得算通过、产物清单证据回退（E13/E14/E15，含负向单测） |
 | `node scripts/build_api_index.mjs --self-test` | 8 | `.d.ts` 抽取：形态/enum 数值/jsdoc 标签/constructor 排除/注释负向 |
 | `node scripts/scan_project.mjs --self-test` | 9 | 通道常量解析、注释排除、路由三形态、零宽死循环、package_config 解析间接 path 依赖（正负例） |
 | `node scripts/doctor.mjs --self-test` | 6 | 九类全覆盖、★ 恰好 6 项、evidence 齐全、id 唯一、gate 与 critical 一致 |
-| `node scripts/build.mjs --self-test` | 15 | 产物判定、签名状态、`nextAction` 必须与证据一致、S2b 预检（SDK 版本折算/冲突/har 存在性/隐式 flutter_ohos 依赖/lib 相对 import 目标存在性/未知方法伪装/交互式授权无兜底） |
+| `node scripts/build.mjs --self-test` | 18 | 产物判定、签名状态、`nextAction` 必须与证据一致、S2b 预检（SDK 版本折算/冲突/har 存在性/隐式 flutter_ohos 依赖/lib 相对 import 目标存在性/未知方法伪装/交互式授权无兜底） |
 | `node scripts/audit_ohos_plugins.mjs --self-test` | 15 | Pigeon 通道差集审计：死代码命中、反向差集、clean、非构造调用不算注册、非 Pigeon 排除、跨行匹配、platforms.ohos 声明解析、插值后缀、动态注册、跨包 Pigeon 声明归类 |
-| `node scripts/benchmark_audit.mjs --self-test` | 34 | YAML 子集解析、commit 必须是 40 位 SHA、许可白名单、配额 3/4/2/1、分母不许为 0、估算值不许冒充实测 |
+| `node scripts/benchmark_audit.mjs --self-test` | 47 | YAML 子集解析、commit 必须是 40 位 SHA、许可白名单、配额 3/4/2/1、分母不许为 0、估算值不许冒充实测 |
+| `node scripts/selftest_all.mjs --self-test` | 3 | 清单文件存在性、三字段归一化、失败不洗白 |
 
-**合计 206 条断言，全绿才算可提交。**
+**合计 240 条断言，全绿才算可提交。** 也可直接跑 `node scripts/selftest_all.mjs` 一次汇总全部 13 个脚本，断言总数以该输出为唯一事实源。
 
-> 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值。
+> 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值，并由 `selftest_all.mjs` 统一汇总，杜绝手抄漂移。
 > 断言有效性靠**变异测试**验证：把历史缺陷改回代码，对应断言必须变红；不会变红的断言等于没有。
 
 ### shared/
 
-- `scripts/shared/utils.mjs` — 公共底座：不用 shell 的 `run()`、带 evidence 的 `ProbeReport`、SDK 路径分级解析 `resolveSdkRoot()`、`sdk-pkg.json` 读取、报错归一化与指纹。
+- `scripts/shared/utils.mjs` — 公共底座：不用 shell 的 `run()`、带 evidence 的 `ProbeReport`、SDK 路径分级解析 `resolveSdkRoot()`（含平台默认候选位置）、`sdk-pkg.json` 与旧版 `oh-uni-package.json` 双结构读取、跨根聚合 `collectSdkAcrossRoots()`、报错归一化与指纹。
+- `scripts/selftest_all.mjs` — 全脚本自检的统一汇总入口：spawn 每个脚本的 `--self-test`、归一化字段后输出合计，是断言总数的唯一事实源，根治手抄数字漂移。
 
 ### 阶段 0 · 基准集冻结（验收分母从 0 变 N）
 
-- `scripts/benchmark_audit.mjs` — 基准集审计。三种模式：`--yaml` 离线校验清单结构（配额 / SHA / 许可 / 分母口径 / 非实测 loc）、`--project` 审计已 clone 工程（真实行数 / 真实依赖 / 真实 commit）、`--remote` 联网核验上游元数据。**存在的理由是「清单里的数字哪来的」这个问题必须有可执行答案** —— 所以 `projects.yaml` 不许手写，只许审计产出。含 34 条断言，其中 M6/M7 是状态机反证（`frozen=false` 允许估算、`frozen=true` 必须实测）。
+- `scripts/benchmark_audit.mjs` — 基准集审计。三种模式：`--yaml` 离线校验清单结构（配额 / SHA / 许可 / 分母口径 / 非实测 loc）、`--project` 审计已 clone 工程（真实行数 / 真实依赖 / 真实 commit）、`--remote` 联网核验上游元数据。**存在的理由是「清单里的数字哪来的」这个问题必须有可执行答案** —— 所以 `projects.yaml` 不许手写，只许审计产出。含 47 条断言，其中 M6/M7 是状态机反证（`frozen=false` 允许估算、`frozen=true` 必须实测）。
 
 ### 阶段 1 · 环境就绪
 
@@ -53,18 +55,18 @@
 
 ### 阶段 2′ · 脚手架
 
-- `scripts/patch_ohos.mjs` — `ohos/` 生成与补丁：build-profile / module.json5 / har 归集校验 / 签名前置。优先 `flutter create . --platforms ohos`（版本自洽），失败且骨架不完整才降级内置模板并**显式标注代价**。含 `--self-test`（7 条纯函数单测）与 H1–H3 / S1–S3 检查。
+- `scripts/patch_ohos.mjs` — `ohos/` 生成与补丁：build-profile / module.json5 / har 归集校验 / 签名前置。优先 `flutter create . --platforms ohos`（版本自洽），失败且骨架不完整才降级内置模板并**显式标注代价**。含 `--self-test`（20 条纯函数单测）与 H1–H3 / S1–S3 检查。
 
 ### 阶段 3 · 桥接生成
 
 - `scripts/build_api_index.mjs` — 扫 SDK `.d.ts` → `api-index/`（by-capability / by-module / symbols.jsonl）。离线、秒级、可复现。
-- `scripts/gen_bridge.mjs` — 3a 提取 `native-surface.json` → 3b 映射（带 `confidence`）→ 3c 生成 ArkTS 桥接 + pubspec 补丁。内含 `ANCHORS` 锚表（14 条人工知识）、`--self-test`（34 条锚表断言 + 10 条绑定/幂等负向单测）、Gate 3 的 C1–C9 检查。**pubspec 补丁是幂等的**（连跑多次只留一个 `ohos:` 键）。
+- `scripts/gen_bridge.mjs` — 3a 提取 `native-surface.json` → 3b 映射（带 `confidence`）→ 3c 生成 ArkTS 桥接 + pubspec 补丁。内含 `ANCHORS` 锚表（14 条人工知识）、`--self-test`（35 条锚断言，另含绑定/幂等负向子断言）、Gate 3 的 C1–C9 检查。**pubspec 补丁是幂等的**（连跑多次只留一个 `ohos:` 键）。
 
 ### 阶段 4 · 验证收敛
 
 - `scripts/build.mjs` — S1–S7 分步构建（含 S2b 预检：嵌入层/插件 har 的 `compatibleSdkVersion` 与工程折算 API 比对、插件 `file:` har 依赖存在性——两项都在 S4 之前拦下实测踩过的必炸问题），S4 默认带 `--no-tree-shake-icons`。**只跑命令不猜怎么修**；关键步骤失败即停（从属错误会掩盖首错）。留 `flutter --version` 全文与 SDK 命中层级，供 Gate 4 复现。
 - `scripts/parse_errors.mjs` — 报错归一化 → 指纹 → 查指纹库。14 条错误模式（最具体优先）。`--self-test` 含 8 条断言，其中 P1/P2/P3 专测**指纹稳定性**（换路径、换行号、换构建时长后指纹必须不变）。注意 `normalizeMessage` 里时间戳必须先于行号规则处理。
-- `scripts/verify_device.mjs` — V1 设备连接 / V2 **SPKI 公钥比对**（不是证书指纹，且**必须拆链逐张比** —— AGC 的 `.cer` 是 3 张的链，只读第一张会拿到根 CA 导致误报）/ V3 安装 / V4-V5 冷启+进程存活 / V6 **日志免疫（命中即失败，即使 UI 正常）** / V7 控件树含 XComponent（白屏判定）/ V8 截图留证。`--self-test` 含 5 条断言，其中 S4 是**反证**（构造"CA 密钥 ≠ 叶子密钥"的链，证明只读第一张必然不匹配）。
+- `scripts/verify_device.mjs` — V1 设备连接 / V2 **SPKI 公钥比对**（不是证书指纹，且**必须拆链逐张比** —— AGC 的 `.cer` 是 3 张的链，只读第一张会拿到根 CA 导致误报）/ V3 安装 / V4-V5 冷启+进程存活 / V6 **日志免疫（命中即失败，即使 UI 正常）** / V7 控件树含 XComponent（白屏判定）/ V8 截图留证。`--self-test` 含 11 条断言，其中 S4 是**反证**（构造"CA 密钥 ≠ 叶子密钥"的链，证明只读第一张必然不匹配）。
 - `scripts/eval_report.mjs` — 三个验收数字聚合，每个数字都带 `source: {file, field}` 可追溯；算不出的写"无法计算"，不写满分。附 `reproduce` 复现指令链。
 
 ### 消费侧审计（第三方适配包）

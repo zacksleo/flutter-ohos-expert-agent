@@ -367,7 +367,11 @@ async function mainFn() {
       metrics: evalJson ? {
         compileSuccess: evalJson.metrics?.compileSuccess?.value ?? null,
         featureCompleteness: evalJson.metrics?.featureCompleteness?.display ?? null,
-        featureRatio: evalJson.metrics?.featureCompleteness?.ratio ?? null,
+        // ★ 取 value，不是 ratio。eval-report 的完备度数值字段叫 value
+        //   （原生 ratio 只在自检内部用），取错就等于把"数字"这一栏留空 ——
+        //   实测表现为 pipeline.json 里 featureRatio=null 而 eval-report 里是 1，
+        //   accept 却仍为 true：一个空的数字配一个通过结论，复核的人无法重算。
+        featureRatio: evalJson.metrics?.featureCompleteness?.value ?? null,
         manualEdits: evalJson.metrics?.manualEdits?.value ?? null,
         blockers: evalJson.blockers ?? [],
       } : null,

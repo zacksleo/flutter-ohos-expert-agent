@@ -53,9 +53,10 @@ projects:
     commit: "c03ed82a855cea97847cb58a2b7e273ecd9d9337"
     commitDate: "2021-08-07"
     license: MIT
-    loc: 4183
-    locSource: estimated
-    dartFiles: 34
+    loc: 4289
+    locSource: measured
+    locNote: "2026-11-10 在 _cache 副本上实测（benchmark_audit --project，totalLines 口径，排除平台目录）；原估算 4183 偏差 -2%，实测后改为 4289"
+    dartFiles: 35
     depCount: 8
     pluginCount: 4
     plugins:
@@ -80,9 +81,10 @@ projects:
     commit: "b09736833197a9cfb3de39ffe8db2f7c1508056a"
     commitDate: "2024-07-25"
     license: Apache-2.0
-    loc: 5363
-    locSource: estimated
-    dartFiles: 140
+    loc: 5517
+    locSource: measured
+    locNote: "2026-11-10 在 _cache 副本上实测（totalLines 口径，排除 ios/android 目录）；原估算 5363 偏差 -3%；仓库含 Pods 等 158MB 非 Dart 内容，磁盘体积不可当规模指标"
+    dartFiles: 141
     depCount: 23
     pluginCount: 4
     plugins:
@@ -106,9 +108,10 @@ projects:
     commit: "3759d32049771096b172b99400edae6d4f1a2557"
     commitDate: "2025-08-24"
     license: Apache-2.0
-    loc: 13717
-    locSource: estimated
-    dartFiles: 23
+    loc: 10148
+    locNote: "2026-11-10 在 _cache 副本上实测（benchmark_audit --project）；原估算 13717 偏高 35%"
+    locSource: measured
+    dartFiles: 25
     depCount: 34
     pluginCount: 8
     plugins:
@@ -137,8 +140,9 @@ projects:
     commit: "be0cfa2fa54a234d0e91beebda0f88f3c485a850"
     commitDate: "2022-08-30"
     license: MIT
-    loc: 18670
-    locSource: estimated
+    loc: 16008
+    locNote: "2026-11-10 在 _cache 副本上实测；原估算 18670 偏高 17%"
+    locSource: measured
     dartFiles: 199
     depCount: 41
     pluginCount: 12
@@ -172,9 +176,10 @@ projects:
     commit: "28058005d30294fa8466491c845875703009d67d"
     commitDate: "2026-10-29"
     license: MIT
-    loc: 31635
+    loc: 31858
+    locNote: "2026-11-10 在 _cache 副本上复测；此前 tarball 口径为 31635，差异来自副本内生成代码"
     locSource: measured
-    dartFiles: 192
+    dartFiles: 193
     depCount: 25
     pluginCount: 7
     plugins:
@@ -203,9 +208,10 @@ projects:
     commit: "a46b87c83dbabac71fccff857faca1b471ae9c96"
     commitDate: "2026-11-07"
     license: Apache-2.0
-    loc: 29553
-    locSource: estimated
-    dartFiles: 581
+    loc: 203791
+    locSource: measured
+    locNote: "2026-11-10 实测（totalLines 口径）；原估算 29553 低估约 7 倍 —— 含 776 个 dart 文件与生成代码，估算值不可用于规模分层"
+    dartFiles: 776
     depCount: 65
     pluginCount: 14
     plugins:
@@ -240,9 +246,10 @@ projects:
     commit: "f5e6565a60be06af28ea06c0202cbc85c26e81f6"
     commitDate: "2026-10-25"
     license: Apache-2.0
-    loc: 48507
-    locSource: estimated
-    dartFiles: 293
+    loc: 62550
+    locSource: measured
+    locNote: "2026-11-10 实测（totalLines 口径）；原估算 48507 偏低 22%"
+    dartFiles: 331
     depCount: 54
     pluginCount: 13
     plugins:
@@ -322,9 +329,10 @@ projects:
     commitDate: "2026-11-08"
     license: Apache-2.0
     subdir: app
-    loc: 155163
-    locSource: estimated
-    dartFiles: 273
+    loc: 124853
+    locNote: "2026-11-10 在 _cache/l3_localsend/app 实测（monorepo 子目录）；原估算 155163 偏高 24%"
+    locSource: measured
+    dartFiles: 295
     depCount: 58
     pluginCount: 20
     plugins:

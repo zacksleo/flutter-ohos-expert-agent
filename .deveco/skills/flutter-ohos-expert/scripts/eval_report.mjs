@@ -172,6 +172,36 @@ function judgeFeatures(verification, manifest) {
 }
 
 /**
+ * 清单形态判别：probe（探针结果，逐条带 status）/ expectation（期望清单，只有 expect）/ none。
+ *
+ * 为什么不能按文件名判：两者都叫 features.json，内容结构也像 —— 都长 features[]。
+ * 唯一可靠的区分是"有没有 status"。判错方向的两个后果都很严重：
+ *   期望清单当结果 → 完备度恒 0%（看起来像迁移全失败）；
+ *   结果清单当期望 → 口径反了，可能把失败算成待测。
+ */
+export function manifestKind(manifest) {
+  const arr = manifest?.features;
+  if (!Array.isArray(arr) || arr.length === 0) return 'none';
+  return arr.some((f) => typeof f.status === 'string') ? 'probe' : 'expectation';
+}
+
+/**
+ * 审计对象校验：git 的 toplevel 必须就是工程目录本身。
+ *
+ * 实测事故：工程目录被外层仓库 gitignore 时，`git -C <工程> status` 会向上取到
+ * 外层仓库 —— 外层干净时给 0（什么都没审计到却报 0 处），外层有改动时给出
+ * 与工程无关的文件（报 3 处）。两种都是假数，所以必须先验 toplevel。
+ */
+export function isOwnRepo(toplevel, projectDir) {
+  if (!toplevel) return false;
+  try {
+    return path.resolve(toplevel) === path.resolve(projectDir);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * 人工修复数：git 快照对比。
  *
  * 判定"是不是 agent 产出的变更"靠 .flutter-ohos/provenance.json —— 由各阶段脚本写盘时追加。
@@ -183,6 +213,28 @@ async function countManualEdits(projectDir, outDir) {
   const prov = await readJson(provPath);
   const known = new Set((prov.value?.written ?? []).map((w) => w.path ?? w));
   const hasProv = Boolean(prov.value);
+
+  // ★ 必须先确认审计对象是"工程自己的仓库"，否则这个数字毫无意义。
+  //   实测事故：工程目录 `benchmarks/_cache/l1_ollama` 被外层仓库 gitignore，
+  //   `git -C <工程> status` 会**向上找到外层仓库**并返回外层仓库的改动，
+  //   于是"人工修复 3 处"里出现的是 build.mjs / run_pipeline.mjs / results 目录 ——
+  //   全是本仓库自己的文件，与迁移工程无关。反过来，外层仓库干净时会得到 0，
+  //   那又是另一种假象：什么都没审计到，却报 0 处。
+  //   两种错都不可接受，因此要求 toplevel 必须等于工程目录，否则返回 null。
+  const top = await run('git', ['-C', projectDir, 'rev-parse', '--show-toplevel'], { timeoutMs: 30_000 });
+  const toplevel = top.ok ? top.stdout.trim() : null;
+  const sameRepo = isOwnRepo(toplevel, projectDir);
+  if (!sameRepo) {
+    return {
+      count: null,
+      tracked: false,
+      toplevel: toplevel ? path.relative(process.cwd(), toplevel) : null,
+      note: toplevel
+        ? `工程目录不是独立 git 仓库（git 顶层是 ${path.relative(process.cwd(), toplevel) || '.'}）—— `
+          + '读到的改动属于外层仓库，不能当作本工程的人工修复数；不判 0'
+        : '不是 git 仓库或 git 不可用，无法审计人工修复（不判 0）',
+    };
+  }
 
   const gitCheck = await run('git', ['-C', projectDir, 'status', '--porcelain'], { timeoutMs: 60_000 });
   if (!gitCheck.ok) {
@@ -261,6 +313,12 @@ function buildBlockers({ project, gates, features, manual, triageStats, manifest
   }
 
   if (features.ratio != null && features.ratio < 0.8) blockers.push(`功能完备度 ${(features.ratio * 100).toFixed(1)}% < 80%`);
+  // 完备度算不出来时不能默默放行 —— 三项指标缺一项就不是"可交付"。
+  if (features.ratio == null) {
+    blockers.push(features.wrongManifest
+      ? '功能完备度：--manifest 指向的是期望清单（无 status），不是探针结果 —— 拒绝折算，不判通过'
+      : '功能完备度无法计算（缺探针结果 features.json）—— 不判通过');
+  }
   if (manual.count != null && manual.count > 0) blockers.push(`人工修复 ${manual.count} 处（要求 0）`);
   if (manual.count === null) blockers.push('人工修复数无法计算（非 git 仓库）—— 不判通过');
   if (triageStats?.undetermined > 0) blockers.push(`判型有 ${triageStats.undetermined} 个未判定`);
@@ -447,6 +505,29 @@ async function mainFn() {
         JSON.stringify(r));
     }
 
+    // E16 清单形态判别：只认"有 status"的才是探针结果；期望清单必须被识别出来（负向）
+    {
+      const probe = { features: [{ id: 'F1', status: 'PASS' }, { id: 'F2', status: 'FAIL' }] };
+      const expect = { schema: 'feature-manifest@1', features: [{ id: 'F1', expect: { text: '设置' } }] };
+      const empty = { features: [] };
+      const pass = manifestKind(probe) === 'probe'
+        && manifestKind(expect) === 'expectation'
+        && manifestKind(empty) === 'none'
+        && manifestKind(null) === 'none';
+      push('E16', '清单形态：有 status 判 probe，只有 expect 判 expectation，空/null 判 none（负向：期望清单不得被当成结果）',
+        pass, `${manifestKind(probe)}/${manifestKind(expect)}/${manifestKind(empty)}/${manifestKind(null)}`);
+    }
+
+    // E17 审计对象：toplevel 必须等于工程目录；外层仓库/无仓库都不算（负向）
+    {
+      const ok = isOwnRepo('/work/proj', '/work/proj');
+      const outer = isOwnRepo('/work', '/work/proj');
+      const none = isOwnRepo(null, '/work/proj');
+      const pass = ok === true && outer === false && none === false;
+      push('E17', '审计对象：toplevel==工程目录才算可审计；外层仓库或非仓库必须拒绝（负向）',
+        pass, `ok=${ok} outer=${outer} none=${none}`);
+    }
+
     const failed = results.filter((r) => !r.pass);
     await emit({
       schema: 'flutter-ohos-expert/eval-selftest@1',
@@ -472,6 +553,11 @@ async function mainFn() {
   const manifestPath = args.manifest ?? path.join(dir, 'features.json');
   const manifest = (await readJson(manifestPath)).value ?? null;
 
+  // 清单形态判别：探针结果每条都带 status；期望清单（feature-manifest@1）只有 expect。
+  // 两者的 features 数组长得像，取数口径却完全不同 —— 必须按形态分流，不能靠文件名。
+  const kind = manifestKind(manifest);
+  const isProbeManifest = kind === 'probe';
+
   // ── ① 编译成功率（单项目口径；多项目由 benchmarks/projects.yaml 汇总）──
   const project = judgeProject({
     build: build.value ?? null,
@@ -480,7 +566,22 @@ async function mainFn() {
   });
 
   // ── ② 功能完备度 ──
-  const features = judgeFeatures(verification.value ?? null, manifest);
+  //
+  // ★ 只有"探针结果"才能折算完备度。实测踩到：把功能清单（期望清单，
+  //   feature-manifest@1，只有 expect 没有 status）当成 --manifest 传进来，
+  //   judgeFeatures 找不到 status → 逐条 PASS 数为 0 → 报"完备度 0.0%（0/15）"。
+  //   这个数字看起来像"迁移彻底失败"，真相是"喂错了文件"。必须显式拒绝，
+  //   不能让一个参数事故冒充质量结论。
+  const expectationOnly = kind === 'expectation';
+  const features = expectationOnly
+    ? {
+        total: null,
+        reached: null,
+        ratio: null,
+        note: '传入的是期望清单（无 status 字段），不是探针结果 —— 拒绝折算（请指向 <state>/features.json）',
+        wrongManifest: true,
+      }
+    : judgeFeatures(verification.value ?? null, manifest);
 
   // ── ③ 人工修复数 ──
   const manual = await countManualEdits(projectDir, dir);
@@ -543,7 +644,16 @@ async function mainFn() {
         failed: features.failed ?? 0,
         skipped: features.skipped ?? 0,
         note: features.note,
-        source: { file: 'features.json + api-coverage.json + verification-report.json', field: 'checks[id=V6,V7,V9]' },
+        // 取数来源按实际清单形态写，不写死。
+        // 实测教训：探针模式（features 每条带 status+logClean）被写成
+        // "checks[id=V6,V7,V9]" 后，数字对但出处错 —— 复核的人按这个字段去找
+        // 会找不到依据，等于给了一个假的可追溯性。
+        source: {
+          file: 'features.json + verification-report.json',
+          field: isProbeManifest
+            ? 'features[].status/logClean + checks[id=V6,V7,V10]'
+            : 'checks[id=V6,V7,V9]（[E2E] 自报口径）',
+        },
       },
       manualEdits: {
         value: manual.count,

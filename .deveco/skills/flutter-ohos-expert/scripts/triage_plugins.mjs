@@ -355,6 +355,48 @@ export function detectFederated(pkg) {
 }
 
 /**
+ * 桌面专属联邦插件判定（实跑 l1_ollama 的 bitsdojo_window 撞出）。
+ *
+ * 现象：联邦主包 pluginPlatforms 只有 windows/macos/linux，主包无 android/ios 目录，
+ * extractSurface 在主包扫不到原生面 → 命中 N10 被挂成 T2?。但它本就不是移动插件：
+ * 引擎在 ohos 构建时不注册它，工程调用点也被桌面平台守卫保护，鸿蒙根本不触达。
+ *
+ * 两条独立证据同时成立才判 T-PLAT（AGENTS.md 准入要求双证据）：
+ *   ① 结构证据：pluginPlatforms 全部为桌面平台，且不含任何移动平台（android/ios/ohos）
+ *   ② 守卫证据：工程内存在桌面平台分支（Platform.isWindows/isMacOS/isLinux），
+ *      ohos 不匹配 → 落到 else，调用点不触达
+ *
+ * @returns {{isDesktopOnly:boolean, platforms:string[], guardSites:object[], reasons:string[]}}
+ */
+export function detectDesktopOnly(pkg, graph) {
+  const DESKTOP = ['windows', 'macos', 'linux'];
+  const MOBILE = ['android', 'ios', 'ohos'];
+  const platforms = Object.keys(pkg.pluginPlatforms ?? {});
+  const allDesktop = platforms.length > 0 && platforms.every((p) => DESKTOP.includes(p));
+  const noMobile = !platforms.some((p) => MOBILE.includes(p));
+  const reasons = [];
+  if (!allDesktop || !noMobile) {
+    return { isDesktopOnly: false, platforms, guardSites: [], reasons };
+  }
+  reasons.push(
+    `pluginPlatforms 仅含桌面平台 ${platforms.join('/')}，不含 android/ios/ohos`,
+    `主包 dirs 无 android/ios/ohos（${JSON.stringify(pkg.dirs ?? {})}），桌面原生面在子包`,
+  );
+  // 守卫证据：工程内桌面平台分支（inLocalDep=false 即宿主工程自身的分支）
+  const guardSites = (graph?.platform_branches ?? []).filter((b) => {
+    const t = `${b.kind || ''} ${b.text || ''}`;
+    return /Platform\.isWindows|Platform\.isMacOS|Platform\.isLinux/.test(t);
+  });
+  if (guardSites.length) {
+    reasons.push(
+      `工程内存在 ${guardSites.length} 处桌面平台守卫（Platform.isWindows/isMacOS/isLinux）`,
+      'ohos 不匹配任一桌面分支 → 落到 else，桌面调用点不触达',
+    );
+  }
+  return { isDesktopOnly: Boolean(guardSites.length), platforms, guardSites, reasons };
+}
+
+/**
  * 联邦主包的"原生面所在目录"。
  *
  * 返回子包里真实存在 android/ios 目录的那些，供 extractSurface 使用。
@@ -897,6 +939,36 @@ export async function triagePackage(pkg, ctx) {
     ],
   });
 
+  // 桌面专属联邦插件：结构上仅桌面、调用点被桌面守卫保护 → T-PLAT，不挂 T2?。
+  // 必须在 N10 闸门之前判，否则会被当成"子包原生面未定位"误挂起。
+  const desk = detectDesktopOnly(pkg, graph);
+  if (fed.isHub && desk.isDesktopOnly) {
+    chain.push({
+      step: 'C→DESK',
+      question: '这是桌面专属插件吗？鸿蒙是否触达？',
+      answer: '桌面专属，鸿蒙不触达',
+      reasons: desk.reasons,
+    });
+    return {
+      package: pkg.name,
+      version: pkg.version,
+      type: 'T-PLAT',
+      typeLabel: '不适用（桌面专属插件，鸿蒙不注册）',
+      confidence: 'high',
+      decidedBy: 'desktop-only-hub',
+      chain,
+      actions: [{
+        op: 'no-op',
+        note: '不做鸿蒙化。引擎 ohos 构建不注册该插件；桌面调用点被平台守卫保护，鸿蒙不触达',
+      }],
+      gap: null,
+      blockers: [],
+      surface,
+      unresolved: false,
+      summary: `T-PLAT 桌面专属插件（仅 ${desk.platforms.join('/')}），鸿蒙不注册、不触达`,
+    };
+  }
+
   // N10 闸门：联邦主包 + 空 surface，不得据此判 T3。
   // 运行期降级为「单包未判定」，不再抛异常毁掉整轮 ——
   // 护栏仍被显式检查，只是处置从 fail-all 改成 fail-one。
@@ -1321,6 +1393,65 @@ export function runSelfTest() {
     },
   ];
 
+  // ── 桌面专属联邦插件判定（detectDesktopOnly）的正向 + 负向夹具 ──
+  const DESKTOP_HUB = {
+    name: 'bitsdojo_window', version: '0.1.6', srcDir: '/cache/bitsdojo_window-0.1.6',
+    pluginPlatforms: {
+      windows: { default_package: 'bitsdojo_window_windows' },
+      macos: { default_package: 'bitsdojo_window_macos' },
+      linux: { default_package: 'bitsdojo_window_linux' },
+    },
+    dirs: { android: false, ios: false, ohos: false },
+  };
+  const GRAPH_WITH_GUARD = {
+    platform_branches: [
+      { kind: 'Platform.isWindows', text: 'return (Platform.isWindows ||' },
+      { kind: 'Platform.isMacOS', text: 'Platform.isMacOS ||' },
+      { kind: 'Platform.isLinux', text: 'Platform.isLinux ||' },
+    ],
+  };
+  const desktopCases = [
+    {
+      // 正向：仅桌面平台 + 桌面守卫 → 判桌面专属
+      name: '仅桌面平台且有桌面守卫 → isDesktopOnly=true',
+      got: detectDesktopOnly(DESKTOP_HUB, GRAPH_WITH_GUARD).isDesktopOnly,
+      want: true,
+    },
+    {
+      // 负向①：含 android 的联邦插件必须不被误判（这是最危险的误判方向）
+      name: '含 android 平台 → isDesktopOnly=false（负向）',
+      got: detectDesktopOnly(
+        { ...DESKTOP_HUB, pluginPlatforms: { ...DESKTOP_HUB.pluginPlatforms, android: { default_package: 'x_android' } } },
+        GRAPH_WITH_GUARD).isDesktopOnly,
+      want: false,
+    },
+    {
+      // 负向②：结构是桌面但工程无桌面守卫 → 双证据缺一，不判
+      name: '桌面结构但无守卫证据 → isDesktopOnly=false（负向）',
+      got: detectDesktopOnly(DESKTOP_HUB, { platform_branches: [] }).isDesktopOnly,
+      want: false,
+    },
+    {
+      // 负向③：含 ohos 平台 → 不是桌面专属
+      name: '含 ohos 平台 → isDesktopOnly=false（负向）',
+      got: detectDesktopOnly(
+        { ...DESKTOP_HUB, pluginPlatforms: { ...DESKTOP_HUB.pluginPlatforms, ohos: { default_package: 'x_ohos' } } },
+        GRAPH_WITH_GUARD).isDesktopOnly,
+      want: false,
+    },
+  ];
+  const desktopResults = desktopCases.map((c) => {
+    const pass = JSON.stringify(c.got) === JSON.stringify(c.want);
+    return {
+      assertion: 'DESK',
+      desc: c.name,
+      expectThrow: false,
+      didThrow: false,
+      pass,
+      error: pass ? null : `got=${JSON.stringify(c.got)} want=${JSON.stringify(c.want)}`,
+    };
+  });
+
   const structuralResults = structuralCases.map((c) => {
     const pass = JSON.stringify(c.got) === JSON.stringify(c.want);
     return {
@@ -1353,7 +1484,7 @@ export function runSelfTest() {
     };
   });
 
-  const all = [...results, ...structuralResults];
+  const all = [...results, ...structuralResults, ...desktopResults];
   return {
     total: all.length,
     pass: all.filter((r) => r.pass).length,

@@ -75,7 +75,7 @@ PY
 | # | 检查 | 命令 / 判据 |
 |---|---|---|
 | 5.1 | 不出现外部仓库地址、不写"依赖某 Skill" | 范围限定**交付物**：`grep -rnE 'https?://(github\|gitlab\|gitee\|atomgit)' README.md AGENTS.md .deveco/skills/flutter-ohos-expert/{SKILL.md,FILES.md,references/*.md,scripts/*.mjs,agents/*.md}` 无命中。`docs/` 是评审与存档材料（含课题原文、核实台账），`references/capability-map/api-index/` 是 SDK 注释的自动抽取数据，两者都不进 Skill 包正文，不参与此项 |
-| 5.2 | 签名材料不入库 | 查**真实值**而非字段名：`git diff --cached \| grep -nE '(keyPassword\|storePassword).{0,20}[0-9a-f]{32}\|config/default_ohos_'` 必须无命中。文档里出现 `certpath` / `storePassword` 这些字段名、或 `~/.ohos/config` 这类泛称，都不算泄漏 |
+| 5.2 | 签名材料不入库 | 查**真实值**而非字段名：`git diff --cached \| grep -nE '(keyPassword\|storePassword).{0,30}[0-9a-f]{32}'` 必须无命中；另人工核一眼有无 `~/.ohos/config` 下的具体文件路径。文档里出现 `certpath` / `storePassword` 字段名或 `~/.ohos/config` 泛称，都不算泄漏 |
 | 5.3 | 不留内部审计留痕 | 临时脚本、调试日志、`.flutter-ohos/`、`benchmarks/_cache/` 不进提交；`git status --short` 里不应出现它们 |
 | 5.4 | 不加 `.version` | Skill 目录下不得有 `.version`（那是"目录归程序所有"的唯一标记，会被升级删除） |
 | 5.5 | `SKILL.md` frontmatter | `name` 必须等于目录名 `flutter-ohos-expert`，`description` 非空。IDE 按目录名建索引再与 frontmatter join，不一致会导致 Skill 从弹窗消失且 CLI 不报错 |

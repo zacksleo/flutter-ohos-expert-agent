@@ -1,0 +1,15 @@
+schema: flutter-ohos-expert/capability-family@1
+family: storage.paths
+flutter_need: "path_provider —— 应用目录（documents / cache / support / temp）"
+ohos:
+  - module: file.environment
+    syscap: SystemCapability.FileManagement.File.Environment.FolderObtain
+    symbols: 3
+    note: "getUserDocumentDir 等用户目录；应用私有目录走 applicationContext.filesDir/cacheDir"
+evidence:
+  kind: api-index-only
+  detail:
+    - "api-index/by-module.json: file.environment（3 个符号）"
+confidence: medium
+gaps:
+  - "应用私有目录的正确来源是 Context（filesDir/cacheDir），不是 file.environment；索引只能证明模块存在，不能证明映射正确"

@@ -1,0 +1,20 @@
+schema: flutter-ohos-expert/capability-family@1
+family: storage.preferences
+flutter_need: "shared_preferences —— key/value 持久化（get/set/remove/clear/keys）"
+ohos:
+  - module: data.preferences
+    syscap: SystemCapability.DistributedDataManager.Preferences.Core
+    symbols: 22
+    note: "getPreferences / put / get / delete / flush"
+  - module: data.storage
+    syscap: ""
+    symbols: 14
+    note: "ArkTS 侧的 Storage 轻量存储（非 Flutter 路线，仅备选）"
+evidence:
+  kind: code
+  detail:
+    - "benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/shared_preferences_ohos/src/main/ets/shared_preferences/SharedPreferencesOhosPlugin.ets:15 → import data_preferences from '@ohos.data.preferences'"
+    - "api-index/by-module.json: data.preferences.syscaps"
+confidence: high
+gaps:
+  - "主包 shared_preferences 2.5.6 与适配包 2.2.0 minor 号不对齐（triage 已告警）；l1_ollama 未触发新 API，属已知风险"

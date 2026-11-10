@@ -1,0 +1,16 @@
+schema: flutter-ohos-expert/capability-family@1
+family: media.tts
+flutter_need: "flutter_tts —— 文本转语音合成与播报"
+ohos:
+  - module: ai.textToSpeech
+    syscap: SystemCapability.AI.TextToSpeech
+    symbols: 17
+    note: "createEngine / speak / stop / isSpeaking"
+evidence:
+  kind: api-index-only
+  detail:
+    - "api-index/by-module.json: ai.textToSpeech（17 个符号，syscap SystemCapability.AI.TextToSpeech）"
+confidence: medium
+gaps:
+  - "本机未安装 flutter_tts 的 ohos 实现到 entry/oh_modules（走 pub-cache git path），只有索引级证据，未做代码级核对"
+  - "引擎离线包是否预置决定 speak 是否静默失败，需真机验证"

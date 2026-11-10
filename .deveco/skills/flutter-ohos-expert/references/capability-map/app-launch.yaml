@@ -1,0 +1,23 @@
+schema: flutter-ohos-expert/capability-family@1
+family: app.launch
+flutter_need: "url_launcher —— 拉起外部应用 / 打开链接"
+ohos:
+  - module: ability.ability
+    syscap: SystemCapability.Ability.AbilityRuntime.FAModel
+    symbols: 7
+    note: "startAbility(want) 是唯一落地手段"
+  - module: ability.wantConstant
+    syscap: SystemCapability.Ability.AbilityBase
+    symbols: 3
+    note: "Action 常量（如 ACTION_VIEW_DATA）"
+  - module: file.fileuri
+    syscap: SystemCapability.FileManagement.AppFileService
+    symbols: 2
+    note: "file:// URI 需要转换后放进 want.uri"
+evidence:
+  kind: code
+  detail:
+    - "…/entry/oh_modules/url_launcher_ohos/src/main/ets/components/plugin/UrlLauncher.ets:18-20 → Want / wantConstant / fileuri"
+confidence: high
+gaps:
+  - "未声明目标 ability 时 startAbility 抛 16000001，需按 errorCode 分类，不能统一报'打不开'"

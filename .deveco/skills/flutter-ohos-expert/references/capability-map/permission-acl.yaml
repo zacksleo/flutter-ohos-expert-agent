@@ -1,0 +1,20 @@
+schema: flutter-ohos-expert/capability-family@1
+family: permission.acl
+flutter_need: "permission_handler —— 运行时权限申请与状态查询"
+ohos:
+  - module: abilityAccessCtrl
+    syscap: SystemCapability.Security.AccessToken
+    symbols: 10
+    note: "createAtManager / requestPermissionsFromUser / checkAccessToken"
+  - module: permissions
+    syscap: SystemCapability.Security.AccessToken
+    symbols: 1
+    note: "Permissions 枚举，取值须与 module.json5 requestPermissions 的 name 逐字一致"
+evidence:
+  kind: code
+  detail:
+    - "…/entry/oh_modules/permission_handler_ohos/src/main/ets/components/plugin/PermissionHandlerOhosPlugin.ets:16 → import abilityAccessCtrl, { Permissions } from '@ohos.abilityAccessCtrl'"
+    - "…/PermissionHandlerOhosPlugin.ets:10 → import Want from '@ohos.app.ability.Want'（拉起授权设置页）"
+confidence: high
+gaps:
+  - "requestPermissionsFromUser 必须 await 且有兜底（P-32）；缺声明时 checkAccessToken 恒 false，会被误判成'用户拒绝'"

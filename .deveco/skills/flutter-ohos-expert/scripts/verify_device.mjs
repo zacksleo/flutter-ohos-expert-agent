@@ -31,6 +31,7 @@
  */
 
 import path from 'node:path';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import {
   ARTIFACTS,
@@ -112,6 +113,39 @@ export function filterImmuneLogLines(rawLog, bundleName) {
  *   ② detail 里出现平台回传的 PlatformException(<不支持码>) / result.error(...)。
  * 仅有 Dart 本地异常、超时描述、空 detail 的一律标为疑似伪装，拉红 V9。
  */
+/**
+ * DevEco 自带 JBR 的 java 路径（实跑 l1_ollama 撞出）。
+ * 纯命令行机器常无独立 JDK，PATH 里的 /usr/bin/java 是无 JRE 的占位 stub，
+ * 真正可用的 JRE 是 DevEco 内置的 JBR。
+ */
+export function jbrJavaPath(devecoRoot, platform = process.platform) {
+  if (!devecoRoot) return null;
+  if (platform === 'darwin') return path.join(devecoRoot, 'jbr', 'Contents', 'Home', 'bin', 'java');
+  if (platform === 'win32') return path.join(devecoRoot, 'jbr', 'bin', 'java.exe');
+  return path.join(devecoRoot, 'jbr', 'bin', 'java');
+}
+
+/**
+ * 解析可用的 java 运行时：JAVA_HOME > DevEco JBR > PATH 兜底。
+ * @returns {Promise<{path:string|null, source:string}>}
+ */
+export async function resolveJavaRuntime({ cwd, devecoRoot } = {}) {
+  const exe = process.platform === 'win32' ? 'java.exe' : 'java';
+  if (process.env.JAVA_HOME) {
+    const j = path.join(process.env.JAVA_HOME, 'bin', exe);
+    if (await isFile(j)) return { path: j, source: 'JAVA_HOME' };
+  }
+  const root = devecoRoot ?? (process.platform === 'darwin'
+    ? '/Applications/DevEco-Studio.app/Contents'
+    : process.platform === 'win32'
+      ? 'C:\\Program Files\\Huawei\\DevEco Studio'
+      : path.join(os.homedir(), 'deveco-studio'));
+  const jbr = jbrJavaPath(root);
+  if (jbr && await isFile(jbr)) return { path: jbr, source: 'deveco-jbr' };
+  const t = await resolveTool('java', { cwd });
+  return t?.path ? { path: t.path, source: t.source ?? 'PATH' } : { path: null, source: 'not-found' };
+}
+
 export function findAmbiguousUnsupported(features) {
   const codeRe = /(NOT_SUPPORTED|NOT_AVAILABLE|UNAVAILABLE|UNSUPPORTED|not[_-]?(available|supported))/i;
   const platformRe = /(PlatformException\s*\([^)]*(NOT_SUPPORTED|NOT_AVAILABLE|UNAVAILABLE)|result\.error\s*\()/i;
@@ -365,6 +399,18 @@ async function mainFn() {
       push('S11 已求值 PASS / 负向用例预期异常文本 / 非 PASS 状态都不误报',
         findSuspectPassDetails(realPass).length === 0,
         JSON.stringify(findSuspectPassDetails(realPass).map((f) => f.api)));
+
+      // 12) JBR java 路径：三平台各自正确，空根返回 null（不猜）
+      const mac = jbrJavaPath('/Applications/DevEco-Studio.app/Contents', 'darwin');
+      const win = jbrJavaPath('C:\\Program Files\\Huawei\\DevEco Studio', 'win32');
+      const lin = jbrJavaPath('/home/u/deveco-studio', 'linux');
+      const none = jbrJavaPath(null, 'darwin');
+      push('S12 JBR java 路径三平台正确，空根返回 null',
+        mac.endsWith(path.join('jbr', 'Contents', 'Home', 'bin', 'java'))
+        && win.endsWith(path.join('jbr', 'bin', 'java.exe'))
+        && lin.endsWith(path.join('jbr', 'bin', 'java'))
+        && none === null,
+        JSON.stringify({ mac, win, lin, none }));
     } finally {
       try { await rm(tmp, { recursive: true, force: true }); } catch { /* 忽略 */ }
     }
@@ -520,7 +566,11 @@ async function mainFn() {
     if (!(await isFile(signTool))) {
       return { status: 'skip', detail: `找不到 hap-sign-tool.jar（${signTool}），无法验证签名产物` };
     }
-    const java = (await resolveTool('java', { cwd: projectDir }))?.path ?? 'java';
+    const javaRes = await resolveJavaRuntime({ cwd: projectDir });
+    if (!javaRes.path) {
+      return { status: 'fail', critical: true, detail: '找不到可用的 java 运行时（JAVA_HOME/DevEco JBR/PATH 均无），无法 verify-app' };
+    }
+    const java = javaRes.path;
     const outDir = path.join(projectDir, '.flutter-ohos');
     const chainOut = path.join(outDir, '.verify-chain.cer');
     const profOut = path.join(outDir, '.verify-profile.p7b');
@@ -530,7 +580,7 @@ async function mainFn() {
       '-inFile', hapPath, '-outCertChain', chainOut, '-outProfile', profOut,
     ], { cwd: projectDir, timeoutMs: 120_000 });
 
-    const evidence = [evidenceFromRun(vr, { maxLines: 12 })];
+    const evidence = [`java 运行时：${javaRes.source} → ${java}`, evidenceFromRun(vr, { maxLines: 12 })];
     if (!vr.ok) {
       return {
         status: 'fail', critical: true,

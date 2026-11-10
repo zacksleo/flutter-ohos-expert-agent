@@ -146,3 +146,8 @@ node .deveco/skills/flutter-ohos-expert/scripts/run_pipeline.mjs \
    属可优化项（缓存分型结果），本次未动。
 4. `SDK 元数据根`（API 20）与 `构建 SDK`（API 26）分处两个目录是**本机既定形态**：
    doctor 的 `env.sdk.api_versions` 跨根聚合已覆盖，不构成缺陷。
+5. **`l1_ollama/provenance.json` 是事后补档**：本次 `pipeline.json` 生成时，eval 阶段只归档
+   `eval-report.json`，不归档 provenance —— 导致"从结果目录复算"会把工具改动算成 1 处人工
+   （与 accept 时的 0 处矛盾）。归档清单已补上 provenance，本目录的 provenance 是从
+   `<工程>/.flutter-ohos/provenance.json` 原样复制过来的，内容未改动。
+   为保持 `pipeline.json` 是"那次运行的真实记录"，未回写修改它。

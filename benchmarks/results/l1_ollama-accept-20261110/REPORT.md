@@ -151,3 +151,9 @@ node .deveco/skills/flutter-ohos-expert/scripts/run_pipeline.mjs \
    （与 accept 时的 0 处矛盾）。归档清单已补上 provenance，本目录的 provenance 是从
    `<工程>/.flutter-ohos/provenance.json` 原样复制过来的，内容未改动。
    为保持 `pipeline.json` 是"那次运行的真实记录"，未回写修改它。
+6. **口径自检的入口**：本文的三个数字可用 `node scripts/acceptance_scorecard.mjs` 复算
+   （11 个检查点、权重 104，每条带 evidence）。当前整体完成度 84.6%（88/104），
+   未通过的两项是 C4「分母未冻结」（10 条基准待评审）与 C7「分型覆盖 2/10」——
+   后者被上游依赖的真实阻塞卡住：`l1_ebook`（flutter-icons）、`l2_folio`（auto_size_text
+   走 `git://`）、`l3_localsend`（permission_handler_windows_noop）都要求直连 GitHub
+   拉 git 源，`l1_osc` 则卡在 2021 年代码的空安全迁移。这些不计入分子，也不做粉饰。

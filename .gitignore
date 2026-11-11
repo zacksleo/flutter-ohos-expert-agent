@@ -16,3 +16,8 @@ node_modules/
 benchmarks/_cache/
 benchmarks/results/**/ohos/
 benchmarks/results/**/build/
+
+# 运行产物不入库：中间态 JSON 可由一条命令重新生成，进仓库只会让 diff 变噪音
+benchmarks/results/benchmark-3proj-*/**/*.json
+benchmarks/results/toolchain-*/**/*.json
+benchmarks/snapshots/*.json

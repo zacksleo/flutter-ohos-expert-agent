@@ -25,9 +25,14 @@ import {
   ARTIFACTS, HOME, ProbeReport, exists, isDir, isFile, readText, readJson,
   run, emit, parseArgs, main, probePlatform, resolveSdkRoot, readSdkPkgVersions,
   collectSdkAcrossRoots,
-  resolveTool, resolveFlutter,
+  resolveTool, resolveFlutter, walk,
   evidenceFromRun, headLines,
 } from './shared/utils.mjs';
+import {
+  detect as detectDevecoCli, install as installDevecoCli,
+  probeGlobalWritable, inferChannel, DEVECO_CLI_PKG, DEVECO_CLI_BIN,
+  INSTALL_DEFAULT_TIMEOUT_MS,
+} from './shared/deveco-cli.mjs';
 
 const SEMVER_MIN_JDK = 17;
 
@@ -538,6 +543,58 @@ async function checkToolchain(rep, ctx) {
       };
     });
   }
+
+  // ── devecocli ──
+  //
+  // ★ 为什么它是工具链里**必查**的一项，而不是可选：
+  //   鸿蒙侧的签名 / 打包 / 装机 / 看日志**全部委托给它**（本 Skill 不重实现）。
+  //   而它不是 DevEco Studio 的附属品 —— 是独立的 npm 全局包 `@deveco/deveco-cli`。
+  //   只装过 DevEco Studio 的机器上它**不存在**，于是"前置检查发现没有 → 用户卡住"
+  //   成了最常见的第一道坎。这一步就是要把这道坎显式化，并提供自动跨过去的手段。
+  //
+  // ★ critical 的取值要分清：
+  //   "能不能构建出 hap" 不依赖它（hvigorw 就够），所以**不该卡 Gate 1**；
+  //   但"签名/装机/上架"依赖它，缺了就必须让用户立刻知道。
+  //   取 warn + 明确的 autofix，而不是 fail —— 卡死闸门会让只想先跑通构建的人无法继续。
+  await rep.guarded('env.tool.devecocli', 'toolchain', 'devecocli 可用（签名/装机/分发依赖它）', async () => {
+    const info = await detectDevecoCli();
+    ctx.devecoCli = info;
+
+    if (info.found) {
+      const ch = info.channel === 'stable' ? '稳定通道' : info.channel;
+      return {
+        status: 'pass',
+        critical: false,
+        detail: `${info.version}（${ch}，来源 ${info.source}）`,
+        evidence: info.evidence,
+      };
+    }
+
+    const w = await probeGlobalWritable();
+    return {
+      status: 'warn',
+      critical: false,
+      detail: `${DEVECO_CLI_BIN} 未安装 —— 签名/装机/上架会做不了（构建本身不受影响）`,
+      evidence: [
+        info.evidence,
+        '',
+        `npm 全局目录：${w.prefix ?? '(读不到)'}｜${w.writable ? '可写，可自动安装' : w.reason}`,
+        '',
+        '本 Skill 可以直接补上这一步（不会用 sudo）：',
+        '  node scripts/doctor.mjs --fix',
+      ].join('\n'),
+      // ★ autofix 只声明"能不能自动修"，**不在这里真的去装**。
+      //   探测必须是只读的：用户可能只是在体检别人的机器，
+      //   "跑一次 doctor 就偷偷装了个全局包"不可接受。真正动手在 --fix 分支里。
+      autofix: {
+        applied: false,
+        action: `npm i -g ${DEVECO_CLI_PKG}@stable`,
+        ok: false,
+        available: w.writable,
+        skipReason: w.writable ? null : w.reason,
+      },
+    };
+  });
 }
 
 /** ⑦ 环境变量 —— 镜像源与关键变量 */
@@ -958,6 +1015,20 @@ const EXPECTED_CATEGORIES = [
  */
 const EXPECTED_STAR_COUNT = 6;
 
+/**
+ * 判定一条检查项是否"没跑成"（内部抛异常），而不是"跑完发现有问题"。
+ *
+ * 这两件事必须分开：前者意味着报告里那一行是**假的** —— 它看起来做了检测、
+ * 给出了结论，实际上代码在到达结论之前就炸了，`guarded` 只是把异常兜成了 fail。
+ *
+ * 抽成纯函数是为了让这条判据本身可被合成用例验证：本机标准路径就能找到
+ * dart-sdk-ohos，真实数据里永远不出现崩溃项，只靠真实数据这条断言恒真。
+ */
+function isCrashedCheck(c) {
+  const CRASH = /抛出异常|is not defined|ReferenceError|TypeError|is not a function/;
+  return CRASH.test(`${c?.evidence ?? ''}${c?.detail ?? ''}`);
+}
+
 async function mainFn() {
   if (process.argv.includes('--self-test')) {
     const results = [];
@@ -1016,6 +1087,114 @@ async function mainFn() {
         dup.length ? `重复：${[...new Set(dup)].join(',')}` : `${ids.length} 个 id 全唯一`);
     }
 
+    // D13 ★ 任何检查项都不得以"检测过程抛出异常"收场
+    //
+    //   真实事故（2026-11-12 在 l1_ollama 上抓到）：
+    //   `star.invalid_sdk_hash` 调用了 `walk()`，但 doctor.mjs 的 import 列表里没有它。
+    //   于是这条 ★ 判据**一次都没真正执行过**，`guarded` 把 ReferenceError 兜成了一个
+    //   `fail: 检测过程抛出异常：walk is not defined`。
+    //
+    //   为什么 D1–D6 全绿却抓不到：它们只检查"检查项有没有注册、id 唯不唯一、evidence 有没有"，
+    //   全都是**结构**断言。一条判据内部炸掉，结构上一应俱全 —— 照样 PASS。
+    //   这是"断言检查了外壳、没检查内核"的典型。
+    //
+    //   判据：evidence 里出现 "抛出异常" / "is not defined" / "TypeError" / "ReferenceError"
+    //   就是"这条检查没跑成"，必须红。**"没跑成"和"跑了发现有问题"是两件事**，
+    //   前者意味着报告里那一行是假的。
+    {
+      const crashed = checks.filter((c) => isCrashedCheck(c));
+      // ★ 正例不够：本机标准路径就能找到 dart-sdk-ohos，`walk` 兜底分支根本不执行，
+      //   所以"删掉 walk 的 import"在本机仍然全绿 —— 变异测试当场揭穿了这一点。
+      //   必须补一个**合成崩溃项**，证明这条断言真的会红，否则它只是又一个恒真断言。
+      const synthetic = isCrashedCheck({
+        id: 'synthetic.crash', status: 'fail',
+        detail: '检测过程抛出异常：walk is not defined',
+        evidence: 'ReferenceError: walk is not defined',
+      });
+      push('D13', '任何检查项都不得以"检测过程抛出异常"收场（那是没跑成，不是跑出了问题）',
+        crashed.length === 0 && synthetic === true,
+        crashed.length
+          ? `${crashed.length} 项内部崩溃：${crashed.map((c) => `${c.id}(${(c.detail ?? '').slice(0, 60)})`).join(' | ')}`
+          : `${checks.length} 项检查全部正常执行完成；合成崩溃项可被识别=${synthetic}`);
+    }
+
+    // ── D7–D11 devecocli 探测/安装链路 ──
+    //
+    // ★ 这一组必须存在，因为**本机永远是"已安装"**，未安装分支
+    //   平时一次都不会被走到。而它恰恰是新用户遇到的第一条分支 ——
+    //   不写断言就等于把最常触发的那条路径留成未测代码。
+    //   手段是直接调 shared/deveco-cli.mjs 的纯函数/注入参数，不依赖本机环境。
+
+    // D7 devecocli 必须是工具链里的独立检查项（不能悄悄没有）
+    {
+      const c = checks.find((x) => x.id === 'env.tool.devecocli');
+      push('D7', 'devecocli 必须是独立的检查项（签名/装机/分发全依赖它，缺了必须显式报）',
+        Boolean(c), c ? `status=${c.status} critical=${c.critical}` : '缺失该项');
+    }
+
+    // D8 devecocli 不得阻塞 Gate 1（构建本身不依赖它，卡死闸门会挡住"只想先跑通构建"的人）
+    {
+      const c = checks.find((x) => x.id === 'env.tool.devecocli');
+      push('D8', 'devecocli 缺了也不能卡 Gate 1（它只影响签名/分发，不影响 build hap）',
+        c ? c.critical === false : false,
+        c ? `critical=${c.critical}` : '缺失该项');
+    }
+
+    // D9 channel 推断：stable / latest / prerelease / unknown 四档都要对
+    {
+      const cases = [
+        ['1.3.0-stable', 'stable'],
+        ['1.3.12', 'latest'],
+        ['1.2.0-beta.1', 'prerelease'],
+        ['1.0.0-rc1', 'prerelease'],
+        ['', 'unknown'],
+      ];
+      const bad = cases.filter(([v, want]) => inferChannel(v) !== want);
+      push('D9', 'inferChannel 正确区分 stable/latest/prerelease/unknown',
+        bad.length === 0,
+        bad.length ? `错：${bad.map(([v, w]) => `${v}→${inferChannel(v)}(期望${w})`).join(',')}` : `${cases.length} 例全对`);
+    }
+
+    // D10 ★ 安装入口必须拒绝"全局目录不可写"，且**不 fallback 到 sudo**
+    //
+    //   这是最重要的一条负向断言：提权安装会留下"root 所有 → 后续 update 失败"的僵局，
+    //   比不装更难排查。断言方式：注入一个不可写的 prefix 观察返回值。
+    {
+      const r = await installDevecoCli({ channel: 'stable', _forceUnwritable: true });
+      push('D10', '全局目录不可写时拒绝自动安装，且绝不 sudo 提权',
+        r.ok === false && /不提权|不用 sudo|放弃自动安装/.test(r.evidence),
+        `ok=${r.ok} evidence首行=${(r.evidence || '').split('\n')[0]}`);
+    }
+
+    // D11 版本读取必须走 package.json（毫秒级），不能默认执行 `--version`（实测 4.8s）
+    //
+    //   ★ 上一版这条写的是 `!info.found || viaPkg || viaExec` —— 只要走了 exec 也算过。
+    //   那等于：一旦有人把实现改回"先跑 --version"，它照样绿。**一条放过它本该防住的
+    //   那个改动的断言，等于没有。** 现在改为结构化字段直接判：
+    //   本机已安装标准 npm 布局的包，就**必须** `executedCli === false`。
+    //   （只需在 npm 标准布局下成立；非标准布局走 exec 兜底属于合理降级，
+    //     用 `source` 区分，见下一行。）
+    {
+      const info = await detectDevecoCli();
+      const standardLayout = info.found && (info.source === 'PATH' || info.source === 'workbuddy-node' || info.source === 'npm-global');
+      push('D11', '已安装时优先读 package.json 取版本（避免 `--version` 固定 4.8s 的启动联网开销）',
+        !standardLayout || (info.versionSource === 'package.json' && info.executedCli === false),
+        `found=${info.found} source=${info.source} versionSource=${info.versionSource} executedCli=${info.executedCli}`);
+    }
+
+    // D12 ★ 自动安装的超时不许改小
+    //
+    //   实测 npm 冷装 **138s / 252 个包**。上一版默认 180s，注释还写"实测远小于此"——
+    //   138 对 180 已经贴脸，网络稍慢就撞超时，而超时的表现是"安装失败"，
+    //   会被误读成"这个包装不上 / 不存在"。这条断言守的就是"别再凭印象把数调小"。
+    {
+      const MIN = 240_000;
+      const t = INSTALL_DEFAULT_TIMEOUT_MS;
+      push('D12', '自动安装默认超时必须 ≥240s（实测冷装 138s，180s 会撞线）',
+        typeof t === 'number' && t >= MIN,
+        `默认=${t}ms，下限=${MIN}ms`);
+    }
+
     const failed = results.filter((r) => !r.pass);
     await emit({
       schema: 'flutter-ohos-expert/doctor-selftest@1',
@@ -1034,6 +1213,103 @@ async function mainFn() {
   const outPath = args.out ? path.resolve(args.out) : path.join(projectDir, '.flutter-ohos', ARTIFACTS.doctor);
 
   const payload = await probeEnv(projectDir);
+
+  // ── --fix：只处理"声明了 autofix 且真的可修"的项 ──
+  //
+  // ★ 为什么修复逻辑放在 probeEnv **之后**、而不是检测过程中：
+  //   探测必须保持只读（可能只是在体检别人的机器，不能有副作用）。
+  //   `--fix` 是用户显式要求"改变这台机器"，此时才允许动手。
+  //
+  // ★ 修复后**必须复验**，不能装完就报成功。
+  //   实测教训：`npm i -g` 成功 ≠ `devecocli` 可用。
+  //   典型反例是 PATH 里没有该 bin 目录 —— 装是装上了，
+  //   `which devecocli` 仍然找不到。不复验就会给出一个假的"已修复"。
+  if (args.fix === true) {
+    const fixes = [];
+
+    for (const c of payload.checks ?? []) {
+      if (!c.autofix || c.autofix.available === false) {
+        if (c.autofix) {
+          fixes.push({
+            id: c.id,
+            applied: false,
+            ok: false,
+            action: c.autofix.action,
+            detail: `跳过：${c.autofix.skipReason ?? '不可自动修复'}`,
+          });
+        }
+        continue;
+      }
+
+      // 目前只有 devecocli 一项有自动安装能力。
+      // 其余项即便声明了 autofix 也只输出建议（例如 DEVECO_SDK_HOME 的 export，
+      // 那是 shell 会话级动作，脚本替用户改 shell 配置属于越界）。
+      if (c.id === 'env.tool.devecocli' && c.status !== 'pass') {
+        const inst = await installDevecoCli({ channel: 'stable' });
+        let reverified = null;
+        if (inst.ok) {
+          reverified = await detectDevecoCli();
+        }
+        fixes.push({
+          id: c.id,
+          applied: inst.ok,
+          // ok 表示"修完且复验通过"，不是"命令没报错"
+          ok: Boolean(inst.ok && reverified?.found),
+          action: `npm i -g ${DEVECO_CLI_PKG}@stable`,
+          detail: inst.ok
+            ? (reverified?.found
+              ? `已安装 ${reverified.version}（${reverified.source}）`
+              : `安装命令成功，但仍探测不到 —— ${reverified?.evidence ?? ''}`)
+            : inst.evidence,
+          nextActions: inst.ok && reverified?.found ? [] : (inst.nextActions ?? []),
+        });
+        continue;
+      }
+
+      fixes.push({
+        id: c.id,
+        applied: false,
+        ok: false,
+        action: c.autofix.action,
+        detail: '该项只有建议动作，本脚本不代为执行（避免改动用户的 shell / 工程配置）',
+      });
+    }
+
+    payload.fixes = fixes;
+    payload.fixSummary = {
+      attempted: fixes.length,
+      applied: fixes.filter((f) => f.applied).length,
+      verified: fixes.filter((f) => f.ok).length,
+      // ★ 区分"装上了"和"装上了且能用"：只有 verified 才算真的修好
+      note: 'applied=命令执行成功；verified=修完复验通过。只有 verified 才算修好。',
+      // ★ 0 项也要说清楚为什么 —— 否则用户看到空记录会以为 --fix 没生效
+      verdict: fixes.length === 0
+        ? '没有需要修复的项（所有可自动修复的检查均已通过，未做任何改动）'
+        : (fixes.every((f) => f.ok) ? '全部修复并复验通过' : '部分项未修好，见 fixes[].detail'),
+    };
+
+    // 修完重新探测一次，让报告的结论反映**修复后**的真实状态，
+    // 而不是把修复前的结论原样带出去。
+    if (fixes.some((f) => f.applied)) {
+      const again = await probeEnv(projectDir);
+      payload.checks = again.checks;
+      payload.summary = again.summary;
+      payload.gate = again.gate;
+      payload.resolved = again.resolved;
+      payload.fixes = fixes; // 保留修复记录
+      payload.fixSummary = {
+        attempted: fixes.length,
+        applied: fixes.filter((f) => f.applied).length,
+        verified: fixes.filter((f) => f.ok).length,
+        note: 'applied=命令执行成功；verified=修完复验通过。只有 verified 才算修好。',
+        verdict: fixes.length === 0
+          ? '没有需要修复的项（所有可自动修复的检查均已通过，未做任何改动）'
+          : (fixes.every((f) => f.ok) ? '全部修复并复验通过' : '部分项未修好，见 fixes[].detail'),
+        rechecked: true,
+      };
+    }
+  }
+
   await emit(payload, { outPath, exitCode: payload.gate?.open ? 0 : 1 });
 }
 

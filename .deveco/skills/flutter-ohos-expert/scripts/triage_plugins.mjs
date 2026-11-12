@@ -1464,6 +1464,43 @@ export function runSelfTest() {
     };
   });
 
+  // ── Gate 2 结论（GATE）：空集合必须与"全判完"区分开（P-66）──
+  const gateCases = [
+    {
+      // ★ 核心用例：0 条目。旧实现给出 open=false 但 reason="全部 0 个条目均有明确
+      //   结论"且 coverage=1 —— 一句"没判"被写成"判完了、还满分"。
+      name: '空 packages：必须报 emptyScan，coverage=null，open=false',
+      got: (() => { const g = computeGate2({ results: [], byType: {}, unresolved: [] }); return [g.open, g.emptyScan, g.coverage]; })(),
+      want: [false, true, null],
+    },
+    {
+      name: '空 packages 的 reason 必须说"没有任何条目可判"，不得说"均有明确结论"',
+      got: (() => { const g = computeGate2({ results: [], byType: {}, unresolved: [] }); return /没有任何条目可判/.test(g.reason) && !/均有明确结论/.test(g.reason); })(),
+      want: true,
+    },
+    {
+      name: '全部判定完成（无未判定）：开闸，coverage=1',
+      got: (() => { const g = computeGate2({ results: [{ type: 'T1' }, { type: 'T2' }], byType: { T1: 1, T2: 1 }, unresolved: [] }); return [g.open, g.emptyScan, g.coverage]; })(),
+      want: [true, false, 1],
+    },
+    {
+      name: '有未判定项：关闸，coverage 如实反映比例',
+      got: (() => { const g = computeGate2({ results: [{ type: 'T1' }, { type: 'T?' , unresolved: true }, ], byType: { T1: 1 }, unresolved: [{ package: 'x' }] }); return [g.open, g.coverage]; })(),
+      want: [false, 0.5],
+    },
+  ];
+  const gateResults = gateCases.map((c) => {
+    const pass = JSON.stringify(c.got) === JSON.stringify(c.want);
+    return {
+      assertion: 'GATE',
+      desc: c.name,
+      expectThrow: false,
+      didThrow: false,
+      pass,
+      error: pass ? null : `got=${JSON.stringify(c.got)} want=${JSON.stringify(c.want)}`,
+    };
+  });
+
   const results = cases.map((c) => {
     let threw = false;
     let err = null;
@@ -1484,13 +1521,60 @@ export function runSelfTest() {
     };
   });
 
-  const all = [...results, ...structuralResults, ...desktopResults];
+  const all = [...results, ...structuralResults, ...desktopResults, ...gateResults];
   return {
     total: all.length,
     pass: all.filter((r) => r.pass).length,
     fail: all.filter((r) => !r.pass).length,
     results: all,
   };
+}
+
+// ─────────────────────────────────────────────────────────────
+// Gate 2 结论（纯函数，可被合成用例验证）
+// ─────────────────────────────────────────────────────────────
+
+/**
+ * 根据判定结果算出 Gate 2 的结论。
+ *
+ * ★ 为什么抽成纯函数（P-66）：这套分支原本内联在 mainFn 里，于是"结果为空时说什么"
+ *   只能靠跑真实工程才能观察到。实测 l3_localsend 撞出来的原话是：
+ *
+ *     summary: { total: 0, unresolved: 0, coverage: 1 }
+ *     gate:    { open: false, reason: "全部 0 个条目均有明确结论（T0=0 T1=0 …）" }
+ *
+ *   同一份 payload 里，`open: false` 说"闸门关着"，`reason` 说"全部都有明确结论"，
+ *   `coverage: 1` 说"覆盖率满分"。三处互相矛盾，而其中两处都在为"这工程没问题"背书。
+ *   真相是上游 packages 为空 —— 一条都没判。
+ *
+ *   空集合恒等式（`every()` 在 [] 上为真、`unresolved=0` 因此"零未判定"、除以自身得 1）
+ *   让"什么都没做"自动满足所有"做完了"的判据。这类 bug 读代码看不出来，
+ *   只有把结论函数单独喂一个空集合才抓得住。
+ *
+ * @param {{results: object[], byType: object, unresolved: object[]}} st
+ * @returns {{open:boolean, emptyScan:boolean, coverage:number|null, reason:string, nextAction:string}}
+ */
+export function computeGate2({ results = [], byType = {}, unresolved = [] } = {}) {
+  const emptyScan = results.length === 0;
+  const open = !emptyScan && unresolved.length === 0;
+  // ★ 0 条目时覆盖率是 null 而不是 1：null 表示"没量到"，1 表示"满分"。
+  //   把它们混为一谈，等于让"没跑"和"全对"在报表上完全同形。
+  const coverage = emptyScan ? null : (results.length - unresolved.length) / results.length;
+  const reason = emptyScan
+    ? '**没有任何条目可判**：project-graph.json 里 packages 为空 —— 这不是"全部判完"，'
+      + '是上游没扫到东西（先看 graph.gatePreview.emptyScan / depsResolved.executedIn，'
+      + '不要据此认为工程无依赖）'
+    : unresolved.length === 0
+      ? `全部 ${results.length} 个条目均有明确结论（T0=${byType.T0 ?? 0} T1=${byType.T1 ?? 0} `
+        + `T2=${byType.T2 ?? 0} T3=${byType.T3 ?? 0}，平台实现包=${byType['T-PLAT'] ?? 0}，`
+        + `不适用=${byType['T-NA'] ?? 0}）`
+      : `${unresolved.length} 个依赖未判定：${unresolved.map((r) => r.package).join(', ')}`;
+  const nextAction = emptyScan
+    ? '回到阶段 2：确认扫描定位到的应用包目录与 flutter 可执行路径后重跑 scan_project.mjs'
+    : unresolved.length === 0
+      ? 'node scripts/patch_ohos.mjs --project <dir> --plan <migration-plan.json>'
+      : '恢复网络重跑，或人工确认未判定项；「待定」不是结论，是没做完';
+  return { open, emptyScan, coverage, reason, nextAction };
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -1559,6 +1643,7 @@ async function mainFn() {
   for (const r of results) {
     if (byType[r.type] != null) byType[r.type] += 1;
   }
+  const gate2 = computeGate2({ results, byType, unresolved });
 
   const payload = {
     schema: 'flutter-ohos-expert/triage@1',
@@ -1579,20 +1664,17 @@ async function mainFn() {
       total: results.length,
       ...byType,
       unresolved: unresolved.length,
-      // 判定链覆盖率：每一型都必须有明确结论
-      coverage: results.length ? (results.length - unresolved.length) / results.length : 1,
+      // 判定链覆盖率：每一型都必须有明确结论。
+      // 0 条目时为 null（不是 1）—— 见 computeGate2 的注释。
+      coverage: gate2.coverage,
     },
     gate: {
       id: 'Gate2',
       name: '形态判定',
-      // 零"未判定"才开闸
-      open: unresolved.length === 0 && results.length > 0,
-      reason: unresolved.length === 0
-        ? `全部 ${results.length} 个条目均有明确结论（T0=${byType.T0} T1=${byType.T1} T2=${byType.T2} T3=${byType.T3}，平台实现包=${byType['T-PLAT']}，不适用=${byType['T-NA']}）`
-        : `${unresolved.length} 个依赖未判定：${unresolved.map((r) => r.package).join(', ')}`,
-      nextAction: unresolved.length === 0
-        ? 'node scripts/patch_ohos.mjs --project <dir> --plan <migration-plan.json>'
-        : '恢复网络重跑，或人工确认未判定项；「待定」不是结论，是没做完',
+      open: gate2.open,
+      emptyScan: gate2.emptyScan,
+      reason: gate2.reason,
+      nextAction: gate2.nextAction,
     },
     packages: results,
   };

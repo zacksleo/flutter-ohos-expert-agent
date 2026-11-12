@@ -11,6 +11,11 @@
  *   · dependency_overrides 改写与平台条件依赖
  *   · 阻塞项：无 ohos 实现且无替代、依赖 Android 专属原生库、dart:ffi 加载 .so
  *
+ * ★ 布局自适应（P-65）：工程根不一定就是应用包。pub workspace（Dart 3.6+ 的
+ *   monorepo）根 pubspec 只列 `workspace:` 成员，真应用在成员目录里。
+ *   这里会先定位"真正的应用包目录"再扫 —— 否则根目录没有 lib/、没有 flutter 依赖，
+ *   扫出来是 0 文件 0 依赖，而这份结果看起来像"工程是空的"（详见 locateAppDir）。
+ *
  * 它是**只读**的。判定阶段一旦开始写文件，"判得对不对"就再也无法独立复核了。
  *
  * 用法：
@@ -18,6 +23,8 @@
  */
 
 import path from 'node:path';
+import os from 'node:os';
+import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import {
   ARTIFACTS, isDir, isFile, readText, readJson, walk, emit, parseArgs, main,
   run, probePlatform,
@@ -48,6 +55,12 @@ export function parsePubspec(text) {
     pluginImplements: null, // 联邦插件平台实现包：`plugin.implements: <父包名>`
     isPlugin: false,
     isFlutterApp: false,
+    // ★ pub workspace（Dart 3.6+ 的 monorepo 共享解析）：
+    //   根 pubspec 只有 `workspace: [成员...]`，**本身没有 lib/ 也没有 flutter 依赖**；
+    //   成员 pubspec 写 `resolution: workspace`。把根当应用扫会得到 0 文件、0 依赖 ——
+    //   而这个结果看起来像"工程是空的"，不像工具没看懂布局（P-65）。
+    workspace: [],          // 根 pubspec 声明的成员相对路径
+    resolution: null,       // 成员 pubspec 的 `resolution:` 取值
     error: null,
   };
   if (!text) { result.error = 'empty'; return result; }
@@ -83,14 +96,23 @@ export function parsePubspec(text) {
       const m = line.match(/^([A-Za-z_][\w-]*):\s*(.*)$/);
       if (m) {
         const [, key, rest] = m;
-        section = ['dependencies', 'dev_dependencies', 'dependency_overrides', 'flutter', 'environment'].includes(key)
+        section = ['dependencies', 'dev_dependencies', 'dependency_overrides', 'flutter', 'environment', 'workspace'].includes(key)
           ? key
           : null;
         if (key === 'name' && rest) result.name = rest.replace(/['"]/g, '');
         if (key === 'version' && rest) result.version = rest.replace(/['"]/g, '');
+        // `resolution: workspace` 说明本包是某个 workspace 的成员
+        if (key === 'resolution' && rest) result.resolution = rest.replace(/['"]/g, '').trim();
         subSection = null;
         continue;
       }
+    }
+
+    // workspace 成员列表：`workspace:` 下一行起是 `  - app` 形态
+    if (section === 'workspace' && indent > 0) {
+      const m = line.match(/^-\s*(.+)$/);
+      if (m) result.workspace.push(m[1].replace(/['"]/g, '').trim());
+      continue;
     }
 
     if (section === 'environment' && indent > 0) {
@@ -218,9 +240,21 @@ const PLATFORM_BRANCH_PATTERNS = [
 
 /** 通道 / FFI 调用模式 */
 const CHANNEL_PATTERNS = [
-  { re: /MethodChannel\s*\(\s*['"]([^'"]+)['"]/g, kind: 'MethodChannel', group: 1 },
-  { re: /EventChannel\s*\(\s*['"]([^'"]+)['"]/g, kind: 'EventChannel', group: 1 },
-  { re: /BasicMessageChannel\s*<[^>]*>\s*\(\s*['"]([^'"]+)['"]/g, kind: 'BasicMessageChannel', group: 1 },
+  // ★ `OptionalMethodChannel` 必须显式列出（P-67）：dynamic_color 1.8.1 用它。
+  //
+  //   ★ 只列 `OptionalMethodChannel` 一个 —— 这是查过 SDK 的事实，不是省略：
+  //     `grep -n '^class Optional' flutter/lib/src/services/*.dart` 在
+  //     oh-3.35.7-release（Flutter 3.35.8-ohos-1.0.4）里**只有**
+  //     platform_channel.dart:628 的 `class OptionalMethodChannel extends MethodChannel`。
+  //     没有 OptionalEventChannel、也没有 OptionalBasicMessageChannel。
+  //     第一版曾按"同类还有"的推测写了 OptionalEventChannel，那是没量过的断言，已删。
+  //     （真要有，本文件的 S18 会红；现在它是按实测清单守着的。）
+  //
+  //   ★ 加了分组之后，通道名从第 1 组变成第 2 组 —— `findMatches` 固定取 `m[1]`，
+  //     不显式声明 group 就会把**类名**当成通道名。S18 就是为这条抓出来的。
+  { re: /\b(?:MethodChannel|OptionalMethodChannel)\s*(?:<[^>]*>)?\s*\(\s*['"]([^'"]+)['"]/g, kind: 'MethodChannel', group: 1 },
+  { re: /\bEventChannel\s*\(\s*['"]([^'"]+)['"]/g, kind: 'EventChannel', group: 1 },
+  { re: /\bBasicMessageChannel\s*<[^>]*>\s*\(\s*['"]([^'"]+)['"]/g, kind: 'BasicMessageChannel', group: 1 },
   { re: /Pigeon\b/g, kind: 'Pigeon', group: 0 },
   { re: /DynamicLibrary\.(open|process)\b/g, kind: 'dart:ffi', group: 0 },
 ];
@@ -315,6 +349,62 @@ function findMatches(text, re, kindOf) {
   return out;
 }
 
+/**
+ * 跨行形态的通道声明。
+ *
+ * ★ 为什么必须有这个函数（P-67，被 `dynamic_color` 打出来）：
+ *   Dart 代码格式化器会把长参数换行，于是极常见的写法是
+ *
+ *     static const channel = OptionalMethodChannel(
+ *       'io.material.plugins/dynamic_color',
+ *     );
+ *
+ *   `findMatches()` 是**逐行**跑的，构造调用与通道名不在同一行 → 一条都抓不到。
+ *   实测 `dynamic_color` 1.7.0：行级正则命中 **[]**，而它有 1 个通道 / 2 个方法。
+ *
+ *   后果链比"少记一条日志"严重得多：
+ *     扫描 0 通道 → protocol 判不出（`PROTOCOL.NONE`）→ triage 判 T3「空实现」
+ *     → gen_bridge 走 T3 分支生成一个没有通道的壳 → Gate 3 的 C3/C5 因为
+ *     "根本没有 MethodChannel" 而失败，而失败原因看起来像"模板写坏了"。
+ *   真实缺口却在**阶段 2**：这是一个标准 MethodChannel 插件，本该判 T2。
+ *
+ *   做法：只对**跨行**的构造调用做一次文本级拼接匹配。限定两种形态
+ *   （`Xxx( <字符串>...)`），并且不跨过 `;` —— 不至于把整文件当一整行乱匹配。
+ */
+const CHANNEL_MULTILINE_RE = /\b(MethodChannel|OptionalMethodChannel|EventChannel|BasicMessageChannel)\s*(?:<[^>]*>)?\s*\(\s*['"]([^'"\n]+)['"]/g;
+
+export function findChannelsMultiline(text) {
+  const out = [];
+  // 把换行折叠成空格再匹配，但**保留行号**：用前缀长度反查
+  const lines = text.split(/\r?\n/);
+  const offsets = [];
+  let acc = 0;
+  for (const l of lines) { offsets.push(acc); acc += l.length + 1; }
+  const flat = lines.join('\n').replace(/\n/g, ' ');
+  CHANNEL_MULTILINE_RE.lastIndex = 0;
+  let m;
+  while ((m = CHANNEL_MULTILINE_RE.exec(flat)) !== null) {
+    const pos = m.index;
+    // 该位置属于第几行
+    let lineNo = 1;
+    for (let i = 0; i < offsets.length; i += 1) {
+      if (offsets[i] <= pos) lineNo = i + 1; else break;
+    }
+    // 跨行才有意义 —— 同行的情况 findMatches 已经处理过，重复记录会重复计数
+    const oneLine = lines[lineNo - 1] ?? '';
+    const sameLineHit = new RegExp(`\\b${m[1]}\\s*(?:<[^>]*>)?\\s*\\(\\s*['"]`).test(oneLine);
+    if (!sameLineHit) {
+      out.push({
+        kind: m[1], channel: m[2], line: lineNo,
+        text: oneLine.trim().slice(0, 200),
+        multiline: true,
+      });
+    }
+    if (m.index === CHANNEL_MULTILINE_RE.lastIndex) CHANNEL_MULTILINE_RE.lastIndex += 1;
+  }
+  return out;
+}
+
 /** 从 Dart 源码提取 invokeMethod 的调用点 */
 function findInvokeSites(text) {
   const out = [];
@@ -375,10 +465,25 @@ async function resolveDeps(projectDir, flutterPath) {
     cwd: projectDir, timeoutMs: 180_000,
   });
   if (!r.ok) {
+    // ★ 报错必须区分三种"失败"，它们的处置完全不同（P-65 的第二处）：
+    //   ① spawnError（ENOENT 等）—— 命令**根本没跑起来**，flutter 不在 PATH 上。
+    //      旧代码统一打印 `exit=${r.code}`，此时 code 是 null，于是报成
+    //      `flutter pub deps 失败（exit=null）`。读者会去查工程和 pub，而真正该查的是
+    //      "这台机器上 flutter 在哪"。这正是本项目反复出现的"结论形状对、事实错"。
+    //   ② timedOut —— 跑起来了但超时，可能是网络/首次初始化，值得重试。
+    //   ③ 真实退出码 —— 工程的依赖确实解不开（SDK 约束不满足 / git 依赖拉不到）。
+    const how = r.spawnError
+      ? `命令未能启动（${r.spawnError}）——『${flutter}』不可执行，请确认 flutter 路径或 --flutter-bin`
+      : r.timedOut
+        ? `超时（${Math.round(r.durationMs / 1000)}s）—— 可能是首次初始化或网络阻塞`
+        : `失败（exit=${r.code}）`;
     return {
       ok: false,
-      error: `flutter pub deps 失败（exit=${r.code}）`,
+      reason: r.spawnError ? 'spawn-error' : r.timedOut ? 'timeout' : 'exit-nonzero',
+      error: `flutter pub deps ${how}`,
       evidence: (r.stderr || r.stdout).slice(0, 1200),
+      executedCommand: `${flutter} pub deps --json`,
+      executedIn: projectDir,
       packages: [],
     };
   }
@@ -467,6 +572,95 @@ async function detectBlockers(pkgDir) {
 }
 
 // ─────────────────────────────────────────────────────────────
+// 布局定位：工程根 ≠ 应用包（pub workspace）
+// ─────────────────────────────────────────────────────────────
+
+/**
+ * 从扫描根定位**真正的应用包目录**。
+ *
+ * ★ 为什么必须有这一步（P-65，被 l3_localsend 打出来）：
+ *   pub 从 Dart 3.6 起支持 workspace（monorepo 共享一份解析结果）。这类工程的根
+ *   `pubspec.yaml` 长这样：
+ *
+ *     name: _localsend_workspace
+ *     workspace:
+ *       - app
+ *       - packages/localsend_isolates
+ *   成员包则写 `resolution: workspace`。根包**没有 lib/、没有 flutter 依赖**，
+ *   它只是个 shell。把根当应用包扫，会得到：
+ *     · lib/ 不存在 → dart_files=0 / dart_loc=0 / 零通道 / 零 Platform 分支
+ *     · 在根跑 `flutter pub deps` → 依赖解析失败 → packages=0
+ *   两份"0"合起来，graph 里 `packages: []`，`gatePreview.readyForTriage=false`。
+ *   而 reason 写的是"依赖未解析"—— 读者会去查 pub 和网络，真相是**扫错了目录**。
+ *   现成的应用源码就在 app/lib 下（实测 273 个 .dart），一个都没进图。
+ *
+ * 判据（不猜，逐条可复核）：
+ *   · 根 pubspec 有 `workspace:` 且根自身**不是** Flutter 应用（无 flutter sdk 依赖、
+ *     无 lib/）→ workspace 布局，成员里挑应用包
+ *   · 成员里"有 lib/ 且依赖 flutter sdk"的视为候选；多个候选时取 .dart 文件最多者，
+ *     并把歧义**显式记下来**（不许静默挑一个）
+ *
+ * 其余情况一律返回 projectDir 本身 —— 普通单包工程的行为一个字节都不变。
+ *
+ * @returns {Promise<{appDir:string, layout:string, workspace:string[], candidates:object[], ambiguous:boolean, reason:string}>}
+ */
+export async function locateAppDir(projectDir, rootPubspec, deps = {}) {
+  const isDirFn = deps.isDir ?? isDir;
+  const readTextFn = deps.readText ?? readText;
+  const walkFn = deps.walk ?? walk;
+  const parseFn = deps.parsePubspec ?? parsePubspec;
+
+  const plain = (reason) => ({
+    appDir: projectDir, layout: 'plain', workspace: [], candidates: [], ambiguous: false, reason,
+  });
+
+  const members = rootPubspec?.workspace ?? [];
+  if (!members.length) return plain('根 pubspec 未声明 workspace');
+
+  // 根自身能不能当应用包？能就不动它（workspace 根同时是应用是完全合法的写法）
+  const rootHasLib = await isDirFn(path.join(projectDir, 'lib'));
+  const rootHasFlutter = Object.values(rootPubspec.dependencies ?? {}).some((d) => d.sdk === 'flutter');
+  if (rootHasLib && rootHasFlutter) return plain('workspace 根自身即应用包（有 lib/ 且依赖 flutter sdk）');
+
+  const candidates = [];
+  for (const rel of members) {
+    const dir = path.resolve(projectDir, rel);
+    if (!(await isDirFn(dir))) continue;
+    const text = await readTextFn(path.join(dir, 'pubspec.yaml'));
+    if (!text) continue;
+    const p = parseFn(text);
+    const hasLib = await isDirFn(path.join(dir, 'lib'));
+    // 只认"有 lib 且依赖 flutter sdk"的成员 —— 纯 Dart 工具包不是应用包
+    const isApp = hasLib && Object.values(p.dependencies ?? {}).some((d) => d.sdk === 'flutter');
+    const dartCount = hasLib
+      ? (await walkFn(path.join(dir, 'lib'), { maxDepth: 12, filter: (x) => x.endsWith('.dart') })).length
+      : 0;
+    candidates.push({ dir, rel, name: p.name, isApp, hasLib, dartFiles: dartCount, resolution: p.resolution });
+  }
+
+  const apps = candidates.filter((c) => c.isApp);
+  if (!apps.length) {
+    return {
+      appDir: projectDir, layout: 'workspace', workspace: members, candidates,
+      ambiguous: false,
+      reason: `workspace 声明了 ${members.length} 个成员，但无一满足"有 lib/ 且依赖 flutter sdk"——退回根目录扫描，需人工确认`,
+    };
+  }
+  // 多个候选：取 .dart 最多者，但把歧义标出来（静默挑选是最坏的处置）
+  apps.sort((a, b) => b.dartFiles - a.dartFiles);
+  const chosen = apps[0];
+  return {
+    appDir: chosen.dir,
+    layout: 'workspace',
+    workspace: members,
+    candidates,
+    ambiguous: apps.length > 1,
+    reason: `workspace 布局：应用包 ${chosen.name} 位于 ${chosen.rel}/（${chosen.dartFiles} 个 .dart）`
+      + (apps.length > 1 ? `；另有 ${apps.length - 1} 个候选：${apps.slice(1).map((a) => a.name).join(', ')}` : ''),
+  };
+}
+
+// ─────────────────────────────────────────────────────────────
 // 主流程
 // ─────────────────────────────────────────────────────────────
 
@@ -477,6 +671,45 @@ async function mainFn() {
   if (process.argv.includes('--self-test')) {
     const results = [];
     const push = (id, desc, pass, got) => results.push({ assertion: id, desc, pass, got: String(got) });
+
+    /** 合成工程 fixture 的临时根目录，断言跑完后统一清理。 */
+    const tmpRoots = [];
+
+    /** 把极简 pubspec 结构序列化成 YAML 文本（只覆盖解析器认得的字段）。 */
+    const yamlOf = (spec) => {
+      const lines = [`name: ${spec.name}`];
+      if (spec.workspace) {
+        lines.push('workspace:');
+        for (const w of spec.workspace) lines.push(`  - ${w}`);
+      }
+      if (spec.dependencies) {
+        lines.push('dependencies:');
+        for (const [k, v] of Object.entries(spec.dependencies)) {
+          if (v && typeof v === 'object' && v.sdk) { lines.push(`  ${k}:`); lines.push(`    sdk: ${v.sdk}`); }
+          else lines.push(`  ${k}: ${v}`);
+        }
+      }
+      return `${lines.join('\n')}\n`;
+    };
+
+    /**
+     * 在临时目录里铺一个"工程"：
+     *   · '' 表示工程根；其余 key 是相对路径
+     *   · 声明了 dependencies 的目录会额外建 lib/（区分"应用包"与"纯清单包"的关键）
+     * 落真实磁盘而不是注入假 fs —— locateAppDir 的判据里就有"lib/ 是否存在"，
+     * 用假 fs 等于把被测条件自己写一遍，测不出任何东西。
+     */
+    const makeFixture = async (spec) => {
+      const root = await mkdtemp(path.join(os.tmpdir(), 'scan-ws-'));
+      tmpRoots.push(root);
+      for (const [rel, s] of Object.entries(spec)) {
+        const dir = rel ? path.join(root, rel) : root;
+        await mkdir(dir, { recursive: true });
+        await writeFile(path.join(dir, 'pubspec.yaml'), yamlOf(s), 'utf8');
+        if (s.dependencies) await mkdir(path.join(dir, 'lib'), { recursive: true });
+      }
+      return { root, text: (rel) => yamlOf(spec[rel]), deps: {} };
+    };
 
     // S1 通道名写在常量里也要能解析出来
     {
@@ -577,7 +810,159 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
         JSON.stringify([...out.entries()]));
     }
 
+    // ── S10–S14：pub workspace 布局（P-65）──
+    // 一律用**合成 fixture**，不依赖本机磁盘上的真实工程 —— 否则换台机器就红，
+    // 这种"只在我这能过"的断言比没有更糟。
+
+    // S10 正向：workspace 根 + 应用成员 → 必须定位到成员目录
+    {
+      const fx = await makeFixture({
+        '': { name: '_ws', workspace: ['app', 'packages/util'] },
+        app: { name: 'real_app', dependencies: { flutter: { sdk: 'flutter' } } },
+        'packages/util': { name: 'util', dependencies: {} },
+      });
+      const r = await locateAppDir(fx.root, parsePubspec(fx.text('')), fx.deps);
+      push('S10', 'pub workspace：根无 lib 时定位到应用成员目录',
+        r.layout === 'workspace' && r.appDir === path.join(fx.root, 'app') && r.ambiguous === false,
+        JSON.stringify({ layout: r.layout, appDir: path.relative(fx.root, r.appDir), why: r.reason }));
+    }
+
+    // S11 负向 ★ 治 P-65 的关键一条：workspace 根**不得**被当成应用包。
+    //   旧实现正是在根上找 lib/、在根上跑 pub deps，于是 0 文件 0 依赖。
+    //   断言刻意同时检查"选中了成员"和"不是根"—— 只查前者的话，退回根也可能糊过去。
+    {
+      const fx = await makeFixture({
+        '': { name: '_ws', workspace: ['app'] },
+        app: { name: 'real_app', dependencies: { flutter: { sdk: 'flutter' } } },
+      });
+      const r = await locateAppDir(fx.root, parsePubspec(fx.text('')), fx.deps);
+      push('S11', '反向：workspace 根不得被当作应用包（必须在成员里选）',
+        r.appDir !== fx.root && r.appDir === path.join(fx.root, 'app'),
+        `chosen=${path.relative(fx.root, r.appDir) || '(根)'}`);
+    }
+
+    // S12 负向：workspace 成员里没有应用包时，必须**如实说明**并退回根，
+    //   不许静默挑一个纯 Dart 工具包当应用（那会把"没找到"包装成"判完了"）。
+    {
+      const fx = await makeFixture({
+        '': { name: '_ws', workspace: ['packages/a', 'packages/b'] },
+        'packages/a': { name: 'a', dependencies: {} },
+        'packages/b': { name: 'b', dependencies: {} },
+      });
+      const r = await locateAppDir(fx.root, parsePubspec(fx.text('')), fx.deps);
+      push('S12', '反向：成员均非 Flutter 应用时退回根并说明原因，不静默挑选',
+        r.appDir === fx.root && /无一满足/.test(r.reason) && r.candidates.length === 2,
+        JSON.stringify({ appDirIsRoot: r.appDir === fx.root, why: r.reason }));
+    }
+
+    // S13 普通单包工程：locateAppDir 必须**原样返回根目录**（对既有工程行为零变化）
+    {
+      const fx = await makeFixture({
+        '': { name: 'plain_app', dependencies: { flutter: { sdk: 'flutter' } } },
+      });
+      const r = await locateAppDir(fx.root, parsePubspec(fx.text('')), fx.deps);
+      push('S13', '普通单包工程：appDir 恒等于工程根，layout=plain',
+        r.appDir === fx.root && r.layout === 'plain',
+        JSON.stringify({ layout: r.layout, appDir: path.relative(fx.root, r.appDir) || '(根)' }));
+    }
+
+    // S14 ★ 报错不得把"命令没跑起来"写成 exit=null。
+    //   P-65 的第二处：resolveDeps 旧实现无条件打印 `exit=${r.code}`，spawnError 时
+    //   code 为 null，于是报成 `flutter pub deps 失败（exit=null）`，读者去查工程与网络，
+    //   而真正该查的是"这台机器上 flutter 在哪"。断言喂一个必然 ENOENT 的命令，
+    //   检查结构化字段 reason，而不是匹配人读文案。
+    {
+      const r = await resolveDeps(process.cwd(), 'flutter-definitely-not-installed-xyz');
+      push('S14', 'flutter 不在 PATH 时必须报 spawn-error，不得报成 exit=null',
+        r.ok === false && r.reason === 'spawn-error' && /未能启动/.test(r.error) && !/exit=null/.test(r.error),
+        `reason=${r.reason} error=${r.error}`);
+    }
+
+    // S15 workspace 根 pubspec 的 workspace 成员列表必须被解析出来
+    //   （解析不到 = 后面 locateAppDir 直接当普通工程处理，静默退回旧行为）
+    {
+      const p = parsePubspec([
+        'name: _ws',
+        'workspace:',
+        '  - app',
+        '  - packages/foo',
+        'environment:',
+        '  sdk: ^3.11.0',
+      ].join('\n'));
+      push('S15', 'pubspec 解析出 workspace 成员列表与 resolution 字段',
+        p.workspace.length === 2 && p.workspace[0] === 'app'
+        && p.workspace[1] === 'packages/foo' && p.environment.sdk === '^3.11.0',
+        JSON.stringify({ workspace: p.workspace, sdk: p.environment.sdk }));
+    }
+
+    // ── S16–S18：跨行通道声明 + OptionalMethodChannel（P-67）──
+
+    // S16 ★ 通道名写到下一行时也必须抓到。这是 dynamic_color 1.7.0 的真实形态：
+    //   Dart 格式化器把长参数换行，行级正则命中 []。
+    {
+      const src = [
+        'class P {',
+        "  static const channel = OptionalMethodChannel(",
+        "    'io.material.plugins/dynamic_color',",
+        '  );',
+        '}',
+      ].join('\n');
+      const r = findChannelsMultiline(src);
+      push('S16', '通道名换行到下一行时仍要抓到（跨行构造调用）',
+        r.length === 1 && r[0].channel === 'io.material.plugins/dynamic_color' && r[0].line === 2,
+        JSON.stringify(r));
+    }
+
+    // S17 同行写法不得被跨行函数重复记录（否则通道数翻倍，下游按数配对全错）
+    {
+      const src = "final ch = MethodChannel('same/line');";
+      const r = findChannelsMultiline(src);
+      push('S17', '反向：同行的构造调用不得被跨行函数再记一次（防重复计数）',
+        r.length === 0, JSON.stringify(r));
+    }
+
+    // S18 `OptionalMethodChannel` 是 Flutter SDK 的正式 API，漏了它等于把
+    //   "可选的通道"当成"没有通道" → 判 T3 空实现 → 真机 MissingPluginException。
+    //
+    //   ★ 这条断言**曾经把臆断锁进代码**：第一版要求同时识别 `OptionalEventChannel`，
+    //     而那个类在 SDK 里根本不存在。实测（oh-3.35.7-release，Flutter 3.35.8-ohos-1.0.4）：
+    //       grep -n '^class Optional' flutter/lib/src/services/*.dart
+    //       → platform_channel.dart:628 class OptionalMethodChannel extends MethodChannel
+    //     只有这一条。
+    //   为什么这是真问题而不只是笔误：断言要求一个不存在的类被识别，就等于
+    //   要求正则写宽；而正则写宽后会凭空生出通道名 —— `OptionalEventChannel('x/y')`
+    //   会被当成 EventChannel 进产物，生成一个 Dart 侧永远不会调用的野通道。
+    //   "断言把错误的事实固化"比"没有断言"更坏：它会让后来者以为这是已验证的行为。
+    {
+      const src = [
+        "final a = OptionalMethodChannel('opt/method');",
+        "final c = EventChannel('plain/event');",
+      ].join('\n');
+      let hits = [];
+      for (const p of CHANNEL_PATTERNS) hits.push(...findMatches(src, p.re, p.kind));
+      const chans = hits.map((h) => h.channel).sort();
+      push('S18', 'OptionalMethodChannel 必须被识别为通道（kind 归一化为 MethodChannel）',
+        chans.includes('opt/method') && chans.includes('plain/event')
+        && hits.filter((h) => h.channel === 'opt/method').every((h) => h.kind === 'MethodChannel'),
+        JSON.stringify(hits.map((h) => `${h.kind}:${h.channel}`)));
+    }
+
+    // S19 ★ 负向：SDK 里不存在的 `OptionalEventChannel` 不得被凭空识别。
+    //   这条与 S18 是一对：S18 保证"该认的认"，S19 保证"不该认的不认"。
+    //   只留 S18 的话，把 CHAN_CLASS 写宽（加 OptionalEventChannel）仍然全绿 ——
+    //   而写宽就会生野通道。判别口诀：凡是"补了一个类名"的修复，
+    //   都要配一条"这个类名不存在时不许认"的反向断言。
+    {
+      const src = "final b = OptionalEventChannel('opt/event');";
+      let hits = [];
+      for (const p of CHANNEL_PATTERNS) hits.push(...findMatches(src, p.re, p.kind));
+      push('S19', '反向：SDK 中不存在的 OptionalEventChannel 不得被识别（防正则写宽生野通道）',
+        hits.length === 0, JSON.stringify(hits.map((h) => h.channel)));
+    }
+
     const failed = results.filter((r) => !r.pass);
+    // fixture 目录属于临时产物，不允许留在磁盘上（否则每跑一次自检就漏一堆目录）
+    await Promise.all(tmpRoots.map((d) => rm(d, { recursive: true, force: true })));
     await emit({
       schema: 'flutter-ohos-expert/scan-selftest@1',
       ok: failed.length === 0,
@@ -608,21 +993,32 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
 
   const pubspec = parsePubspec(pubspecText);
 
+  // ── 布局定位：工程根不一定是应用包（pub workspace）──
+  //
+  // ★ 必须在**任何**源码/依赖扫描之前做（P-65）。下面每一处用 appDir 而不是 projectDir
+  //   的地方，都是为了"扫到真正有源码的那个目录"。projectDir 仍作为工程根保留，
+  //   用于 .flutter-ohos/ 产物、android/ohos 目录判定等工程级事实。
+  const layout = await locateAppDir(projectDir, pubspec);
+  const appDir = layout.appDir;
+  const appPubspecText = appDir === projectDir ? pubspecText : await readText(path.join(appDir, 'pubspec.yaml'));
+  const appPubspec = appDir === projectDir ? pubspec : parsePubspec(appPubspecText);
+
   // ── Dart 源码扫描（应用自身 + path 依赖）──
   //
   // **为什么要扫 path 依赖**：本地插件（`custom_plugin: {path: ...}`）的通道声明
   // 写在**插件自己的 lib/ 下**，不在应用的 lib/ 里。只扫应用 lib 会得到"零通道"的
   // 假结论，进而把 T2 插件误判成 T1 纯 Dart——这是判型的第一类致命误判。
-  const libDir = path.join(projectDir, 'lib');
+  const libDir = path.join(appDir, 'lib');
   const ownDartFiles = (await isDir(libDir))
     ? await walk(libDir, { maxDepth: 12, filter: (p) => p.endsWith('.dart') })
     : [];
 
   // path 依赖的 lib 目录（先粗扫出来，稍后与 pubspec 的 path 依赖对上）
+  // 相对路径一律相对**应用包目录**解析 —— workspace 里成员包的 path 依赖是相对成员写的。
   const pathDepLibs = [];
-  for (const [, d] of Object.entries({ ...pubspec.dependencies, ...pubspec.devDependencies })) {
+  for (const [, d] of Object.entries({ ...appPubspec.dependencies, ...appPubspec.devDependencies })) {
     if (d.kind === 'path' && d.path) {
-      const depLib = path.resolve(projectDir, d.path, 'lib');
+      const depLib = path.resolve(appDir, d.path, 'lib');
       if (await isDir(depLib)) pathDepLibs.push(depLib);
     }
   }
@@ -681,6 +1077,16 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
         resolvedFrom: ch.resolvedFrom,
       });
     }
+    // 跨行的构造调用（通道名在下一行）—— 见 findChannelsMultiline 注释（P-67）
+    for (const ch of findChannelsMultiline(t)) {
+      // 去重：同一 (文件, 行, 通道名) 只记一条，防止与上面的行级匹配重复计数
+      const dup = channelDeclarations.some((d) => d.file === rel && d.line === ch.line && d.channel === ch.channel);
+      if (dup) continue;
+      channelDeclarations.push({
+        kind: ch.kind, channel: ch.channel, file: rel, line: ch.line, inLocalDep,
+        multiline: true,
+      });
+    }
     for (const s of findInvokeSites(t)) {
       invokeSites.push({ file: rel, inLocalDep, ...s });
     }
@@ -694,8 +1100,11 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
   const doctor = (await readJson(doctorPath)).value;
   const flutterPath = doctor?.resolved?.flutter ?? null;
 
-  const depResult = args.offline ? { ok: false, error: 'offline 模式跳过', packages: [] }
-    : await resolveDeps(projectDir, flutterPath);
+  // ★ 在**应用包目录**跑 pub deps，不是在工程根（P-65）：
+  //   workspace 根没有 flutter 依赖，在根跑必然 version solving failed；
+  //   而它的失败信息（"SDK 约束不满足"）看起来像工程的错，其实是扫错了目录。
+  const depResult = args.offline ? { ok: false, reason: 'offline', error: 'offline 模式跳过', packages: [] }
+    : await resolveDeps(appDir, flutterPath);
 
   // ── 逐包分型所需的事实收集（这里只收集事实，不做判定；判定在 triage） ──
   const packages = [];
@@ -708,12 +1117,13 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
   //   Gate 2 又被卡死 —— 而这是完全合法的工程形态。
   const localPathDeps = new Map();
   for (const [name, d] of Object.entries({
-    ...pubspec.dependencies,
-    ...pubspec.devDependencies,
-    ...(pubspec.dependencyOverrides ?? {}),
+    ...appPubspec.dependencies,
+    ...appPubspec.devDependencies,
+    ...(appPubspec.dependencyOverrides ?? {}),
   })) {
     if (d.kind === 'path' && d.path) {
-      localPathDeps.set(name, path.resolve(projectDir, d.path));
+      // 相对**应用包目录**解析
+      localPathDeps.set(name, path.resolve(appDir, d.path));
     }
   }
   // pub cache 位置（用于看托管包是否有 android/ios 目录）
@@ -726,21 +1136,33 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
   //   而源码明明就在本地。pub 自己生成的 .dart_tool/package_config.json 记录了
   //   **全部**解析后包的真实位置（含间接 path 依赖），比按名字猜 pub cache 目录可靠。
   const packageConfigDirs = new Map();
-  try {
-    const cfgPath = path.join(projectDir, '.dart_tool', 'package_config.json');
-    const cfgRaw = await readText(cfgPath);
-    if (cfgRaw) {
+  // ★ 位置不是固定的（P-65）：普通工程在 <工程>/.dart_tool/，但 **pub workspace 只把
+  //   package_config.json 放在 workspace 根**，成员包目录下的 .dart_tool/ 可能是空壳
+  //   （实测 l3_localsend：app/.dart_tool 存在但只有 dartpad/ 与 pub/，真正的
+  //   package_config.json 在仓库根的 .dart_tool/）。只查 appDir 会在 workspace 工程上
+  //   静默拿不到任何包目录 → 全量依赖退化成"证据不完备"，Gate 2 卡死。
+  const cfgCandidates = [
+    path.join(appDir, '.dart_tool', 'package_config.json'),
+    path.join(projectDir, '.dart_tool', 'package_config.json'),
+    path.join(path.dirname(appDir), '.dart_tool', 'package_config.json'),
+  ];
+  const cfgUsed = [];
+  for (const cfgPath of [...new Set(cfgCandidates)]) {
+    try {
+      const cfgRaw = await readText(cfgPath);
+      if (!cfgRaw) continue;
       parsePackageConfigDirs(cfgRaw, path.dirname(cfgPath), packageConfigDirs);
-    }
-  } catch { /* 没有 package_config 就退回原逻辑，不因此判定失败 */ }
+      cfgUsed.push(cfgPath);
+    } catch { /* 没有就用下一个，不因此判定失败 */ }
+  }
 
   const seen = new Set();
   const addPackage = async (p) => {
     if (!p.name || seen.has(p.name)) return;
     seen.add(p.name);
-    const isDirect = Object.prototype.hasOwnProperty.call(pubspec.dependencies, p.name)
-      || Object.prototype.hasOwnProperty.call(pubspec.devDependencies, p.name);
-    const isOverride = Object.prototype.hasOwnProperty.call(pubspec.dependencyOverrides, p.name);
+    const isDirect = Object.prototype.hasOwnProperty.call(appPubspec.dependencies, p.name)
+      || Object.prototype.hasOwnProperty.call(appPubspec.devDependencies, p.name);
+    const isOverride = Object.prototype.hasOwnProperty.call(appPubspec.dependencyOverrides ?? {}, p.name);
 
     // ── 源码目录定位 ──
     // 四种来源，按可靠性排序：path 依赖 → package_config → pub cache（用**实际解析版本**）→ 猜目录
@@ -766,11 +1188,12 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
         for (const host of ['pub.dev', 'pub.flutter-io.cn']) {
           const hostDir = path.join(pubCacheHint, 'hosted', host);
           if (!(await isDir(hostDir))) continue;
-          const hits = (await walk(hostDir, {
-            maxDepth: 1,
-            filter: (f) => false,
-          })) ?? [];
-          // 用 readdir 直接列（walk 只返回文件）
+          // ★ 这里曾有一行 `await walk(hostDir, {maxDepth:1, filter:()=>false})` —— 纯死代码：
+          //   walk 只返回**文件**，filter 恒 false 于是结果必为空数组且被丢弃，紧接着又用
+          //   readdir 重新列一遍。代价是每个依赖包都对 pub-cache 的 hosted 目录做一次
+          //   完整遍历（实测本机 538+473 个包目录），真实工程 263MB 时 scan 静默卡死
+          //   60 秒以上、零输出，被 run_pipeline 判超时 —— 而单元测试用的是合成小目录，
+          //   永远不会暴露这个问题。已删除。
           let entries = [];
           try {
             entries = (await readdir(hostDir, { withFileTypes: true }))
@@ -830,7 +1253,7 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
   for (const p of depResult.packages) await addPackage(p);
   // pub deps 失败时，至少把 pubspec 声明的依赖列出来（标注未解析）
   if (!depResult.ok) {
-    for (const [name, d] of Object.entries({ ...pubspec.dependencies, ...pubspec.devDependencies })) {
+    for (const [name, d] of Object.entries({ ...appPubspec.dependencies, ...appPubspec.devDependencies })) {
       if (name === 'flutter' || name === 'flutter_test') continue;
       await addPackage({ name, version: d.spec ?? null, source: d.kind === 'path' ? 'path' : 'hosted' });
     }
@@ -843,13 +1266,19 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
     const b = await detectBlockers(p.srcDir);
     for (const x of b) blockers.push({ package: p.name, ...x });
   }
-  // 工程自身的 android 配置也是信号
-  const appGradle = await readText(path.join(projectDir, 'android', 'app', 'build.gradle'));
+  // 工程自身的 android 配置也是信号（分别在应用包目录与工程根找）
+  const appGradlePath = [path.join(appDir, 'android', 'app', 'build.gradle'), path.join(projectDir, 'android', 'app', 'build.gradle')];
+  let appGradle = null;
+  let appGradleRel = null;
+  for (const g of appGradlePath) {
+    appGradle = await readText(g);
+    if (appGradle) { appGradleRel = path.relative(projectDir, g); break; }
+  }
   if (appGradle && /abiFilters/i.test(appGradle)) {
     blockers.push({
-      package: pubspec.name,
+      package: appPubspec.name ?? pubspec.name,
       kind: 'app-abiFilters',
-      file: 'android/app/build.gradle',
+      file: appGradleRel,
       why: '工程 ABI 过滤配置，迁移时需确认 ohos 侧架构（arm64 / x64）',
       severity: 'medium',
     });
@@ -861,12 +1290,22 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
     ok: true,
     generatedAt: new Date().toISOString(),
     project: {
+      // `dir` 保持工程根（下游所有产物路径、android/ohos 目录判定都以它为基准）
       dir: projectDir,
-      name: pubspec.name,
-      version: pubspec.version,
-      environment: pubspec.environment,
-      isPlugin: pubspec.isPlugin,
-      isFlutterApp: pubspec.isFlutterApp,
+      // ★ 源码与依赖实际所在的目录。普通工程 = dir；pub workspace = 成员应用包目录。
+      //   单列出来是为了让"图里的数字是从哪个目录量出来的"可复核 —— P-65 的教训正是
+      //   数字对了但量错了地方，事后没人能看出问题。
+      appDir,
+      layout: layout.layout,
+      name: appPubspec.name ?? pubspec.name,
+      version: appPubspec.version ?? pubspec.version,
+      environment: appPubspec.environment ?? pubspec.environment,
+      // workspace 根的真实身份也是一种事实
+      workspace: layout.workspace,
+      workspaceReason: layout.reason,
+      workspaceAmbiguous: layout.ambiguous,
+      isPlugin: appPubspec.isPlugin,
+      isFlutterApp: appPubspec.isFlutterApp,
     },
     platform: probePlatform(),
     flutter: {
@@ -884,8 +1323,13 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
     },
     depsResolved: {
       ok: depResult.ok,
+      reason: depResult.reason ?? null,
       error: depResult.error ?? null,
       evidence: depResult.evidence ?? null,
+        // 证据要能回答"在哪、跑了什么" —— 否则 exit=null 这种报告无从复核
+      executedCommand: depResult.executedCommand ?? null,
+      executedIn: depResult.executedIn ?? appDir,
+      packageConfigUsed: cfgUsed,
     },
     packages,
     platform_branches: platformBranches,
@@ -893,13 +1337,16 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
     invoke_sites: invokeSites,
     routes,
     ffi_sites: ffiSites,
-    dependency_overrides: pubspec.dependencyOverrides,
+    dependency_overrides: appPubspec.dependencyOverrides,
     blockers,
     // 事实清单：这些是"已看清"的部分，判定在 triage 阶段做
     facts: {
-      has_android_dir: packages.some((p) => p.dirs.android) || await isDir(path.join(projectDir, 'android')),
-      has_ios_dir: packages.some((p) => p.dirs.ios) || await isDir(path.join(projectDir, 'ios')),
-      has_ohos_dir: await isDir(path.join(projectDir, 'ohos')),
+      // android/ios 以应用包目录为准，工程根也算（有些 monorepo 把平台目录摊在根）
+      has_android_dir: packages.some((p) => p.dirs.android)
+        || await isDir(path.join(appDir, 'android')) || await isDir(path.join(projectDir, 'android')),
+      has_ios_dir: packages.some((p) => p.dirs.ios)
+        || await isDir(path.join(appDir, 'ios')) || await isDir(path.join(projectDir, 'ios')),
+      has_ohos_dir: await isDir(path.join(appDir, 'ohos')) || await isDir(path.join(projectDir, 'ohos')),
       packages_with_native: packages.filter((p) => p.dirs.android || p.dirs.ios).length,
       packages_with_ohos: packages.filter((p) => p.dirs.ohos).length,
       platform_branch_count: platformBranches.length,
@@ -909,12 +1356,35 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
   };
 
   // Gate 2 前置：扫描必须真的看清了 —— 依赖解析失败要显式标出
-  graph.gatePreview = {
-    readyForTriage: graph.depsResolved.ok && packages.length > 0,
-    reason: graph.depsResolved.ok
-      ? `依赖已解析（${packages.length} 个包）`
-      : `依赖未解析：${graph.depsResolved.error} —— triage 将降级为仅按 pubspec 声明判定`,
-  };
+  //
+  // ★ 四个分支必须分开（P-65）：旧版只有"解析成功/失败"两支，于是
+  //   「0 源码 + 0 包」这种**根本没扫到东西**的状态被报成"依赖未解析"，
+  //   读者会去查 pub 和网络，而真相是目录定位错了（或 flutter 不在 PATH 上）。
+  //   一支谎报方向，比不报更贵。
+  {
+    const noSource = dartFiles.length === 0;
+    let reason;
+    if (graph.depsResolved.ok && packages.length > 0) {
+      reason = `依赖已解析（${packages.length} 个包），源码 ${dartFiles.length} 个 .dart / ${dartLoc} 行`
+        + (appDir !== projectDir ? `，应用包目录=${path.relative(projectDir, appDir) || '.'}` : '');
+    } else if (noSource && packages.length === 0) {
+      reason = `**什么都没扫到**：${path.relative(projectDir, appDir) || '.'}/lib 下 0 个 .dart，`
+        + `依赖 0 个包（${graph.depsResolved.error ?? '未知原因'}）。`
+        + `这不是"工程是空的"，也不是"依赖解析失败"，而是**没定位到应用源码** —— `
+        + `先确认布局（workspace 成员目录）与 flutter 可执行路径，不要据此判定工程性质`;
+    } else if (!graph.depsResolved.ok) {
+      reason = `依赖未解析（${graph.depsResolved.reason ?? 'unknown'}）：${graph.depsResolved.error}`
+        + ` —— triage 将降级为仅按 pubspec 声明判定`;
+    } else {
+      reason = `依赖已解析但 0 个包，源码 ${dartFiles.length} 个 .dart —— 需人工确认工程形态`;
+    }
+    graph.gatePreview = {
+      readyForTriage: graph.depsResolved.ok && packages.length > 0,
+      // 机器可判的结论字段：断言直接读它，不解析 reason 文案
+      emptyScan: noSource && packages.length === 0,
+      reason,
+    };
+  }
 
   await emit(graph, { outPath, exitCode: 0 });
 }

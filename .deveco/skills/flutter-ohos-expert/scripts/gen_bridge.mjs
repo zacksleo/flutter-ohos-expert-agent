@@ -66,6 +66,15 @@ import {
   ARTIFACTS, main, emit, parseArgs, readText, readJson, writeJson,
   exists, isDir, isFile, walk, ensureDir, recordProvenance,
 } from './shared/utils.mjs';
+import { detectProtocol, PROTOCOL } from './shared/plugin-protocol.mjs';
+import {
+  FFI_CMAKE_PATH, renderFfiBuildProfile, renderFfiOhPackage, renderFfiHvigorfile,
+  renderFfiModuleJson5, renderFfiIndexDEts, renderFfiGitignore, renderCmakeLists,
+  checkFfiLayout,
+} from './shared/ffi-gen.mjs';
+import {
+  groupPigeonChannels, renderPigeonPlugin, checkPigeonGenerated, isPigeonChannel,
+} from './shared/pigeon-gen.mjs';
 
 // ─────────────────────────────────────────────────────────────
 // 一、ArkTS 契约常量（改这里必须同步改 references/arkts-bridge-contract.md）
@@ -79,6 +88,12 @@ export const TODO_MARK = '// TODO(bridge)';
 
 /** L3 无映射时抛的错类型，必须带能力名，否则真机上又是一条无信息的 MissingPluginException。 */
 export const UNIMPLEMENTED_ERROR = 'UnimplementedError';
+
+/**
+ * Pigeon 通道前缀。与 audit_ohos_plugins.mjs 的 PIGEON_PREFIX 同一个常量口径：
+ * 通道名以它开头即视为 Pigeon 协议产物。
+ */
+export const PIGEON_CHANNEL_PREFIX = 'dev.flutter.pigeon.';
 
 // ─────────────────────────────────────────────────────────────
 // 二、映射锚表 —— ★ 唯一的人工知识，每一条都要能被索引验证
@@ -463,6 +478,45 @@ export const ANCHORS = [
 // ─────────────────────────────────────────────────────────────
 
 /**
+ * 通道构造类名的**字面清单**（P-67）。
+ *
+ * `OptionalMethodChannel` 是 Flutter SDK 的正式 API，不是冷门写法：
+ *   oh-3.35.7-release/packages/flutter/lib/src/services/platform_channel.dart:628
+ *     `class OptionalMethodChannel extends MethodChannel`
+ *   —— 它只是把 `_invokeMethod(missingOk: true)` 打开，
+ *      语义上是「平台没注册就别炸，返回 null」，**协议与 MethodChannel 完全相同**。
+ *   实测用户：dynamic_color 1.8.1（lib/src/dynamic_color_plugin.dart:9）。
+ *
+ * 这个清单是**量出来的**，不是推出来的：`grep -n '^class Optional' flutter/lib/src/services/*.dart`
+ * 在上述 SDK 里只有这一条 —— 没有 OptionalEventChannel、没有 OptionalBasicMessageChannel。
+ * 曾按"同类还有"的推测把 OptionalEventChannel 也写进正则，属于没测过的断言，已删。
+ */
+const CHAN_CLASS = '(?:OptionalMethodChannel|MethodChannel|EventChannel|BasicMessageChannel)';
+
+/**
+ * 把构造类名归一化回 `kind` 的封闭取值集 {MethodChannel, EventChannel, BasicMessageChannel}。
+ *
+ * ★ 为什么必须归一化，而不是直接 `kind = 'OptionalMethodChannel'`：
+ *   下游按 `kind` 做**精确相等**判断，且这些判断分散在 5 处：
+ *     gen_bridge.mjs:1112  `c.kind !== 'EventChannel'`            → 多一个值会落进"方法通道"（侥幸对）
+ *     gen_bridge.mjs:1113  `c.kind === 'EventChannel'`            → 事件通道会漏
+ *     gen_bridge.mjs:1593  `c.kind === 'BasicMessageChannel'`     → Pigeon 判定会漏
+ *     gen_bridge.mjs:2671  `c.kind === 'MethodChannel'`           → ★ **通道被静默丢弃**
+ *     plugin-protocol.mjs:114 `c.kind === 'EventChannel'`         → 协议判定会漏
+ *   其中 :2671 最致命：`methodChannels` 直接变空数组 → detectProtocol 拿不到通道
+ *   → 判回 `PROTOCOL.NONE` → 又走回"没有通道可绑"的老路，而这次**源码明明提到了**。
+ *   这与「字段白名单是隐形杀手」同族：**新值没被枚举进去 = 事实在传递中丢失**。
+ *
+ * ★ 归一化不能顺手把"它原本是 Optional"这个事实也丢掉（同 dartInterpolatedSuffix 的教训：
+ *   "切对名字"与"记住它带插值"是两件事）。原始类名单独留在 `chanClass` 字段上，
+ *   供产物/审计说明"该通道对缺失平台是宽容的 —— 鸿蒙侧不注册也不会崩，
+ *   但也就拿不到数据"，这是迁移决策要看的真实差异，不是装饰。
+ */
+export function normalizeChanKind(cls) {
+  return String(cls).replace(/^Optional/, '');
+}
+
+/**
  * 从 Dart 源码提取通道名与**方法清单**。
  *
  * 为什么方法清单必须来自 Dart 侧而不是 Android 侧：
@@ -488,50 +542,233 @@ export function extractDartSurface(text) {
   const strRe = /(?:static\s+)?(?:const|final)\s+(?:String\s+)?([A-Za-z_$][\w$]*)\s*=\s*['"]([^'"]+)['"]\s*;/g;
   let m;
   while ((m = strRe.exec(text)) !== null) strConsts.set(m[1], m[2]);
-  const resolveConst = (tok) => (tok ? strConsts.get(tok) ?? null : null);
 
-  // 通道声明：`MethodChannel('name')` / `EventChannel('name')` / `BasicMessageChannel('name', ...)`
-  const chRe = /\b(MethodChannel|EventChannel|BasicMessageChannel)\s*\(\s*['"]([^'"]+)['"]/g;
-  while ((m = chRe.exec(text)) !== null) {
-    chans.push({ kind: m[1], name: m[2], index: m.index });
+  // ★ 变量别名表：`final a = b;` —— 真正持有字面量的是 b。
+  //
+  //   上面注释里第 ③ 条「变量名 → 变量名 的间接」**此前只写在注释里、代码没实现**。
+  //   实测（本文件 D 组断言捕获）：
+  //       final a = 'pkg/vv';
+  //       final b = a;
+  //       final ch = MethodChannel(b);   ← chans = []  // 一条都没提取到
+  //   这与 P-52 同类：注释声称已处理，代码里根本没有这条路径，而 CI 全绿。
+  //
+  //   注意这里只收「右边是**裸标识符**」的赋值。`final ch = MethodChannel(x)`
+  //   右边是构造调用，不属于别名，由下面的 varToChan 负责，不能混。
+  const aliasMap = new Map();
+  const aliasRe = /(?:^|[;{}\n])\s*(?:static\s+)?(?:late\s+)?(?:final|const|var)\s+(?:String\s+)?([A-Za-z_$][\w$]*)\s*=\s*([A-Za-z_$][\w$]*)\s*;/g;
+  while ((m = aliasRe.exec(text)) !== null) {
+    if (m[1] !== m[2]) aliasMap.set(m[1], m[2]);
   }
+
+  const resolveConst = (tok) => {
+    if (!tok) return null;
+    // 沿别名链走到头。深度上限只为防环（`final a=b; final b=a;`），
+    // 正常用法 1–2 跳即到。
+    let cur = tok;
+    for (let depth = 0; depth < 8; depth += 1) {
+      const direct = strConsts.get(cur);
+      if (direct !== undefined) return direct;
+      const next = aliasMap.get(cur);
+      if (!next) return null;
+      cur = next;
+    }
+    return null; // 成环
+  };
+
+  // ★★ Pigeon 生成代码的真实形态（实跑 pub-cache/image_picker_android-0.8.13+25 逐字）：
+  //
+  //     final pigeonVar_channelName =
+  //         'dev.flutter.pigeon.image_picker_android.ImagePickerApi.pickImages$pigeonVar_messageChannelSuffix';
+  //     final pigeonVar_channel = BasicMessageChannel<Object?>(
+  //       pigeonVar_channelName,          ← ★ 构造实参是**变量**，不是字面量
+  //       pigeonChannelCodec,
+  //       binaryMessenger: pigeonVar_binaryMessenger,
+  //     );
+  //
+  //   这是 Pigeon 输出代码的**固定套路**：通道名先赋给局部变量，再传给构造器。
+  //   任何"只认字面量实参"的提取都会得到 0 个通道 —— 本项目此前对 Pigeon 包
+  //   生成 0 条方法映射、真机上"通道在、方法全 notImplemented"，根因就在这里。
+  //   三步都要做：
+  //     ① 字面量实参（手写插件风格）
+  //     ② 变量名 → 字符串常量（上面 strConsts 已收，跨行赋值也能匹配）
+  //     ③ 变量名 → 变量名 的间接（`final a = b;`，再 b 才是字面量）
+  //
+  //   同时必须容忍：泛型实参 `BasicMessageChannel<Object?>(...)` 与跨行 `(\n`。
+  //
+  //   ★ `OptionalMethodChannel` 由 `CHAN_CLASS` 统一进清单（P-67）。捕获组位置不变
+  //     （仍是第 1 组 = 类名），所以下面所有 `m[N]` 的下标都**不需要重排** ——
+  //     这正是把 Optional 放在备选**首位**、且不额外加捕获组的原因。
+  const chRe = new RegExp(
+    `\\b(${CHAN_CLASS})\\s*(?:<[^<>()]*>)?\\s*\\(\\s*(['"])([^'"]+)\\2`, 'g',
+  );
+  while ((m = chRe.exec(text)) !== null) {
+    chans.push({ kind: normalizeChanKind(m[1]), chanClass: m[1], name: m[3], index: m.index });
+  }
+
+  // ③ 构造实参是标识符：把标识符解析回字符串常量
+  const chIdentRe = new RegExp(
+    `\\b(${CHAN_CLASS})\\s*(?:<[^<>()]*>)?\\s*\\(\\s*([A-Za-z_$][\\w$]*)\\s*[,)]`, 'g',
+  );
+  while ((m = chIdentRe.exec(text)) !== null) {
+    const resolved = resolveConst(m[2]);
+    if (!resolved) continue; // 解析不到就不猜，留给人工
+    chans.push({
+      kind: normalizeChanKind(m[1]), chanClass: m[1], name: resolved, index: m.index, viaIdent: m[2],
+    });
+  }
+
+  // ★★★ ④ Pigeon 专用：直接从 `dev.flutter.pigeon.*` 字面量收通道名。
+  //
+  //   为什么不能靠上面的变量解析：Pigeon 生成的每个方法里都用**同一个局部变量名**
+  //   `pigeonVar_channelName`：
+  //       final pigeonVar_channelName = 'dev.flutter.pigeon....pickImages$pgnSuffix';
+  //       ... 4 个方法各写一次 ...
+  //   strConsts 是 Map<变量名, 字面量>，四次赋值互相覆盖，只剩最后一个。
+  //   实测后果：4 个方法只提出 1 个通道（甚至错的那个），
+  //   生成物少 3 条通道 → Dart 侧 send 出去无人接听 → Future 永远 pending，零报错。
+  //
+  //   Pigeon 的通道名**本身就是完整身份**（含 pkg/Class/method），
+  //   根本不需要反解变量，直接收字面量最稳 —— 与 audit_ohos_plugins 的
+  //   collectDartPigeonChannels 同一口径（那里的 A10 断言已锁定这条）。
+  const pigeonLitRe = /['"](dev\.flutter\.pigeon\.[A-Za-z0-9_.$]+)['"]/g;
+  while ((m = pigeonLitRe.exec(text)) !== null) {
+    const rawLit = m[1];
+    const base = rawLit.split('$')[0];
+    const suffixExpr = rawLit.slice(base.length);
+    if (base.length > PIGEON_CHANNEL_PREFIX.length) {
+      chans.push({
+        kind: 'BasicMessageChannel',
+        name: base,
+        index: m.index,
+        viaPigeonLiteral: true,
+        // ★★★ 必须在这里就把 suffix 记下来，不能只 split 掉。
+        //   这条规则产出的对象**已经是裸名**，走到去重环节时
+        //   `raw === base` → 去重那段的 `if (base !== raw)` 不成立 →
+        //   永远不会设 dartInterpolatedSuffix。
+        //   实测后果（真实包 file_selector_ios-0.5.3+7）：
+        //   通道名确实被正确切成裸名，但"该名字含运行时插值"这个**事实**丢了，
+        //   产物里因此没有 ⚠ 告警，宿主传非空 messageChannelSuffix 时会静默 pending。
+        //   「切对了名字」和「记住了它带插值」是两件事，必须都做。
+        dartInterpolatedSuffix: suffixExpr,
+      });
+    }
+  }
+
+  // ★★ Pigeon v24+ 的通道名带 Dart 字符串插值后缀：
+  //     'dev.flutter.pigeon.Api.foo$pigeonVar_messageChannelSuffix'
+  //   归一化（去掉 `$` 之后）统一在**去重环节**做，见下方 `dedupChans`。
 
   // 变量名 → 通道名（`static const _ch = MethodChannel('a/b')`）
   const varToChan = new Map();
-  const varRe = /(?:final|const|var|late\s+final)?\s*(?:static\s+)?(?:final\s+)?([A-Za-z_$][\w$]*)\s*=\s*(?:const\s+)?(MethodChannel|EventChannel|BasicMessageChannel)\s*\(\s*['"]([^'"]+)['"]/g;
+  const varRe = new RegExp(
+    `(?:final|const|var|late\\s+final)?\\s*(?:static\\s+)?(?:final\\s+)?([A-Za-z_$][\\w$]*)\\s*=\\s*(?:const\\s+)?(${CHAN_CLASS})\\s*\\(\\s*['"]([^'"]+)['"]`, 'g',
+  );
   while ((m = varRe.exec(text)) !== null) {
-    varToChan.set(m[1], { kind: m[2], name: m[3] });
+    varToChan.set(m[1], { kind: normalizeChanKind(m[2]), chanClass: m[2], name: m[3] });
   }
 
   // ── 标识符形态（通道名在常量里）──
   // (a) 变量 = 通道(标识符)：`static const MethodChannel _channel = MethodChannel(_channelName)`
-  const varIdentRe = /([A-Za-z_$][\w$]*)\s*=\s*(?:const\s+)?(MethodChannel|EventChannel|BasicMessageChannel)\s*(?:<[^>]*>)?\s*\(\s*([A-Za-z_$][\w$]*)\s*[,)]/g;
+  const varIdentRe = new RegExp(
+    `([A-Za-z_$][\\w$]*)\\s*=\\s*(?:const\\s+)?(${CHAN_CLASS})\\s*(?:<[^>]*>)?\\s*\\(\\s*([A-Za-z_$][\\w$]*)\\s*[,)]`, 'g',
+  );
   while ((m = varIdentRe.exec(text)) !== null) {
     const name = resolveConst(m[3]);
     if (!name) continue; // 解析不到常量就不猜，留给人工
-    varToChan.set(m[1], { kind: m[2], name });
-    chans.push({ kind: m[2], name, index: m.index, viaConst: m[3] });
+    varToChan.set(m[1], { kind: normalizeChanKind(m[2]), chanClass: m[2], name });
+    chans.push({
+      kind: normalizeChanKind(m[2]), chanClass: m[2], name, index: m.index, viaConst: m[3],
+    });
   }
 
   // (b) 裸用法：`MethodChannel(_channelName)` 直接出现在表达式里
-  const bareIdentRe = /(?<![A-Za-z0-9_$.])(MethodChannel|EventChannel|BasicMessageChannel)\s*(?:<[^>]*>)?\s*\(\s*([A-Za-z_$][\w$]*)\s*[,)]/g;
+  const bareIdentRe = new RegExp(
+    `(?<![A-Za-z0-9_$.])(${CHAN_CLASS})\\s*(?:<[^>]*>)?\\s*\\(\\s*([A-Za-z_$][\\w$]*)\\s*[,)]`, 'g',
+  );
   while ((m = bareIdentRe.exec(text)) !== null) {
     const name = resolveConst(m[2]);
     if (!name) continue;
-    chans.push({ kind: m[1], name, index: m.index, viaConst: m[2] });
+    chans.push({
+      kind: normalizeChanKind(m[1]), chanClass: m[1], name, index: m.index, viaConst: m[2],
+    });
   }
 
-  // 去重：同一个通道可能被上面多条规则同时命中
+  // 去重：同一个通道可能被上面多条规则同时命中。
+  //
+  // ★★ `$` 归一化必须**并入去重环节**，不能放在前面某一处。
+  //   这里踩过一次：先在规则 ②③ 之后写了一遍归一化循环，
+  //   而规则 (b) `bareIdentRe` 在它**之后**才跑 —— 于是那条规则产出的
+  //   `...retrieveLostResults$pigeonVar_messageChannelSuffix` 没被归一化，
+  //   最后去重时它的键与已归一化的 `...retrieveLostResults` 不同，
+  //   两条都留下 → 生成物里多出一条永远收不到消息的野通道。
+  //   所有通道名在这一个点收口，才不会有"漏了某条规则"这种破法。
   const seen = new Set();
   const dedupChans = [];
   for (const c of chans) {
+    const raw = String(c.name);
+    let base = raw.split('$')[0];
+    if (!base) base = raw;
+    if (base !== raw) {
+      c.dartInterpolatedSuffix = raw.slice(base.length);
+      c.name = base;
+    }
     const k = `${c.kind}::${c.name}`;
-    if (seen.has(k)) continue;
+    if (seen.has(k)) {
+      // ★★★ 去重时 index 该保留谁 —— 这里踩过一个很微妙的坑。
+      //
+      //   各规则产出的 index 语义不同：
+      //     viaPigeonLiteral → 指向 `'dev.flutter.pigeon....<method>$suffix'` 字面量本身 ✅
+      //     viaIdent         → 指向 `BasicMessageChannel(标识符)` 的构造点 ❌
+      //
+      //   而 Pigeon 产物里 4 个方法**复用同一个变量名** `pigeonVar_channelName`，
+      //   于是 `strConsts` 只留最后一次赋值 —— `chIdentRe` 用这个名字解析，
+      //   会在**每一个**构造点（15229/16188/17139/18034）都产出
+      //   `retrieveLostResults` 这个名字。也就是说 viaIdent 在 Pigeon 场景下
+      //   **产出的名字本身就是错的**，它的 index 更不可信。
+      //
+      //   第一版修法写了"保留最小 index"—— 实测反而更糟：最小值 15229 正好是
+      //   那个错名字的位置，方法回溯时配到了 pickImages 那段，4 条通道配出 3 条
+      //   且有一条**配错对象**（错配比少配更难发现）。
+      //
+      //   正确口径：**字面量命中优先**。它有精确的通道名 + 精确的位置，
+      //   其余规则只是兜底，不该覆盖它。
+      const prev = dedupChans.find((x) => `${x.kind}::${x.name}` === k);
+      if (prev) {
+        if (c.viaPigeonLiteral && !prev.viaPigeonLiteral) {
+          prev.index = c.index;
+          prev.viaPigeonLiteral = true;
+          prev.dartInterpolatedSuffix = c.dartInterpolatedSuffix ?? prev.dartInterpolatedSuffix;
+        } else if (!c.viaPigeonLiteral && !prev.viaPigeonLiteral
+          && typeof c.index === 'number' && typeof prev.index === 'number'
+          && c.index < prev.index) {
+          // 两边都是兜底规则时，取更早的位置（保持"首次出现"语义）
+          prev.index = c.index;
+        }
+      }
+      continue;
+    }
     seen.add(k);
     dedupChans.push(c);
   }
   chans.length = 0;
   chans.push(...dedupChans);
+
+  // ★★ `varToChan` 也要归一化，否则与 `chans` 的裸名对不上。
+  //
+  //   这是"归一化只在某一个出口做"的第二次翻车（第一次见上面去重那段注释）。
+  //   varToChan 是在去重**之前**建的，里面存的是原始名（带 `$pigeonVar_...`）；
+  //   而去重把 `chans` 里的名字切成了裸名。于是：
+  //       chans:      dev.flutter.pigeon....openFile
+  //       varToChan:  dev.flutter.pigeon....openFile$pigeonVar_messageChannelSuffix
+  //   `.send()` 规则拿 varToChan 的名字去 chans 里比对，永远不相等 → 方法提取恒为 0。
+  //
+  //   教训：**所有从源码抽出来的通道名，只能在同一个函数里做一次归一化**；
+  //   凡是另有出口（varToChan / methods 的键 / varIdent 分支），都必须过同一把尺子。
+  for (const [, v] of varToChan) {
+    const raw = String(v.name);
+    const base = raw.split('$')[0] || raw;
+    if (base !== raw) v.name = base;
+  }
 
   // 方法调用：`_ch.invokeMethod<T>('name'` / `_ch.invokeMethod('name'`
   const callRe = /([A-Za-z_$][\w$]*)\s*\.\s*invokeMethod\s*(?:<[^>]*>)?\s*\(\s*['"]([^'"]+)['"]/g;
@@ -553,11 +790,79 @@ export function extractDartSurface(text) {
   }
 
   // 链式一次性写法：`MethodChannel('x').invokeMethod('y')` —— 补充捕获
-  const inlineRe = /(MethodChannel|EventChannel|BasicMessageChannel)\s*\(\s*['"]([^'"]+)['"]\s*\)\s*\.\s*invokeMethod\s*(?:<[^>]*>)?\s*\(\s*['"]([^'"]+)['"]/g;
+  const inlineRe = new RegExp(
+    `(${CHAN_CLASS})\\s*\\(\\s*['"]([^'"]+)['"]\\s*\\)\\s*\\.\\s*invokeMethod\\s*(?:<[^>]*>)?\\s*\\(\\s*['"]([^'"]+)['"]`, 'g',
+  );
   while ((m = inlineRe.exec(text)) !== null) {
     if (!methods.has(m[2])) methods.set(m[2], new Set());
     methods.get(m[2]).add(m[3]);
   }
+
+  // ★★★ Pigeon 根本不调 invokeMethod —— 上面三条规则对 Pigeon 一条都命中不了。
+  //
+  //   真实产物（pub-cache/file_selector_ios-0.5.3+7/lib/src/messages.g.dart:188 逐字）：
+  //       final pigeonVar_channelName =
+  //           'dev.flutter.pigeon.file_selector_ios.FileSelectorApi.openFile$pigeonVar_messageChannelSuffix';
+  //       final pigeonVar_channel = BasicMessageChannel<Object?>(
+  //         pigeonVar_channelName, pigeonChannelCodec, binaryMessenger: ...);
+  //       final Future<Object?> pigeonVar_sendFuture =
+  //           pigeonVar_channel.send(<Object?>[config]);      ← ★ 是 .send()，不是 .invokeMethod()
+  //
+  //   实测后果：通道提得出来、**方法一条都提不出来**（methods Map = []）。
+  //   这才是"有通道、无方法映射"的另一半根因 —— P-57（9 通道 0 映射）
+  //   此前只归因到映射没接上，实际连"有哪些方法"都没解析。
+  //
+  //   为什么方法名不用从 `.send()` 的实参里取：Pigeon 一条通道只承载**一个**方法，
+  //   方法名就是通道名末段（`...FileSelectorApi.openFile` → `openFile`）。
+  //   这比从实参反推更稳 —— 实参是 `[config]` 这种参数列表，跟方法名无关。
+  //   与 pigeon-gen 的 `parsePigeonChannel()` 同一口径（末段即方法名）。
+  //
+  // ★★★ 不能用「变量名 → 通道」的 Map 来配对！Pigeon 产物里**每个方法都复用同一个
+  //   变量名** `pigeonVar_channel`（4 个方法 4 次 `final pigeonVar_channel =
+  //   BasicMessageChannel(...)`），Map 后写覆盖前写，最后只剩 1 个 —— 4 个方法
+  //   只认到 1 个。这与 P-54（通道名在变量里、4 个方法复用同名变量）是**同一个坑
+  //   在方法层的复现**，只是上次踩在通道提取、这次踩在方法提取。
+  //
+  //   正确做法：**按出现位置顺序配对**。Pigeon 每个方法体内是固定三段式：
+  //       ① final X_channelName = 'dev.flutter.pigeon....<method>$suffix';
+  //       ② final X_channel = BasicMessageChannel(...);
+  //       ③ X_channel.send(...)
+  //   把「② 的位置」与「③ 的位置」按顺序拉链配对即可，不看变量名。
+  const pigeonDefRe = /final\s+([A-Za-z_$][\w$]*)\s*=\s*BasicMessageChannel\s*(?:<[^>]*>)?\s*\(/g;
+  const pigeonSendRe = /([A-Za-z_$][\w$]*)\s*\.\s*send\s*(?:<[^>]*>)?\s*\(/g;
+
+  const defs = [];
+  while ((m = pigeonDefRe.exec(text)) !== null) defs.push({ varName: m[1], index: m.index });
+  const sends = [];
+  while ((m = pigeonSendRe.exec(text)) !== null) sends.push({ varName: m[1], index: m.index });
+
+  // 位置有序的通道声明（chans 的 index 是原始源码位置，去重后仍保留）
+  const pigeonChans = chans
+    .filter((c) => c.kind === 'BasicMessageChannel' && String(c.name).startsWith(PIGEON_CHANNEL_PREFIX))
+    .sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+
+  for (const s of sends) {
+    // 找**它自己**那次声明：同名的、位置在 send 之前且最近的那个 def
+    const ownDef = defs
+      .filter((d) => d.varName === s.varName && d.index < s.index)
+      .sort((a, b) => b.index - a.index)[0];
+    if (!ownDef) continue;
+
+    // 再找该 def 之前最近的通道名声明（Pigeon 里 ② 紧跟 ①）
+    const owner = chans
+      .filter((c) => c.kind === 'BasicMessageChannel' && c.index < ownDef.index)
+      .sort((a, b) => (b.index ?? 0) - (a.index ?? 0))[0];
+    if (!owner) continue;
+    if (!String(owner.name).startsWith(PIGEON_CHANNEL_PREFIX)) continue;
+
+    const lastSeg = String(owner.name).split('.').pop();
+    if (!lastSeg) continue;
+    if (!methods.has(owner.name)) methods.set(owner.name, new Set());
+    methods.get(owner.name).add(lastSeg);
+  }
+  // pigeonChans 参与排序只是为了确认顺序口径；它本身不写 pairs，
+  // 真正的配对必须逐 send 回溯（上方）。留 void 防 unused 告警。
+  void pigeonChans;
 
   return { chans, varToChan, methods };
 }
@@ -615,9 +920,22 @@ export async function extractSurface(pkgDir) {
         channels.set(c.name, {
           name: c.name,
           kind: c.kind,
+          // ★ 原始构造类名也要带出去（P-67）：kind 已归一化成三值，
+          //   `OptionalMethodChannel` 与 `MethodChannel` 在这里长得完全一样。
+          //   但二者对**宿主没注册**这件事的行为**不同**（Optional 返回 null 不抛异常），
+          //   鸿蒙侧不接这条通道时，前者是"拿到 null、安静降级"，后者是 MissingPluginException。
+          //   这个差异是迁移决策要看的，丢在下游等于把两个不同的事实压成一个。
+          //   与 dartInterpolatedSuffix 同一教训："归一化"和"记住原值"必须同时做。
+          chanClass: c.chanClass ?? c.kind,
           file: path.relative(relBase, f),
           line,
           methods: new Set(),
+          // ★ 必须带上：Pigeon v24+ 的通道名可能含 Dart 运行时插值后缀，
+          //   这个字段是"该名字带插值"的唯一载体。
+          //   在这里漏掉 = 后面 groupPigeonChannels 收到的通道永远是"不带插值"，
+          //   产物也就永远不会输出 ⚠ 告警 —— 而名字本身看起来完全正常，
+          //   属于"没有任何迹象可循"的静默降级。
+          dartInterpolatedSuffix: c.dartInterpolatedSuffix ?? '',
         });
       }
     }
@@ -1413,7 +1731,7 @@ export function checkArktsSyntax(code) {
 // ─────────────────────────────────────────────────────────────
 
 /**
- * 在插件 pubspec.yaml 的 flutter.plugin.platforms 下追加 ohos 段。
+ * 在插件 pubspec.yaml 的 flutter.plugin.platforms 下追加/更新 ohos 段。
  *
  * ★ 为什么必须改 pubspec 而不是只放代码：
  *   flutter 工具靠 `flutter.plugin.platforms.ohos` 判断该包是"鸿蒙插件"，
@@ -1425,8 +1743,20 @@ export function checkArktsSyntax(code) {
  *   `flutter pub get` 直接报 "Duplicate mapping key"。
  *   更糟的是这个错看起来像"用户手改坏了 pubspec"，不像生成器的 bug。
  *   现在：已存在 ohos 段则**原地更新字段**（包名/类名变了要能跟上），不追加。
+ *
+ * ★★ 协议感知（本参数是后加的，因为 F8 断言把旧实现判红了）：
+ *   旧实现**无条件**补齐 `package` + `pluginClass`，对 FFI 插件会产出
+ *   `ffiPlugin: true` 与 `pluginClass: X` 共存的非法组合 —— 官方 pubspec 模板里
+ *   二者分属 withFfiPluginHook / withPlatformChannelPluginHook 两个互斥分支，
+ *   写在一起会让 OhosPlugin.hasMethodChannel() 与 hasFfi() 同时为 true，
+ *   注册表与原生构建两条路径都会跑（行为未定义）。
+ *   实跑 `flutter create -t plugin_ffi --platforms ohos` 的产物只有
+ *   `ohos:\n  ffiPlugin: true`，**没有** package、**没有** pluginClass。
+ *   所以这里按 protocol 分流：FFI 只写 ffiPlugin 并**主动删除**残留的
+ *   pluginClass / package；通道类协议才补 package + pluginClass。
  */
-export function patchPubspec(text, { pluginClass, packageName }) {
+export function patchPubspec(text, { pluginClass, packageName, protocol = null } = {}) {
+  const isFfi = protocol === 'ffi';
   const lines = text.split(/\r?\n/);
   const indentOf = (s) => s.match(/^\s*/)[0].length;
 
@@ -1482,12 +1812,19 @@ export function patchPubspec(text, { pluginClass, packageName }) {
     const body = [];
     let wrotePackage = false;
     let wroteClass = false;
+    let wroteFfi = false;
     if (src) {
       for (let i = src.start + 1; i < src.end; i += 1) {
         const line = lines[i];
         const trimmed = line.trim();
         if (trimmed === '') continue; // 段内空行不留，避免补齐字段落到空行之后
         const ind = indentOf(line);
+        // ★ FFI 分支：主动**删除** package / pluginClass。
+        //   这不是"少写"，而是"把历史上错写进去的清掉" —— 旧版生成器会给 FFI 包
+        //   写过 pluginClass，升级后必须能自我纠正，否则用户手里的 pubspec 一直是非法形态。
+        if (isFfi && (/^package\s*:/.test(trimmed) || /^pluginClass\s*:/.test(trimmed))) {
+          continue;
+        }
         if (/^package\s*:/.test(trimmed)) {
           body.push(`${' '.repeat(ind)}package: ${packageName}`);
           wrotePackage = true;
@@ -1498,12 +1835,22 @@ export function patchPubspec(text, { pluginClass, packageName }) {
           wroteClass = true;
           continue;
         }
-        body.push(line); // 其余字段（dartPluginClass / ffiPlugin 等）原样保留
+        if (/^ffiPlugin\s*:/.test(trimmed)) {
+          body.push(`${' '.repeat(ind)}ffiPlugin: true`);
+          wroteFfi = true;
+          continue;
+        }
+        body.push(line); // 其余字段（dartPluginClass 等）原样保留
       }
     }
-    // ★ 补齐顺序固定为 package 在前、pluginClass 在后，与 Dart 侧模板一致
-    if (!wrotePackage) body.unshift(`${' '.repeat(fieldIndent)}package: ${packageName}`);
-    if (!wroteClass) body.push(`${' '.repeat(fieldIndent)}pluginClass: ${pluginClass}`);
+    if (isFfi) {
+      // FFI: 只要 ffiPlugin: true。package / pluginClass 一个都不补。
+      if (!wroteFfi) body.unshift(`${' '.repeat(fieldIndent)}ffiPlugin: true`);
+    } else {
+      // ★ 补齐顺序固定为 package 在前、pluginClass 在后，与 Dart 侧模板一致
+      if (!wrotePackage) body.unshift(`${' '.repeat(fieldIndent)}package: ${packageName}`);
+      if (!wroteClass) body.push(`${' '.repeat(fieldIndent)}pluginClass: ${pluginClass}`);
+    }
     return [`${' '.repeat(childIndent)}ohos:`, ...body];
   };
 
@@ -1710,6 +2057,65 @@ export function runBindSelfTest() {
         got: `ohos 键=${countOhos(filled.text)} 含 pluginClass=${/pluginClass:\s*P/.test(filled.text)}`,
       });
     }
+
+    // ── 用例 11–13：协议感知（★ 本轮新发现的真缺陷）──
+    //
+    // 事故现场：旧实现**无条件**补 package + pluginClass。
+    // 对 FFI 插件会产出 `ffiPlugin: true` 与 `pluginClass: X` 共存的组合，
+    // 而官方 pubspec 模板里二者分属 withFfiPluginHook / withPlatformChannelPluginHook
+    // 两个互斥的 handlebars 分支 —— 写在一起会让 OhosPlugin.hasMethodChannel()
+    // 与 hasFfi() 同时为 true，注册表与原生构建两条路径都跑（行为未定义）。
+    // 实跑 `flutter create -t plugin_ffi --platforms ohos` 的产物只有
+    // `ohos:\n  ffiPlugin: true`，没有 package、没有 pluginClass。
+    const ffiBase = [
+      'name: p',
+      'flutter:',
+      '  plugin:',
+      '    platforms:',
+      '      android:',
+      '        ffiPlugin: true',
+      '',
+    ].join('\n');
+
+    // 用例 11 ★★ FFI 协议下不得写入 pluginClass
+    {
+      const r = patchPubspec(ffiBase, { protocol: 'ffi', pluginClass: null, packageName: null });
+      const hasClass = /pluginClass\s*:/.test(r.text);
+      const hasPkg = /^\s+package\s*:/m.test(r.text);
+      const hasFfi = /ffiPlugin\s*:\s*true/.test(r.text);
+      cases.push({
+        id: 'B11',
+        name: 'FFI 协议：pubspec 只写 ffiPlugin，不写 pluginClass/package（负向）',
+        pass: hasFfi && !hasClass && !hasPkg,
+        got: `ffiPlugin=${hasFfi} pluginClass=${hasClass} package=${hasPkg}`,
+      });
+    }
+
+    // 用例 12 ★★ 升级自愈：历史上已被旧版写坏的 pubspec，重跑必须把 pluginClass 清掉
+    {
+      const broken = `${ffiBase}      ohos:\n        package: com.example.p\n        pluginClass: P\n        ffiPlugin: true\n`;
+      const r = patchPubspec(broken, { protocol: 'ffi', pluginClass: null, packageName: null });
+      cases.push({
+        id: 'B12',
+        name: 'FFI 协议：已有 pluginClass 残留必须被清除（升级自愈，负向）',
+        pass: !/pluginClass\s*:/.test(r.text) && /ffiPlugin\s*:\s*true/.test(r.text),
+        got: r.text.split('\n').filter((l) => /ohos|pluginClass|ffiPlugin|package/.test(l)).join(' | '),
+      });
+    }
+
+    // 用例 13 ★ 反向保护：不能为了 FFI 把通道类协议改坏
+    {
+      const r = patchPubspec(ffiBase.replace('ffiPlugin: true', 'pluginClass: P'), {
+        protocol: 'method-channel', pluginClass: 'P', packageName: 'com.example.p',
+      });
+      cases.push({
+        id: 'B13',
+        name: 'MethodChannel 协议仍必须补齐 package + pluginClass（反向保护）',
+        pass: /pluginClass:\s*P/.test(r.text) && /package:\s*com\.example\.p/.test(r.text)
+          && !/ffiPlugin/.test(r.text),
+        got: r.text.split('\n').filter((l) => /ohos|pluginClass|ffiPlugin|package/.test(l)).join(' | '),
+      });
+    }
   }
 
   return cases;
@@ -1733,6 +2139,11 @@ async function mainFn() {
     const results = [];
     const bindCases = runBindSelfTest();
     let bad = 0;
+    // ★ bindCases 的失败此前**只影响 ok，不进 bad** —— 于是会出现
+    //   `ok=false` 但 `failed=0` 的自相矛盾输出（失败被报成"零失败"）。
+    //   退出码靠 `bad === 0 && bindCases.every(...)` 兜住了，但 failed 字段
+    //   是给人看的，自相矛盾的数字比没有数字更坏。这里统一计入。
+    bad += bindCases.filter((c) => !c.pass).length;
 
     // ── 锚表结构自检（不只查符号是否存在，还要查锚表本身格式是否合法）──
     // ★ 这一组检查来自一次真实踩坑：code 片段首行少写缩进，
@@ -1919,11 +2330,340 @@ async function mainFn() {
     }
     bad += codeCases.filter((c) => !c.pass).length;
 
+    // ── 通道提取自检（D 组）：extractDartSurface 的正面能力 ──
+    //
+    // ★ 为什么要单独成组：extractDartSurface 是整条链的**入口**，
+    //   它少提一条通道的后果是"生成物少一条、Dart 侧 send 出去无人接听、
+    //   Future 永远 pending、零报错"。而它此前**一条直接断言都没有** ——
+    //   只有 PG23–PG27 在测 suffix 字段的透传，没测"到底提出了几条"。
+    //   历史缺陷 P-54（4 方法只提 1 条）就是从这个缺口漏过去的。
+    const surfaceCases = [];
+    {
+      // ① Pigeon 真实形态：4 个方法各写一次**同名**局部变量
+      //   这是 P-54 的原始现场。旧实现用 Map<变量名,字面量>，4 次赋值
+      //   互相覆盖只剩 1 条；只有"直接收 dev.flutter.pigeon 字面量"才对。
+      const pigeonSrc = `
+final pigeonVar_channelName =
+    'dev.flutter.pigeon.image_picker_android.ImagePickerApi.pickImages$pigeonVar_messageChannelSuffix';
+final pigeonVar_channel = BasicMessageChannel<Object?>(
+  pigeonVar_channelName,
+  pigeonChannelCodec,
+  binaryMessenger: pigeonVar_binaryMessenger,
+);
+final pigeonVar_channelName =
+    'dev.flutter.pigeon.image_picker_android.ImagePickerApi.pickVideos$pigeonVar_messageChannelSuffix';
+final pigeonVar_channel = BasicMessageChannel<Object?>(
+  pigeonVar_channelName,
+  pigeonChannelCodec,
+  binaryMessenger: pigeonVar_binaryMessenger,
+);
+final pigeonVar_channelName =
+    'dev.flutter.pigeon.image_picker_android.ImagePickerApi.retrieveLostResults$pigeonVar_messageChannelSuffix';
+final pigeonVar_channel = BasicMessageChannel<Object?>(
+  pigeonVar_channelName,
+  pigeonChannelCodec,
+  binaryMessenger: pigeonVar_binaryMessenger,
+);
+final pigeonVar_channelName =
+    'dev.flutter.pigeon.image_picker_android.ImagePickerApi.getImageFromSource$pigeonVar_messageChannelSuffix';
+final pigeonVar_channel = BasicMessageChannel<Object?>(
+  pigeonVar_channelName,
+  pigeonChannelCodec,
+  binaryMessenger: pigeonVar_binaryMessenger,
+);
+`;
+      const pg = extractDartSurface(pigeonSrc);
+      surfaceCases.push({
+        id: 'D1',
+        name: 'Pigeon 4 个方法各用同名局部变量 → 必须提出 4 条通道（P-54 回归锁）',
+        pass: pg.chans.length === 4,
+        got: `chans=${pg.chans.length}`,
+      });
+      const wantNames = ['pickImages', 'pickVideos', 'retrieveLostResults', 'getImageFromSource'];
+      const gotNames = pg.chans.map((c) => String(c.name).split('.').pop()).sort();
+      surfaceCases.push({
+        id: 'D2',
+        name: '4 条通道的方法名逐个正确（不是重复同一个）',
+        pass: JSON.stringify(gotNames) === JSON.stringify([...wantNames].sort()),
+        got: gotNames.join(','),
+      });
+      surfaceCases.push({
+        id: 'D3',
+        name: '4 条通道都记住了 suffix 事实（切名字 ≠ 记住它带插值）',
+        pass: pg.chans.length > 0 && pg.chans.every((c) => c.dartInterpolatedSuffix === '$pigeonVar_messageChannelSuffix'),
+        got: pg.chans.map((c) => c.dartInterpolatedSuffix ?? 'null').join('|'),
+      });
+      surfaceCases.push({
+        id: 'D4',
+        name: '通道名已切成裸名（不含 `$`，否则与宿主注册名对不上）',
+        pass: pg.chans.every((c) => !String(c.name).includes('$')),
+        got: pg.chans.map((c) => c.name).join(','),
+      });
+
+      // ② 常量间接（torch_light 1.1.0 真实形态）
+      const constSrc = [
+        "static const _channelName = 'com.svprdga.torchlight/main';",
+        'static const MethodChannel _channel = MethodChannel(_channelName);',
+        "static const _nativeEventEnableTorch = 'enableTorch';",
+        '_channel.invokeMethod(_nativeEventEnableTorch);',
+      ].join('\n');
+      const cs = extractDartSurface(constSrc);
+      surfaceCases.push({
+        id: 'D5',
+        name: '通道名与方法名都在常量里 → 通道 1 条、方法 enableTorch',
+        pass: cs.chans.length === 1 && [...(cs.methods.get('com.svprdga.torchlight/main') ?? [])].join(',') === 'enableTorch',
+        got: `chans=${cs.chans.length} methods=${[...cs.methods].map(([k, v]) => `${k}->${[...v]}`).join(';')}`,
+      });
+
+      // ③ 变量 → 变量 的间接（`final b = a;`，真值在 a）
+      //   ★ 这条曾经**只写在注释里、代码没实现**（与 P-52 同类）：
+      //     旧 resolveConst 只查 strConsts，别名链一步都走不了 → chans=[]。
+      const aliasSrc = [
+        "final a = 'pkg/vv';",
+        'final b = a;',
+        'final ch = MethodChannel(b);',
+        "ch.invokeMethod('ping');",
+      ].join('\n');
+      const as = extractDartSurface(aliasSrc);
+      surfaceCases.push({
+        id: 'D6',
+        name: '变量→变量间接也要解析到（注释声称的第三步，之前没实现）',
+        pass: as.chans.length === 1 && as.chans[0].name === 'pkg/vv',
+        got: `chans=${JSON.stringify(as.chans.map((c) => c.name))}`,
+      });
+      surfaceCases.push({
+        id: 'D7',
+        name: '别名链解析出通道后，方法名也要挂到该通道上',
+        pass: [...(as.methods.get('pkg/vv') ?? [])].includes('ping'),
+        got: `methods=${[...as.methods].map(([k, v]) => `${k}->${[...v]}`).join(';')}`,
+      });
+
+      // ④ 别名成环不许挂死（`final a=b; final b=a;`）
+      const cycleSrc = [
+        'final a = b;',
+        'final b = a;',
+        'final ch = MethodChannel(a);',
+      ].join('\n');
+      const cys = extractDartSurface(cycleSrc);
+      surfaceCases.push({
+        id: 'D8',
+        name: '别名成环时返回空而不是死循环（有深度上限）',
+        pass: cys.chans.length === 0,
+        got: `chans=${cys.chans.length}`,
+      });
+
+      // ⑤ 去重：同一通道被多条规则命中只能留一条
+      const dupSrc = [
+        "final chName = 'dup/chan';",
+        'final MethodChannel ch = MethodChannel(chName);',
+        "ch.invokeMethod('x');",
+        "MethodChannel('dup/chan').invokeMethod('y');",
+      ].join('\n');
+      const ds = extractDartSurface(dupSrc);
+      surfaceCases.push({
+        id: 'D9',
+        name: '同一通道被字面量/标识符多条规则命中 → 去重后只 1 条',
+        pass: ds.chans.length === 1,
+        got: `chans=${ds.chans.length} ${JSON.stringify(ds.chans.map((c) => c.name))}`,
+      });
+      // ★ 去重后方法不能丢：两条规则各抓到一个方法，合并后应有两个
+      surfaceCases.push({
+        id: 'D10',
+        name: '去重只合并通道，不吞方法（x 与 y 都要在）',
+        pass: [...(ds.methods.get('dup/chan') ?? [])].sort().join(',') === 'x,y',
+        got: `methods=${[...(ds.methods.get('dup/chan') ?? [])].sort().join(',')}`,
+      });
+
+      // ⑥ 负向：非通道构造不许被误抓（防"什么都当通道"）
+      const negSrc = [
+        "final s = String('not/a/channel');",
+        "final x = SomeOther('also/not');",
+      ].join('\n');
+      const ns = extractDartSurface(negSrc);
+      surfaceCases.push({
+        id: 'D11',
+        name: 'String()/任意构造不被误当通道（负向）',
+        pass: ns.chans.length === 0,
+        got: `chans=${ns.chans.length}`,
+      });
+
+      // ⑦ Pigeon 的**方法**提取：靠 `.send()`，不是 `.invokeMethod()`
+      //
+      //   ★★ 这组是 P-61 的回归锁。Pigeon 产物里根本没有 invokeMethod，
+      //   所有方法提取规则对 Pigeon 恒为 0；而"通道提出来了、方法 0 条"
+      //   正好会被 C10/P19 当成"没东西可校验"而放行。
+      //   更阴的是：4 个方法复用同名变量 `pigeonVar_channel`，
+      //   任何"变量名 → 通道"的 Map 配对都会退化成 1 条（P-54 在方法层重演）。
+      const pigeonSendSrc = `
+class FileSelectorApi {
+  Future<List<String>> openFile(FileSelectorConfig config) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.file_selector_ios.FileSelectorApi.openFile$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName, pigeonChannelCodec, binaryMessenger: pigeonVar_binaryMessenger);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[config]);
+    return <String>[];
+  }
+
+  Future<void> pickImages() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.file_selector_ios.FileSelectorApi.pickImages$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName, pigeonChannelCodec, binaryMessenger: pigeonVar_binaryMessenger);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+  }
+
+  Future<void> pickVideos() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.file_selector_ios.FileSelectorApi.pickVideos$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName, pigeonChannelCodec, binaryMessenger: pigeonVar_binaryMessenger);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+  }
+}
+`;
+      const ps = extractDartSurface(pigeonSendSrc);
+      const psMethods = [...ps.methods.values()].reduce((a, s) => a + s.size, 0);
+      surfaceCases.push({
+        id: 'D12',
+        name: 'Pigeon 用 .send()（无 invokeMethod）也必须提出方法（P-61 回归锁）',
+        pass: ps.chans.length === 3 && psMethods === 3,
+        got: `chans=${ps.chans.length} methods=${psMethods}`,
+      });
+      surfaceCases.push({
+        id: 'D13',
+        name: '复用同名变量时，每个方法各归各的通道（不能全挤到一条）',
+        // ★ 必须显式要求 size===3：`[...].every(...)` 在**空数组**上恒为真，
+        //   变异测试时 D12 判红而 D13 照绿 —— 那就是一条恒真断言。
+        //   凡是 `every()` 形式的断言，前面都要有一个"集合非空"的硬条件。
+        pass: ps.chans.length === 3
+          && ps.methods.size === 3
+          && [...ps.methods].every(([k, v]) => [...v].length === 1 && k.split('.').pop() === [...v][0]),
+        got: `methodsMap=${ps.methods.size} ` + [...ps.methods].map(([k, v]) => `${k.split('.').pop()}->${[...v]}`).join(' '),
+      });
+      // ⑧ 只有被 .send() 真正用到的通道才算有方法（声明了没用的不算）
+      const unusedSrc = `
+final pigeonVar_channelName = 'dev.flutter.pigeon.x.Api.neverSent$s';
+final pigeonVar_channel = BasicMessageChannel<Object?>(pigeonVar_channelName, codec);
+`;
+      const us = extractDartSurface(unusedSrc);
+      surfaceCases.push({
+        id: 'D14',
+        name: '声明了但从未 .send() 的 Pigeon 通道不产生方法（负向）',
+        pass: us.chans.length === 1 && [...us.methods.values()].reduce((a, s) => a + s.size, 0) === 0,
+        got: `chans=${us.chans.length} methods=${[...us.methods.values()].reduce((a, s) => a + s.size, 0)}`,
+      });
+      // ⑨ 非 Pigeon 的 BasicMessageChannel.send() 不该被当成 Pigeon 方法
+      const plainSendSrc = `
+final ch = BasicMessageChannel('my/plain/chan', codec);
+ch.send(<Object?>[1]);
+`;
+      const pls = extractDartSurface(plainSendSrc);
+      surfaceCases.push({
+        id: 'D15',
+        name: '非 pigeon 前缀通道的 .send() 不硬造方法（负向）',
+        pass: [...pls.methods.values()].reduce((a, s) => a + s.size, 0) === 0,
+        got: `methods=${[...pls.methods.values()].reduce((a, s) => a + s.size, 0)}`,
+      });
+
+      // ⑩ OptionalMethodChannel + 跨行构造（P-67，被 dynamic_color 1.8.1 打出来）
+      //
+      //   ★ 这段是**逐字**取自 pub-cache/dynamic_color-1.8.1/lib/src/dynamic_color_plugin.dart:8-9，
+      //     不是编出来的"典型形态"。原来正则的类名清单是
+      //     `(MethodChannel|EventChannel|BasicMessageChannel)`，而 `\b` 在
+      //     `OptionalMethodChannel` 里**不成立**（`MethodChannel` 前面紧邻字母 `l`），
+      //     于是 chans=[] → methods=[] → 通道 0 条、方法 0 条。
+      //     真实后果链见 normalizeChanKind 的注释（protocol=NONE → T3 → Gate3 的 C3/C5 红）。
+      //
+      //   ★ 通道名与 `(` 之间隔着换行，这同时也在验证 `\(\s*` 里的 `\s` 真的吃换行 ——
+      //     这条如果不成立，"跨行"这半个根因就没被覆盖。
+      const optionalSrc = `
+class DynamicColorPlugin {
+  static const channel = OptionalMethodChannel(
+    'io.material.plugins/dynamic_color',
+  );
+  static const methodName = 'getCorePalette';
+  static Future<Object?> getCorePalette() async {
+    return channel.invokeMethod(methodName);
+  }
+}
+`;
+      const ops = extractDartSurface(optionalSrc);
+      surfaceCases.push({
+        id: 'D16',
+        name: 'OptionalMethodChannel（跨行构造）也要提取到通道（P-67 回归锁）',
+        pass: ops.chans.length === 1 && ops.chans[0].name === 'io.material.plugins/dynamic_color',
+        got: `chans=${JSON.stringify(ops.chans.map((c) => c.name))}`,
+      });
+      // ★ kind 必须是归一化后的三值之一，不能是 'OptionalMethodChannel'。
+      //   这条单独一条，是因为它防的是**下游 5 处精确相等判断**里的静默丢弃
+      //   （尤其 gen_bridge:2671 `kind === 'MethodChannel'` → methodChannels 变空
+      //    → detectProtocol 判回 NONE）。D16 绿而这条红是完全可能的：
+      //   名字提对了、kind 带着 Optional 前缀 → 通道在 chans 里，但进不了 methodChannels。
+      surfaceCases.push({
+        id: 'D17',
+        name: 'Optional 通道的 kind 已归一化为 MethodChannel（否则下游 5 处会静默丢弃）',
+        pass: ops.chans.length === 1 && ops.chans[0].kind === 'MethodChannel',
+        got: `kind=${JSON.stringify(ops.chans.map((c) => c.kind))}`,
+      });
+      // ★ 归一化不许把"它原本是 Optional"这个事实一起丢掉。
+      //   同 dartInterpolatedSuffix 的教训：切对名字 ≠ 记住它带插值。
+      //   这里要求 chanClass 保留原类名，D17 绿而这条红 = 归一化把事实压平了。
+      surfaceCases.push({
+        id: 'D18',
+        name: '归一化后仍保留原始类名 chanClass（Optional 的"缺失不炸"语义不能丢）',
+        pass: ops.chans.length === 1 && ops.chans[0].chanClass === 'OptionalMethodChannel',
+        got: `chanClass=${JSON.stringify(ops.chans.map((c) => c.chanClass ?? null))}`,
+      });
+      // ★ 方法名在常量里（`invokeMethod(methodName)`）—— Optional 形态常与常量同用。
+      //   上面 D16 通道对了但方法可能是 0 条：通道与方法走的是**两条不同的规则**
+      //   （通道靠 chRe，方法靠 varToChan + callIdentRe），必须分别锁。
+      surfaceCases.push({
+        id: 'D19',
+        name: 'Optional 通道上的方法也要挂上（通道名/方法名都在常量里）',
+        pass: [...(ops.methods.get('io.material.plugins/dynamic_color') ?? [])].includes('getCorePalette'),
+        got: `methods=${[...(ops.methods.get('io.material.plugins/dynamic_color') ?? [])]}`,
+      });
+      // ★★ 负向：`OptionalEventChannel` **不是** Flutter SDK 里的类（本机 SDK 实测：
+      //   `^class Optional` 只有 OptionalMethodChannel 一条）。既然不存在，
+      //   就不该被特殊对待 —— 但也**不许**被误抓成 EventChannel 而静默进产物。
+      //   这条锁的是"别为了将来可能存在的类把正则写宽"：
+      //   真要有 OptionalEventChannel，先得有人把 SDK 里那一行贴进来再改。
+      const negOptionalSrc = "final ch = OptionalEventChannel('x/y');";
+      const nos = extractDartSurface(negOptionalSrc);
+      surfaceCases.push({
+        id: 'D20',
+        name: 'SDK 里不存在的 OptionalEventChannel 不被臆造识别（负向，防正则写宽）',
+        pass: nos.chans.length === 0,
+        got: `chans=${JSON.stringify(nos.chans.map((c) => c.name))}`,
+      });
+    }
+    bad += surfaceCases.filter((c) => !c.pass).length;
+
+    // ★★ assertions 必须统计**所有能让自检判红的检查**，不能只报锚表条数。
+    //
+    //   此前 `assertions: results.length` 只数锚表（35），而 bind/variant/code/surface
+    //   四组共 36 条同样 `bad += !pass` → 同样能让 exit=2，却一条都没进总数。
+    //   后果：selftest_all 用 `j.assertions ?? j.total ?? j.anchors` 取值，
+    //   于是 gen_bridge 对外只报 35 条 —— 少报了一半，而且**少报的正是
+    //   "变异测试/通道提取"这些最该被看见的部分**。数字偏小比数字漂移更危险：
+    //   它让人以为覆盖面很小，而实际保护面被低估的部分恰好是最关键的。
+    const allChecks = results.length
+      + bindCases.length + variantCases.length + codeCases.length + surfaceCases.length;
+
     await emit({
       schema: 'flutter-ohos-expert/gen-bridge-selftest@1',
       ok: bad === 0 && bindCases.every((c) => c.pass),
       anchors: ANCHORS.length,
-      assertions: results.length,
+      assertions: allChecks,
+      // 分项保留，便于定位"哪一组在红"
+      breakdown: {
+        anchors: results.length,
+        bind: bindCases.length,
+        variant: variantCases.length,
+        code: codeCases.length,
+        surface: surfaceCases.length,
+      },
       failed: bad,
       // 失败的必须一眼看到 —— 锚表写错会让整个映射层变成噪音源
       failures: results.filter((r) => !r.ok),
@@ -1941,6 +2681,13 @@ async function mainFn() {
         pass: codeCases.filter((c) => c.pass).length,
         total: codeCases.length,
         failures: codeCases.filter((c) => !c.pass),
+      },
+      // ★ 通道提取自检（D1–D11）单列：它是整条链入口，
+      //   少提一条通道 = 运行时静默 pending，必须有独立可见的失败面。
+      surfaceSelfTest: {
+        pass: surfaceCases.filter((c) => c.pass).length,
+        total: surfaceCases.length,
+        failures: surfaceCases.filter((c) => !c.pass),
       },
       results,
     }, { exitCode: (bad === 0 && bindCases.every((c) => c.pass)) ? 0 : 2 });
@@ -2046,58 +2793,175 @@ async function mainFn() {
 
     const needsAbility = mappings.some((x) => x.requiresAbility);
 
-    // ── 3c 生成 ──
-    const pluginEts = renderPlugin({
-      pluginClass,
-      moduleName,
-      channels: surface.channels,
-      mappings: bound.map((b) => ({ ...b.mapping, methodHint: b.method, streamHint: b.isStream })),
-      needsAbility,
-      packageName: pkg.package,
-    });
+    // ── 3b′ 协议识别（决定 3c 走哪条生成分支）──
+    //
+    // ★ 这一步是后加的，因为此前的实现**默认所有 T2 都是 MethodChannel**。
+    //   实跑撞到的代价：image_picker 1.2.1 是 Pigeon，提取到 2 个 BasicMessageChannel、
+    //   32 处原生调用，但方法级映射为 0 —— C1–C9 全绿、Gate3 打开，
+    //   生成物里没有一条方法分支，真机上"通道在、方法全 notImplemented"。
+    //   C10 那条断言就是为它加的补丁；把协议识别做成显式一步，才算修根。
+    const pigeonProbe = surface.channels.filter((c) => isPigeonChannel(c.name));
+    const protocolInfo = detectProtocol(
+      {
+        pluginPlatforms: selfNode?.pluginPlatforms ?? {},
+        ffiSites: (graph?.ffi_sites ?? []).filter((s) => pkg.srcDir && s.file.includes(path.basename(pkg.srcDir))),
+      },
+      {
+        pigeonChannels: pigeonProbe,
+        methodChannels: surface.channels.filter((c) => c.kind === 'MethodChannel'),
+        allChannels: surface.channels,
+      },
+    );
+    const protocol = protocolInfo.protocol;
 
-    const generated = {
-      pluginEts,
-      indexEts: renderIndexEts(pluginClass),
-      ohPackage: renderOhPackage(moduleName),
-      hvigorfile: renderHvigorfile(),
-      buildProfile: renderBuildProfile(),
-      moduleJson5: renderModuleJson5(moduleName),
-    };
+    // ── 3c 生成（按协议分流）──
+    let generated;
+    let gate;
+    // FFI 分支的附加说明（libName / 是否自带 CMakeLists / 证据）。
+    // 用 let + 显式赋值而不是 var：分支内 var 会提升到函数作用域，
+    // 后续分支误用时不会报错，只会读到上一个包的值 —— 跨包的串味最难查。
+    let ffiNote = null;
 
-    const gate = checkGate3({
-      generated,
-      pluginClass,
-      mappings: bound.map((b) => ({ ...b.mapping, method: b.method })),
-      surface,
-    });
+    if (protocol === PROTOCOL.FFI) {
+      // ═══════════ FFI 分支：编原生 .so，不生成任何 ArkTS 类 ═══════════
+      //
+      // ★ 为什么 FFI 连"空 ArkTS 类"都不该生成：
+      //   GeneratedPluginRegistrant 只收 hasMethodChannel() 为 true 的插件
+      //   （flutter_plugins.dart:939 → _filterMethodChannelPlugins），
+      //   FFI 插件 hasMethodChannel() === false → 生成的类永远不会被 new。
+      //   留着它只会让人误以为"这就是桥接"，并在排查时把人引向错误方向。
+      const libName = toArktsModuleName(pkg.package);
+      const hasCmake = await isFile(path.join(srcDir, 'src/CMakeLists.txt'));
+      generated = {
+        ffi: true,
+        'ohos/build-profile.json5': renderFfiBuildProfile(),
+        'ohos/oh-package.json5': renderFfiOhPackage(libName),
+        'ohos/hvigorfile.ts': renderFfiHvigorfile(),
+        'ohos/src/main/module.json5': renderFfiModuleJson5(libName),
+        'ohos/src/main/cpp/index.d.ets': renderFfiIndexDEts(),
+        'ohos/.gitignore': renderFfiGitignore(),
+      };
+      // CMakeLists 只在**目标位置不存在**时补：真实 FFI 包（如 jni）自带一份更复杂的，
+      // 覆盖它等于毁掉原生构建。生成器的职责是补缺失接线，不是重写原生工程。
+      if (!hasCmake) {
+        generated['src/CMakeLists.txt'] = renderCmakeLists({ libName, headerName: `${libName}.h` });
+      }
+      // FFI 的 pubspec 段：只有 ffiPlugin: true
+      const ffiPubPreview = patchPubspec(
+        (await readText(path.join(srcDir, 'pubspec.yaml'))) ?? '',
+        { protocol: PROTOCOL.FFI, pluginClass: null, packageName: null },
+      );
+      gate = checkFfiLayout({
+        files: generated,
+        pubspecText: ffiPubPreview.text ?? '',
+        cmakePath: FFI_CMAKE_PATH,
+      });
+      // FFI 的"映射"概念不同：没有方法级映射，只有 symbol 级的 FFI 调用点。
+      // 这里如实记录数量，不伪造 mappings。
+      ffiNote = {
+        libName,
+        cmakeProvidedByPackage: hasCmake,
+        evidence: protocolInfo.evidence,
+        artifact: `lib${libName}.so`,
+      };
+    } else if (protocol === PROTOCOL.PIGEON) {
+      // ═══════════ Pigeon 分支：每方法一条 BasicMessageChannel ═══════════
+      const pigeonGroups = groupPigeonChannels(surface.channels).groups;
+      const pluginEts = renderPigeonPlugin({
+        pluginClass,
+        moduleName,
+        groups: pigeonGroups,
+        mappings: bound.map((b) => ({ ...b.mapping, methodHint: b.method })),
+        needsAbility,
+        packageName: pkg.package,
+      });
+      generated = {
+        pluginEts,
+        indexEts: renderIndexEts(pluginClass),
+        ohPackage: renderOhPackage(moduleName),
+        hvigorfile: renderHvigorfile(),
+        buildProfile: renderBuildProfile(),
+        moduleJson5: renderModuleJson5(moduleName),
+      };
+      const pubPreview = patchPubspec(
+        (await readText(path.join(srcDir, 'pubspec.yaml'))) ?? '',
+        { protocol: PROTOCOL.PIGEON, pluginClass, packageName: androidPkg },
+      );
+      gate = checkPigeonGenerated({
+        ets: pluginEts,
+        pluginClass,
+        groups: pigeonGroups,
+        pubspecText: pubPreview.text ?? '',
+        // ★ 必须传：P19 要区分"有可用映射"和"全是 L3 空实现"。
+        //   漏传会让 mappings 默认为 []，于是**每一个** Pigeon 包都被判 0 映射 ——
+        //   那不是更严格，那是恒假断言（另一种形式的坏）。
+        mappings: bound.map((b) => ({ ...b.mapping, methodHint: b.method })),
+      });
+    } else {
+      // ═══════════ MethodChannel / EventChannel 分支（原路径）═══════════
+      const pluginEts = renderPlugin({
+        pluginClass,
+        moduleName,
+        channels: surface.channels,
+        mappings: bound.map((b) => ({ ...b.mapping, methodHint: b.method, streamHint: b.isStream })),
+        needsAbility,
+        packageName: pkg.package,
+      });
+
+      generated = {
+        pluginEts,
+        indexEts: renderIndexEts(pluginClass),
+        ohPackage: renderOhPackage(moduleName),
+        hvigorfile: renderHvigorfile(),
+        buildProfile: renderBuildProfile(),
+        moduleJson5: renderModuleJson5(moduleName),
+      };
+
+      gate = checkGate3({
+        generated,
+        pluginClass,
+        mappings: bound.map((b) => ({ ...b.mapping, method: b.method })),
+        surface,
+      });
+    }
 
     // ── 落盘（--write 才写）──
     const outFiles = [];
     if (writeTo) {
       const ohosDir = path.join(srcDir, 'ohos');
-      const pluginDir = path.join(ohosDir, 'src/main/ets/components/plugin');
-      await ensureDir(pluginDir);
       const put = async (rel, content) => {
-        const full = path.join(ohosDir, rel);
+        // rel 可能带 ohos/ 前缀（FFI 分支用统一前缀写），也可能不带（原路径按 ohosDir 拼）
+        const full = rel.startsWith('ohos/')
+          ? path.join(srcDir, rel)
+          : path.join(ohosDir, rel);
         await ensureDir(path.dirname(full));
         await writeFile(full, content, 'utf8');
         outFiles.push(path.relative(srcDir, full));
       };
-      await put(`src/main/ets/components/plugin/${pluginClass}.ets`, generated.pluginEts);
-      await put('index.ets', generated.indexEts);
-      await put('oh-package.json5', generated.ohPackage);
-      await put('hvigorfile.ts', generated.hvigorfile);
-      await put('build-profile.json5', generated.buildProfile);
-      await put('src/main/module.json5', generated.moduleJson5);
+
+      if (protocol === PROTOCOL.FFI) {
+        for (const [rel, content] of Object.entries(generated)) {
+          if (rel === 'ffi') continue;
+          await put(rel, content);
+        }
+      } else {
+        const pluginDir = path.join(ohosDir, 'src/main/ets/components/plugin');
+        await ensureDir(pluginDir);
+        await put(`src/main/ets/components/plugin/${pluginClass}.ets`, generated.pluginEts);
+        await put('index.ets', generated.indexEts);
+        await put('oh-package.json5', generated.ohPackage);
+        await put('hvigorfile.ts', generated.hvigorfile);
+        await put('build-profile.json5', generated.buildProfile);
+        await put('src/main/module.json5', generated.moduleJson5);
+      }
 
       // pubspec 补丁
       // ★ 只在内容真的变了才写盘：写盘会改 mtime，进而触发不必要的 pub get。
-      //   patchPubspec 现在是幂等的，重复跑得到同一份文本。
+      //   patchPubspec 现在是幂等的，且**协议感知**（FFI 不写 pluginClass）。
       const pubPath = path.join(srcDir, 'pubspec.yaml');
       const pub = await readText(pubPath);
       if (pub != null) {
-        const patched = patchPubspec(pub, { pluginClass, packageName: androidPkg });
+        const patched = patchPubspec(pub, { pluginClass, packageName: androidPkg, protocol });
         if (patched.inserted && patched.text !== pub) {
           await writeFile(pubPath, patched.text, 'utf8');
           outFiles.push('pubspec.yaml');
@@ -2151,15 +3015,26 @@ async function mainFn() {
     results.push({
       package: pkg.package,
       ok: gate.open,
-      pluginClass,
+      // ★ 协议必须逐包记录：同一个工程里 FFI / Pigeon / MethodChannel 三种包可以共存，
+      //   只报一个全局协议会让"这个包到底走了哪条生成分支"无从复核。
+      protocol,
+      protocolWhy: protocolInfo.why,
+      protocolEvidence: protocolInfo.evidence,
+      ...(ffiNote ? { ffi: ffiNote } : {}),
+      pluginClass: protocol === PROTOCOL.FFI ? null : pluginClass,
       moduleName,
       needsAbility,
       surface: {
-        channels: surface.channels.map((c) => ({ name: c.name, kind: c.kind, methods: c.methods })),
+        // ★ 用展开而不是字段白名单：白名单在本仓已经咬过人 ——
+        //   加 dartInterpolatedSuffix 时忘了同步这里，于是"切对了名字但丢了字带插值的事实"，
+        //   真实包跑了三轮才发现产物里没有 ⚠ 告警。
+        //   凡是"提取阶段可能新增字段"的结构，输出时都该用 {...c}，让新字段自动流过。
+        channels: surface.channels.map((c) => ({ ...c, methods: c.methods })),
         nativeCalls: surface.nativeCalls.length,
         permissions: surface.permissions,
       },
-      mappings: bound.map((b) => ({
+      // FFI 没有方法级映射概念，如实给空数组，不伪造
+      mappings: protocol === PROTOCOL.FFI ? [] : bound.map((b) => ({
         api: b.mapping.api,
         method: b.method,
         anchorId: b.mapping.anchorId,
@@ -2176,6 +3051,12 @@ async function mainFn() {
 
   const allOpen = results.every((r) => r.ok);
   const gapCount = results.reduce((n, r) => n + (r.mappings ?? []).filter((x) => x.level === 'L3').length, 0);
+  // 按协议汇总：一个工程里三种协议可以共存，混在一起报"生成了 N 个"会掩盖分布
+  const byProtocol = {};
+  for (const r of results) {
+    const k = r.protocol ?? 'unknown';
+    byProtocol[k] = (byProtocol[k] ?? 0) + 1;
+  }
 
   const payload = {
     schema: 'flutter-ohos-expert/gen-bridge@1',
@@ -2185,6 +3066,7 @@ async function mainFn() {
     t2Count: t2.length,
     generatedCount: results.filter((r) => r.ok).length,
     l3Gaps: gapCount,
+    byProtocol,
     gate: {
       id: 'Gate3',
       name: '桥接生成',

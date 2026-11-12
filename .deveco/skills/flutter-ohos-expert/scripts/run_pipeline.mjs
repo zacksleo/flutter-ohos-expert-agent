@@ -78,6 +78,20 @@ const STAGES = [
     gateOf: (j) => j?.gate ?? null,
   },
   {
+    id: 'community',
+    label: '阶段 3 前置 社区适配检索（只读）',
+    script: 'search_ohos_adaptation.mjs',
+    timeoutMs: 600_000,
+    artifacts: ['community-adaptation-search.json'],
+    // ★ 本阶段**永远只读**：只检索、只出候选与决策问题，不改任何工程文件。
+    //   换源必须由操作人员确认后单独跑 apply_community_override.mjs —— 全自动流水线
+    //   里绝不允许替人做这个决定（用户明确要求「要先询问操作人员」）。
+    //   --offline 时三源标 degraded 但仍产出结构化结果，流水线不会因此中断。
+    argv: (ctx) => ['--from-triage', ctx.triagePath, '--out', ctx.ohosStateDir,
+      ...(ctx.offline ? ['--offline'] : [])],
+    gateOf: () => null, // 只读阶段不设闸门：搜不到适配版是完全合法的结果
+  },
+  {
     id: 'patch',
     label: '阶段 2′ 脚手架 + T0 依赖注入',
     script: 'patch_ohos.mjs',
@@ -181,6 +195,18 @@ async function mainFn() {
 
   // 用法说明要先于工程校验给出：首次使用时最可能的动作就是 --help 或参数写错，
   // 此时回一句"不是 Flutter 工程"会把参数问题误导成工程问题。
+  if (args['self-test'] === true) {
+    const cases = runPipelineSelfTest();
+    const ok = cases.every((c) => c.pass);
+    console.log(JSON.stringify({
+      schema: 'flutter-ohos-expert/pipeline-selftest@1',
+      ok, pass: cases.filter((c) => c.pass).length, total: cases.length,
+      fail: cases.filter((c) => !c.pass).length,
+      failures: cases.filter((c) => !c.pass), cases,
+    }, null, 2));
+    return ok ? 0 : 2;
+  }
+
   if (args.help || args.h) {
     console.log(JSON.stringify({
       schema: 'flutter-ohos-expert/pipeline@1',
@@ -195,8 +221,11 @@ async function mainFn() {
         '--sdk-home': 'DevEco sdk 根（$TOOL_HOME/sdk），会设 DEVECO_SDK_HOME 并派生 tools PATH',
         '--only': '只跑指定阶段（逗号分隔）',
         '--keep-going': '阶段失败不中断（默认遇错即停）',
+        '--offline': '社区适配检索跳过网络（三源标 degraded，仍产出结构化结果）',
+        '--self-test': '只跑本脚本的纯函数自检，不碰工程、不跑子进程',
       },
-      note: 'accept 仅在七阶段全过且 eval.ok 时为 true；未跑 eval 时 metrics 为 null 而非满分',
+      exitCode: '跑了 eval → accept?0:1；未跑 eval（--only 分段）→ failed 为空则 0，否则 1',
+      note: 'accept 仅在八阶段全过且 eval.ok 时为 true；未跑 eval 时 metrics 为 null 而非满分',
     }, null, 2));
     return 0;
   }
@@ -230,6 +259,8 @@ async function mainFn() {
   const hapArg = args.hap ? path.resolve(args.hap) : null;
   const keepGoing = args['keep-going'] === true;
   const only = args.only ? String(args.only).split(',').map((s) => s.trim().toLowerCase()) : null;
+  // 社区适配检索默认联网；--offline 用于无网/受限环境（结果仍结构化，只是三源标 degraded）
+  const offline = args.offline === true;
 
   // ── 环境：把"必须先配好"的东西集中到一处 ──
   // PATH 里只加了 flutter bin 与 DevEco 的 ohpm/hvigor；
@@ -268,6 +299,7 @@ async function mainFn() {
     projectDir,
     ohosStateDir,
     manifest,
+    offline,
     hap: hapArg ?? (await guessHap(projectDir)),
     triagePath: path.join(ohosStateDir, 'triage.json'),
     artifactPath: (name) => path.join(ohosStateDir, name),
@@ -381,7 +413,61 @@ async function mainFn() {
 
   await writeJson(path.join(resultsDir, 'pipeline.json'), payload);
   console.log(JSON.stringify(payload, null, 2));
-  return payload.summary.accept ? 0 : 1;
+
+  return decideExitCode({ evalRan: Boolean(evalStage), accept: payload.summary.accept, failed });
+}
+
+/**
+ * 流水线退出码（纯函数，P5/P6/P7 锁定）。
+ *
+ * ★ 曾经一律 `accept ? 0 : 1`，把"部分跑通"判成失败：
+ *   accept 的定义是「八阶段全过 且 eval.ok」，只在 eval 阶段真跑过时才有意义。
+ *   用 `--only doctor,scan,triage,community` 做分段集成测试时 eval 根本没跑，
+ *   accept 恒 false → 4 个阶段全 pass、failed=[] 却 exit=1。
+ *   集成测试/CI 会把"完全正常"读成"失败"，比不报错更坏（假红比漏报更误导人）。
+ *
+ * 故：跑了 eval → 用 accept 定生死；没跑 eval → 只看 failed 是否为空。
+ * ★ 这不放宽标准：全量跑（不给 --only）时 eval 必在其中，走的仍是 accept 分支；
+ *   而"没跑 eval"的分支依然要求 failed 为空，任何一个阶段失败照样非 0。
+ */
+export function decideExitCode({ evalRan, accept, failed }) {
+  if (evalRan) return accept ? 0 : 1;
+  return Array.isArray(failed) && failed.length === 0 ? 0 : 1;
+}
+
+/** run_pipeline 自检：只测纯函数与参数校验，不真的跑子进程。 */
+export function runPipelineSelfTest() {
+  const cases = [];
+  const push = (id, name, pass, got) => cases.push({ id, name, pass, got: String(got) });
+
+  // P1 跑了 eval 且 accept → 0
+  push('P1', 'eval 跑了且 accept=true → 0',
+    decideExitCode({ evalRan: true, accept: true, failed: [] }) === 0,
+    decideExitCode({ evalRan: true, accept: true, failed: [] }));
+
+  // P2 ★ 跑了 eval 但 accept=false → 1（即使 failed 为空，eval 不 ok 也不许放行）
+  push('P2', 'eval 跑了但 accept=false → 1',
+    decideExitCode({ evalRan: true, accept: false, failed: [] }) === 1,
+    decideExitCode({ evalRan: true, accept: false, failed: [] }));
+
+  // P3 ★ 回归：--only 分段跑、eval 未跑、全阶段 pass → 必须 0
+  //    （这就是逼出这次修复的真实场景：4 阶段全 pass 却 exit=1）
+  push('P3', '未跑 eval 且无失败 → 0（分段集成测试不再假红）',
+    decideExitCode({ evalRan: false, accept: false, failed: [] }) === 0,
+    decideExitCode({ evalRan: false, accept: false, failed: [] }));
+
+  // P4 ★ 负向：未跑 eval 但有阶段失败 → 必须 1（修复不得放宽标准）
+  push('P4', '未跑 eval 但有阶段失败 → 1（负向）',
+    decideExitCode({ evalRan: false, accept: false, failed: ['doctor'] }) === 1,
+    decideExitCode({ evalRan: false, accept: false, failed: ['doctor'] }));
+
+  // P5 ★ 负向：failed 不是数组（异常输入）→ 1，不许当"无失败"放行
+  push('P5', 'failed 非数组按失败处理（负向）',
+    decideExitCode({ evalRan: false, accept: false, failed: null }) === 1
+    && decideExitCode({ evalRan: false, accept: false, failed: undefined }) === 1,
+    'null/undefined → 1');
+
+  return cases;
 }
 
 /** 只留做账本用的字段，避免把整个 triage/build JSON 再抄一遍。 */

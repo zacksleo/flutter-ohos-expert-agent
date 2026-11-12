@@ -1262,15 +1262,20 @@ export async function runUtilsSelfTest() {
     });
   }
 
-  // U14 本机实跑：显式 env 全空时，兜底必须解析出真实 SDK，且逐个候选留证
+  // U14 本机实跑：必须解析出真实 SDK 根，且命中层级如实报告。
+  // ★ 环境无关版（旧版硬编码"必须命中默认候选层"，是脆弱断言）：
+  //   本机 PATH 里若有 hvigorw（DevEco 工具目录进 PATH），解析会合法命中
+  //   「PATH 反推」层 —— 这恰是判据要的行为。断言只锁"解析成功 + 层级非空 +
+  //   evidence 含层级清单"，不锁具体命中哪层；命中默认候选时才额外查候选留证。
   {
     const r = await resolveSdkRoot();
+    const viaDefault = r.hitLayer?.includes('默认候选');
     cases.push({
       id: 'U14',
-      name: 'resolveSdkRoot：env 全未设置时经默认候选解析到真实 SDK 根',
-      pass: Boolean(r.resolved) && r.hitLayer?.includes('默认候选')
-        && Array.isArray(r.candidateProbes) && r.candidateProbes.length > 0
-        && r.evidence.includes('候选'),
+      name: 'resolveSdkRoot：解析到真实 SDK 根且命中层级如实报告（不锁具体层，环境无关）',
+      pass: Boolean(r.resolved) && Boolean(r.hitLayer)
+        && r.evidence.includes('OHOS_HOME')
+        && (!viaDefault || (Array.isArray(r.candidateProbes) && r.candidateProbes.length > 0)),
       got: `resolved=${r.resolved} hitLayer=${r.hitLayer} 候选数=${r.candidateProbes.length}`,
     });
   }
@@ -1364,13 +1369,28 @@ export default {
 // 允许直接 `node scripts/shared/utils.mjs --self-test`
 if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
   if (process.argv.includes('--self-test')) {
-    const cases = await runUtilsSelfTest();
+    // 协议识别（FFI / Pigeon / MethodChannel）是与 utils 同层的公共判据，
+    // 并入同一出口汇总，避免再开一个脚本、也让"协议判错"和"底层工具错"一起红。
+    const { runPluginProtocolSelfTest } = await import('./plugin-protocol.mjs');
+    // FFI / Pigeon 的生成器同属"公共判据层"：它们不读写工程，只做纯函数渲染与校验，
+    // 与 protocol 判据是同一条链上的上下游（判错协议 → 套错模板），必须一起验。
+    const { runFfiGenSelfTest } = await import('./ffi-gen.mjs');
+    const { runPigeonGenSelfTest } = await import('./pigeon-gen.mjs');
+    const cases = [
+      ...(await runUtilsSelfTest()),
+      ...runPluginProtocolSelfTest(),
+      ...runFfiGenSelfTest(),
+      ...runPigeonGenSelfTest(),
+    ];
     const failed = cases.filter((c) => !c.pass);
     await emit({
       schema: 'flutter-ohos-expert/utils-selftest@1',
       ok: failed.length === 0,
       assertions: cases.length,
       pass: cases.length - failed.length,
+      // ★ 必须显式输出 fail：selftest_all 的归一化读不到 fail 字段时会默认 0，
+      //   曾把 ok=false 的 utils 洗白成"全绿"（19 条里 1 条红，汇总却 exit=0）。
+      fail: failed.length,
       failures: failed,
       results: cases,
     }, { exitCode: failed.length === 0 ? 0 : 2 });

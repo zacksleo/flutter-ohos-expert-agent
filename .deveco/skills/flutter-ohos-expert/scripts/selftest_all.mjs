@@ -14,7 +14,7 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { access } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
 import { constants as FS } from 'node:fs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -35,14 +35,26 @@ export const SCRIPT_LIST = [
   'audit_ohos_plugins.mjs',
   'benchmark_audit.mjs',
   'acceptance_scorecard.mjs',
+  'search_ohos_adaptation.mjs',
+  'apply_community_override.mjs',
+  'run_pipeline.mjs',
+  'run_evals.mjs',
 ];
 
 /** 从一份自检 JSON 里归一化出 (ok, count, pass, fail)，兼容三种字段命名。 */
 export function normalizeSelfTest(j) {
   const count = j.assertions ?? j.total ?? j.anchors ?? null;
-  const fail = j.fail ?? j.failed ?? 0;
+  let fail = j.fail ?? j.failed ?? 0;
   const pass = j.pass ?? j.passed ?? (typeof count === 'number' ? count - fail : null);
-  const ok = j.ok ?? (fail === 0);
+  let ok = j.ok ?? (fail === 0);
+  // ★ 反洗白：显式 ok=false 但 fail 字段缺失/为 0 时，不许当成全绿。
+  //   实测事故：utils 自检输出缺 fail 字段，19 条里 1 条红（ok=false），
+  //   这里默认 fail=0 → totalFail=0 → 汇总 exit=0，失败被静默吞掉。
+  //   现在把这种不一致显式记为至少 1 条失败，宁可误报不可漏报。
+  if (j.ok === false && fail === 0) {
+    fail = Math.max(1, typeof count === 'number' && typeof pass === 'number' ? count - pass : 1);
+    ok = false;
+  }
   return { ok: Boolean(ok), count, pass, fail };
 }
 
@@ -76,7 +88,8 @@ function runOne(script) {
         return;
       }
       const n = normalizeSelfTest(parsed);
-      resolve({ script, file, exitCode: code, ...n, schema: parsed.schema ?? null });
+      // stdout 必须透出：SA5 要检查子脚本真实输出的字段（如 fail），不能只看归一化结果
+      resolve({ script, file, exitCode: code, ...n, schema: parsed.schema ?? null, stdout });
     });
   });
 }
@@ -103,6 +116,19 @@ export async function runAll() {
 // ─────────────────────────────────────────────────────────────
 // 自检：清单里每个文件都必须真实存在；归一化逻辑对三种字段名成立
 // ─────────────────────────────────────────────────────────────
+
+/** 读取踩坑目录，解析出条目编号与标题行（SA6/SA7 用）。 */
+async function readCatalog() {
+  const file = path.join(HERE, '..', 'references', 'pitfall-catalog.md');
+  let text = '';
+  try { text = await readFile(file, 'utf8'); } catch { return { numbers: [], entries: [] }; }
+  const entries = [];
+  for (const m of text.matchAll(/^### (P-(\d+))[^\n]*$/gm)) {
+    entries.push({ id: m[1], num: Number(m[2]), head: m[0] });
+  }
+  return { numbers: entries.map((e) => e.num), entries };
+}
+
 async function selfTest() {
   const cases = [];
   // SA1 清单非空且全部文件存在（负向：清单写错/文件被删会立刻红）
@@ -137,6 +163,71 @@ async function selfTest() {
       name: '反证：fail>0 时 ok 不得被洗白',
       pass: bad.ok === false && bad.fail === 1,
       got: `ok=${bad.ok} fail=${bad.fail}`,
+    });
+  }
+  // SA4 反证：ok=false 但缺 fail 字段时不得洗白（实测事故：utils 曾因此被汇总吞掉）
+  {
+    const noFailField = normalizeSelfTest({ ok: false, assertions: 19, pass: 18 });
+    const noPassEither = normalizeSelfTest({ ok: false, total: 6 });
+    cases.push({
+      id: 'SA4',
+      name: '反证：ok=false 且 fail 字段缺失时，按 count-pass 补记失败、不得洗白',
+      pass: noFailField.ok === false && noFailField.fail === 1
+        && noPassEither.ok === false && noPassEither.fail >= 1,
+      got: `缺fail字段→fail=${noFailField.fail}；连pass也缺→fail=${noPassEither.fail}`,
+    });
+  }
+  // SA5 ★ 变异测试逼出来的：SA4 用合成数据，抓不到"utils 真实输出缺 fail 字段"。
+  //   把 utils 自检的 fail 字段删掉（历史缺陷），SA4 仍绿 —— 必须实跑 utils 自检、
+  //   检查其真实输出带显式 fail 字段，缺陷才会红。
+  {
+    const r = await runOne('shared/utils.mjs');
+    let parsed = null;
+    try { parsed = JSON.parse(r.stdout); } catch { /* 下方判失败 */ }
+    const hasFail = parsed != null && typeof parsed.fail === 'number';
+    cases.push({
+      id: 'SA5',
+      name: 'utils 自检真实输出必须带显式 fail 字段（防汇总洗白，实跑核验）',
+      pass: r.ok && hasFail,
+      got: `ok=${r.ok} fail字段=${parsed ? (typeof parsed.fail === 'number' ? parsed.fail : '(缺失)') : '(输出不可解析)'}`,
+    });
+  }
+  // SA6 ★ 踩坑目录编号必须连续无洞（P-01…P-N 一条不落）：
+  //   编号断裂意味着有人在中间插了新条目却没改后续编号，或删条目时留下了空洞 ——
+  //   两种都会让"引用 P-xx"的文档静默指错条目。
+  {
+    const cat = await readCatalog();
+    const nums = cat.numbers;
+    const missing = nums.length
+      ? Array.from({ length: Math.max(...nums) }, (_, i) => i + 1).filter((n) => !nums.includes(n))
+      : [1];
+    const dup = nums.filter((n, i) => nums.indexOf(n) !== i);
+    cases.push({
+      id: 'SA6',
+      name: '踩坑目录编号必须连续无洞、无重复',
+      pass: nums.length > 0 && missing.length === 0 && dup.length === 0,
+      got: `共 ${nums.length} 条，最大 P-${Math.max(...nums, 0)}，缺=${missing.join(',') || '无'}，重复=${dup.join(',') || '无'}`,
+    });
+  }
+  // SA7 ★ 准入规则里写了"条目必须标明来源"，但 P-01…P-58 一条都没标 —— 规则从来没被执行。
+  //   不能事后凭记忆补标签（那是伪造证据），改为：从 P-59 起强制，历史欠账在文件里显式登记。
+  //   这条断言存在的意义：让"规则的生效边界"本身可执行，而不是一句谁也不会复核的话。
+  {
+    const cat = await readCatalog();
+    const ENFORCE_FROM = 59;
+    const MARKS = ['【真机】', '【自检/审计】'];
+    const bad = cat.entries
+      .filter((e) => e.num >= ENFORCE_FROM)
+      .filter((e) => !MARKS.some((m) => e.head.includes(m)));
+    const legacy = cat.entries.filter((e) => e.num < ENFORCE_FROM);
+    const legacyMarked = legacy.filter((e) => MARKS.some((m) => e.head.includes(m)));
+    cases.push({
+      id: 'SA7',
+      name: `踩坑条目来源标记：P-${ENFORCE_FROM} 起必须标注，且只允许【真机】/【自检/审计】两种`,
+      // 反向也守一条：历史条目若被"好心"随手补了标，说明有人在同一批上做伪证 → 判红。
+      pass: bad.length === 0 && legacyMarked.length === 0,
+      got: `P-${ENFORCE_FROM}+ 漏标 ${bad.length} 条${bad.length ? `（${bad.map((e) => e.id).join(',')}）` : ''}；`
+        + `P-1…P-${ENFORCE_FROM - 1} 共 ${legacy.length} 条，其中被补标 ${legacyMarked.length} 条（应为 0，历史条目不补标）`,
     });
   }
   const failed = cases.filter((c) => !c.pass);

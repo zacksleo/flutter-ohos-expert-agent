@@ -4,7 +4,25 @@
 
 ## 准入规则
 
-只收**在真机上亲自踩到并修好**的条目。报告里不许写「预计可行」「理论上支持」。
+只收**亲自复现过并修好**的条目。报告里不许写「预计可行」「理论上支持」。
+
+「复现过」有两种合法来源，**条目里必须标明是哪一种**，两者的可信度不同：
+
+| 来源标记 | 含义 | 证据要求 |
+|---|---|---|
+| `【真机】` | 在设备/模拟器上实际跑到该现象 | 贴异常栈或 hilog 片段 |
+| `【自检/审计】` | 由脚本自检、变异测试或源码审计抓出，有确定性证据 | 贴**可复跑的命令 + 实际输出** |
+
+`【自检/审计】` 不等于降级：P-52（注释声称的校验没实现）、P-56（断言扫了注释）、
+P-59（注释写了三步只实现两步）都是这条路径抓到的，且**都能变成一条会红的断言** ——
+比"真机上偶发一次"更硬。但**不许**把"读代码时觉得可疑"写成条目，
+必须给出能跑出反例的命令。
+
+> ⚠️ **历史欠账（显式登记，不假装已还）**：P-01…P-58 共 **58 条**写在上面这条规则之前，
+> 当时没有来源标记要求，因此它们的条目里**没有标记**。我不会事后凭记忆给它们补标签 ——
+> 那是伪造证据。规则从 **P-59 起生效**，由 `selftest_all.mjs` 的 SA7 断言守着：
+> 编号 > 58 的条目必须带标记且标记只能是上面两种之一，漏标即红。
+> 这 58 条要保持"未标注"状态，除非后来有人真的回到现场补上可复跑证据。
 
 每条必须有六个字段：**现象 / 复现条件 / 根因 / 判别 / 修法 / 可自动化**。
 `可自动化 = 是` 的，说明这条已经被某条脚本断言覆盖，末尾标注断言编号；`可自动化 = 否` 的，说明只能靠人判断，必须写清楚人该看什么。
@@ -835,6 +853,643 @@
 - **修法**：拒绝折算法 + 审计对象校验；工程侧建独立基线仓库，写盘方自报
   `.flutter-ohos/provenance.json`（谁写的谁记，不让编排脚本事后自证）。
 - **可自动化**：已自动化（`eval --self-test` E16/E17，`patch --self-test` P26 幂等）。
+
+### P-49 单测造的形状 ≠ 真实产物的形状（读错字段名 → 恒空数组）
+
+- **现象**：`community` 阶段在真实工程 `l1_ollama` 上 `rc=2`、0.1 秒即失败，
+  报"需要 --plugin / --plugins / --from-triage"；可同一条命令在合成单测里 17 条断言全绿。
+- **真相**：`search_ohos_adaptation.mjs` 用 `p.name` 取包名，但 `triage.json` 的
+  包名字段是 **`package`**（真实项形如 `{package:'volume_controller', version:'3.4.4', type:'T2'}`）。
+  `.map(p => p.name)` 恒得 `undefined` → 过滤后空数组 → 误判成"用户没给输入"。
+  真实工程有 5 个 T2 + 5 个 T3 共 10 个该搜的包，一个都没搜。
+- **根因**：单测造的是 `{name:...}`，而产物是 `{package:...}`。
+  **单测验证的是脚本对自己假设的忠实度，不是对真实产物的忠实度** —— 这是本轮
+  同类缺陷的第二例（另一例见 P-50）。人造 fixture 的字段名靠人抄，抄错就一起错。
+- **判别**：拿真实 `triage.json` 的**原始条目**做 fixture（把一条真实记录整段贴进
+  断言里），而不是照着记忆手写 `{name:...}`。断言写成"从真实 triage 形状取到
+  `['volume_controller','device_info_plus','flutter_tts']`"这种可比对的定值。
+- **修法**：抽出纯函数 `pluginsFromTriage(d)`，`package ?? name` 兜底；
+  S18 锁定正例（真实形状）、S19 锁定负例（全 T1/T0 / 空 / null / 非数组不抛错）。
+  **变异回 `p.name` 实测 S18 变红**（19→18 pass），确认断言有效。
+- **顺带修掉一个同源问题**：原实现把"triage 里无需检索的包"当成参数错误 `rc=2`。
+  真实场景里一个工程可能全是 T1（纯 Dart），此时"无事可做"不是失败。
+  现改为出 `ok=true` 的空结果 + `note` 说明，让流水线继续。
+- **可自动化**：已自动化（S18/S19）。
+
+### P-50 只跑合成目录的测试，永远照不出"真实工程规模"导致的卡死
+
+- **现象**：`scan_project.mjs` 在真实工程（263MB / 140 个依赖）上**静默卡死，
+  60 秒以上零输出**，被 `run_pipeline` 判超时；换成合成小目录瞬间通过，
+  9 条自检断言全绿。
+- **真相**：`scan_project.mjs` 里有一行纯死代码：
+  `await walk(hostDir, {maxDepth:1, filter:()=>false})`。
+  `walk` 只返回**文件**，`filter` 恒 false 于是结果必为空数组且随后被丢弃，
+  紧接着又用 `readdir` 重新列了一遍。代价是**每个依赖包都对 pub-cache 的
+  hosted 目录做一次完整遍历**（本机实测 538 + 473 个包目录）。
+  依赖越多越慢，与工程自身大小无关 —— 所以小工程永远测不出来。
+- **根因**：只有"真实依赖图"能触发这个复杂度。合成 fixture 里 `hostDir` 要么不存在
+  要么只有两三个目录，遍历成本被掩盖成零。
+- **判别**：**看阶段耗时而不只看 pass/fail**。scan 应在秒级；到分钟级就先怀疑
+  对 pub-cache 的重复遍历。跑集成测试时把每阶段 `seconds` 打出来，别只看 `failed: []`。
+- **修法**：删掉死代码。实测 **180s 超时 → 2.2s**。
+- **可自动化**：部分。断言无法覆盖"真实规模"，只能靠 L5 集成测试的阶段耗时基线兜住
+  （见 `docs/delivery-checklist.md` §6.2）。
+
+### P-51 退出码把"部分跑通"判成失败（假红比漏报更误导人）
+
+- **现象**：`run_pipeline.mjs --only doctor,scan,triage,community` 四个阶段
+  全部 `pass`、`failed: []`，进程却 `exit=1`。CI/集成脚本据此判定整轮失败。
+- **真相**：退出码写的是 `return payload.summary.accept ? 0 : 1`，而
+  `accept = Boolean(evalJson?.ok) && failed.length === 0` ——
+  **只在 eval 阶段真跑过时才可能为 true**。分段跑（`--only`）时 eval 根本不在
+  阶段列表里，`accept` 恒 false，于是"一切正常"被编码成"失败"。
+- **根因**：把"交付验收结论"（accept，需要全阶段 + eval）误用成"进程是否出错"。
+  两者语义不同：前者回答"能不能交付"，后者回答"这次运行有没有异常"。
+- **判别**：`--only` 分段跑时同时看 `failed` 和 `accept`，若 `failed:[]` 而
+  `accept:false`，先确认 eval 是否在阶段列表里 —— 不在就不是失败。
+- **修法**：抽纯函数 `decideExitCode({evalRan, accept, failed})`：
+  跑了 eval → 用 accept 定生死；没跑 eval → 只看 `failed` 是否为空。
+  **不放宽标准**：全量跑时 eval 必在其中，仍走 accept 分支；分段跑仍要求
+  `failed` 为空，任一阶段失败照样非 0。
+- **验证**：P1–P5 双向锁定。变异回 `return accept ? 0 : 1` 实测 P3 变红。
+  另做了真实反向验证：故意传 `/nonexistent/flutter/bin` 跑 doctor，
+  `exit=1`、`failed:['doctor']` —— 修复没有把失败也吞成 0。
+- **可自动化**：已自动化（`run_pipeline --self-test` P1–P5）。
+
+### P-52 注释声称的校验根本没实现（打错一个键名，用例永远绿）
+
+- **现象（清点"还有哪个脚本没自检"时顺手发现的）**：`run_evals.mjs` 文件头第 6 行写着
+  「② expect 是白名单式的，**字段不认识就判失败**（宁可红，不要悄悄跳过）」。
+  实际代码里**根本没有这段检查** —— `verifyExpect` 只对自己认识的五个键做判断，
+  其余一律忽略。实测：`verifyExpect({okkk:true}, {ok:false})` 返回 `pass=true, reasons=[]`。
+- **后果**：把 `expect.ok` 打成 `expect.okkk`，这条用例就**永远通过**，且没有任何提示。
+  这比断言写错更危险 —— 断言写错至少会红，键名写错会让你以为它在测。
+  用例集正是"看起来很像测试的文档"和"真的在测"之间的唯一分界，这条必须堵死。
+- **根因**：注释是**设计意图**，代码是**实际行为**，两者之间没有任何机制强制一致。
+  写注释时想的是"我要这样判"，写代码时漏了一个 for 循环，测试没覆盖这一条 ——
+  三者叠加，缺陷就长期潜伏。**注释里的每个"必须"都应当对应一条断言**，
+  否则它只是良好祝愿。
+- **判别**：读代码里每个 `/** ... */` 或行首 `//` 中出现的"必须/一律/不得"，
+  逐条问"哪一行代码实现它，哪条断言锁定它"。找不到断言的就是可疑点。
+- **修法**：补 `KNOWN_EXPECT_KEYS` 白名单 + 未知键直接进 `reasons`；
+  E1 锁定负向（未知键 → `pass=false` 且理由含"未知 expect 字段"）。
+  **变异掉白名单循环实测 E1 变红**（6→5 pass）。
+- **可自动化**：已自动化（`run_evals --self-test` E1–E6）。
+
+### P-53 给 FFI 包补 `pluginClass`：语法全对，运行时未定义行为
+
+- **现象（做 FFI 分支时被一条新加的断言挡下）**：`patchPubspec` 原本**无条件**往
+  `flutter.plugin.platforms.ohos` 里补 `pluginClass`。对 MethodChannel 包这是对的，
+  对 FFI 包就是错的 —— 生成出来的 pubspec 同时有 `ffiPlugin: true` 和 `pluginClass: XxxPlugin`。
+- **后果**：`OhosPlugin.validate()` 用的是 `||`
+  （`pluginClass is String || dartPluginClass is String || ffiPlugin == true || ...`），
+  两个字段并存时 `hasMethodChannel()` 与 `hasFfi()` **同时为真**。
+  官方模板把它们放在两个互斥的 handlebars 分支
+  （`withFfiPluginHook` / `withPlatformChannelPluginHook`），**官方自己也不认为这两种能共存**。
+  后果不是编译失败，是"注册表把这个插件当 methodChannel 插件、引擎又把它当 ffi 插件"，
+  行为取决于遍历顺序 —— 典型未定义。
+- **根因**：把"补全 pubspec"当成与协议无关的通用动作。实际上 `pluginClass` 是
+  **methodChannel 协议的字段**，不是"ohos 平台的字段"。协议没判清就补字段，
+  等于给 A 协议写 B 协议的键。
+- **判别**：读插件 pubspec 的 `flutter.plugin.platforms.ohos`，若 `ffiPlugin: true` 与
+  `pluginClass` **同时存在**即命中。反向也查：FFI 包的 `ohos/` 下**不该有** `index.ets`，
+  也不该进 `GeneratedPluginRegistrant`。
+- **修法**：`patchPubspec` 改为协议感知：FFI 分支**主动删除**残留的 `package` / `pluginClass`
+  （升级自愈，老工程重跑会被修正），只写 `ffiPlugin: true`。
+  B11（负向：不许出现 pluginClass）、B12（自愈：残留必须被清除）、B13（反向保护：
+  MethodChannel 分支仍必须补 `package` + `pluginClass`）三条锁定。
+  **变异回无条件注入实测 B11/B12/B13 变红（13/13 → 10/13）**。
+- **可自动化**：已自动化（`gen_bridge --self-test` B11–B13、`ffi-gen` F8）。
+
+### P-54 Pigeon 的通道名在变量里，且 4 个方法复用同一个变量名
+
+- **现象（Pigeon 分支第一次端到端）**：`image_picker_android-0.8.13+25` 有 4 个方法，
+  只提取到 **1 个**通道，而且还不一定是对的。生成物少 3 条通道。
+- **后果**：少掉的通道在 Dart 侧 `send` 出去**无人接听** → Future 永远 pending，
+  **零报错、零日志**。这是本项目最想消灭的那类故障：编译通过、跑起来也不崩，就是不动。
+- **根因**（两层，第二层才是真因）：
+  1. Pigeon 生成的代码**不写字面量**，写的是
+     `final pigeonVar_channelName = 'dev.flutter.pigeon...pickImages$suffix';`
+     然后用 `BasicMessageChannel<Object?>(pigeonVar_channelName, ...)` —— 构造函数收到的是**变量**。
+     第一版正则只匹配字面量实参，对变量形态命中 0 次。
+  2. 补了"标识符实参 → 常量表"的规则后仍只有 1 条：常量表是 `Map<变量名, 字面量>`，
+     而 4 个方法**复用了同一个变量名** `pigeonVar_channelName`，四次赋值互相覆盖，
+     只剩最后一次。
+- **判别**：Pigeon 包提取到的通道数 < `grep -c "dev.flutter.pigeon." lib/**/messages.g.dart`
+  的去重数，即命中。也可以直接查 `surface.channels.length` 与方法数是否一致。
+- **修法**：加一条 **Pigeon 专用**规则，直接从 `'dev.flutter.pigeon.*'` 字面量收通道名。
+  这么做安全的前提是：**Pigeon 的通道名本身就是完整身份**（含 pkg/Class/method），
+  不需要反解变量，所以绕过变量解析不损失任何信息。
+  （与 `audit_ohos_plugins` 的 `collectDartPigeonChannels` 同一口径，A10 已锁定。）
+- **可自动化**：已自动化（`gen_bridge --self-test` 中 Pigeon 通道数 = 方法数）。
+
+### P-55 通道名里的 `$插值` 后缀：切对了名字，丢掉了"它带插值"这个事实
+
+- **现象（用真实包 `file_selector_ios-0.5.3+7` 端到端时发现）**：Dart 侧通道名是
+  `'dev.flutter.pigeon....openFile$pigeonVar_messageChannelSuffix'`。
+  生成器把它切成裸名注册——名字**看起来完全正常**，产物里却没有任何提示。
+- **后果**：这个后缀的值是
+  `messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : ''`，
+  由宿主 `new FileSelectorApi(messageChannelSuffix: 'x')` 在**运行时**决定。
+  宿主用默认构造时裸名正确；**一旦显式传了非空 suffix，两侧名字就对不上**，
+  Dart 侧 Future 永远 pending，没有任何报错。
+- **根因**：把"归一化"理解成"把名字洗干净"。但这里被切掉的东西不是一个脏字符，
+  是**一条信息**：这个通道的身份在运行时可能变长。切掉名字是对的（鸿蒙侧只能注册一个确定的名字），
+  连"它带插值"一起丢掉就错了。
+- **另一个更隐蔽的根因（同一个缺陷的两处白名单）**：`dartInterpolatedSuffix` 其实在
+  `extractDartSurface` 里已经被记下了，但
+  ① `extractSurface` 构造 channels Map 时只抄 `name/kind/file/line/methods`；
+  ② 输出 `native-surface.json` 时又是一次字段白名单。
+  两处都把新字段吃掉，**且两处都不报错**。结果是"链路断了但看起来处处正常"。
+- **判别**：`grep "\\$pigeonVar_" lib/**/messages.g.dart` 有命中，而生成物里
+  没有 ⚠ 告警 → 命中。或直接查 `native-surface.json` 的 channels 有没有 `dartInterpolatedSuffix` 字段。
+- **修法**：不试图拼出完整名字（**拼不出来，静态不可知**），而是把"不可知"变成"已告知"：
+  生成物里写一段 ⚠ 告警，点名具体方法，说明宿主传非空 suffix 时必须同步改名。
+  同时把两处字段白名单改成 `{...c}` 展开，让提取阶段新增的字段自动流过。
+  P18（有插值必须有告警）+ PG23–PG27（含"无插值不许有告警"防噪音、以及端到端透传）锁定。
+  **变异删掉告警块实测 P18 变红**。
+- **可自动化**：已自动化（`pigeon-gen --self-test` PG23–PG27、`checkPigeonGenerated` P18）。
+
+### P-56 「不许出现 X」的断言扫了注释 → 假阳性；而按行删 import 又造出恒真断言
+
+- **现象（两条断言，两个方向都错）**：
+  - **假阳性**：早期断言直接对生成物全文测 `!/MethodChannel/`。但生成物的**注释**里
+    本来就会写"Pigeon 走的是 methodChannel 注册路径"、"不能套 MethodChannel 模板" ——
+    这些**提醒人的话**被当成了违规证据。
+  - **恒真**：修完假阳性后，为查"import 了但没用到"，用
+    `/^\s*import\b/` **按行**过滤正文。多行 import 形如
+    `import {\n  EventSink,\n  FlutterPlugin,\n} from '...';`，
+    按行删只能删掉首行 `import {`，中间的名字行全留在"正文"里 ——
+    于是任何名字都"在正文出现过"，该断言**恒真**。
+- **后果**：假阳性会诱使人去删掉那些**很有价值的说明性注释**（越修越差）；
+  恒真断言比没有断言更危险，因为它提供绿色的假安全感，而 CI 从此再也照不出这个方向的问题。
+- **根因**：把"文本匹配"当成"语义判断"，且省略了最后一步 ——
+  **新写的断言必须做变异验证**（造一个必然违规的输入，看它是否真的变红）。
+  这两条断言都不是通过"想"发现的，是变异测试当场照出来的。
+- **判别**：对每条负向断言，造一个**只改这一处**的变异体；若断言不变红，就是恒真或假阳性。
+- **修法**：① 所有负向判据先 `codeOnly()` 剥掉 `/* */` 与 `//` 再匹配；
+  ② "正文"必须按**语句**删（`/^[ \t]*import\b[^;]*;/gm`），不能按行；
+  ③ 匹配前把字符串字面量抹空（注释里的 `'MethodChannel'`、错误信息里的 `'PigeonError'`
+  都不算真引用）。
+  变异用例 PG7（扫注释假阳性）、PG22（多余 import 必须红）永久锁定这两个方向。
+- **可自动化**：已自动化（`pigeon-gen --self-test` PG7、PG22）。
+
+### P-57 「提取到通道」就宣布骨架通过，实际交付 9 个占位空实现
+
+- **现象（真实工程 ollama_app 回归时发现）**：`image_picker 1.2.2`（联邦主包）
+  提取到 9 个 Pigeon 通道、9 个方法，但**一条映射都没接上**（`mappings=[]`）。
+  生成物里 9 个方法全是 `throw new Error('capability not migrated: ...')`。
+  而**单项 Gate 是这个包绿的**（`gate.open=true`），对外宣称"骨架校验全通过"。
+- **后果**：交付物是 9 个占位空实现，到真机上每个方法都抛错。
+  这正是本项目要消灭的"编译通过、真机不可用"最纯粹的一例 —— 而且它带着一个绿的闸门。
+- **根因**：P13 的判据写成了 `gapLines.length > 0 || methodCount === 0`，
+  意思是"**必须有缺口行**"。于是缺口越多越绿、全 L1 反而红。
+  真实工程里 9 个 L3 缺口让 P13 判绿，顺带**遮掩了"0 条可用映射"这个真问题**。
+  更根本的原因是**把两件事混进了一条断言**：
+  「缺口是否可诊断」（有缺口时每行带能力名）与「缺口是否可接受」（0 映射 = 失败）。
+- **判别**：看 `results[].gate.open` 与 `results[].mappings` 是否矛盾 ——
+  `gate.open=true` 但 `mappings` 为空 / 全是 L3，即命中。
+  MethodChannel 分支有 C10 挡这个，Pigeon 分支当时没有。
+- **修法**：① P13 改为只查"凡出现的缺口行都带能力名"（`gapsAllNamed`），
+  有没有缺口交给 P19；② 新增 **P19「提取到通道时方法级映射不得为空」**，
+  与 C10 同口径。PG28（正例）/PG29（负例：0 可用映射必须红）/PG30（边界：无方法不误报）
+  /PG31（锁定 P13 语义，防再次写反）四条锁定。
+  **变异回写反的 P13 实测 PG14/PG31 变红**。
+- **可自动化**：已自动化（`pigeon-gen --self-test` PG28–PG31、`checkPigeonGenerated` P19）。
+
+### P-58 新加的负向断言先把"老的正例"打红了 —— 那次是正例本来就不合格
+
+- **现象（补 P19 之后立刻发生）**：PG14 自称"完整正确的 Pigeon 生成物通过全部校验"，
+  但它的 `mappings` 传的是**空数组**。P19 一上线，PG14 立刻变红。
+- **第一反应是"断言太严"，实际是正例在说谎**：一个 `mappings=[]` 的产物
+  根本不可能"完整正确"——它一个方法都没实现。旧断言之所以绿，
+  只是因为当时没有一条断言关心"有没有映射"。
+- **教训**：**正例必须自身合规**。测试里的"正例"常常是随手写的骨架，
+  随着断言变严，它会先被照出来。此时要先判断"是断言过严"还是"正例本来就不合格"，
+  **不要条件反射地放宽断言** —— 放宽的那一下，正好把新防线拆掉。
+  这次的处理是给 PG14 补上真实映射（`level:'L1'` + `code`），而不是给 P19 开口子。
+- **判别**：新断言上线后有旧用例变红 → 逐个问"这个用例的输入是否真的满足新标准"。
+  若输入本身不达标，修输入；只有输入确实达标而断言仍红，才是断言过严。
+- **可自动化**：已自动化（PG14 补映射后与 P19 共存；PG28 是这条教训的正向固化）。
+
+---
+
+### P-59 【自检/审计】"注释里写着做了第三步，代码里只有两步" —— 又一次注释声称、实现缺席
+
+- **现象（补 D 组通道提取断言时打出来）**：`extractDartSurface()` 的注释明确列了三步：
+  ```
+  ① 字面量实参（手写插件风格）
+  ② 变量名 → 字符串常量（strConsts 已收）
+  ③ 变量名 → 变量名 的间接（`final a = b;`，再 b 才是字面量）
+  ```
+  但 `resolveConst` 的实现只有 `strConsts.get(tok) ?? null` —— **第 ③ 步根本没写**。
+  实测：
+  ```dart
+  final a = 'pkg/vv';
+  final b = a;
+  final ch = MethodChannel(b);   // → chans = []  一条都提不到
+  ```
+- **为什么一直没被发现**：这个函数此前**一条直接断言都没有**。PG23–PG27 测的是
+  suffix 字段透传，测的是"切名字时有没有记住它带插值"，不是"到底提出了几条通道"。
+  而它上游的 `pigeonLitRe` 规则恰好能兜住 Pigeon 包，所以真实工程跑起来是好的 ——
+  **真实工程走的是另一条分支，掩盖了这条分支从来没工作过**。
+- **与 P-52 同类但更隐蔽**：P-52 是"注释声称实现了校验、函数体里没有"；
+  这次是"同一段注释里的三步，实现了两步"。三步写在同一处注释里，
+  读代码的人容易把整块当成"已实现"而只核对最后一行。
+- **代价**：只影响手写风格里"把字面量多转一层变量"的插件。这类写法少见但合法，
+  命中后结果是**静默的**（少一条通道 → Dart 侧 pending，无异常）。
+- **修法**：加 `aliasMap`（只收右边是**裸标识符**的赋值，`MethodChannel(x)` 属构造不算），
+  `resolveConst` 沿链跳转、深度上限 8 防环。
+- **判别**：读注释时**逐条对着代码数**，不要整体扫一眼。注释里的编号列表（①②③）
+  是天然的核对清单，一条一条指过去。
+- **可自动化**：D6（别名链必须解析到）、D7（方法名也要挂上）、D8（成环不死循环）。
+  变异验证：把 `resolveConst` 改回单查 `strConsts` → D6/D7 立刻红且 `got=chans=[]`。
+
+### P-60 【自检/审计】断言总数少报了一半 —— 只数了锚表，没数"能判红的那四组"
+
+- **现象**：`gen_bridge --self-test` 输出 `assertions: 35`，但实际可失败的检查是 **71 条**。
+  `assertions: results.length` 只统计锚表，而 bind/variant/code/surface 四组共 36 条
+  同样 `bad += !pass`、同样能让 `exit=2`，却一条都没进总数。
+- **为什么危险**：`selftest_all.mjs` 取值顺序是 `j.assertions ?? j.total ?? j.anchors`，
+  所以它对外就报 35。**少报的恰好是"变异测试 / 通道提取"这些最该被看见的部分** ——
+  README 里 gen_bridge 那条长期写 35，读者会以为这个脚本只验锚表。
+  数字偏小比数字漂移更坏：漂移会被发现，偏小会被当成事实接受。
+- **还有一处自相矛盾**：`bindCases` 的失败只进 `ok`、不进 `bad`，于是可能出现
+  `ok=false` 但 `failed=0` —— 退出码靠 `ok` 条件兜住了，但给人看的 `failed` 在说谎。
+- **修法**：`assertions = results.length + bind + variant + code + surface`，
+  并输出 `breakdown` 分项；`bindCases` 的失败计入 `bad`。
+- **判别**：凡是"能改变退出码"的检查，都必须计进断言总数。找一个 `bad +=` 就去对一次。
+- **可自动化**：`breakdown` 五项相加必须等于 `assertions`；`failed===0` 必须与 `ok===true` 同真同假。
+
+### P-61 【自检/审计】Pigeon 压根不调 `invokeMethod` —— 方法提取恒为 0，却一路绿灯
+
+- **现象**：`file_selector_ios-0.5.3+7` 通道提得出来，但 `methods` 是空 Map。
+  生成物里方法数 = 0，而 Gate 3 因为"没有方法可校验"而放行。
+- **根因**：三条方法提取规则全都是 `\.invokeMethod\s*\(`。Pigeon 生成代码用的是
+  `channel.send(<Object?>[args])`，**一次 `invokeMethod` 都没有**。
+  ```dart
+  // messages.g.dart:188 逐字
+  final pigeonVar_channelName =
+      'dev.flutter.pigeon.file_selector_ios.FileSelectorApi.openFile$pigeonVar_messageChannelSuffix';
+  final pigeonVar_channel = BasicMessageChannel<Object?>(
+    pigeonVar_channelName, pigeonChannelCodec, binaryMessenger: pigeonVar_binaryMessenger);
+  final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[config]);
+  ```
+  所以凡 Pigeon 包，方法数恒为 0。这条与 P-54（通道 4 只提 1）合起来，
+  才是"有通道、无方法映射"的**完整**根因；P-57 当时只归因到"映射没接上"。
+- **连续三个坑，一个套一个**（都在这条链上，顺序踩出来的）：
+  1. 加 `.send()` 规则后仍是 0 —— 因为 `varToChan` 是在去重**之前**建的，
+     里面存的是原始名（带 `$suffix`），而去重把 `chans` 切成了裸名，两者对不上。
+     **所有通道名出口必须过同一把尺子。**
+  2. 修好后再测 `image_picker_android`：4 通道只提取 1 个方法。
+     因为 4 个方法**复用同一个变量名** `pigeonVar_channel`，Map 后写覆盖前写。
+     **这是 P-54 在方法层的原样重演** —— 同一个坑换个楼层再踩一次。
+     改成「按源码位置回溯：每个 `.send()` 找它之前最近的同名 def，再找该 def 之前
+     最近的通道名字面量」，不看变量名。
+  3. 修好位置回溯后仍错 1 条（`retrieveLostResults` 配到 `pickImages`）。
+     因为去重时保留了**最小 index**，而 `viaIdent` 规则会因同名变量覆盖产出
+     **错误的名字**且位置更靠前 —— 最小值恰好是错的那个。
+     改为**字面量命中优先**：它有精确名字 + 精确位置，兜底规则不许覆盖。
+- **判别**：
+  - 方法提取恒为 0 时，先确认**目标代码用什么发消息**（`invokeMethod` / `send` / `sendRequest`），
+    不要假设一种 API 走遍天下。
+  - 出现"多条同结构声明复用同一个变量名"时，**任何 Map 形态的配对都会退化成 1 条**。
+    这类场景只能用位置/顺序配对。
+  - 断言里 `every()` 在空集合上恒真 —— 变异测试时上游红了它照绿。
+    **`every()` 前面必须有"集合非空"的硬条件。**
+- **修法**：`pigeonDefRe` + `pigeonSendRe` 按位置回溯配对；`varToChan` 的名字同步归一化；
+  去重时字面量命中优先。
+- **可自动化**：D12（3 通道 3 方法）、D13（复用同名变量仍各归各的 + `methods.size===3` 硬条件）、
+  D14（声明未 `.send()` 不算方法）、D15（非 pigeon 前缀的 `.send()` 不硬造方法）。
+  变异验证：移除 `.send()` 配对 → D12 + D13 双红，`got` 显示 `chans=3 methods=0`。
+- **真实收益**：ollama 工程重跑，方法数 **0 → 5**（`flutter_displaymode` 1 + `image_picker_android` 4）。
+
+### P-62 【自检/审计】`--fix` 只写在文件头的注释里，代码里从来没有这个分支
+
+- **现象**：`doctor.mjs` 头注释从建立那天起就写着「`--fix` 可自动修复可修项」。
+  实际执行 `doctor --fix` —— 参数被解析了，然后没有任何消费者，输出里连 `fixes` 字段都不存在。
+  用户看到的是"跑完了、没报错、也没变化"，最容易得出的结论是"这项检查没问题"，
+  而不是"修复功能压根没实现"。
+- **为什么危险**：这是 **P-59 的同族**（注释声称做了、代码只做到一半）。
+  共同点是**文档比代码走得快**，而不一致的证据只能靠"去读调用点"或"变异测试"拿到。
+  更坏的是它的失败形态是**静默成功**：不报错、不报缺、退出码 0。
+- **可复跑证据**：
+  ```
+  $ node scripts/doctor.mjs --project . --fix | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);console.log("fixes" in j, "fixSummary" in j)})'
+  true true          # 现在（已实现）
+  # 变异：把 `if (args.fix === true) {...}` 整块删掉后再跑 → false false
+  ```
+  变异后输出**不再包含 `fixes`**，说明该字段完全由 `--fix` 分支产生，没有第二处代码顺手填它。
+- **修法**：真正实现 `--fix`，并且放在 `probeEnv()` **之后** —— 探测阶段必须保持只读，
+  否则"体检"和"改机器"就混在一次执行里了。
+- **第二个坑（实现时踩到）**：`--fix` 在无事可修时产出 `{attempted:0, applied:0, fixes:[]}`，
+  看起来像失败。补一个 `verdict` 字段明说"没有需要修复的项（未做任何改动）"。
+  **空结果必须自带解释**，否则读者只能猜它是"没事"还是"没跑"。
+- **判别**：凡是文档里写了的开关，去代码里搜它的**消费点**（不是定义点）。
+  只有 `args.xxx = ...` 而没有 `if (args.xxx)` 的，就是这条。
+
+### P-63 【自检/审计】`devecocli --version` 固定耗时 4.8 秒 —— 因为它启动就联网
+
+- **现象**：给体检加一项"`devecocli` 在不在"时，`detect()` 第一版跑了 **5767ms**。
+  以为是自己写得低效（那时确实是"先收集全部候选再校验"），改成惰性查找降到 4984ms —— 几乎没动。
+  直接计时才看清：
+  ```
+  $ time devecocli --version        # 4.8s，CPU 占用仅 12%
+  $ time devecocli --help           # 也是 4.8s
+  $ time node -e "1"                # 0.026s
+  ```
+  CPU 只占 12% 说明它在**等网络**，不是算得慢。`--help` 同样慢证实了这是**进程启动阶段**的行为，
+  与具体子命令无关。
+- **为什么必须修**：体检是流水线第一道闸门，每个工程都要跑。
+  4.8s 换来一个版本号，还额外引入一个失败模式 —— 断网时超时，会被误判成"没安装"，
+  于是自动安装逻辑会去装一个**已经装好的**工具。
+- **修法**：**读 `<prefix>/lib/node_modules/@deveco/deveco-cli/package.json`**，
+  不执行 CLI。npm 全局布局是稳定的（`<prefix>/bin/<name>` → `../lib/node_modules/<pkg>/dist/cli.js`），
+  顺着 `realpath` 往上找 ≤6 层即可。**4900ms → 14ms（≈350×）**，且完全离线。
+  只有非标准布局（读不到 package.json）才兜底执行一次命令。
+- **读 `package.json` 时必须校验包名**：
+  ```js
+  if (j?.name === '@deveco/deveco-cli' && typeof j.version === 'string') return j.version;
+  ```
+  同一棵 `node_modules` 里有很多 `package.json`，不校验就会把**相邻包**的版本当成它的版本。
+  这是"看起来成功"的错 —— 报告里有个漂亮的版本号，但那是别人的。
+- **配套的三条硬规则**（都落成断言 D7–D12，不只是写在注释里）：
+  1. **探测只读**：`detect()` 不装不改不写。你可能只是在体检别人的机器。
+  2. **安装显式**：只有 `--fix` 或用户明确要求才走 `install()`。报 `warn` 和替人做决定是两件事。
+  3. **绝不 `sudo`**：全局目录不可写就**放弃安装并说明原因**。root 所有的全局包会让之后
+     普通用户的 `devecocli update` 失败 —— "装好了但更新不了"比没装更难排查。
+     给的是 `npm config set prefix` 改到用户可写位置的路径。
+- **还有一个"成功"陷阱**：`npm i -g` 退出码 0 **不等于** `devecocli` 可用
+  （可能装到了不在 PATH 的前缀）。所以 `--fix` 装完必须**重新 `detect()` 复验**，
+  并把 `applied`（命令成功）与 `verified`（复验通过）分成两个字段。
+  **只有 verified 才算修好。**
+- **模块归属**：`env.tool.devecocli` 故意 `critical: false`。`build hap` 靠 `hvigorw` 就够，
+  签名/装机/分发才需要它；设成阻塞项会拦住只想把构建跑通的人。
+- **可自动化**：D10（`_forceUnwritable` 注入 → 必须 `ok=false` 且 evidence 含"放弃自动安装"）、
+  D11（已安装且是 npm 标准布局时，必须 `versionSource==='package.json'` 且 `executedCli===false`）、
+  D12（自动安装默认超时 ≥240s）。
+  D11 是这条坑的**防复发断言**：一旦有人改回执行 `--version`，`executedCli` 会变 true 而判红。
+  变异验证已做：把 `readPkgVersion` 短路成 `null` → D11 红且 `got` 显示
+  `versionSource=cli-exec executedCli=true`。**注意 D11 的第一版是 `viaPkg || viaExec`，
+  那等于给这个改动开绿灯** —— 放过它本该防住的改动，等于没写。
+- **安装路径怎么在"已经装好"的机器上验证**（否则永远只测到手边的分支）：
+  把 `npm_config_prefix` 指到一个空的临时前缀，`PATH` 只放 `node`/`npm`/`npx`，
+  此时 `detect()` 返回 `not-found`、`probeGlobalWritable()` 返回可写 —— 这就是新用户第一次进来的真实状态。
+  实测（2026-11-12）：
+  ```
+  found=false source=not-found
+  install ok=true  ms=137838  added 252 packages
+  re-detect → found=true source=npm-global version=1.3.0-stable
+  ```
+  三点值得记：
+  1. **`install()` 装到临时前缀就等于真的装好了**，不必动系统全局 —— 所以这条分支是可验证的，
+     不要因为"怕弄脏机器"就把它留成未覆盖。
+  2. **252 个依赖包、138 秒**：把自动安装当成"顺手做的小事"会低估它。
+  3. **装完必须重新 `detect()`**，因为装到的前缀可能不在 `PATH` 里 ——
+     本例靠第 3 层（`npm prefix -g`）兜住的，不是第 1 层。只信 `npm` 的退出码会漏掉这种情况。
+- **同一个"没量过就写"的毛病又犯了一次**：`install()` 的超时原本默认 **180s**，
+  注释写的是「npm 冷装含下载，**实测远小于此**」。现在真量了：**138s**。
+  138 对 180 已经贴脸 —— 网络稍慢就撞超时，而超时的表现是"安装失败"，
+  会被误读成"这个包装不上 / 不存在"。改成 **300s**，并把实测数字写进注释。
+  这是 P-59 / P-62 的**第三次同族复发**：注释里的事实陈述必须来自测量，不能来自印象。
+  断言 D12 守这条：`install` 的默认超时必须 ≥ 240s，改小即红。
+  变异验证：把 `INSTALL_DEFAULT_TIMEOUT_MS` 改回 `180_000` → D12 红，`got` 显示 `默认=180000ms，下限=240000ms`。
+
+### P-64 【自检/审计】★ 判据调了个没导入的函数，`guarded` 把 ReferenceError 兜成了一条"结论"
+
+- **现象**：在 `l1_ollama` 上跑体检，`star.invalid_sdk_hash` 输出
+  `status=fail`、`detail=检测过程抛出异常：walk is not defined`。
+  **它看起来像一个检测结论，实际上代码根本没跑到结论。**
+- **根因**：该判据调 `walk()` 兜底搜索 `dart-sdk-ohos`，但 `doctor.mjs` 的 import 列表里没有 `walk`。
+  平时不会暴露 —— 本机 `dart-sdk-ohos` 在标准候选路径（`bin/cache/dart-sdk-ohos`）就能命中，
+  那段兜底代码**永远不执行**。只有换到 `dart-sdk-ohos` 不在标准位置的环境才会炸。
+- **为什么这是最坏的一类缺陷**：
+  1. **报告的语义被反转**。agent 读到 `fail` 会当成"检测出问题"，
+     而真相是"检测没做成"。两者该走的下一步完全不同。
+  2. **`guarded()` 帮了倒忙**。它把异常兜成 `fail` 是为了"不让整轮崩"，
+     却顺手把"未执行"伪装成了"有结论"。**容错不能改变语义。**
+  3. **D1–D6 全绿也抓不到**。它们只检查"检查项注册没有、id 唯一没有、evidence 有没有" ——
+     全是**结构**断言。判据内部炸掉，结构上一应俱全。
+- **可复跑证据**（用三个候选全 miss 的 SDK 根）：
+  ```
+  $ ls -d /Users/zacksleo/fvm/versions/ohos/oh-3.35.7-release/bin/cache/dart-sdk-ohos
+  MISS  # 三个候选全部 miss → walk 兜底分支必然执行
+  ```
+  修复前调 `walk` 得 `TypeError: walkFn is not a function`；修复后返回 `{foundOhos: null}`，正常降级。
+- **修法**：import 补 `walk`；同时**新增 D13 断言**兜住这一类：
+  任何检查项的 `detail`/`evidence` 出现 `抛出异常` / `is not defined` / `ReferenceError` /
+  `TypeError` / `is not a function`，即判红 —— **"没跑成"和"跑了发现问题"必须分开**。
+- **D13 自己差点变成恒真断言**：第一版只扫真实 `checks`，而本机标准路径永远能命中、
+  永远不产生崩溃项，所以"删掉 walk 的 import"这个变异**照样全绿**。变异测试当场揭穿了它。
+  修法是把判定抽成纯函数 `isCrashedCheck()`，并喂一个**合成崩溃项**
+  （`ReferenceError: walk is not defined`）证明它真的会红。
+  这与 D13（旧编号）那次"`every()` 在空集合上恒真"是同一类错误：**断言要能证明自己会红**。
+- **判别**：看到任何检查项以"抛出异常"收场，不要把它当检测结果读；
+  先确认那个函数在不在、import 全不全。凡是 `try/catch` 兜底的地方，都要问一句
+  "兜住之后写进去的是什么语义"。
+- **可自动化**：D13（`isCrashedCheck` 正负例 + 合成崩溃项 + 真实 26 项全部正常执行）。
+  变异验证：把 `CRASH` 正则改成永不匹配 → D13 红，`合成崩溃项可被识别=false`。
+
+---
+
+### P-65 【自检/审计】pub workspace 工程被扫成"空工程"——目录找错了，报的却是"依赖没解析"
+
+- **现象**：`l3_localsend`（LocalSend，公开 monorepo）跑 `scan_project.mjs`，输出：
+  ```
+  project: { name: "_localsend_workspace", isFlutterApp: false }
+  scale:   { dart_loc: 0, dart_files: 0, packages: 0 }
+  depsResolved: { ok: false, error: "flutter pub deps 失败（exit=null）" }
+  packages: [], channels: [], invoke_sites: [], platform_branches: []
+  ```
+  **一个 273 个 `.dart`、14 万行的工程，被扫成了 0。**
+- **根因有两层，必须分开算账**：
+  1. **目录定位错**。这是 pub workspace（Dart 3.6+ 的 monorepo 共享解析）。根 `pubspec.yaml` 只有
+     `workspace: [app, packages/...]`，自己**没有 `lib/`、没有 flutter 依赖**；真应用在 `app/`。
+     扫描器把根当应用包：在根找 `lib/` → 没有 → 0 文件；在根跑 `flutter pub deps` → 根没有
+     flutter 依赖 → version solving failed → 0 包。
+  2. **失败被翻译错了**。`resolveDeps` 无条件打印 `exit=${r.code}`，而这里是 `spawn ENOENT`
+     （`flutter` 不在 PATH 上），`code` 是 `null` —— 于是报成
+     **`flutter pub deps 失败（exit=null）`**。这行字把人指向"工程/网络有问题"，
+     而真正该查的是"这台机器上 flutter 在哪"。
+- **为什么难发现**：两个错误**互相掩盖**。目录错导致依赖解析失败，依赖失败又"解释"了
+  为什么包是 0 —— 每一步都有看似合理的解释，合起来就是"这个工程暂时跑不了"。
+  下游 `triage` 也很配合：`results=[]` 时它输出
+  `gate.open=false` 但 `reason="全部 0 个条目均有明确结论（T0=0 T1=0 …）"`、`coverage=1` ——
+  **同一份 payload 里三处结论互相矛盾，其中两处在为"这工程没问题"背书**。
+- **可复跑证据**：
+  ```
+  # 扫前（旧实现）
+  $ node scripts/scan_project.mjs --project benchmarks/_cache/l3_localsend
+  scale: {"dart_loc":0,"dart_files":0,"packages":0}      depsResolved.error: "flutter pub deps 失败（exit=null）"
+
+  # 扫后（定位到 app/ 之后）
+  $ node scripts/scan_project.mjs --project benchmarks/_cache/l3_localsend
+  project.layout: "workspace"     project.appDir: ".../l3_localsend/app"
+  scale: {"dart_loc":144218,"dart_files":342,"packages":66}
+  channels: 5   invoke_sites: 31   platform_branches: 174
+  ```
+  `triage` 随之从 0 条变成真判 66 条：
+  `T0=12 T1=38 T2=5 T3=6 T-PLAT=2 unresolved=3 coverage=0.955`，
+  gate 关闭的理由也变成了有意义的 `3 个依赖未判定：image_picker, in_app_purchase, share_handler`。
+- **修法**（三处，缺一不可）：
+  1. `locateAppDir()`：解析根 pubspec 的 `workspace:`，按"有 `lib/` 且依赖 flutter sdk"
+     在成员里挑应用包；多个候选取 `.dart` 最多者**并显式记录歧义**；一个都不符合则
+     如实说明并退回根（不许静默挑一个纯 Dart 工具包）。普通单包工程 `appDir === projectDir`，
+     行为零变化。输出 `project.appDir / layout / workspaceReason`，让每个数字的来源可复核。
+  2. `resolveDeps()` 区分 `spawnError` / `timedOut` / 真实退出码三种失败，并带上
+     `executedCommand` 与 `executedIn` —— 看到 `exit=null` 这种报告时本来就无从复核。
+  3. `computeGate2()` 抽成纯函数：空 `packages` → `emptyScan=true`、`coverage=null`（**不是 1**）、
+     `reason` 说明"没有任何条目可判"。
+- **`package_config.json` 的位置不是固定的**：workspace 工程只把它放在**仓库根**
+  `.dart_tool/`，成员目录下的 `.dart_tool/` 可能是空壳（实测 `app/.dart_tool/` 只有
+  `dartpad/` 与 `pub/`）。只查 `appDir` 会在 workspace 工程上静默拿不到任何包目录。
+- **断言**：`S10–S15`（合成 fixture，不依赖本机真实工程：换台机器也得绿/红）+ `GATE×4`。
+  变异验证：让 `locateAppDir` 恒返根 → S10/S11/S12 红；把错误信息改回 `exit=${r.code}` → S14 红；
+  空集 `coverage` 改回 1 → GATE 红。全部 `cp` 备份后还原、`diff -q` 逐字节确认。
+- **判别**：凡是扫描结果出现"0 文件 / 0 包"，先问**量的是哪个目录**，别急着解释成"工程有问题"。
+  同理，凡是 `reason` 里的数字与 `open/coverage` 给人的印象打架，那就是空集合恒等式在作祟
+  （`every()` 在 `[]` 上为真、`unresolved=0` 因此"零未判定"、除以自身得 1）——
+  **"什么都没做"会通过所有"做完了"的判据**，除非你专门为它写一条。
+
+---
+
+### P-66 【自检/审计】空集合恒等式让"一条都没判"通过了"全部判完"的判据
+
+- **现象**：`triage_plugins.mjs` 在 `graph.packages` 为空时输出
+  ```json
+  "summary": { "total": 0, "unresolved": 0, "coverage": 1 },
+  "gate":    { "open": false, "reason": "全部 0 个条目均有明确结论（T0=0 T1=0 T2=0 T3=0…）" }
+  ```
+  `open: false` 在说"闸门关着"，`reason` 在说"全部都有明确结论"，`coverage: 1` 在说"满分"。
+- **根因**：这段逻辑内联在 `mainFn` 里，四条分支里没有一条专门处理"输入是空的"：
+  `unresolved.length === 0` 对空集恒真 → 走进"全部有结论"分支；`coverage` 的三元表达式
+  写法 `results.length ? … : 1` 在空集时取 1。**两个恒真式叠在一起，让"没跑"和"全对"同形。**
+- **为什么这是本项目的高发形态**：已登记的同类还有
+  「`every()` 在空集合上恒真」（D13 上一版）、「断言漏掉的改动刚好是它该防的那个」（D11 上一版）。
+  共同点是：**判据对"空输入"没有立场，于是空输入自动获得最有利的结论。**
+- **修法**：抽成纯函数 `computeGate2({results, byType, unresolved})`，`emptyScan` 显式为一等公民：
+  `coverage` 空集返回 `null`（`null` = 没量到，`1` = 满分，两者绝不能同形），
+  `reason` 换成为"没有任何条目可判，上游没扫到东西"的话，`nextAction` 指回阶段 2。
+- **断言**：`GATE×4`。★ 关键的一条是**只喂空集合**：
+  `[open, emptyScan, coverage] === [false, true, null]`，以及
+  `reason` 必须含「没有任何条目可判」且**不得**含「均有明确结论」——
+  正向和反向各查一遍，否则改个措辞就能糊过去。
+- **变异验证**：把空集 `coverage` 改回 `1` → GATE 红；把 `open` 改回不看 `emptyScan` → GATE 红。
+- **判别**：见到 `total: 0` 与 `coverage: 1` 同时出现，一律先怀疑空集合恒等式。
+  写聚合判据时，**空输入必须单独写一条分支**，不能靠通用表达式"自然覆盖"。
+
+---
+
+### P-67 【自检/审计】`OptionalMethodChannel` 与跨行构造调用都提不出来 —— 一个标准 MethodChannel 插件被判成「没有通道」
+
+- **现象**：`l3_localsend` 阶段 3 首次跑到真实 T2 输入时，`gen_bridge` 对 `dynamic_color` 输出
+  ```json
+  "protocol": "none",
+  "protocolWhy": "既无 ffiPlugin 声明、无 DynamicLibrary 调用、也无可识别通道 —— 判不出协议，需人工确认",
+  "surface": { "channels": [], "nativeCalls": 1, "permissions": [] },
+  "gate": { "open": false, "failures": ["C3","C5"],
+            "checks": [{"id":"C3","pass":false,"detail":"无 MethodChannel"},
+                       {"id":"C5","pass":false,"detail":"缺少解绑，引擎重建后 handler 悬挂"}] }
+  ```
+  `C3` 说「无 MethodChannel」、`C5` 说「缺少解绑」—— 读起来像**模板写坏了**，
+  于是一路去查 `renderPlugin` 的 ArkTS 输出。查不到，因为模板根本没错。
+- **复现条件**：插件 Dart 侧用 `OptionalMethodChannel` 构造通道，且通道名被格式化器换到下一行。
+  `dynamic_color` 1.8.1 的真实源码（`lib/src/dynamic_color_plugin.dart:8-9`，逐字）：
+  ```dart
+  static const channel = OptionalMethodChannel(
+    'io.material.plugins/dynamic_color',
+  );
+  ```
+- **根因（两处独立缺陷，缺一不可）**：
+  1. **类名清单漏了 `OptionalMethodChannel`**。`gen_bridge.mjs` 与 `scan_project.mjs` 的正则都是
+     `\b(MethodChannel|EventChannel|BasicMessageChannel)` —— 前面那个 `\b` 在
+     `OptionalMethodChannel` 里**不成立**（`MethodChannel` 紧邻字母 `l`），一个字符都匹配不上。
+     `OptionalMethodChannel` 不是冷门写法，它是 SDK 的正式 API
+     （`platform_channel.dart:628 class OptionalMethodChannel extends MethodChannel`），
+     语义只是 `_invokeMethod(missingOk: true)`，**协议与 MethodChannel 完全相同**。
+  2. **`scan_project` 的通道提取是逐行跑的**，构造调用与通道名不在同一行 → 一条都抓不到。
+     `gen_bridge` 那边用的是 `\(\s*`，`\s` 本身吃换行，所以**它没有跨行问题**；
+     两个模块的根因不同，不能套同一个修法。这一点当时差点误判成"两边都要加跨行"。
+- **实测证据**（可复跑）：
+  ```bash
+  # 修前
+  node -e 'import("./.deveco/skills/flutter-ohos-expert/scripts/gen_bridge.mjs").then(async m=>{
+    const t=await (await import("node:fs/promises")).readFile(process.argv[1],"utf8");
+    console.log(JSON.stringify(m.extractDartSurface(t).chans));})' \
+    ~/.pub-cache/hosted/pub.dev/dynamic_color-1.8.1/lib/src/dynamic_color_plugin.dart
+  # → chans: []        ← 0 条通道、0 个方法（真实是 1 通道 / 2 方法）
+  # 修后
+  # → [{"kind":"MethodChannel","chanClass":"OptionalMethodChannel",
+  #     "name":"io.material.plugins/dynamic_color","index":335}]
+  #   methods: [["io.material.plugins/dynamic_color",["getCorePalette","getAccentColor"]]]
+  ```
+  失败不是"少一条日志"，而是**整条判定链错位**：
+  0 通道 → `detectProtocol` 无证据 → `PROTOCOL.NONE` → triage 判 T3「空实现」
+  → `gen_bridge` 走 T3 分支生成**没有通道的壳** → Gate3 的 C3/C5 因为"根本没有 MethodChannel"而红，
+  而失败原因被归到**阶段 3 的模板**上。真实缺口在阶段 2 的提取。
+- **修法（三件事，缺一不可）**：
+  1. `gen_bridge.mjs` 提出**字面清单**常量
+     `CHAN_CLASS = '(?:OptionalMethodChannel|MethodChannel|EventChannel|BasicMessageChannel)'`，
+     五处正则（`chRe`/`chIdentRe`/`varRe`/`varIdentRe`/`bareIdentRe`/`inlineRe`）全部改用它。
+     `Optional` 放在备选**首位**且不加捕获组 —— 这样 `m[1]` 仍是类名、`m[3]` 仍是通道名，
+     **所有下标都不用重排**，改动面被压到最小。
+  2. **`kind` 必须归一化**回三值集（`normalizeChanKind()` 去掉 `Optional` 前缀）。
+     这一步不是洁癖：下游有 5 处按 `kind` **精确相等**判断，
+     其中 `gen_bridge.mjs:2671` 的 `c.kind === 'MethodChannel'` 一旦拿不到，
+     `methodChannels` 直接变空数组 → `detectProtocol` 又判回 `NONE` →
+     **源码明明提到了通道，却又回到"没有通道可绑"**。与「字段白名单是隐形杀手」同族。
+  3. **原始类名单独留 `chanClass` 字段**。归一化不许把"它原本是 Optional"这个事实一起丢掉：
+     Optional 对"宿主没注册"是**返回 null 安静降级**，MethodChannel 是抛 `MissingPluginException`。
+     鸿蒙侧不接这条通道时两者行为不同，这是迁移决策要看的真实差异。
+     同 `dartInterpolatedSuffix` 的教训：「归一化」与「记住原值」必须同时做。
+- **断言**：`gen_bridge D16–D20`（5 条）+ `scan_project S18/S19/S16/S17`。
+  四条各自独立，**变异测试逐条点名**（每次 `cp` 备份 → 注入 → 跑 → `cp` 还原 → `diff -q` 逐字节确认）：
+
+  | 变异 | 预期红 | 实测 |
+  |---|---|---|
+  | `CHAN_CLASS` 去掉 `OptionalMethodChannel` | D16–D19 | ✅ D16,D17,D18,D19 红（D20 仍绿，它管反向） |
+  | `normalizeChanKind` 改成恒等函数 | 只 D17 | ✅ 只 D17 红 |
+  | `chans.push` 去掉 `chanClass` | 只 D18 | ✅ 只 D18 红 |
+  | 把不存在的 `OptionalEventChannel` 写进 `CHAN_CLASS` | D20 | ✅ D20 红 |
+  | `scan_project` 的 EventChannel 正则写宽 | S19 | ✅ 只 S19 红 |
+
+  精确点名很关键：变异 2 如果连带 D16/D18/D19 一起红，说明那三条在**借力**，不是独立断言。
+- **★ 本条最有价值的副产品 —— 断言可以把错误事实固化**：
+  `scan_project` 的 S18 第一版要求「`OptionalMethodChannel` / `OptionalEventChannel` **都**要识别」。
+  而 `OptionalEventChannel` **在 SDK 里不存在**：
+  ```bash
+  grep -n '^class Optional' ~/fvm/versions/ohos/oh-3.35.7-release/packages/flutter/lib/src/services/*.dart
+  # → platform_channel.dart:628:class OptionalMethodChannel extends MethodChannel
+  ```
+  只有这一条。我当初是按"既然有 Optional 版 MethodChannel，大概也有 Optional 版 EventChannel"
+  的**推测**写的注释和断言，没量过就写进了代码 —— 正是 P-59/P-62/P-63 同族
+  「注释里的事实陈述必须来自测量」的第四次复发。
+  后果比没有断言更坏：它要求正则写宽，而写宽会**凭空生出通道**
+  （`OptionalEventChannel('x/y')` 被当成 EventChannel 进产物 → 生成一个 Dart 侧永不调用的野通道）；
+  后来者看到断言是绿的，会以为"这个行为已验证"。
+  已改为 S18 只管该认的、**S19 反向管"这个类名不存在时不许认"**。
+  判别口诀：**凡是"补了一个类名"的修复，都要配一条"该名字不存在时不许认"的反向断言。**
+- **可自动化**：是。`gen_bridge D16–D20` / `scan_project S16–S19`。
+- **回归确认（已复核）**：修复后对 `dynamic_color` 1.8.1 直接跑 `extractSurface` + `detectProtocol`，
+  判定链从 `protocol=none` + 空 surface 变为：
+  ```json
+  "surface": { "channels": [{ "name": "io.material.plugins/dynamic_color",
+                              "kind": "MethodChannel",
+                              "chanClass": "OptionalMethodChannel",
+                              "file": "lib/src/dynamic_color_plugin.dart", "line": 9,
+                              "methods": ["getCorePalette","getAccentColor"] }],
+               "nativeCalls": 1, "permissions": [] },
+  "protocol": "method-channel",
+  "why": "标准 MethodChannel / EventChannel 协议，套现有 ArkTS 桥接模板",
+  "bridgePlan": { "kind": "arkts-method-channel", "pubspecKey": "pluginClass" }
+  ```
+  **这条复核不需要 `flutter pub deps` 成功**：协议判定只吃 `extractSurface` 的输出
+  （`gen_bridge.mjs:2804` 的 `detectProtocol(...)` 三个实参全部来自 `surface`，
+  不读 `depsResolved`）。所以 l3 上 `pub deps` 因 git 依赖超时的阻塞（P-65）
+  **不妨碍**验证这一处修复 —— 这一点当时想岔了，白白等了一轮 3 分钟的超时重扫。
+- **仍未复核**：l3 整条流水线重跑后 Gate3 的 C3/C5 是否转绿。
+  这必须等 `flutter pub deps` 能跑通（三个 git 依赖可达）才能拿到完整 graph，
+  在此之前**不许对外声称"l3 阶段 3 已打通"**。单包复现成立 ≠ 端到端成立。
 
 ---
 

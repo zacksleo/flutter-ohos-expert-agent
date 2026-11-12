@@ -451,3 +451,57 @@
   与 P-45 业务代码自身不兼容区分开——这条靠升级依赖解决、零业务改动。
 - **核实方式**：`node scripts/parse_errors.mjs --self-test`（P4 样例覆盖）；
   实跑升级后 `node scripts/build.mjs` 看 S4 通过、产出已签 hap。
+
+## 社区适配检索三源 API 可用性（search_ohos_adaptation.mjs 的判据基础）
+
+- **一手依据**（工具链行为，2026-11-11 实测，三源各自独立证据）：
+  ① pub.dev：`GET https://pub.dev/api/packages/<name>` 免 token，返回
+  `latest.pubspec.flutter.plugin.platforms`。实测 connectivity_plus 7.3.2 无 ohos 段；
+  connectivity_plus_ohos 0.0.3 存在且 `platforms.ohos.pluginClass=ConnectivityPlusOhosPlugin`；
+  不存在的包名返回 404。
+  ② atomgit：搜索 API 与仓库详情 API 均要求 private-token（实测 401/403），
+  但**组织仓库列表免 token**：`GET https://atomgit.com/api/v5/orgs/<org>/repos?type=public&page=N&per_page=100`
+  返回数组自带 `path / default_branch / html_url / description`；
+  `GET https://atomgit.com/api/v5/repos/<org>/<repo>/contents/pubspec.yaml?ref=<分支>`
+  返回 base64 内容（★ ref 必须用仓库真实 default_branch，实测某仓库默认 main，
+  用 master 取 404）；`git ls-remote <https clone url> HEAD` 免认证可达，拿 40 位 SHA。
+  组织仓库命名规律 `fluttertpc_<插件名>`（cpf-flutter 实测）。
+  ③ github：`GET https://api.github.com/search/repositories?q=<name>+ohos` 免 token，
+  但未认证限速 10 次/分，超限返回 403（实测触发）；contents API 同样 base64。
+  HarmonyCandies/connectivity_plus_ohos 的 pubspec 确有 platforms.ohos.pluginClass。
+- **第二处证据**（实现事实）：两优先组织仓库全量翻页核实——cpf-flutter 与 oh-flutter
+  均无 connectivity_plus 同名仓库（只有 connection_network_type 等近似名），
+  故"atomgit 0 候选"是真实结果而非检索失败；github 403 时脚本标 degraded=true，
+  不伪造候选（evidence 留原始 status）。
+- **判别用途**：`detectOhosPlatform` 沿用 N1——必须落到 platforms.ohos.pluginClass
+  或 dartPluginClass，名字像适配不算；`rankCandidates` 来源优先级
+  atomgit-priority > pub.dev > atomgit > github，同核实状态下可 git 换源者优先
+  （recommended 必须可直接换源，实测 hosted 包无 git 地址会被 apply 拒绝）；
+  `summarizeDecision` 有已核实候选必须 mustAskUser=true。
+- **核实方式**：`node scripts/search_ohos_adaptation.mjs --self-test`（S1–S17，
+  含 N1 负向 S7、SSH 拒绝 S10/S11、git 优先 S16/S17）；
+  实跑 `node scripts/search_ohos_adaptation.mjs --plugin connectivity_plus --out <dir>`
+  逐源核对 evidence 里的 URL 与 status。
+
+## 社区换源确认闸门与 git 依赖纪律（apply_community_override.mjs）
+
+- **一手依据**（工具链行为 + 需求约定，两条独立证据）：
+  ① 需求原文：搜到适配版**先询问操作人员**，选「是」才通过 git 引入，选「否」
+  走本 skill 编码适配——选择权在操作人员，"优先"只是先搜先推荐，不是强制。
+  ② 实测 E2E（临时工程 + connectivity_plus）：无 `--confirmed yes` / decision-file
+  时输出 `confirmationRequired=true` 且 pubspec 逐字未动；确认后写入
+  `dependency_overrides: connectivity_plus: git: {url, ref}`，备份落
+  `.flutter-ohos/backups/`，provenance.json 记账；同 (url,ref) 重跑 action=unchanged；
+  `--decline` 只写决定记录、指回 gen_bridge，不改 pubspec。
+  decision-file `choice=no` 与插件名不匹配均拒绝（A15/A16 负向断言）。
+- **第二处证据**（既有实测纪律）：git 依赖必须 HTTPS——SSH 形式炸 flutter_tools
+  依赖解析（flutter 版本选取判据同源，见 doctor 的 repositoryUrl 打分）；
+  `dependency_overrides` 无版本冲突时可能不生效（SKILL.md 阶段 2 陷阱），
+  故输出强制带 followUp：`flutter pub deps --style=compact` 复核实际解析源。
+- **判别用途**：`judgeConfirmation` 只认 `--confirmed yes` 或 decision-file
+  （plugin 名匹配 + choice=yes）；`pickCandidate` 拒绝 verified=false（N1）；
+  `gitDepFromCandidate` 拒绝无 git 地址的 hosted 候选；ref 非 40 位 SHA 显式告警。
+- **核实方式**：`node scripts/apply_community_override.mjs --self-test`（A1–A19，
+  含幂等 A2、重复键 A3、无确认 A14/A16、未核实 A9、hosted A12、顺序回归 A19）；
+  A19 经变异测试验证（插入点改段首 → 红）；SA5 经变异测试验证
+  （utils 自检删 fail 字段 → 红）。

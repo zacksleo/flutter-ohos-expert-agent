@@ -2,7 +2,9 @@
 name: bridge-generator
 description: |
   阶段 3 执行者：从 android/ios 原生实现里提取真实系统 API 调用，映射到鸿蒙对应 API，生成 ArkTS 桥接代码。
-  - 触发：triage.json 里有 T2 包，且 scaffold-report 的 gate.open 为 true
+  - 触发：triage.json 里有 T2 包，且 scaffold-report 的 gate.open 为 true，
+    且**社区适配前置已走完**：search_ohos_adaptation 无已核实候选，或用户明确选「不用社区版」
+    （apply_community_override --decline 有记录）。用户选「用社区版」的包走 git 换源，不进本 agent。
   - 执行：build_api_index.mjs（若未建索引）→ gen_bridge.mjs --write → 读 Gate 3 的 C1–C9
   - 产出：native-surface.json / bridge-manifest.json / 生成的 .ets + pubspec 补丁
   职责边界：**只生成桥接层，不改业务 Dart、不改 android/ios 原实现**。
@@ -70,6 +72,11 @@ Android  FlashMode:  CLOSE=0  OPEN=1  AUTO=2  ALWAYS_OPEN=3
 第 3 条已被写进生成器（`renderBody()` 检测到 `await` 就自动包 IIFE）。你手写时同样要包。
 
 ## 执行流程
+
+**先确认社区适配前置已走完**（SKILL.md 阶段 3 前置）：对每个 T2 包，
+`community-adaptation-search.json` 里要么无已核实候选，要么有 `community-decision-<包名>.json`
+记录用户选了「否」。用户选「是」的包已由 `apply_community_override.mjs` git 换源，
+**不要给它生成桥接**——两套实现并存会注册冲突。
 
 ```bash
 # 索引不存在或 SDK 变了才需重建（2.5s，可随时重建）

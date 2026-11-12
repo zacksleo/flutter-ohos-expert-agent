@@ -87,6 +87,20 @@
       "claim": "l1_ollama 从独立基线跑出 accept：编译通过 / 完备度 15-15 / 人工 0 / 四个闸门全开",
       "check": { "cmd": "node scripts/acceptance_scorecard.mjs", "expect": { "ok": true, "checkpointPass": ["C1", "C2", "C3", "C8", "C9"] } },
       "source": "benchmarks/results/l1_ollama-accept-20261110/REPORT.md"
+    },
+    {
+      "id": "EV-13",
+      "topic": "社区适配优先且必须询问操作人员",
+      "claim": "检索到已核实适配版必须问用户（S13）；无确认/选否/未核实一律不换源（A14/A16/A9 负向）；选否指回编码适配",
+      "check": { "cmd": "node scripts/apply_community_override.mjs --self-test", "expect": { "ok": true, "hasAssertion": ["A9", "A12", "A14", "A15", "A16", "A19"] } },
+      "source": "references/criteria-sources.md#社区换源确认闸门与-git-依赖纪律apply_community_overridemjs"
+    },
+    {
+      "id": "EV-14",
+      "topic": "社区检索判据（N1 核实 + 三源降级不伪造）",
+      "claim": "名字像适配不算适配（S7 负向）；git 依赖必须 HTTPS（S10/S11）；可 git 换源候选优先（S16）；无候选不建议换源（S14）",
+      "check": { "cmd": "node scripts/search_ohos_adaptation.mjs --self-test", "expect": { "ok": true, "hasAssertion": ["S7", "S10", "S11", "S13", "S14", "S16"] } },
+      "source": "references/criteria-sources.md#社区适配检索三源-api-可用性search_ohos_adaptationmjs-的判据基础"
     }
   ]
 }

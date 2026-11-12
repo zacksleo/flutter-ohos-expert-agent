@@ -79,7 +79,22 @@ ArkTS 源码里 `import '@ohos/flutter_ohos'`，但插件自己的 `oh-package.j
 S2b 对这种情况给 `⚠` note 而不拉闸门（不是所有包都该自己声明），
 但**迁移到新工程前必须补声明**。
 
-## 八、复核清单
+## 八、社区适配换源（阶段 3 前置，git 依赖）
+
+判定 B 的联网执行器是 `search_ohos_adaptation.mjs`（pub.dev / atomgit 优先组织 / github），
+换源由 `apply_community_override.mjs` 执行。与 T0 手工换源共用本文件的形态纪律，另加四条：
+
+1. **选择权在操作人员**：搜到已核实适配版必须先问，选「是」才 git 换源，选「否」走
+   gen_bridge 编码适配（`--decline` 记录）。脚本无确认只出计划不落盘，这是硬闸门。
+2. **git 依赖只写 HTTPS**，ref 优先 40 位 commit SHA（`git ls-remote` 实测）；
+   只有分支引用时显式告警"不可复现"。SSH 形式炸 flutter_tools 依赖解析。
+3. **写入位置是 `dependency_overrides`**，幂等（同 url+ref 逐字不变）、落盘前备份、
+   provenance 记账。只改这一个段，不碰业务 Dart。
+4. **换源后仍按 §一 判形态**：未整合式联合插件只加 override 不注册，还要在主包
+   `platforms` 补 `ohos: default_package`；再按 §三 用 `pub deps` 复核实际解析源。
+   社区包同样要真机逐 API 验（P-30 通道名对齐 ≠ 方法契约对齐）。
+
+## 九、复核清单
 
 ```bash
 # 1. 清理后 platforms 仍非空映射

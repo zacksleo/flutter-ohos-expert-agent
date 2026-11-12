@@ -1,6 +1,6 @@
 ---
 name: flutter-ohos-expert
-description: Flutter 工程迁移到 HarmonyOS（鸿蒙）的专用专家。当用户要把 Flutter 应用跑在鸿蒙上、让 Flutter 插件适配鸿蒙、处理 flutter build hap 的构建或签名报错、判定某个三方库是否需要鸿蒙化、生成 ArkTS 桥接代码、或排查"编译通过但真机上功能不可用"的问题时使用。触发词 — Flutter 鸿蒙、flutter_ohos、ohos 平台、build hap、har 归集、ArkTS 桥接、MethodChannel 鸿蒙、插件鸿蒙化、MissingPluginException、compatibleSdkVersion、DEVECO_SDK_HOME。不适用 — 编写纯 ArkTS/ArkUI 页面、鸿蒙原生应用开发、Flutter 的 Android/iOS 常规问题、鸿蒙应用上架与分发。
+description: Flutter 工程迁移到 HarmonyOS（鸿蒙）的专用专家。当用户要把 Flutter 应用跑在鸿蒙上、让 Flutter 插件适配鸿蒙、处理 flutter build hap 的构建或签名报错、判定某个三方库是否需要鸿蒙化、生成 ArkTS 桥接代码、或排查"编译通过但真机上功能不可用"的问题时使用。触发词 — Flutter 鸿蒙、flutter_ohos、ohos 平台、build hap、har 归集、ArkTS 桥接、MethodChannel 鸿蒙、插件鸿蒙化、MissingPluginException、compatibleSdkVersion、DEVECO_SDK_HOME。不适用 — 编写纯 ArkTS/ArkUI 页面、鸿蒙原生应用开发、Flutter 的 Android/iOS 常规问题。签名与上架分发不在本 Skill 实现范围内，一律委托 devecocli（signature generate / build / run），本 Skill 只做前置检查与失败归因；devecocli 本身未安装时由本 Skill 自动检测并安装（`node scripts/doctor.mjs --fix`，绝不用 sudo）。
 license: Apache-2.0
 ---
 
@@ -78,7 +78,9 @@ node scripts/triage_plugins.mjs --graph <...>/project-graph.json --out <...>/tri
   ├─ 都没有 ──► T1 纯 Dart · 不改包本身
   │             ⚠️ 但必须再查一件事：有 Platform.isAndroid / isIOS 裸分支吗？
   │                有 ──► 鸿蒙掉进 else，编译通过、行为错误（最隐蔽的一类）
-  └─ 命中 ────► 判定 B：生态有没有已适配的鸿蒙版？（CPF 命名是 fluttertpc_<库名>）
+  └─ 命中 ────► 判定 B：生态有没有已适配的鸿蒙版？（CPF 命名是 fluttertpc_<库名>；
+                 │        离线知识库之外，用阶段 3 前置的 search_ohos_adaptation.mjs
+                 │        联网搜 pub.dev / atomgit / github，搜到必须问用户）
                  ├─ 有 ──► T0 换源 · 零代码生成
                  └─ 无 ──► 判定 C：原生能力在鸿蒙有没有对应？
                             ├─ 有 ──► T2 生成桥接
@@ -129,9 +131,63 @@ node scripts/patch_ohos.mjs --project <工程目录> --plan <...>/migration-plan
 
 ---
 
+### 阶段 3 前置 · 社区适配优先 —— `scripts/search_ohos_adaptation.mjs` + `scripts/apply_community_override.mjs`
+
+**插件适配时，先搜社区有没有现成的鸿蒙适配版，再决定要不要自己写桥接。** 这是判定 B「生态有没有已适配的鸿蒙版」的联网执行器：triage 的离线知识库只认识已入库的 CPF 包，新插件/未入库的适配版靠这一步发现。
+
+> ★ **「优先」= 先搜、先推荐，不是强制。选择权始终在操作人员手里。**
+> 搜到适配版**必须先询问操作人员**「是否直接使用社区已适配的插件」，拿到明确答复后才能动：
+> - 选「是」→ git 换源（`--confirmed yes` 或 decision-file 记录 `choice=yes`）；
+> - 选「否」→ **完全合法的路径**：走本 skill 的 gen_bridge 编码适配，`--decline` 记录决定。
+>   不许把「否」当成失败或反复劝说——操作人员可能就是要自己控制实现。
+> - **没问、或没拿到答复 → 一律不许换源**。脚本层面无确认只出计划（`confirmationRequired=true`），
+>   这是硬闸门，不是提示。
+>
+> **给执行智能体的禁令**：❌ 不许替操作人员回答这个问题；❌ 不许把脚本的 `recommended`
+> 当成已确认；❌ 不许跳过询问直接 `--confirmed yes`。询问要把候选清单（名称/来源/核实证据）
+> 原样给操作人员看，让他在知情的前提下选。
+
+```
+检索（只读，不改任何文件）
+  ① pub.dev      主包最新版是否已自带 platforms.ohos + <name>_ohos 等社区实现包
+  ② atomgit.com  优先 cpf-flutter / oh-flutter 两个组织（组织仓库列表免 token），再其它
+  ③ github.com   兜底（未认证搜索限速 10 次/分，失败标 degraded 不伪造）
+        │
+        ▼
+  每个候选必须核实 pubspec 的 platforms.ohos.pluginClass（N1：名字像 ≠ 适配）
+        │
+        ├─ 有已核实候选 ──► **必须问用户**：「是否直接使用社区已适配的插件（git 换源）？」
+        │                     ├─ 是 ──► apply_community_override.mjs 以 git 依赖换源
+        │                     └─ 否 ──► 走下面的 gen_bridge 编码适配（--decline 记录决定）
+        └─ 无候选 ─────────► 直接走 gen_bridge 编码适配
+```
+
+```bash
+# 检索（--from-triage 自动取 T2/T3/未判定包；--offline 跳过网络）
+node scripts/search_ohos_adaptation.mjs --from-triage .flutter-ohos/triage.json --out .flutter-ohos/
+
+# 用户确认后换源（无 --confirmed yes / --decision-file 时只出计划不落盘）
+node scripts/apply_community_override.mjs --project . --confirmed yes --verify-remote
+
+# 用户选「否」：记录决定，指回编码适配
+node scripts/apply_community_override.mjs --project . --decline
+```
+
+**换源脚本的硬约束**（每条都有实测依据）：
+
+- **无确认不落盘**：必须 `--confirmed yes` 或 decision-file 记录 `choice=yes`，否则只输出 would-apply 计划。换源永远有用户确认 + 可回滚证据，不出现"脚本顺手换了依赖、没人知道换成什么"。
+- **只改 `pubspec.yaml` 的 `dependency_overrides`**，不碰业务 Dart；落盘前备份原 pubspec 到 `.flutter-ohos/backups/`，输出含回滚命令与 provenance 记账。
+- **git 地址必须 HTTPS**（SSH 炸 flutter_tools 依赖解析）；**ref 优先 40 位 commit SHA**（检索时 `git ls-remote` 实测），只有分支引用时显式告警"不可复现"。
+- **未核实候选拒绝换源**（verified=false 一律挡下）；pub.dev hosted 包无 git 地址，排序时同核实状态下**可 git 换源的候选优先**，保证推荐默认可直接换源。
+- **幂等**：同 (url, ref) 重跑逐字不变；内容不同才原地整块更新，不产生重复键。
+
+> ⚠️ **换源 ≠ 生效**：联合插件只加 override 可能不注册（见阶段 2 三形态）。脚本输出的 `followUp` 三条必须执行：`flutter pub deps --style=compact` 确认实际解析源是 git；未整合式联合插件还要在主包 `platforms` 补 `ohos: default_package`；真机逐 API 验证（社区包同样可能缺方法，P-30）。
+
+---
+
 ### 阶段 3 · 桥接生成 —— `scripts/build_api_index.mjs` + `scripts/gen_bridge.mjs`
 
-T2 插件才走这里。**先提取再映射，两步绝不能合并**：
+T2 插件才走这里（且社区适配检索无候选、或用户明确选「不用社区版」）。**先提取再映射，两步绝不能合并**：
 
 ```
 3a 提取（纯静态分析，不交给模型）
@@ -194,7 +250,39 @@ HarmonyOS FlashMode          Android CameraManager
 | 流式接口 | `EventChannel` + `StreamHandler{onListen,onCancel}` + `EventSink` | ❌ 用 `MethodChannel` → 收不到后续事件 |
 | 平台目录 | `ohos/` | ❌ `harmony/` 已过时 |
 
+**三条协议的鸿蒙载体完全不同，套错模板 = 编译通过、真机不可用**。这是本 Skill 最容易出错的一处，必须按 Dart 侧实际用的协议分流：
+
+| 协议 | Dart 侧特征 | 鸿蒙载体 | pubspec 关键字段 | 产物 |
+|---|---|---|---|---|
+| MethodChannel / EventChannel | `MethodChannel('x')` / `EventChannel('x')` | ArkTS 类（`pluginClass`） | `pluginClass` | `.har` |
+| Pigeon | 通道名 `dev.flutter.pigeon.<pkg>.<Cls>.<method>` | ArkTS 类 + **每方法一条 `BasicMessageChannel`** | `pluginClass` | `.har` |
+| **FFI** | `DynamicLibrary.open('libx.so')` + `ffi.Pointer` | **C/C++ 原生库（CMake）**，无 ArkTS | **`ffiPlugin: true`** | **`.so`** |
+
+四条硬约束，每条都对应一类真实失败：
+
+- **`ffiPlugin` 与 `pluginClass` 互斥。** 官方模板把它们放在两个不同的 handlebars 分支里。同时写 → `hasMethodChannel()` 与 `hasFfi()` 都为真 → 未定义行为。FFI 包的 pubspec 里**不能有** `pluginClass` / `package`。
+- **FFI 不进 `GeneratedPluginRegistrant`。** 注册表只收 `hasMethodChannel()` 为真的插件。给 FFI 包生成 ArkTS 类 = 生成一段永远不会被实例化的死代码，还会让人误以为桥接已经做好了。
+- **`externalNativeOptions.path` 相对于 `ohos/`。** 所以 `CMakeLists.txt` 在**包根 `src/`**，不是 `ohos/src/`。写错位置报"找不到 CMakeLists"。
+- **FFI 的 `ohos/oh-package.json5` 没有 `main` 字段**，但 `ohos/src/main/cpp/index.d.ets` **必须存在（0 字节也要有）**。少这个空文件，hvigor 直接报错。
+
+**Pigeon 的线格式不能凭直觉写**（Dart 侧 `_extractReplyValueOrThrow` 的逐字行为）：
+
+```
+replyList == null        → PlatformException(code: "channel-error")   错误信息全丢
+replyList.length > 1     → PlatformException(replyList[0], [1], [2]) 按三元素解
+否则                     → 取 replyList[0] 作为返回值
+```
+
+所以**成功必须回单元素数组 `[value]`，失败必须回三元素 `[code, message, details]`**，回裸值在 Dart 侧是解包失败。且 `onMessage` 里未捕获的异常**不会**自动变成 `PlatformException`——引擎只会 `Log.e` 后回空 reply，最终表现为 `channel-error`。必须自己 try/catch 转成三元素数组，并保证 `reply` **恰好被调用一次**（漏调 = Future 永远 pending，不是抛异常而是卡死）。
+
+> ⚠️ **Pigeon v24+ 的通道名可能带运行时插值后缀** `'...$pigeonVar_messageChannelSuffix'`。这个值由宿主 `new Api(messageChannelSuffix: x)` **运行时**决定，静态不可知。生成器按默认空后缀注册，并在产物里留下 ⚠ 告警——若宿主传了非空 suffix，鸿蒙侧必须同步改名，否则 Dart 侧 Future 永远 pending 且零报错。
+
 **Gate 3 = 骨架 100% 合法 + 每条映射带 `confidence`。** 生成后强制 `ohpm install` + ArkTS 语法检查，语法错误在第 0 轮就暴露。
+
+> ⚠️ **语法检查查不出"漏 import"**。DevEco 内置 TS parser 的 `parseDiagnostics` 只做语法层：
+> `implements FlutterPlugin, AbilityAware` 里用到 `AbilityPluginBinding` 却没 import，语法完全合法，
+> 要到 `hvigorw assembleHap` 做类型解析才报 TS2304。所以生成器另有一组**导入双向一致性**断言：
+> ① 正文用到的 har 类型必须都 import 了；② import 的名字必须在正文真的用到（多余 → unused 告警，CI 常当错误）。
 
 ---
 
@@ -244,9 +332,61 @@ snapshot_display -f /data/local/tmp/x.jpeg # 截图
 | 鸿蒙应用闪退、要看 cppcrash | `hmos-runtime-fix-skill` / `hmos-dfx-analyzer` |
 | 设计稿转 ArkTS | `hmos-design-to-arkts` |
 | Flutter 在 Android/iOS 上的常规问题 | 与本 Skill 无关 |
-| 鸿蒙应用上架、分发、AGC 配置 | 与本 Skill 无关（签名仅覆盖构建所需的最小前置检查） |
+| 鸿蒙应用上架、分发、AGC 配置 | **委托 `devecocli`**，本 Skill 不做也不重实现；它没装则 Skill 自动补装（见第三节末） |
 
 **一个负向判据**：如果工程里没有 Flutter（没有 `pubspec.yaml`），本 Skill 不该被加载。
+
+### 上架分发的口径：委托 `devecocli`，不自己实现
+
+签名与分发**是 `devecocli` 已有的能力**，本 Skill 只负责把工程交到它手上，不自研签名链路、不重写打包规则、不复制 AGC 逻辑。重复实现等于把"官方工具链随版本演进"这件本来免费的事变成自己的维护负担，而且必然漂移。
+
+```bash
+# ① 生成签名材料并写入工程配置（AGC 已实名 + 已登录的前提下）
+devecocli auth status                      # 确认已登录、团队正确
+devecocli signature generate --team-id <team-id>   # 材料写入 build-profile.json5
+devecocli signature generate --force               # 覆盖已有本地材料
+
+# ② 出包（release 走 buildModeSet，具体值读 build-profile.json5）
+devecocli build --product default --build-mode release
+
+# ③ 装机 / 跑起来 / 看日志（真机验证用）
+devecocli run
+devecocli device list
+devecocli log
+```
+
+本 Skill 在这一段**只做三件事**，都不替代 `devecocli`：
+
+1. **前置检查**：AGC 已实名、`devecocli auth status` 已登录、`hdc` 能列设备、`~/.ohos/config` 存在且权限 0700。缺哪项就如实报哪项，不去"绕过"。
+2. **失败归因**：`signature generate` 失败时区分是「未登录 / 团队不对 / 实名未过 / 工程 build-profile 结构不合法」，把结论交回对应阶段，而不是让操作人员对着 hvigor 日志猜。
+3. **`devecocli` 本身的可用性**：它没装就自动补上（下一节）。
+
+#### `devecocli` 缺失时自动安装
+
+**`devecocli` 不是 DevEco Studio 的附带物。** 它是独立 npm 包 `@deveco/deveco-cli`，只装过 IDE 的机器上没有它。所以"装了这个 Skill 却卡在签名"是很自然的事——现在由 Skill 自己兜住，开发者不需要先读文档再装工具。
+
+```bash
+node scripts/doctor.mjs --project .              # 体检：会报 devecocli 在不在、好不好意思自动装
+node scripts/doctor.mjs --project . --fix        # 缺了就装，装完复验
+```
+
+**三条硬规则，写进代码也写进断言（D7–D11）：**
+
+| 规则 | 为什么 |
+|---|---|
+| **探测只读** | `detect()` 不装、不改、不写任何东西。你可能只是在体检别人的机器，顺手给人装个全局包是越界。 |
+| **安装显式** | 只有 `--fix` 或用户明确要求才执行 `install()`。报出一个 `warn` 和替人做决定是两件事。 |
+| **绝不 sudo** | 全局目录不可写就**放弃安装并说明原因**，不升级权限。root 所有的全局包会让之后普通用户的 `devecocli update` 失败——"装好了但更新不了"比没装更难排查。此时给出的是 `npm config set prefix` 改到用户可写位置的路径。 |
+
+两个容易踩的实现细节，也都有断言锁着：
+
+- **版本读 `package.json`，不跑 `--version`。** 实测 `devecocli --version` 固定耗时 **4.8s**（CPU 仅 12%——启动就在等网络），而读文件是 **14ms**。体检路径上每次都付这 4.8s，还会多一个"离线时超时被误判成没装"的失败模式。
+- **缺了 `devecocli` 不阻塞 Gate 1。** 该项 `critical: false`：`build hap` 靠 `hvigorw` 就够，签名/装机/分发才需要 devecocli。设成阻塞项会拦住只想把构建跑通的人。
+- **装完必须复验。** `npm i -g` 退出码 0 不等于 `devecocli` 可用（可能装到了不在 PATH 的前缀）。`fixSummary` 区分 `applied`（命令成功）与 `verified`（复验通过），**只有 verified 才算修好**。
+
+> ⚠️ **签名一致性校验不能用 keytool 比指纹**：`.p12` 里是自签名证书，`.cer` 是 AGC CA 签发的，签发者不同，指纹**永远不可能相等**。要比对 **SPKI 公钥**——同一对密钥派生出的两张证书，公钥必须一致。
+>
+> ⚠️ **纯命令行首次构建卡签名的判别**：`~/.ohos/config` 不存在。DevEco Studio 保存签名配置时才会创建它，而 `hap-sign-tool` **不能创建缺失的父目录**。只跑过 Flutter 的机器没有这个目录。这类情况交由 `devecocli signature generate` 处理，不要自己拼 `hap-sign-tool` 参数。
 
 ---
 
@@ -299,10 +439,15 @@ evals/evals.json               ← 官方事实标准的用例集
 node scripts/benchmark_audit.mjs --yaml benchmarks/projects.yaml
 node scripts/benchmark_audit.mjs --project <已clone工程> --id <条目id>
 
-# 收尾 · 一条命令跑完七阶段并归档（验收要的是"第三方能重跑"，不是"我们跑过一次"）
+# 收尾 · 一条命令跑完八阶段并归档（验收要的是"第三方能重跑"，不是"我们跑过一次"）
 node scripts/run_pipeline.mjs --project <工程目录> --id <条目id> \
   --results benchmarks/results/<run-id> --manifest benchmarks/features/<id>.json \
   --flutter-bin <flutter bin 目录> --sdk-home <$TOOL_HOME/sdk>
+
+# 分段集成测试（先便宜后贵；--offline 让社区检索不联网）
+node scripts/run_pipeline.mjs --project <工程> --id <id> --results /tmp/itest \
+  --only doctor,scan --keep-going
+node scripts/run_pipeline.mjs ... --only doctor,scan,triage,community --offline --keep-going
 
 # 阶段 1
 node scripts/doctor.mjs --project . --out .flutter-ohos/doctor.json
@@ -313,6 +458,11 @@ node scripts/triage_plugins.mjs --graph .flutter-ohos/project-graph.json --out .
 
 # 阶段 2′
 node scripts/patch_ohos.mjs --project . --plan .flutter-ohos/migration-plan.json
+
+# 阶段 3 前置 · 社区适配优先（检索 → 问用户 → 是则 git 换源 / 否则编码适配）
+node scripts/search_ohos_adaptation.mjs --from-triage .flutter-ohos/triage.json --out .flutter-ohos/
+node scripts/apply_community_override.mjs --project . --confirmed yes --verify-remote   # 用户确认后
+node scripts/apply_community_override.mjs --project . --decline                          # 用户选否
 
 # 阶段 3
 node scripts/build_api_index.mjs --sdk "$DEVECO_SDK_HOME" --out references/capability-map/api-index/
@@ -325,4 +475,13 @@ node scripts/verify_device.mjs --project . --manifest .flutter-ohos/features.jso
 
 # 汇总
 node scripts/eval_report.mjs --results benchmarks/results/<run-id>/
+
+# 自检（断言总数以 selftest_all 实跑为唯一事实源，不手抄）
+node scripts/selftest_all.mjs           # 全部 18 个脚本
+node scripts/run_evals.mjs              # 用例集 14 条
 ```
+
+> 提交前的最低门槛是 `selftest_all.mjs` 的 `ok=true, totalFail=0`。
+> 断言有效性靠**变异测试**：把历史缺陷改回代码，对应断言必须变红。
+> **断言总数不写进文档**——写死的数字必然漂移，以脚本实跑输出为准。
+> 真实工程的端到端验证见 `docs/delivery-checklist.md` §6.2（单测照不出规模问题）。

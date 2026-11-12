@@ -15,29 +15,46 @@
 
 | 命令 | 条数 | 覆盖重点 |
 |---|---:|---|
-| `node scripts/shared/utils.mjs --self-test` | 19 | `run()` 超时必须返回、指纹稳定性、`formatSdkVersion`、critical skip 等价替代、多安装位置/旧结构 SDK 探测、跨根聚合 |
-| `node scripts/triage_plugins.mjs --self-test` | 29 | N1–N10 负向断言（含联邦插件形态与适配包版本对齐） |
-| `node scripts/gen_bridge.mjs --self-test` | 35 | 锚表 + 绑定/幂等 + C10（有通道就必须有方法映射） |
-| `node scripts/patch_ohos.mjs --self-test` | 20 | 纯函数（路径/版本/模块声明） |
+| `node scripts/shared/utils.mjs --self-test` | 83 | U1–U19：`run()` 超时必须返回、指纹稳定性、`formatSdkVersion`、critical skip 等价替代、多安装位置/旧结构 SDK 探测、跨根聚合、U14 环境无关（不锁 SDK 命中层级）；**另聚合三套协议断言**：PR1–PR14 协议判定、FF1–FF19 FFI 生成、PG1–PG31 Pigeon 生成。**83 = 19 + 14 + 19 + 31**，此数由 `selftest_all.mjs` 实跑得出 |
+| `node scripts/triage_plugins.mjs --self-test` | 37 | N1–N10 负向断言（含联邦插件形态与适配包版本对齐）；**GATE 4 条：Gate 2 结论必须是纯函数** —— 空 `packages` 时 `coverage=null`（不是 1）、`reason` 不得说「均有明确结论」、`open` 必须为 false、有未判定项时 coverage 如实反映比例（变异验证：把空集 coverage 改回 1 → GATE 红） |
+| `node scripts/gen_bridge.mjs --self-test` | 80 | **锚表 35 + bind 13 + variant 8 + code 4 + surface 20**（`breakdown` 字段分项自证）。锚表结构与 API 索引命中、绑定/幂等/C10（有通道就必须有方法映射）、B11–B13 协议感知 pubspec 补丁、**D1–D20 通道与方法提取**（Pigeon 4 方法同名变量必须提 4 条 / 常量间接 / 变量→变量别名链 / 别名成环不死循环 / 去重合并但吞不掉方法 / **`.send()` 方法提取** / 声明未用不算方法 / 非通道构造不误抓）；**D16–D20 是 P-67 的回归锁**：`OptionalMethodChannel` + 跨行构造必须提取 / `kind` 必须归一化为 `MethodChannel`（否则下游 5 处按 `kind` 精确相等判断会静默丢弃）/ 归一化后仍须保留原始类名 `chanClass`（Optional 对"未注册"返回 null 不抛，语义与 MethodChannel 不同）/ 通道名与方法名都在常量里时方法也要挂上 / **不存在的 `OptionalEventChannel` 不得臆造**（负向） |
+| `node scripts/patch_ohos.mjs --self-test` | 26 | 纯函数（路径/版本/模块声明/bundleName 至少 3 段） |
 | `node scripts/parse_errors.mjs --self-test` | 8 | 指纹稳定性为主 |
-| `node scripts/verify_device.mjs --self-test` | 11 | 证书链 SPKI（含一条反证）、V6 免疫日志剔除 E2E 行、V6 真实异常仍保留、V9 伪 UNSUPPORTED 识别与合法 UNSUPPORTED 不误报、V9 PASS 行未求值对象（用例假成功）识别 |
-| `node scripts/eval_report.mjs --self-test` | 15 | 闸门必须进 blocker、单项 FAIL 不得被平均分掩盖、缺证据不得算通过、产物清单证据回退（E13/E14/E15，含负向单测） |
+| `node scripts/verify_device.mjs --self-test` | 21 | 证书链 SPKI（含一条反证）、V6 免疫日志剔除 E2E 行、V6 真实异常仍保留、V9 伪 UNSUPPORTED 识别与合法 UNSUPPORTED 不误报、V9 PASS 行未求值对象（用例假成功）识别 |
+| `node scripts/eval_report.mjs --self-test` | 17 | 闸门必须进 blocker、单项 FAIL 不得被平均分掩盖、缺证据不得算通过、产物清单证据回退、评测输入形态与审计对象校验（E16/E17） |
 | `node scripts/build_api_index.mjs --self-test` | 8 | `.d.ts` 抽取：形态/enum 数值/jsdoc 标签/constructor 排除/注释负向 |
-| `node scripts/scan_project.mjs --self-test` | 9 | 通道常量解析、注释排除、路由三形态、零宽死循环、package_config 解析间接 path 依赖（正负例） |
-| `node scripts/doctor.mjs --self-test` | 6 | 九类全覆盖、★ 恰好 6 项、evidence 齐全、id 唯一、gate 与 critical 一致 |
-| `node scripts/build.mjs --self-test` | 18 | 产物判定、签名状态、`nextAction` 必须与证据一致、S2b 预检（SDK 版本折算/冲突/har 存在性/隐式 flutter_ohos 依赖/lib 相对 import 目标存在性/未知方法伪装/交互式授权无兜底） |
+| `node scripts/scan_project.mjs --self-test` | 19 | 通道常量解析、注释排除、路由三形态、零宽死循环、package_config 解析间接 path 依赖（正负例）；**S10–S15 pub workspace 布局**：workspace 根无 lib 时定位到应用成员目录 / 根不得被当应用包 / 成员全非应用时如实退回并说明 / 单包工程 appDir 恒等于根 / flutter 不在 PATH 必须报 `spawn-error` 而非 `exit=null` / workspace 成员列表与 resolution 可解析；**S16–S19（P-67）**：跨行构造调用（通道名换到下一行）必须抓到 / 反向：同行写法不得被跨行函数重复计数 / `OptionalMethodChannel` 必须识别且 `kind` 归一化 / **反向：SDK 中不存在的 `OptionalEventChannel` 不得凭空识别**（防正则写宽生野通道）。全部用临时目录合成 fixture，不依赖本机真实工程 |
+| `node scripts/doctor.mjs --self-test` | 13 | 九类全覆盖、★ 恰好 6 项、evidence 齐全、id 唯一、gate 与 critical 一致；**D7–D13**：`devecocli` 必须是独立检查项、缺了不得阻塞 Gate 1（build hap 不依赖它）、`inferChannel` 分 stable/latest/prerelease/unknown、**全局目录不可写时拒绝自动安装且绝不 sudo 提权**（`_forceUnwritable` 注入）、已安装时版本走 `package.json` 而非 `--version`（后者固定 4.8s，启动即联网）、**自动安装默认超时 ≥240s**（实测冷装 138s / 252 个包，180s 会撞线）、**任何检查项不得以"抛出异常"收场**（`isCrashedCheck` 正负例 + 合成崩溃项；实测抓出 `walk` 未导入导致 ★ 判据恒失败） |
+| `node scripts/build.mjs --self-test` | 20 | 产物判定、签名状态、`nextAction` 必须与证据一致、S2b 预检（SDK 版本折算/冲突/har 存在性/隐式 flutter_ohos 依赖/lib 相对 import 目标存在性/未知方法伪装/交互式授权无兜底/根工程 SDK 上界） |
 | `node scripts/audit_ohos_plugins.mjs --self-test` | 15 | Pigeon 通道差集审计：死代码命中、反向差集、clean、非构造调用不算注册、非 Pigeon 排除、跨行匹配、platforms.ohos 声明解析、插值后缀、动态注册、跨包 Pigeon 声明归类 |
 | `node scripts/benchmark_audit.mjs --self-test` | 47 | YAML 子集解析、commit 必须是 40 位 SHA、许可白名单、配额 3/4/2/1、分母不许为 0、估算值不许冒充实测 |
-| `node scripts/selftest_all.mjs --self-test` | 3 | 清单文件存在性、三字段归一化、失败不洗白 |
+| `node scripts/acceptance_scorecard.mjs --self-test` | 5 | 零分母返回 null、未完成检查点计 0、同项目取最新 |
+| `node scripts/search_ohos_adaptation.mjs --self-test` | 20 | 候选名生成、atomgit 名字匹配（fluttertpc_ 前缀）、N1 核实负向、git 依赖 HTTPS/SHA、排序（优先组织+可 git 换源优先）、决策必须问用户、★ triage 包名字段回归（`package` 非 `name`）、T-PLAT 平台实现包不纳入检索 |
+| `node scripts/apply_community_override.mjs --self-test` | 20 | git override 幂等/原地更新/段边界、未核实候选拒绝、无确认不放行（含 decision-file 负向）、hosted 无 git 拒绝、插入顺序回归 |
+| `node scripts/run_pipeline.mjs --self-test` | 5 | ★ 退出码双向：eval 未跑时全过必须 0（分段集成测试不假红）、有失败必须 1、failed 非数组按失败处理 |
+| `node scripts/run_evals.mjs --self-test` | 6 | ★ 未知 expect 键必须判失败（曾静默通过）、ok/断言数/断言 id/字段/检查点各自的正负例 |
+| `node scripts/selftest_all.mjs --self-test` | 7 | 清单文件存在性、三字段归一化、失败不洗白（含 ok=false 缺 fail 字段反证）、utils 真实输出带 fail 字段实跑核验；**SA6 踩坑编号连续无洞无重复**、**SA7 P-59 起条目必须标【真机】/【自检审计】且历史条目不许事后补标**（变异验证：去掉一条标记 → SA7 点名该条；删掉中间一条 → SA6 报 `缺=60`） |
 
-**合计 240 条断言，全绿才算可提交。** 也可直接跑 `node scripts/selftest_all.mjs` 一次汇总全部 13 个脚本，断言总数以该输出为唯一事实源。
+**合计 450 条断言，全绿才算可提交。**
+
+@note **上表逐行相加是 457，不是 450 —— 差的 7 条就是 `selftest_all` 自己那行。** runner 报告的 `scripts=18 / totalAssertions=450` 只统计它 spawn 的 18 个脚本，不含自身；而上表把它也列了一行（它确实有自检要跑）。两个数都对，口径不同：正文一律引用 **450**（与实跑输出对齐），看到表格加出 457 时不要以为哪里抄错了。
 
 > 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值，并由 `selftest_all.mjs` 统一汇总，杜绝手抄漂移。
+> 上表数字也会漂移（本轮就因新增协议断言从 320 涨到 380）。**以 `selftest_all.mjs` 输出为唯一准绳**，本表仅作参考分布。
 > 断言有效性靠**变异测试**验证：把历史缺陷改回代码，对应断言必须变红；不会变红的断言等于没有。
 
 ### shared/
 
-- `scripts/shared/utils.mjs` — 公共底座：不用 shell 的 `run()`、带 evidence 的 `ProbeReport`、SDK 路径分级解析 `resolveSdkRoot()`（含平台默认候选位置）、`sdk-pkg.json` 与旧版 `oh-uni-package.json` 双结构读取、跨根聚合 `collectSdkAcrossRoots()`、报错归一化与指纹。
+- `scripts/shared/utils.mjs` — 公共底座：不用 shell 的 `run()`、带 evidence 的 `ProbeReport`、SDK 路径分级解析 `resolveSdkRoot()`（含平台默认候选位置）、`sdk-pkg.json` 与旧版 `oh-uni-package.json` 双结构读取、跨根聚合 `collectSdkAcrossRoots()`、报错归一化与指纹。它的 `--self-test` 同时聚合下列三套协议断言。
+- `scripts/shared/plugin-protocol.mjs` — **协议判定**。`PROTOCOL` 常量、`detectProtocol()`（5 步优先级：显式 `ffiPlugin` > Pigeon 通道前缀 > MethodChannel 通道 > `dartPluginClass` > 兜底）、`bridgePlanFor()`、`validatePubspecPlatform()`。含 PR1–PR14。判错的后果是"用 Pigeon 模板生成 FFI 包"——编译可能过、真机必废。
+- `scripts/shared/ffi-gen.mjs` — **FFI 生成**。渲染 6 个必需文件 + `CMakeLists.txt`（**逐字节对齐** `flutter create -t plugin_ffi --platforms ohos` 的真实产物，已 `diff` 验证 7/7 完全一致）。`checkFfiLayout` F1–F11 锁定硬约束：`externalNativeOptions.path = ../src/CMakeLists.txt`（相对 `ohos/`）、`apiType: stageMode`、**不生成 ArkTS 类**、**无 `ohos/index.ets`**、`index.d.ets` 必须存在（0 字节也要有）、`oh-package.json5` **无 `main` 字段**、`module.json5` type=har、pubspec 有 `ffiPlugin: true` 且**无 `pluginClass`**。含 FF1–FF19。
+- `scripts/shared/pigeon-gen.mjs` — **Pigeon 生成**。`parsePigeonChannel()` / `groupPigeonChannels()` / `renderPigeonPlugin()` / `checkPigeonGenerated()`。核心是把回包线格式**只实现一次**（`PigeonReply.ok/error`）并保证 `reply` 恰好调用一次（`PigeonHandler` 全 try/catch）。校验 P1–P19 含★ 导入双向一致性（用到的 har 类型必须 import；import 的必须用到）。含 PG1–PG31，其中 PG21/PG22/PG26 是**指向断言本身的变异测试**。
+- `scripts/shared/deveco-cli.mjs` — **`devecocli` 的探测与安装**（`@deveco/deveco-cli` 是独立 npm 包，不是 DevEco Studio 的附带物，只装 IDE 的机器没有它）。导出四个能力：
+  - `detect()` —— **只读**，三层惰性查找（PATH → `~/.workbuddy/binaries/node/versions/*/bin/` → `npm prefix -g` + `lib/node_modules/`），命中即返回。**版本读 `package.json`、不执行 `--version`**：后者实测固定 4.8s（CPU 仅 12%，启动就在联网），改读文件后 4900ms → 14ms。读到的 `package.json` 必须校验 `name === '@deveco/deveco-cli'`，否则会把同一棵 `node_modules` 里别的包当成它 —— 那是"看起来成功"的错。
+  - `install({channel='stable'})` —— 唯一会改动机器状态的入口，只由 `doctor --fix` 或用户明确要求触发。默认 `@stable` 而非 `latest`（`latest` 是 1.3.12，`stable` 是厂商给的 1.3.0-stable，自动安装不该把人推到未经背书的版本）。
+  - `probeGlobalWritable()` —— 全局前缀可写 + 剩余空间 ≥0.5GB 才算可写。
+  - `inferChannel(version)` —— stable / latest / prerelease / unknown。
+  三条硬规则写进代码也写进断言：**探测只读**、**安装显式**、**绝不 sudo**（root 所有的全局包会让之后普通用户的 `devecocli update` 失败，"装好了但更新不了"比没装更难排查）。对应断言见 `doctor` 的 D7–D11。
 - `scripts/selftest_all.mjs` — 全脚本自检的统一汇总入口：spawn 每个脚本的 `--self-test`、归一化字段后输出合计，是断言总数的唯一事实源，根治手抄数字漂移。
 
 ### 阶段 0 · 基准集冻结（验收分母从 0 变 N）
@@ -46,21 +63,26 @@
 
 ### 阶段 1 · 环境就绪
 
-- `scripts/doctor.mjs` — 九类检测 + 6 项 ★ 判据（九类内嵌 3 + 独立 3），输出 `doctor.json`。Gate 1 的执行者。
+- `scripts/doctor.mjs` — 九类检测 + 6 项 ★ 判据（九类内嵌 3 + 独立 3），输出 `doctor.json`。Gate 1 的执行者。其中 `env.tool.devecocli` 一项**故意 `critical: false`**：`build hap` 靠 hvigorw 就够，签名/装机/分发才需要 devecocli，把它设成阻塞项会拦住只想跑通构建的人。缺了就报 `warn` 并声明 `autofix.available`（全局目录可写时才为 true），`--fix` 时才真的去装，装完**重新探测复验**——`npm i -g` 成功不等于 `devecocli` 可用。
 
 ### 阶段 2 · 形态判定
 
-- `scripts/scan_project.mjs` — 扫工程 → `project-graph.json`（唯一事实源）。
-- `scripts/triage_plugins.mjs` — 三级判定链 → `triage.json`。内含 8 条 `NEVER` 断言与负向单测。
+- `scripts/scan_project.mjs` — 扫工程 → `project-graph.json`（唯一事实源）。**自带布局定位**：`locateAppDir()` 识别 pub workspace，把扫描锚点从「工程根」纠正到「真正的应用包目录」；输出 `project.appDir` / `layout` / `workspaceReason`，让每个数字是从哪个目录量出来的都可复核。
+- `scripts/triage_plugins.mjs` — 三级判定链 → `triage.json`。内含 8 条 `NEVER` 断言与负向单测。**Gate 2 结论由纯函数 `computeGate2()` 产出**：空 `packages` 是「没判到」而非「全判完」，`coverage` 此时为 `null`。
 
 ### 阶段 2′ · 脚手架
 
 - `scripts/patch_ohos.mjs` — `ohos/` 生成与补丁：build-profile / module.json5 / har 归集校验 / 签名前置。优先 `flutter create . --platforms ohos`（版本自洽），失败且骨架不完整才降级内置模板并**显式标注代价**。含 `--self-test`（20 条纯函数单测）与 H1–H3 / S1–S3 检查。
 
+### 阶段 3 前置 · 社区适配优先（检索 → 询问操作人员 → 换源/编码适配）
+
+- `scripts/search_ohos_adaptation.mjs` — **只读检索** pub.dev / atomgit（优先 cpf-flutter、oh-flutter 组织）/ github 的鸿蒙适配版。每个候选必须核实 `platforms.ohos.pluginClass`（N1），未核实标 unverified 不冒充；任一源失败标 degraded 不伪造。输出候选清单 + **必须问操作人员的问题**。含 20 条自检断言（S18 锁定 triage 包名字段是 `package` 不是 `name`；S20 锁定 T-PLAT 平台实现包——triage 自称"不参与鸿蒙化"——不得纳入检索）。
+- `scripts/apply_community_override.mjs` — **仅在操作人员明确确认后**以 git 依赖换源（`dependency_overrides`）。无确认只出计划不落盘；选「否」用 `--decline` 记录并指回 gen_bridge 编码适配。HTTPS-only、ref 优先 commit SHA、幂等、备份可回滚、provenance 记账。含 20 条自检断言（多条负向：无确认/未核实/hosted 无 git 一律拒绝）。
+
 ### 阶段 3 · 桥接生成
 
 - `scripts/build_api_index.mjs` — 扫 SDK `.d.ts` → `api-index/`（by-capability / by-module / symbols.jsonl）。离线、秒级、可复现。
-- `scripts/gen_bridge.mjs` — 3a 提取 `native-surface.json` → 3b 映射（带 `confidence`）→ 3c 生成 ArkTS 桥接 + pubspec 补丁。内含 `ANCHORS` 锚表（14 条人工知识）、`--self-test`（35 条锚断言，另含绑定/幂等负向子断言）、Gate 3 的 C1–C9 检查。**pubspec 补丁是幂等的**（连跑多次只留一个 `ohos:` 键）。
+- `scripts/gen_bridge.mjs` — 3a 提取 `native-surface.json` → 3b 映射（带 `confidence`）→ 3c **按协议三分支生成**（MethodChannel / Pigeon / FFI）+ pubspec 补丁。内含 `ANCHORS` 锚表（14 条人工知识）、`--self-test`（**75 条**：锚表 35 + bind 13 + variant 8 + code 4 + surface 15，`breakdown` 字段分项自证）、Gate 3 的 C1–C10 检查。**`extractDartSurface()` 是整条链的入口**，它少提一条通道的后果是"Dart 侧 send 出去无人接听、Future 永远 pending、零报错"，因此单独用 D1–D15 锁定：Pigeon 4 方法各写同名局部变量必须提出 4 条（P-54 回归锁）、常量间接、变量→变量别名链（含成环不死循环）、多条规则命中后去重但不吞方法、**Pigeon 用 `.send()` 而非 `.invokeMethod()` 也必须提出方法**（P-61 回归锁）、声明未用的通道不算方法、非通道构造不误抓。**pubspec 补丁是幂等的**（连跑多次只留一个 `ohos:` 键）**且协议感知**：FFI 包只写 `ffiPlugin: true` 并主动清除残留的 `package`/`pluginClass`（升级自愈）。
 
 ### 阶段 4 · 验证收敛
 
@@ -82,7 +104,7 @@
 - `references/plugin-triage.md` — **判型有疑问时读**。四型可执行规则 + 误判反例。
 - `references/arkts-bridge-contract.md` — **写 ArkTS 桥接前必读**。逐字取自 embedding har 源码与官方模板的接口契约。含"怎么自己复核"命令、9 条易错契约点、以及§10 已知未覆盖清单。
 - `references/dependency-strategies.md` — **处理 T0 时读**。联合插件三形态 + `dependency_overrides` 陷阱。
-- `references/pitfall-catalog.md` — **遇到怪现象时先 Grep 这里**。只收真机实测过的条目，现 **36 条**，按「依赖形态 / 桥接外设 / 构建签名 / 日志验证 / 第三方适配包与 SDK 兼容 / 对照测试实测」分组编号（P-01…P-36）。每条六字段：现象 / 复现条件 / 根因 / 判别 / 修法 / 可自动化；`可自动化=是` 的标注了对应断言编号。文末"待验证清单"收已被怀疑但未实测的条目，**不许写进正文**。
+- `references/pitfall-catalog.md` — **遇到怪现象时先 Grep 这里**。只收复现过并修好的条目，现 **61 条**（P-01…P-61，编号连续无断号），按「依赖形态 / 桥接外设 / 构建签名 / 日志验证 / 第三方适配包与 SDK 兼容 / 对照测试实测 / 多协议生成」分组编号。每条标注来源：`【真机】`（设备上实跑到的，带 hilog/栈）或 `【自检/审计】`（脚本自检、变异测试或源码审计抓出的，带可复跑命令与实际输出）—— 后者不降级，P-52/P-56/P-59 都是这条路径抓到的且已固化成会红的断言。每条六字段：现象 / 复现条件 / 根因 / 判别 / 修法 / 可自动化；`可自动化=是` 的标注了对应断言编号。文末"待验证清单"收已被怀疑但未实测的条目，**不许写进正文**。
 - `references/error-fingerprints.jsonl` — 构建报错时查指纹 → 修复算子。
 - `references/criteria-sources.md` — **被质疑判据时读**。每条判据的出处、核实方式、复现命令。
 - `references/verification-protocol.md` — 真机验证协议与留证格式。
@@ -123,5 +145,4 @@ _schema.md、_index.md 与 storage / path / device / network / media / permissio
 
 ## evals/
 
-目录已建，用例集尚未落盘。设计为 10 条（含 1 条负向，验证不越界抢官方 Skill 的活），
-状态见 README 进度明细（5% 权重 / 0%）。运行时不要尝试读取 evals.json。
+- `evals/evals.json` — 事实标准用例集，现 **14 条**（EV-01…EV-14）。每条 = 一个已知判据/坑 + 一条可执行核验 + 一手证据出处。用 `node scripts/run_evals.mjs`（可 `--only EV-13,EV-14`）逐条跑，核验失败即判据失效。EV-13/EV-14 覆盖「社区适配优先且必须询问操作人员」与「检索 N1 核实 + 三源降级不伪造」。

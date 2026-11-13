@@ -34,6 +34,7 @@ import path from 'node:path';
 import {
   ARTIFACTS, readText, readJson, isDir, isFile, emit, parseArgs, main,
   resolveFlutter, run, sha1,
+  isCliEntry,
 } from './shared/utils.mjs';
 
 // ─────────────────────────────────────────────────────────────
@@ -1682,5 +1683,5 @@ async function mainFn() {
   await emit(payload, { outPath, exitCode: payload.gate.open ? 0 : 1 });
 }
 
-const isEntry = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isEntry = isCliEntry(import.meta.url);
 if (isEntry) main('triage_plugins', mainFn);

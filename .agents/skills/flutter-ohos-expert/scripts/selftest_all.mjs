@@ -15,6 +15,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { access, readFile } from 'node:fs/promises';
+import { isCliEntry } from './shared/utils.mjs';
 import { constants as FS } from 'node:fs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -242,7 +243,7 @@ async function selfTest() {
   };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isCliEntry(import.meta.url)) {
   if (process.argv.includes('--self-test')) {
     const out = await selfTest();
     process.stdout.write(`${JSON.stringify(out, null, 2)}\n`);

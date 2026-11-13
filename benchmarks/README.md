@@ -18,18 +18,18 @@
 
 ```bash
 # 1. 校验清单结构（离线，秒级）
-node .deveco/skills/flutter-ohos-expert/scripts/benchmark_audit.mjs \
+node .agents/skills/flutter-ohos-expert/scripts/benchmark_audit.mjs \
   --yaml benchmarks/projects.yaml
 
 # 2. 冻结/刷新快照（先把固定 commit 的源码放到 _cache/<id>/，脚本不负责 clone）
 #    可用 --id 只冻一个；不带 --id 则遍历清单里所有 upstream 且 40 位 SHA 的条目
-node .deveco/skills/flutter-ohos-expert/scripts/benchmark_audit.mjs \
+node .agents/skills/flutter-ohos-expert/scripts/benchmark_audit.mjs \
   --yaml benchmarks/projects.yaml --snapshot --cache benchmarks/_cache
 #    输出 coverage={candidates,frozen,skipped,complete}：只冻结了部分条目时
 #    complete=false 且 nextAction 会点明分母不完整，不会显示成"全绿"
 
 # 3. 跑评测（一条命令，七阶段全链 + 产物归档）
-node .deveco/skills/flutter-ohos-expert/scripts/run_pipeline.mjs \
+node .agents/skills/flutter-ohos-expert/scripts/run_pipeline.mjs \
   --project benchmarks/_cache/<id> --id <id> \
   --results benchmarks/results/<run-id> \
   --manifest benchmarks/features/<id>.json \

@@ -7,7 +7,7 @@
     "default/openharmony/ets/api",
     "default/hms/ets/api"
   ],
-  "outDir": "/Users/zacksleo/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.deveco/skills/flutter-ohos-expert/references/capability-map/api-index",
+  "outDir": ".",
   "stats": {
     "files": 634,
     "symbols": 10447,
@@ -123,10 +123,10 @@
     "withDeprecated": 1391
   },
   "outputs": {
-    "byModule": "/Users/zacksleo/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.deveco/skills/flutter-ohos-expert/references/capability-map/api-index/by-module.json",
-    "byCapability": "/Users/zacksleo/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.deveco/skills/flutter-ohos-expert/references/capability-map/api-index/by-capability.json",
-    "symbols": "/Users/zacksleo/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.deveco/skills/flutter-ohos-expert/references/capability-map/api-index/symbols.jsonl",
-    "namesZh": "/Users/zacksleo/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.deveco/skills/flutter-ohos-expert/references/capability-map/api-index/names.zh.json",
+    "byModule": "by-module.json",
+    "byCapability": "by-capability.json",
+    "symbols": "symbols.jsonl",
+    "namesZh": "names.zh.json",
     "namesZhGenerated": true
   },
   "howToQuery": [

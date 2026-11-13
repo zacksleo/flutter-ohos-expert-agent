@@ -41,6 +41,7 @@ import {
   readText,
   run,
   writeJson,
+  isCliEntry,
 } from './shared/utils.mjs';
 
 const SCHEMA = 'flutter-ohos-expert/search-ohos-adaptation@1';
@@ -683,7 +684,7 @@ export function runSearchSelfTest() {
   return cases;
 }
 
-const isEntry = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isEntry = isCliEntry(import.meta.url);
 if (isEntry) {
   main('search-ohos-adaptation', mainFn);
 }

@@ -39,7 +39,7 @@ import {
 } from './shared/utils.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-/** <repo>/.deveco/skills/flutter-ohos-expert/scripts → 上四级是仓库根。 */
+/** <repo>/.agents/skills/flutter-ohos-expert/scripts → 上四级是仓库根。 */
 const REPO_ROOT = path.resolve(HERE, '../../../..');
 
 /**

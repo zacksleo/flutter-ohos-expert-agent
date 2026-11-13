@@ -167,7 +167,7 @@ cat <SDK>/default/sdk-pkg.json | node -e "
 
 ```bash
 # SDK 路径与命中层级
-node scripts/doctor.mjs --project . | node -e "const j=JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(j.summary, j.checks.filter(c=>c.status!=='pass').map(c=>c.id+':'+c.detail))"
+node "$SKILL_DIR"/scripts/doctor.mjs --project . | node -e "const j=JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(j.summary, j.checks.filter(c=>c.status!=='pass').map(c=>c.id+':'+c.detail))"
 
 # SDK 版本原文
 cat "$(flutter config --list 2>/dev/null | grep ohos-sdk | sed 's/.*: //')/default/sdk-pkg.json"
@@ -176,5 +176,69 @@ cat "$(flutter config --list 2>/dev/null | grep ohos-sdk | sed 's/.*: //')/defau
 hdc list targets
 
 # 底座自检（含超时行为回归）
-node scripts/shared/utils.mjs --self-test
+node "$SKILL_DIR"/scripts/shared/utils.mjs --self-test
 ```
+
+---
+
+## 9. 从零准备环境（本 Skill 不会替你装）
+
+**先把边界说清楚**：`doctor.mjs` 是只读体检。它**不会**下载安装任何 SDK，**不会**改写
+`~/.zshrc` / `~/.bash_profile` / `~/.profile`，也**不会**替你决定装哪个版本。
+唯一能自动补装的是 `devecocli`（一个独立的 npm 全局包），而且必须显式跑 `--fix`：
+
+```bash
+node "$SKILL_DIR"/scripts/doctor.mjs --project .          # 只读体检
+node "$SKILL_DIR"/scripts/doctor.mjs --project . --fix    # 只补 devecocli，装完复验
+```
+
+为什么不做成全自动：SDK 是 GB 级、需要 GUI 与许可确认、路径因机器而异；自动写 shell 配置属于越界。
+`--fix` 的三条硬规则（探测只读 / 安装显式 / 绝不 sudo）见 `SKILL.md` 第三节末。
+缺环境时 `doctor` 会给出 `nextActions` 指回本节，Gate 1 关闭，不会带着残缺环境往下走。
+
+### 9.1 三套组件各是什么、从哪来
+
+| 组件 | 获取渠道 | 装完必须核实 |
+|---|---|---|
+| 鸿蒙版 Flutter SDK（ohos 分叉） | 通过官方渠道取得 ohos 分叉；建议用 fvm 管理多版本。**仓库源必须是 HTTPS** —— SSH 形式会让 `flutter_tools` 依赖解析失败 | `flutter --version` 含 ohos 标识；`bin/cache/flutter.version.json` 的 `frameworkVersion` / `dartSdkVersion` 是权威来源（不看分支名/目录名）；`.fvmrc` 指定的版本必须真实存在 |
+| HarmonyOS / OpenHarmony SDK | DevEco Studio 的 SDK 管理器安装；SDK 根取 `$TOOL_HOME/sdk`，**不是** `.../sdk/default` | 根下有 `default/openharmony` 或 `default/hms`；`compatibleSdkVersion` 只能从 `sdk-pkg.json`（旧版读 `ets/oh-uni-package.json`）读出来，**不许猜** |
+| 工具链 | DevEco Studio 附带 `ohpm` / `hvigorw` / `hdc`；JDK ≥17；Node ≥22；`devecocli` 是独立 npm 全局包 | `ohpm -v`、`hvigorw -v` 可执行；`hdc list targets` 能列设备；`devecocli` 缺失不阻塞构建，只影响签名/装机/分发 |
+
+> ⚠️ 同一台机器上常有多个 Flutter SDK，它们**并不等价**。用 Dart 3.9 的 SDK 去解要求
+> Dart 3.13 的工程，会直接 version solving failed，而报错看起来像依赖拉不到。
+> 选取按「正式版 > 预发布 / HTTPS > SSH / `.fvmrc` 指定 > 其他」打分，候选与理由全部写进 evidence。
+
+### 9.2 环境变量（两套变量名，别混）
+
+`resolveSdkRoot()` 解析 SDK 根时按这个顺序，且会报告**实际命中哪一层**：
+
+| 序 | 来源 | 正确值 |
+|---|---|---|
+| 1 | `flutter config --ohos-sdk` | `$TOOL_HOME/sdk`（**优先级最高，会覆盖下面的环境变量**） |
+| 2 | `OHOS_HOME` | `$TOOL_HOME/sdk` |
+| 3 | `OHOS_SDK_HOME` | `$TOOL_HOME/sdk` |
+| 4 | PATH 反推（`hvigorw` 上溯） | 自动 |
+| 5 | 平台默认候选位置 | 自动，逐个核实含可用分量 |
+
+另有**两个独立检查项**用的变量名：`env.sdk.level` 读 `DEVECO_SDK_HOME` / `HOS_SDK_HOME`，
+检查的是「有没有把路径填深一层」（`.../sdk/default` 是错的）。正确值同为 `$TOOL_HOME/sdk`。
+`DEVECO_HOME` 指向 DevEco Studio 安装根，IDE 侧部分功能需要，本 Skill 不把它设为阻塞项。
+
+还需进 `PATH`：`flutter`、`node`、`ohpm`、`hvigorw`、`hdc`、`devecocli`。
+国内网络可设 `FLUTTER_STORAGE_BASE_URL` 与 `PUB_HOSTED_URL` 指向镜像源。
+
+### 9.3 装完怎么验
+
+```bash
+export SKILL_DIR="$(cd /path/to/flutter-ohos-expert && pwd)"
+node "$SKILL_DIR"/scripts/doctor.mjs --project . --json-only
+```
+
+判据（缺一不可）：
+
+- 输出是**单个合法 JSON**，含 `gate` 与 `checks`；
+- `gate.open === true`；`summary.criticalFailed` 与 `summary.criticalSkipped` 都为空；
+- `env.sdk.priority` 报告了实际命中层级。靠「PATH 反推」命中的机器当下能跑，但换机器/换 shell 会失效 —— 应显式设置 `HOS_SDK_HOME` 或 `flutter config --ohos-sdk`。
+
+**Gate 1 = 空工程也能 `flutter build hap` 并装机冷启。** 这道闸门不过，不要进阶段 2。
+环境类报错一律在环境层解决，不要往工程文件里塞绕过的配置（见 §7）。

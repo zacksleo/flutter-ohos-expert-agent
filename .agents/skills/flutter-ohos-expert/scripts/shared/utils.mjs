@@ -15,7 +15,8 @@
 
 import { spawn } from 'node:child_process';
 import { readFile, writeFile, mkdir, stat, readdir, access } from 'node:fs/promises';
-import { constants as FS } from 'node:fs';
+import { constants as FS, realpathSync, mkdtempSync, writeFileSync, symlinkSync, rmSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
@@ -359,6 +360,24 @@ export function fingerprint({ stage, code, message, filePattern = '' }) {
  *
  * `critical: true` 表示该项 fail 会直接卡住阶段闸门，不允许进入下一阶段。
  */
+/**
+ * 当前模块是否作为 CLI 入口执行。
+ *
+ * ★ 不能用 `path.resolve(argv[1]) === path.resolve(new URL(import.meta.url).pathname)`：
+ *   path.resolve 不解析符号链接。macOS 的 /tmp → /private/tmp、以及把 Skill 目录
+ *   符号链接安装到宿主 skills/ 时，argv[1] 保留链接路径而 import.meta.url 是 Node
+ *   已解析的真实路径，两边字符串不等 → 入口判为 false → 脚本静默不执行却 exit=0。
+ *   两边都取 realpath，才让「符号链接安装」与「用户传绝对路径」都成立。
+ */
+export function isCliEntry(moduleUrl, argv1 = process.argv[1]) {
+  if (!argv1) return false;
+  try {
+    return realpathSync(argv1) === realpathSync(fileURLToPath(moduleUrl));
+  } catch {
+    return false;
+  }
+}
+
 export class ProbeReport {
   constructor(meta = {}) {
     this.meta = {
@@ -387,6 +406,9 @@ export class ProbeReport {
       durationMs: check.durationMs ?? null,
       // 等价替代声明：本项通过即认为 substitutes 里列出的项已被覆盖（见 summary()）
       substitutes: check.substitutes ?? [],
+      // ★ 缺环境时的人工指引（见 env-matrix §9）。这里是**字段白名单** ——
+      //   新增字段必须显式转发，否则 guarded() 里返回了也会被静默吃掉。
+      nextActions: check.nextActions ?? [],
     };
     this.checks.push(normalized);
     return normalized;
@@ -405,6 +427,7 @@ export class ProbeReport {
         detail: r.detail ?? '',
         evidence: r.evidence ?? '',
         autofix: r.autofix ?? null,
+        nextActions: r.nextActions ?? [],
         durationMs: Date.now() - started,
       });
     } catch (e) {
@@ -415,6 +438,7 @@ export class ProbeReport {
         detail: `检测过程抛出异常：${e.message}`,
         evidence: `stack: ${headLines(e.stack || '', 6)}`,
         autofix: null,
+        nextActions: [],
         durationMs: Date.now() - started,
       });
     }
@@ -1352,6 +1376,39 @@ export async function runUtilsSelfTest() {
     });
   }
 
+  // U20 ★ 入口判断必须穿过符号链接（macOS /tmp→/private/tmp、Codex symlink 安装）
+  //   旧写法不解析符号链接时，脚本会静默不执行却返回 exit=0 —— 最难排查的假成功。
+  {
+    let tmp = null; let link = null;
+    try {
+      tmp = mkdtempSync(path.join(os.tmpdir(), 'skill-entry-'));
+      const real = path.join(tmp, 'x.mjs');
+      writeFileSync(real, '');
+      link = `${tmp}-link`;
+      symlinkSync(tmp, link, 'junction');
+      const moduleUrl = pathToFileURL(real).href;
+      const hit = isCliEntry(moduleUrl, path.join(link, 'x.mjs'));
+      const selfHit = isCliEntry(moduleUrl, real);
+      const miss = isCliEntry(moduleUrl, path.join(tmp, 'other.mjs'));
+      cases.push({
+        id: 'U20',
+        name: '入口判断穿过符号链接：via symlink 仍判为入口，别的路径不得误判',
+        pass: hit === true && selfHit === true && miss === false,
+        got: `viaLink=${hit} real=${selfHit} other=${miss}`,
+      });
+    } catch (e) {
+      cases.push({
+        id: 'U20',
+        name: '入口判断穿过符号链接：via symlink 仍判为入口，别的路径不得误判',
+        pass: false,
+        got: `symlink 夹具创建失败：${e.message}`,
+      });
+    } finally {
+      try { if (link) rmSync(link); } catch {}
+      try { if (tmp) rmSync(tmp, { recursive: true, force: true }); } catch {}
+    }
+  }
+
   return cases;
 }
 
@@ -1363,11 +1420,11 @@ export default {
   ProbeReport, resolveSdkRoot, readSdkPkgVersions, formatSdkVersion,
   defaultSdkCandidates, sdkRootHasContent, collectSdkAcrossRoots,
   resolveTool, resolveFlutter,
-  emit, parseArgs, main, runUtilsSelfTest,
+  emit, parseArgs, main, runUtilsSelfTest, isCliEntry,
 };
 
 // 允许直接 `node scripts/shared/utils.mjs --self-test`
-if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
+if (isCliEntry(import.meta.url)) {
   if (process.argv.includes('--self-test')) {
     // 协议识别（FFI / Pigeon / MethodChannel）是与 utils 同层的公共判据，
     // 并入同一出口汇总，避免再开一个脚本、也让"协议判错"和"底层工具错"一起红。

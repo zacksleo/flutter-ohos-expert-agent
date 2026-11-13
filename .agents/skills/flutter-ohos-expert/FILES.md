@@ -1,6 +1,8 @@
 # 文件清单
 
-@note 本文件由 Skill 加载器解析（`FILES.md` 是官方白名单机制，`skill.ts:10`）。按需读取，**不要整读 references/**。
+@note 本文件是 Skill 包的**文件索引**，供按需取用，**不要整读 references/**。
+它不是任何宿主加载器的私有机制 —— 换到别的智能体宿主，这份清单照常可读。
+命令里的 `$SKILL_DIR` 见 `SKILL.md` 第二节开头。
 
 ## 入口
 
@@ -15,29 +17,29 @@
 
 | 命令 | 条数 | 覆盖重点 |
 |---|---:|---|
-| `node scripts/shared/utils.mjs --self-test` | 83 | U1–U19：`run()` 超时必须返回、指纹稳定性、`formatSdkVersion`、critical skip 等价替代、多安装位置/旧结构 SDK 探测、跨根聚合、U14 环境无关（不锁 SDK 命中层级）；**另聚合三套协议断言**：PR1–PR14 协议判定、FF1–FF19 FFI 生成、PG1–PG31 Pigeon 生成。**83 = 19 + 14 + 19 + 31**，此数由 `selftest_all.mjs` 实跑得出 |
-| `node scripts/triage_plugins.mjs --self-test` | 37 | N1–N10 负向断言（含联邦插件形态与适配包版本对齐）；**GATE 4 条：Gate 2 结论必须是纯函数** —— 空 `packages` 时 `coverage=null`（不是 1）、`reason` 不得说「均有明确结论」、`open` 必须为 false、有未判定项时 coverage 如实反映比例（变异验证：把空集 coverage 改回 1 → GATE 红） |
-| `node scripts/gen_bridge.mjs --self-test` | 80 | **锚表 35 + bind 13 + variant 8 + code 4 + surface 20**（`breakdown` 字段分项自证）。锚表结构与 API 索引命中、绑定/幂等/C10（有通道就必须有方法映射）、B11–B13 协议感知 pubspec 补丁、**D1–D20 通道与方法提取**（Pigeon 4 方法同名变量必须提 4 条 / 常量间接 / 变量→变量别名链 / 别名成环不死循环 / 去重合并但吞不掉方法 / **`.send()` 方法提取** / 声明未用不算方法 / 非通道构造不误抓）；**D16–D20 是 P-67 的回归锁**：`OptionalMethodChannel` + 跨行构造必须提取 / `kind` 必须归一化为 `MethodChannel`（否则下游 5 处按 `kind` 精确相等判断会静默丢弃）/ 归一化后仍须保留原始类名 `chanClass`（Optional 对"未注册"返回 null 不抛，语义与 MethodChannel 不同）/ 通道名与方法名都在常量里时方法也要挂上 / **不存在的 `OptionalEventChannel` 不得臆造**（负向） |
-| `node scripts/patch_ohos.mjs --self-test` | 26 | 纯函数（路径/版本/模块声明/bundleName 至少 3 段） |
-| `node scripts/parse_errors.mjs --self-test` | 8 | 指纹稳定性为主 |
-| `node scripts/verify_device.mjs --self-test` | 21 | 证书链 SPKI（含一条反证）、V6 免疫日志剔除 E2E 行、V6 真实异常仍保留、V9 伪 UNSUPPORTED 识别与合法 UNSUPPORTED 不误报、V9 PASS 行未求值对象（用例假成功）识别 |
-| `node scripts/eval_report.mjs --self-test` | 17 | 闸门必须进 blocker、单项 FAIL 不得被平均分掩盖、缺证据不得算通过、产物清单证据回退、评测输入形态与审计对象校验（E16/E17） |
-| `node scripts/build_api_index.mjs --self-test` | 8 | `.d.ts` 抽取：形态/enum 数值/jsdoc 标签/constructor 排除/注释负向 |
-| `node scripts/scan_project.mjs --self-test` | 19 | 通道常量解析、注释排除、路由三形态、零宽死循环、package_config 解析间接 path 依赖（正负例）；**S10–S15 pub workspace 布局**：workspace 根无 lib 时定位到应用成员目录 / 根不得被当应用包 / 成员全非应用时如实退回并说明 / 单包工程 appDir 恒等于根 / flutter 不在 PATH 必须报 `spawn-error` 而非 `exit=null` / workspace 成员列表与 resolution 可解析；**S16–S19（P-67）**：跨行构造调用（通道名换到下一行）必须抓到 / 反向：同行写法不得被跨行函数重复计数 / `OptionalMethodChannel` 必须识别且 `kind` 归一化 / **反向：SDK 中不存在的 `OptionalEventChannel` 不得凭空识别**（防正则写宽生野通道）。全部用临时目录合成 fixture，不依赖本机真实工程 |
-| `node scripts/doctor.mjs --self-test` | 13 | 九类全覆盖、★ 恰好 6 项、evidence 齐全、id 唯一、gate 与 critical 一致；**D7–D13**：`devecocli` 必须是独立检查项、缺了不得阻塞 Gate 1（build hap 不依赖它）、`inferChannel` 分 stable/latest/prerelease/unknown、**全局目录不可写时拒绝自动安装且绝不 sudo 提权**（`_forceUnwritable` 注入）、已安装时版本走 `package.json` 而非 `--version`（后者固定 4.8s，启动即联网）、**自动安装默认超时 ≥240s**（实测冷装 138s / 252 个包，180s 会撞线）、**任何检查项不得以"抛出异常"收场**（`isCrashedCheck` 正负例 + 合成崩溃项；实测抓出 `walk` 未导入导致 ★ 判据恒失败） |
-| `node scripts/build.mjs --self-test` | 20 | 产物判定、签名状态、`nextAction` 必须与证据一致、S2b 预检（SDK 版本折算/冲突/har 存在性/隐式 flutter_ohos 依赖/lib 相对 import 目标存在性/未知方法伪装/交互式授权无兜底/根工程 SDK 上界） |
-| `node scripts/audit_ohos_plugins.mjs --self-test` | 15 | Pigeon 通道差集审计：死代码命中、反向差集、clean、非构造调用不算注册、非 Pigeon 排除、跨行匹配、platforms.ohos 声明解析、插值后缀、动态注册、跨包 Pigeon 声明归类 |
-| `node scripts/benchmark_audit.mjs --self-test` | 47 | YAML 子集解析、commit 必须是 40 位 SHA、许可白名单、配额 3/4/2/1、分母不许为 0、估算值不许冒充实测 |
-| `node scripts/acceptance_scorecard.mjs --self-test` | 5 | 零分母返回 null、未完成检查点计 0、同项目取最新 |
-| `node scripts/search_ohos_adaptation.mjs --self-test` | 20 | 候选名生成、atomgit 名字匹配（fluttertpc_ 前缀）、N1 核实负向、git 依赖 HTTPS/SHA、排序（优先组织+可 git 换源优先）、决策必须问用户、★ triage 包名字段回归（`package` 非 `name`）、T-PLAT 平台实现包不纳入检索 |
-| `node scripts/apply_community_override.mjs --self-test` | 20 | git override 幂等/原地更新/段边界、未核实候选拒绝、无确认不放行（含 decision-file 负向）、hosted 无 git 拒绝、插入顺序回归 |
-| `node scripts/run_pipeline.mjs --self-test` | 5 | ★ 退出码双向：eval 未跑时全过必须 0（分段集成测试不假红）、有失败必须 1、failed 非数组按失败处理 |
-| `node scripts/run_evals.mjs --self-test` | 6 | ★ 未知 expect 键必须判失败（曾静默通过）、ok/断言数/断言 id/字段/检查点各自的正负例 |
-| `node scripts/selftest_all.mjs --self-test` | 7 | 清单文件存在性、三字段归一化、失败不洗白（含 ok=false 缺 fail 字段反证）、utils 真实输出带 fail 字段实跑核验；**SA6 踩坑编号连续无洞无重复**、**SA7 P-59 起条目必须标【真机】/【自检审计】且历史条目不许事后补标**（变异验证：去掉一条标记 → SA7 点名该条；删掉中间一条 → SA6 报 `缺=60`） |
+| `node "$SKILL_DIR"/scripts/shared/utils.mjs --self-test` | 83 | U1–U19：`run()` 超时必须返回、指纹稳定性、`formatSdkVersion`、critical skip 等价替代、多安装位置/旧结构 SDK 探测、跨根聚合、U14 环境无关（不锁 SDK 命中层级）；**另聚合三套协议断言**：PR1–PR14 协议判定、FF1–FF19 FFI 生成、PG1–PG31 Pigeon 生成。**83 = 19 + 14 + 19 + 31**，此数由 `selftest_all.mjs` 实跑得出 |
+| `node "$SKILL_DIR"/scripts/triage_plugins.mjs --self-test` | 37 | N1–N10 负向断言（含联邦插件形态与适配包版本对齐）；**GATE 4 条：Gate 2 结论必须是纯函数** —— 空 `packages` 时 `coverage=null`（不是 1）、`reason` 不得说「均有明确结论」、`open` 必须为 false、有未判定项时 coverage 如实反映比例（变异验证：把空集 coverage 改回 1 → GATE 红） |
+| `node "$SKILL_DIR"/scripts/gen_bridge.mjs --self-test` | 80 | **锚表 35 + bind 13 + variant 8 + code 4 + surface 20**（`breakdown` 字段分项自证）。锚表结构与 API 索引命中、绑定/幂等/C10（有通道就必须有方法映射）、B11–B13 协议感知 pubspec 补丁、**D1–D20 通道与方法提取**（Pigeon 4 方法同名变量必须提 4 条 / 常量间接 / 变量→变量别名链 / 别名成环不死循环 / 去重合并但吞不掉方法 / **`.send()` 方法提取** / 声明未用不算方法 / 非通道构造不误抓）；**D16–D20 是 P-67 的回归锁**：`OptionalMethodChannel` + 跨行构造必须提取 / `kind` 必须归一化为 `MethodChannel`（否则下游 5 处按 `kind` 精确相等判断会静默丢弃）/ 归一化后仍须保留原始类名 `chanClass`（Optional 对"未注册"返回 null 不抛，语义与 MethodChannel 不同）/ 通道名与方法名都在常量里时方法也要挂上 / **不存在的 `OptionalEventChannel` 不得臆造**（负向） |
+| `node "$SKILL_DIR"/scripts/patch_ohos.mjs --self-test` | 26 | 纯函数（路径/版本/模块声明/bundleName 至少 3 段） |
+| `node "$SKILL_DIR"/scripts/parse_errors.mjs --self-test` | 8 | 指纹稳定性为主 |
+| `node "$SKILL_DIR"/scripts/verify_device.mjs --self-test` | 21 | 证书链 SPKI（含一条反证）、V6 免疫日志剔除 E2E 行、V6 真实异常仍保留、V9 伪 UNSUPPORTED 识别与合法 UNSUPPORTED 不误报、V9 PASS 行未求值对象（用例假成功）识别 |
+| `node "$SKILL_DIR"/scripts/eval_report.mjs --self-test` | 17 | 闸门必须进 blocker、单项 FAIL 不得被平均分掩盖、缺证据不得算通过、产物清单证据回退、评测输入形态与审计对象校验（E16/E17） |
+| `node "$SKILL_DIR"/scripts/build_api_index.mjs --self-test` | 8 | `.d.ts` 抽取：形态/enum 数值/jsdoc 标签/constructor 排除/注释负向 |
+| `node "$SKILL_DIR"/scripts/scan_project.mjs --self-test` | 19 | 通道常量解析、注释排除、路由三形态、零宽死循环、package_config 解析间接 path 依赖（正负例）；**S10–S15 pub workspace 布局**：workspace 根无 lib 时定位到应用成员目录 / 根不得被当应用包 / 成员全非应用时如实退回并说明 / 单包工程 appDir 恒等于根 / flutter 不在 PATH 必须报 `spawn-error` 而非 `exit=null` / workspace 成员列表与 resolution 可解析；**S16–S19（P-67）**：跨行构造调用（通道名换到下一行）必须抓到 / 反向：同行写法不得被跨行函数重复计数 / `OptionalMethodChannel` 必须识别且 `kind` 归一化 / **反向：SDK 中不存在的 `OptionalEventChannel` 不得凭空识别**（防正则写宽生野通道）。全部用临时目录合成 fixture，不依赖本机真实工程 |
+| `node "$SKILL_DIR"/scripts/doctor.mjs --self-test` | 17 | 九类全覆盖、★ 恰好 6 项、evidence 齐全、id 唯一、gate 与 critical 一致；**D7–D13**：`devecocli` 必须是独立检查项、缺了不得阻塞 Gate 1（build hap 不依赖它）、`inferChannel` 分 stable/latest/prerelease/unknown、**全局目录不可写时拒绝自动安装且绝不 sudo 提权**（`_forceUnwritable` 注入）、已安装时版本走 `package.json` 而非 `--version`（后者固定 4.8s，启动即联网）、**自动安装默认超时 ≥240s**（实测冷装 138s / 252 个包，180s 会撞线）、**任何检查项不得以"抛出异常"收场**（`isCrashedCheck` 正负例 + 合成崩溃项；实测抓出 `walk` 未导入导致 ★ 判据恒失败）；**D14–D17 缺环境指引**：引用的文档与 §9 章节必须真实存在 / nextActions 穿过 `ProbeReport.guarded` 与 `add` 两层白名单 / 明确本 Skill 不自动装 SDK / `--fix` 可安装白名单只含 devecocli） |
+| `node "$SKILL_DIR"/scripts/build.mjs --self-test` | 20 | 产物判定、签名状态、`nextAction` 必须与证据一致、S2b 预检（SDK 版本折算/冲突/har 存在性/隐式 flutter_ohos 依赖/lib 相对 import 目标存在性/未知方法伪装/交互式授权无兜底/根工程 SDK 上界） |
+| `node "$SKILL_DIR"/scripts/audit_ohos_plugins.mjs --self-test` | 15 | Pigeon 通道差集审计：死代码命中、反向差集、clean、非构造调用不算注册、非 Pigeon 排除、跨行匹配、platforms.ohos 声明解析、插值后缀、动态注册、跨包 Pigeon 声明归类 |
+| `node "$SKILL_DIR"/scripts/benchmark_audit.mjs --self-test` | 47 | YAML 子集解析、commit 必须是 40 位 SHA、许可白名单、配额 3/4/2/1、分母不许为 0、估算值不许冒充实测 |
+| `node "$SKILL_DIR"/scripts/acceptance_scorecard.mjs --self-test` | 6 | 零分母返回 null、未完成检查点计 0、同项目取最新；**S6：Skill 根只取 scripts/ 父目录**（换任一宿主布局都成立，不许硬编码 `.deveco/skills`） |
+| `node "$SKILL_DIR"/scripts/search_ohos_adaptation.mjs --self-test` | 20 | 候选名生成、atomgit 名字匹配（fluttertpc_ 前缀）、N1 核实负向、git 依赖 HTTPS/SHA、排序（优先组织+可 git 换源优先）、决策必须问用户、★ triage 包名字段回归（`package` 非 `name`）、T-PLAT 平台实现包不纳入检索 |
+| `node "$SKILL_DIR"/scripts/apply_community_override.mjs --self-test` | 20 | git override 幂等/原地更新/段边界、未核实候选拒绝、无确认不放行（含 decision-file 负向）、hosted 无 git 拒绝、插入顺序回归 |
+| `node "$SKILL_DIR"/scripts/run_pipeline.mjs --self-test` | 5 | ★ 退出码双向：eval 未跑时全过必须 0（分段集成测试不假红）、有失败必须 1、failed 非数组按失败处理 |
+| `node "$SKILL_DIR"/scripts/run_evals.mjs --self-test` | 6 | ★ 未知 expect 键必须判失败（曾静默通过）、ok/断言数/断言 id/字段/检查点各自的正负例 |
+| `node "$SKILL_DIR"/scripts/selftest_all.mjs --self-test` | 7 | 清单文件存在性、三字段归一化、失败不洗白（含 ok=false 缺 fail 字段反证）、utils 真实输出带 fail 字段实跑核验；**SA6 踩坑编号连续无洞无重复**、**SA7 P-59 起条目必须标【真机】/【自检审计】且历史条目不许事后补标**（变异验证：去掉一条标记 → SA7 点名该条；删掉中间一条 → SA6 报 `缺=60`） |
 
-**合计 450 条断言，全绿才算可提交。**
+**合计 455 条断言，全绿才算可提交。**
 
-@note **上表逐行相加是 457，不是 450 —— 差的 7 条就是 `selftest_all` 自己那行。** runner 报告的 `scripts=18 / totalAssertions=450` 只统计它 spawn 的 18 个脚本，不含自身；而上表把它也列了一行（它确实有自检要跑）。两个数都对，口径不同：正文一律引用 **450**（与实跑输出对齐），看到表格加出 457 时不要以为哪里抄错了。
+@note **上表逐行相加是 462，不是 455 —— 差的 7 条就是 `selftest_all` 自己那行。** runner 报告的 `scripts=18 / totalAssertions=455` 只统计它 spawn 的 18 个脚本，不含自身；而上表把它也列了一行（它确实有自检要跑）。两个数都对，口径不同：正文一律引用 **455**（与实跑输出对齐），看到表格加出 462 时不要以为哪里抄错了。
 
 > 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值，并由 `selftest_all.mjs` 统一汇总，杜绝手抄漂移。
 > 上表数字也会漂移（本轮就因新增协议断言从 320 涨到 380）。**以 `selftest_all.mjs` 输出为唯一准绳**，本表仅作参考分布。
@@ -145,4 +147,4 @@ _schema.md、_index.md 与 storage / path / device / network / media / permissio
 
 ## evals/
 
-- `evals/evals.json` — 事实标准用例集，现 **14 条**（EV-01…EV-14）。每条 = 一个已知判据/坑 + 一条可执行核验 + 一手证据出处。用 `node scripts/run_evals.mjs`（可 `--only EV-13,EV-14`）逐条跑，核验失败即判据失效。EV-13/EV-14 覆盖「社区适配优先且必须询问操作人员」与「检索 N1 核实 + 三源降级不伪造」。
+- `evals/evals.json` — 事实标准用例集，现 **14 条**（EV-01…EV-14）。每条 = 一个已知判据/坑 + 一条可执行核验 + 一手证据出处。用 `node "$SKILL_DIR"/scripts/run_evals.mjs`（可 `--only EV-13,EV-14`）逐条跑，核验失败即判据失效。EV-13/EV-14 覆盖「社区适配优先且必须询问操作人员」与「检索 N1 核实 + 三源降级不伪造」。

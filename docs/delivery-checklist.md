@@ -14,8 +14,8 @@
 
 | # | 命令 | 通过判据 |
 |---|---|---|
-| 1.1 | `node .deveco/skills/flutter-ohos-expert/scripts/doctor.mjs --project <工程>` | 退出码 0，stdout 是单个合法 JSON，含 `gate` 字段 |
-| 1.2 | `node scripts/selftest_all.mjs` | `ok=true` 且 `totalFail=0`，**合计 450 条** |
+| 1.1 | `node .agents/skills/flutter-ohos-expert/scripts/doctor.mjs --project <工程>` | 退出码 0，stdout 是单个合法 JSON，含 `gate` 字段 |
+| 1.2 | `node scripts/selftest_all.mjs` | `ok=true` 且 `totalFail=0`，**合计 455 条** |
 | 1.3 | `node scripts/benchmark_audit.mjs --yaml benchmarks/projects.yaml` | `problems` 为空 |
 | 1.4 | `node scripts/eval_report.mjs --dir <产物目录> --project <工程>` | 三个 `metrics` 各带 `source`；算不出来的显示「无法计算」而不是 0 |
 | 1.5 | `node scripts/run_evals.mjs` | `ok=true`，14 条用例全 PASS |
@@ -45,7 +45,7 @@
 python3 - <<'PY'
 import re, pathlib
 root = pathlib.Path('.')
-skill = root / '.deveco/skills/flutter-ohos-expert'
+skill = root / '.agents/skills/flutter-ohos-expert'
 docs = [root/'AGENTS.md', root/'README.md', skill/'FILES.md',
         *sorted((skill/'agents').glob('*.md'))]
 pat = re.compile(r'`((?:references|docs|scripts|assets|evals|agents|benchmarks)/[^`\s]+)`')
@@ -78,7 +78,7 @@ PY
 
 | # | 检查 | 命令 / 判据 |
 |---|---|---|
-| 5.1 | 不出现外部仓库地址、不写"依赖某 Skill" | 范围限定**交付物**：`grep -rnE 'https?://(github\|gitlab\|gitee\|atomgit)' README.md AGENTS.md .deveco/skills/flutter-ohos-expert/{SKILL.md,FILES.md,references/*.md,scripts/*.mjs,agents/*.md}` 无命中。`docs/` 是评审与存档材料（含课题原文、核实台账），`references/capability-map/api-index/` 是 SDK 注释的自动抽取数据，两者都不进 Skill 包正文，不参与此项 |
+| 5.1 | 不出现外部仓库地址、不写"依赖某 Skill" | 范围限定**交付物**：`grep -rnE 'https?://(github\|gitlab\|gitee\|atomgit)' README.md AGENTS.md .agents/skills/flutter-ohos-expert/{SKILL.md,FILES.md,references/*.md,scripts/*.mjs,agents/*.md}` 无命中。`docs/` 是评审与存档材料（含课题原文、核实台账），`references/capability-map/api-index/` 是 SDK 注释的自动抽取数据，两者都不进 Skill 包正文，不参与此项 |
 | 5.2 | 签名材料不入库 | 查**真实值**而非字段名：`git diff --cached \| grep -nE '(keyPassword\|storePassword).{0,30}[0-9a-f]{32}'` 必须无命中；另人工核一眼有无 `~/.ohos/config` 下的具体文件路径。文档里出现 `certpath` / `storePassword` 字段名或 `~/.ohos/config` 泛称，都不算泄漏 |
 | 5.3 | 不留内部审计留痕 | 临时脚本、调试日志、`.flutter-ohos/`、`benchmarks/_cache/` 不进提交；`git status --short` 里不应出现它们 |
 | 5.4 | 不加 `.version` | Skill 目录下不得有 `.version`（那是"目录归程序所有"的唯一标记，会被升级删除） |
@@ -88,7 +88,7 @@ PY
 ## 6. 数字复算
 
 ```bash
-cd .deveco/skills/flutter-ohos-expert
+cd .agents/skills/flutter-ohos-expert
 node scripts/selftest_all.mjs          # 唯一事实源：scripts=18, totalAssertions=320
 node scripts/run_evals.mjs             # 用例集：14/14
 ```
@@ -181,7 +181,7 @@ node scripts/search_ohos_adaptation.mjs --plugin connectivity_plus --out /tmp/se
 **跑法（分段跑，先便宜后贵；`--offline` 让 community 不联网）**
 
 ```bash
-SK=.deveco/skills/flutter-ohos-expert/scripts
+SK=.agents/skills/flutter-ohos-expert/scripts
 
 # ① 最便宜：确认工具链与工程判定，10 秒内出结果
 node $SK/run_pipeline.mjs --project benchmarks/_cache/l1_ollama --id l1_ollama \

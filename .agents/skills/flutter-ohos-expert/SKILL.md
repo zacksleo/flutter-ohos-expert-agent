@@ -1,6 +1,6 @@
 ---
 name: flutter-ohos-expert
-description: Flutter 工程迁移到 HarmonyOS（鸿蒙）的专用专家。当用户要把 Flutter 应用跑在鸿蒙上、让 Flutter 插件适配鸿蒙、处理 flutter build hap 的构建或签名报错、判定某个三方库是否需要鸿蒙化、生成 ArkTS 桥接代码、或排查"编译通过但真机上功能不可用"的问题时使用。触发词 — Flutter 鸿蒙、flutter_ohos、ohos 平台、build hap、har 归集、ArkTS 桥接、MethodChannel 鸿蒙、插件鸿蒙化、MissingPluginException、compatibleSdkVersion、DEVECO_SDK_HOME。不适用 — 编写纯 ArkTS/ArkUI 页面、鸿蒙原生应用开发、Flutter 的 Android/iOS 常规问题。签名与上架分发不在本 Skill 实现范围内，一律委托 devecocli（signature generate / build / run），本 Skill 只做前置检查与失败归因；devecocli 本身未安装时由本 Skill 自动检测并安装（`node scripts/doctor.mjs --fix`，绝不用 sudo）。
+description: Flutter 工程迁移到 HarmonyOS（鸿蒙）的专用专家。当用户要把 Flutter 应用跑在鸿蒙上、让 Flutter 插件适配鸿蒙、处理 flutter build hap 的构建或签名报错、判定某个三方库是否需要鸿蒙化、生成 ArkTS 桥接代码、或排查"编译通过但真机上功能不可用"的问题时使用。触发词 — Flutter 鸿蒙、flutter_ohos、ohos 平台、build hap、har 归集、ArkTS 桥接、MethodChannel 鸿蒙、插件鸿蒙化、MissingPluginException、compatibleSdkVersion、DEVECO_SDK_HOME。不适用 — 编写纯 ArkTS/ArkUI 页面、鸿蒙原生应用开发、Flutter 的 Android/iOS 常规问题。签名与上架分发不在本 Skill 实现范围内，一律委托 devecocli（signature generate / build / run），本 Skill 只做前置检查与失败归因；devecocli 本身未安装时由本 Skill 自动检测并安装（`node "$SKILL_DIR"/scripts/doctor.mjs --fix`，绝不用 sudo）。
 license: Apache-2.0
 ---
 
@@ -38,12 +38,23 @@ doctor.mjs        →    scan_project.mjs      →   patch_ohos.mjs    →   gen
 
 ## 二、四个阶段怎么跑
 
+> **`$SKILL_DIR` 是什么**：本 Skill 可以装到任意智能体宿主的 skill 目录，运行时的当前目录通常是**目标工程**，不是 Skill 目录。下文所有脚本命令统一用 `$SKILL_DIR` 指代「本 `SKILL.md` 所在目录的绝对路径」：
+>
+> ```bash
+> export SKILL_DIR="$(cd /path/to/flutter-ohos-expert && pwd)"
+> node "$SKILL_DIR"/scripts/doctor.mjs --project .
+> ```
+>
+> 宿主若提供 Skill 根目录变量，直接赋给 `SKILL_DIR` 即可。**不要**把 `scripts/` 当成相对目标工程的目录，也不要靠 `cd` 猜位置。
+>
+> 另：`run_pipeline.mjs` / `benchmark_audit.mjs` / `acceptance_scorecard.mjs` / `selftest_all.mjs` 是**仓库开发期**工具，依赖 `benchmarks/` 与 git 仓库根；只安装 Skill 包时不需要带它们。
+
 ### 阶段 1 · 环境就绪 —— `scripts/doctor.mjs`
 
 **直接跑，不派子智能体。** 这是一次性线性探测，派 subagent 的上下文重建开销比任务本身还大。
 
 ```bash
-node scripts/doctor.mjs --project <工程目录> --out <工程目录>/.flutter-ohos/doctor.json
+node "$SKILL_DIR"/scripts/doctor.mjs --project <工程目录> --out <工程目录>/.flutter-ohos/doctor.json
 ```
 
 九类检测项（架构 / 磁盘 / JDK / Flutter / DevEco / 工具链 / 环境变量 / 镜像源 / 设备），每项都带 `evidence` 原始证据。**另有 5 项 ★ 判据是本 Skill 独有**，常规环境脚本普遍不查：
@@ -67,8 +78,8 @@ node scripts/doctor.mjs --project <工程目录> --out <工程目录>/.flutter-o
 先看清工程里有什么（`project-graph.json`，全流程唯一事实源），再判每个依赖怎么办。
 
 ```bash
-node scripts/scan_project.mjs --project <工程目录> --out <...>/project-graph.json
-node scripts/triage_plugins.mjs --graph <...>/project-graph.json --out <...>/triage.json
+node "$SKILL_DIR"/scripts/scan_project.mjs --project <工程目录> --out <...>/project-graph.json
+node "$SKILL_DIR"/scripts/triage_plugins.mjs --graph <...>/project-graph.json --out <...>/triage.json
 ```
 
 **判型是一条三级链，不是四选一。顺序很重要**——先排除"不用改的"，再找"别人改过的"，最后才自己写：
@@ -114,7 +125,7 @@ node scripts/triage_plugins.mjs --graph <...>/project-graph.json --out <...>/tri
 ### 阶段 2′ · 脚手架 —— `scripts/patch_ohos.mjs`
 
 ```bash
-node scripts/patch_ohos.mjs --project <工程目录> --plan <...>/migration-plan.json
+node "$SKILL_DIR"/scripts/patch_ohos.mjs --project <工程目录> --plan <...>/migration-plan.json
 ```
 
 关键点，每条都有源码级依据：
@@ -164,13 +175,13 @@ node scripts/patch_ohos.mjs --project <工程目录> --plan <...>/migration-plan
 
 ```bash
 # 检索（--from-triage 自动取 T2/T3/未判定包；--offline 跳过网络）
-node scripts/search_ohos_adaptation.mjs --from-triage .flutter-ohos/triage.json --out .flutter-ohos/
+node "$SKILL_DIR"/scripts/search_ohos_adaptation.mjs --from-triage .flutter-ohos/triage.json --out .flutter-ohos/
 
 # 用户确认后换源（无 --confirmed yes / --decision-file 时只出计划不落盘）
-node scripts/apply_community_override.mjs --project . --confirmed yes --verify-remote
+node "$SKILL_DIR"/scripts/apply_community_override.mjs --project . --confirmed yes --verify-remote
 
 # 用户选「否」：记录决定，指回编码适配
-node scripts/apply_community_override.mjs --project . --decline
+node "$SKILL_DIR"/scripts/apply_community_override.mjs --project . --decline
 ```
 
 **换源脚本的硬约束**（每条都有实测依据）：
@@ -209,7 +220,7 @@ T2 插件才走这里（且社区适配检索无候选、或用户明确选「�
 **能力映射查的是本地索引，不是联网文档**：鸿蒙 SDK 自带 4174 个 `.d.ts`，带 `@syscap` 31070 处、`@permission` 2136 处、`@since` 31620 处、`@useinstead` 3712 处、`@throws` 23350 处，全部可机器提取。
 
 ```bash
-node scripts/build_api_index.mjs --sdk <SDK根> --out references/capability-map/api-index/
+node "$SKILL_DIR"/scripts/build_api_index.mjs --sdk <SDK根> --out references/capability-map/api-index/
 ```
 
 检索是三步收敛，**不是一次全库 grep**：① 能力域定位（`Camera.Core` / `MultiMedia.Vibrator`）→ ② 模块内检索符号 → ③ 签名核对（参数/返回/抛错）。
@@ -366,8 +377,8 @@ devecocli log
 **`devecocli` 不是 DevEco Studio 的附带物。** 它是独立 npm 包 `@deveco/deveco-cli`，只装过 IDE 的机器上没有它。所以"装了这个 Skill 却卡在签名"是很自然的事——现在由 Skill 自己兜住，开发者不需要先读文档再装工具。
 
 ```bash
-node scripts/doctor.mjs --project .              # 体检：会报 devecocli 在不在、好不好意思自动装
-node scripts/doctor.mjs --project . --fix        # 缺了就装，装完复验
+node "$SKILL_DIR"/scripts/doctor.mjs --project .              # 体检：会报 devecocli 在不在、好不好意思自动装
+node "$SKILL_DIR"/scripts/doctor.mjs --project . --fix        # 缺了就装，装完复验
 ```
 
 **三条硬规则，写进代码也写进断言（D7–D11）：**
@@ -407,7 +418,7 @@ references/
   criteria-sources.md          ← 每条判据的出处与独立核实方式
   verification-protocol.md     ← 真机验证协议
 scripts/                       ← 确定性工具，全部 .mjs，零依赖
-assets/templates/              ← ohos 工程骨架 / 桥接骨架 / Ability 变体
+assets/templates/              ← 三目录已建、内容待补；运行时模板内联在 scripts/（对照与补丁基线）
 evals/evals.json               ← 官方事实标准的用例集
 ```
 
@@ -436,49 +447,49 @@ evals/evals.json               ← 官方事实标准的用例集
 
 ```bash
 # 阶段 0 · 基准集（只在做验收评测时用，普通迁移可跳过）
-node scripts/benchmark_audit.mjs --yaml benchmarks/projects.yaml
-node scripts/benchmark_audit.mjs --project <已clone工程> --id <条目id>
+node "$SKILL_DIR"/scripts/benchmark_audit.mjs --yaml benchmarks/projects.yaml
+node "$SKILL_DIR"/scripts/benchmark_audit.mjs --project <已clone工程> --id <条目id>
 
 # 收尾 · 一条命令跑完八阶段并归档（验收要的是"第三方能重跑"，不是"我们跑过一次"）
-node scripts/run_pipeline.mjs --project <工程目录> --id <条目id> \
+node "$SKILL_DIR"/scripts/run_pipeline.mjs --project <工程目录> --id <条目id> \
   --results benchmarks/results/<run-id> --manifest benchmarks/features/<id>.json \
   --flutter-bin <flutter bin 目录> --sdk-home <$TOOL_HOME/sdk>
 
 # 分段集成测试（先便宜后贵；--offline 让社区检索不联网）
-node scripts/run_pipeline.mjs --project <工程> --id <id> --results /tmp/itest \
+node "$SKILL_DIR"/scripts/run_pipeline.mjs --project <工程> --id <id> --results /tmp/itest \
   --only doctor,scan --keep-going
-node scripts/run_pipeline.mjs ... --only doctor,scan,triage,community --offline --keep-going
+node "$SKILL_DIR"/scripts/run_pipeline.mjs ... --only doctor,scan,triage,community --offline --keep-going
 
 # 阶段 1
-node scripts/doctor.mjs --project . --out .flutter-ohos/doctor.json
+node "$SKILL_DIR"/scripts/doctor.mjs --project . --out .flutter-ohos/doctor.json
 
 # 阶段 2
-node scripts/scan_project.mjs --project . --out .flutter-ohos/project-graph.json
-node scripts/triage_plugins.mjs --graph .flutter-ohos/project-graph.json --out .flutter-ohos/triage.json
+node "$SKILL_DIR"/scripts/scan_project.mjs --project . --out .flutter-ohos/project-graph.json
+node "$SKILL_DIR"/scripts/triage_plugins.mjs --graph .flutter-ohos/project-graph.json --out .flutter-ohos/triage.json
 
 # 阶段 2′
-node scripts/patch_ohos.mjs --project . --plan .flutter-ohos/migration-plan.json
+node "$SKILL_DIR"/scripts/patch_ohos.mjs --project . --plan .flutter-ohos/migration-plan.json
 
 # 阶段 3 前置 · 社区适配优先（检索 → 问用户 → 是则 git 换源 / 否则编码适配）
-node scripts/search_ohos_adaptation.mjs --from-triage .flutter-ohos/triage.json --out .flutter-ohos/
-node scripts/apply_community_override.mjs --project . --confirmed yes --verify-remote   # 用户确认后
-node scripts/apply_community_override.mjs --project . --decline                          # 用户选否
+node "$SKILL_DIR"/scripts/search_ohos_adaptation.mjs --from-triage .flutter-ohos/triage.json --out .flutter-ohos/
+node "$SKILL_DIR"/scripts/apply_community_override.mjs --project . --confirmed yes --verify-remote   # 用户确认后
+node "$SKILL_DIR"/scripts/apply_community_override.mjs --project . --decline                          # 用户选否
 
 # 阶段 3
-node scripts/build_api_index.mjs --sdk "$DEVECO_SDK_HOME" --out references/capability-map/api-index/
-node scripts/gen_bridge.mjs --surface .flutter-ohos/native-surface.json --triage .flutter-ohos/triage.json
+node "$SKILL_DIR"/scripts/build_api_index.mjs --sdk "$DEVECO_SDK_HOME" --out references/capability-map/api-index/
+node "$SKILL_DIR"/scripts/gen_bridge.mjs --surface .flutter-ohos/native-surface.json --triage .flutter-ohos/triage.json
 
 # 阶段 4
-node scripts/build.mjs --project . --stage all
-node scripts/parse_errors.mjs --log .flutter-ohos/build-log/S4.log
-node scripts/verify_device.mjs --project . --manifest .flutter-ohos/features.json
+node "$SKILL_DIR"/scripts/build.mjs --project . --stage all
+node "$SKILL_DIR"/scripts/parse_errors.mjs --log .flutter-ohos/build-log/S4.log
+node "$SKILL_DIR"/scripts/verify_device.mjs --project . --manifest .flutter-ohos/features.json
 
 # 汇总
-node scripts/eval_report.mjs --results benchmarks/results/<run-id>/
+node "$SKILL_DIR"/scripts/eval_report.mjs --results benchmarks/results/<run-id>/
 
 # 自检（断言总数以 selftest_all 实跑为唯一事实源，不手抄）
-node scripts/selftest_all.mjs           # 全部 18 个脚本
-node scripts/run_evals.mjs              # 用例集 14 条
+node "$SKILL_DIR"/scripts/selftest_all.mjs           # 全部 18 个脚本
+node "$SKILL_DIR"/scripts/run_evals.mjs              # 用例集 14 条
 ```
 
 > 提交前的最低门槛是 `selftest_all.mjs` 的 `ok=true, totalFail=0`。

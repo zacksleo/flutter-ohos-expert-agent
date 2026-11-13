@@ -57,8 +57,8 @@
 ## 复核
 
 ```bash
-node .deveco/skills/flutter-ohos-expert/scripts/eval_report.mjs --self-test
-node .deveco/skills/flutter-ohos-expert/scripts/eval_report.mjs \
+node .agents/skills/flutter-ohos-expert/scripts/eval_report.mjs --self-test
+node .agents/skills/flutter-ohos-expert/scripts/eval_report.mjs \
   --dir benchmarks/results/toolchain-e2e-20261110/fp_compare9 \
   --project <对应的工程目录>
 ```

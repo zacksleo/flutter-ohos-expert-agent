@@ -43,6 +43,7 @@ import {
   exists, isDir, isFile, ensureDir, run, evidenceFromRun,
   resolveSdkRoot, readSdkPkgVersions, collectSdkAcrossRoots,
   resolveFlutter, resolveTool,
+  isCliEntry,
 } from './shared/utils.mjs';
 
 // ─────────────────────────────────────────────────────────────
@@ -1698,5 +1699,5 @@ export async function runPatchSelfTest() {
   return cases;
 }
 
-const isEntry = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isEntry = isCliEntry(import.meta.url);
 if (isEntry) main('patch_ohos', mainFn);

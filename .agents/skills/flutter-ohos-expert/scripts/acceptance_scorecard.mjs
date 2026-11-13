@@ -12,10 +12,22 @@
 
 import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { parseArgs, emit, readJson, main } from './shared/utils.mjs';
+import { parseArgs, emit, readJson, main,
+  isCliEntry,
+} from './shared/utils.mjs';
 
+/**
+ * Skill 根 = scripts/ 的父目录。
+ * ★ 不绕仓库根：本 Skill 可以装到 .claude / .agents / .codebuddy / .deveco 任一宿主目录，
+ *   写成 path.join(ROOT, '.deveco/skills/...') 会让 evals/evals.json 与 references/ 全部找不到。
+ *   S6 用三种宿主布局的合成路径锁住这一点。
+ */
+export function skillRootOf(scriptsDir) {
+  return path.resolve(scriptsDir, '..');
+}
+const SKILL = skillRootOf(import.meta.dirname);
+// ROOT 只服务于 benchmarks/ —— 它是仓库开发期资料，不随 Skill 包安装。
 const ROOT = path.resolve(import.meta.dirname, '../../../..');
-const SKILL = path.join(ROOT, '.deveco/skills/flutter-ohos-expert');
 const BENCH = path.join(ROOT, 'benchmarks');
 
 /**
@@ -118,6 +130,20 @@ async function mainFn() {
     {
       const s = score([]);
       push('S5', '零检查点时完成度是 null（零分母不得返回 100%）', s.percent === null, `${s.percent}`);
+    }
+
+    // S6 Skill 根定位不得绑死仓库布局（否则装到别的宿主就找不到 evals/ 与 references/）
+    {
+      // 覆盖三种真实宿主布局：Claude Code(.claude) / Codex(.agents) / DevEco Code(.deveco)
+      const cases = [
+        ['/tmp/any/.claude/skills/flutter-ohos-expert/scripts', '/tmp/any/.claude/skills/flutter-ohos-expert'],
+        ['/tmp/any/.agents/skills/flutter-ohos-expert/scripts', '/tmp/any/.agents/skills/flutter-ohos-expert'],
+        ['/tmp/repo/.deveco/skills/flutter-ohos-expert/scripts', '/tmp/repo/.deveco/skills/flutter-ohos-expert'],
+      ];
+      const got = cases.map(([inp, want]) => skillRootOf(inp) === want);
+      // ★ every() 在空集合上恒真 —— 必须先硬条件保证集合非空（D13 的教训）
+      push('S6', 'Skill 根只取 scripts/ 父目录：换任一宿主布局都成立',
+        cases.length === 3 && got.length === 3 && got.every(Boolean), JSON.stringify(got));
     }
 
     const failed = results.filter((r) => !r.pass);
@@ -293,5 +319,5 @@ async function mainFn() {
   return 0;
 }
 
-const isEntry = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isEntry = isCliEntry(import.meta.url);
 if (isEntry) main('acceptance_scorecard', mainFn);

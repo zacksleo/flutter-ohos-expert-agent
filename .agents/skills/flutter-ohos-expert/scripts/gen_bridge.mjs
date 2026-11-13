@@ -65,6 +65,7 @@ import { createRequire } from 'node:module';
 import {
   ARTIFACTS, main, emit, parseArgs, readText, readJson, writeJson,
   exists, isDir, isFile, walk, ensureDir, recordProvenance,
+  isCliEntry,
 } from './shared/utils.mjs';
 import { detectProtocol, PROTOCOL } from './shared/plugin-protocol.mjs';
 import {
@@ -3213,5 +3214,5 @@ export function bindMethodsToMappings(dartMethods, mappings) {
   return out;
 }
 
-const isEntry = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isEntry = isCliEntry(import.meta.url);
 if (isEntry) main('gen_bridge', mainFn);

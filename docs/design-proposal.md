@@ -383,9 +383,9 @@
 
 **本课题的交付策略（需评审确认，见 D9）**：
 
-- **主交付形态 = User（project）**，即 `<repo>/.deveco/skills/flutter-ohos-expert/`。理由：我们无法向官方仓库提交 PR 内建，而 project 级 Skill 能随基准集仓库一起分发，验收方 clone 下来即可用。
-- **同时保留一份仓库根目录的独立形态**（`SKILL.md` 在根），供其他 Agent 环境（WorkBuddy / Claude Code）加载 —— 因为官方扫描路径包含 `.agents/skills/` 与 `.claude/skills/`（后者默认关闭，`DEVECO_DISABLE_CLAUDE_CODE_SKILLS=true`）。
-- **绝不写入** `~/.local/share/deveco/skills/`——那是**运行时产物目录**，每次版本变更会被清空重建，写进去必然丢失。
+- **主交付形态 = project 级 Skill**，即 `<repo>/.agents/skills/flutter-ohos-expert/`。理由：以 Codex 与 Claude Code 的 Agent Skills 开放规范为权威，`.agents/skills/` 是 Codex 的原生位置、也得到 DevEco Code 加载器扫描；project 级 Skill 随基准集仓库分发，验收方 clone 下来即可用。
+- **Claude Code 用户复制到 `.claude/skills/` 即可**（其 skills 扫描默认开启）。WorkBuddy / CodeBuddy 的私有目录约定不在此列。
+- **绝不写入** `~/.local/share/deveco/skills/`——那是 DevEco Code 的**运行时产物目录**，每次版本变更会被清空重建，写进去必然丢失。
 
 > ⚠️ **`.opencode/skills/` 在本 fork 中不被扫描**（原文：*is **not** scanned by this fork — it is an upstream leftover, and a skill placed there never loads*）。这是一个很容易踩的坑：看着像"官方自己的 skill 目录"就往里放，结果是哑弹。
 
@@ -393,7 +393,7 @@
 
 ```
 flutter-ohos-expert-agent/
-├── .deveco/skills/flutter-ohos-expert/   # ★ 主交付：DevEco Code project 级 Skill
+├── .agents/skills/flutter-ohos-expert/   # ★ 主交付：Codex/Claude 规范 Skill 包（DevEco Code 亦扫描）
 │   ├── SKILL.md                          # 入口（frontmatter 必含 name + description）
 │   ├── references/                       # 领域知识（按需 Grep，勿整读）
 │   │   ├── env-matrix.md                 # Flutter-ohos × DevEco × SDK × API 矩阵
@@ -1372,8 +1372,8 @@ doctor → scan → plan → scaffold → triage → bridge
 
 | 选项 | 位置 | 优点 | 缺点 |
 |---|---|---|---|
-| **A（建议）** | `.deveco/skills/flutter-ohos-expert/`（project 级） | 随基准集仓库分发，验收方 clone 即用；官方扫描路径之一 | 需在目标工程里也放一份（或通过 `skills.paths` 指向） |
-| B | 仓库根目录独立 `SKILL.md` | 通用性好，WorkBuddy / Claude Code 也能加载 | **不在 DevEco Code 默认扫描路径**，需配置 `skills.paths` |
+| **A（建议）** | `.agents/skills/flutter-ohos-expert/`（project 级，Codex 原生、DevEco Code 亦扫描） | 随基准集仓库分发，验收方 clone 即用；Codex 原生扫描路径，DevEco Code 亦扫描 | 需在目标工程里也放一份（或通过 `skills.paths` 指向）；Claude Code 需复制到 `.claude/skills/` |
+| B | 仓库根目录独立 `SKILL.md` | 通用性好，Claude Code 也能加载 | **不在 DevEco Code 默认扫描路径**，需配置 `skills.paths` |
 | C | 向官方仓库提 PR 做成 built-in | 最正式，随版本分发 | 需接受 PR 审查，时间不可控，7.5 周内不现实 |
 
 建议：**以 A 为主交付，同时保留 B 作为跨框架兼容层**，C 作为后续选项不纳入本期承诺。
@@ -1806,7 +1806,7 @@ macOS 的 `/usr/bin/java` 是一个 **stub**：它**能通过 `canRun` 检测，
 2. **`~/.local/share/deveco/skills/` 是运行时产物，不是工作区**——"wiped and re-extracted on every version change"。手写进去的内容会在下次版本变更时消失。
 3. **`.agents/` 与 `.claude/` 是给其他工具的互操作路径，不是本项目的约定**——"A skill the project maintains belongs in `resources/skills/`, not in either of them."
 
-> 这解释了为什么我们选 `.deveco/skills/` 作为主交付：它是**唯一既是 project 级、又是本 fork 正统约定**的位置。
+> **修订（2026-11-13）**：主交付位置已改为 `.agents/skills/flutter-ohos-expert/`。理由变更——以 Codex 与 Claude Code 的 Agent Skills 开放规范为权威，`.agents/skills/` 是 Codex 原生位置且 DevEco Code 加载器也扫描它，故作为规范落点；Claude Code 用户复制到 `.claude/skills/` 即可。`.deveco/skills/` 仍是 DevEco Code 的合法 project 级路径（见上方运行时扫描路径表），保留作兼容。原"`.deveco` 是唯一正统位置"的结论已作废。
 
 ### C.2 `SKILL.md` frontmatter 规范
 

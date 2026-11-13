@@ -40,7 +40,7 @@
 > **74% 衡量的是什么（别误读）。** 它衡量**工程准备度** —— 流水线建好没有、判据是不是可执行断言、知识有没有沉淀。它**不衡量验收达成率**。三条验收指标的达成率目前仍然**无法计算**：分母虽已定（10 个候选项目），但分子是 0（0 轮基准评测、0 份冻结功能清单）。此刻同时存在三个数字：**准备度 74%**、**验收达成率 `无法计算`**、以及一组**可复算但不进分母**的工具链压测（9/9 五步链、功能完备度均值 90.74%）。把第三个数当成第二个，就会把"自己搭的靶子"当成"目标达成了"——这是这类课题最常见的自欺方式。
 
 <details>
-<summary>450 条断言的分布（可逐条复跑，以 selftest_all.mjs 实跑为准）</summary>
+<summary>455 条断言的分布（可逐条复跑，以 selftest_all.mjs 实跑为准）</summary>
 
 | 脚本 | 条数 | 最近新增 |
 |---|---:|---|
@@ -53,21 +53,21 @@
 | `eval_report` | 17 | +2（E16/E17：评测输入形态与审计对象校验） |
 | `build_api_index` | 8 | — |
 | `scan_project` | 19 | +10（**S10–S19**：S10–S15 pub workspace 布局——根无 lib 时定位到应用成员目录、根不得被当应用、成员全非应用时如实退回、单包工程行为零变化、flutter 不在 PATH 不得报成 `exit=null`；S16–S19 ——**跨行构造调用 / 同行不重复计数 / `OptionalMethodChannel` 必须识别 / SDK 里不存在的 `OptionalEventChannel` 不得臆造**） |
-| `doctor` | 13 | +7（D7–D13：devecocli 独立检查项 / 不阻塞 Gate 1 / `inferChannel` 分档 / 不可写时拒绝安装且绝不 sudo / 版本走 `package.json` 而非 `--version` / 自动安装超时不许改小 / **任何检查项不得以"抛出异常"收场**） |
+| `doctor` | 17 | +11（D7–D17：devecocli 独立检查项 / 不阻塞 Gate 1 / `inferChannel` 分档 / 不可写时拒绝安装且绝不 sudo / 版本走 `package.json` 而非 `--version` / 自动安装超时不许改小 / **任何检查项不得以"抛出异常"收场**）；**D14–D17 缺环境指引**：引用不悬空、nextActions 必须穿过 ProbeReport 两层白名单、明确不自动装 SDK、`--fix` 可装白名单只含 devecocli） |
 | `build` | 20 | +2（B16–B18 根工程 SDK 上界预检） |
 | `audit_ohos_plugins` | 15 | — |
 | `benchmark_audit` | 47 | — |
-| `acceptance_scorecard` | 5 | — |
+| `acceptance_scorecard` | 6 | +1（**S6：Skill 根只取 scripts/ 父目录**——换到 `.claude` / `.agents` / `.deveco` 任一宿主都成立，不许硬编码仓库布局） |
 | `search_ohos_adaptation` | 20 | +3（S18 triage 包名字段 `package` 回归 / S19 空输入不抛错 / S20 T-PLAT 不纳入检索） |
 | `apply_community_override` | 20 | **新增**（git 换源：无确认不落盘 / 幂等 / 可回滚，多条负向） |
 | `run_pipeline` | 5 | **新增**（退出码双向：分段跑不假红 / 有失败必非 0 / 异常输入按失败处理） |
 | `run_evals` | 6 | **新增**（★ 未知 expect 键必须判失败——此前注释声称如此、代码却是静默通过，拼错一个键名该用例就永远绿） |
 | `selftest_all` | 7 | +2（**SA6 踩坑编号连续无洞 / SA7 P-59 起必须标来源**——准入规则此前只是句话，没人复核；现在漏标即红） |
-| **合计** | **450** | 以 `node scripts/selftest_all.mjs` 实跑为唯一事实源 |
+| **合计** | **455** | 以 `node scripts/selftest_all.mjs` 实跑为唯一事实源 |
 
-> **这张表为什么加不出 450。** 上表逐行相加是 **457**，比合计多 7 —— 多的就是 `selftest_all` 自己那 7 条。`selftest_all` 是 runner，它统计的 `scripts=18 / totalAssertions=450` 指的是**被它 spawn 的 18 个脚本**，不含自身；而这张表把它也列成一行了（因为它的自检同样要跑）。
+> **这张表为什么加不出 455。** 上表逐行相加是 **462**，比合计多 7 —— 多的就是 `selftest_all` 自己那 7 条。`selftest_all` 是 runner，它统计的 `scripts=18 / totalAssertions=455` 指的是**被它 spawn 的 18 个脚本**，不含自身；而这张表把它也列成一行了（因为它的自检同样要跑）。
 >
-> 两个数都是真的，只是口径不同：**450 = 18 个受测脚本的断言数**（runner 输出的那个数），**457 = 本表 19 行的字面相加**。本文所有正文数字统一用 450（与实跑输出对齐），这里把差异写明，免得后来人对着表相加发现差 7 却找不到来源。
+> 两个数都是真的，只是口径不同：**455 = 18 个受测脚本的断言数**（runner 输出的那个数），**462 = 本表 19 行的字面相加**。本文所有正文数字统一用 455（与实跑输出对齐），这里把差异写明，免得后来人对着表相加发现差 7 却找不到来源。
 
 > 「最近新增」列记录各脚本建立时的增量；后续对照测试轮次的增量为：
 > 第五轮 `audit_ohos_plugins` +7（A7–A13）、第六轮 `verify_device` +2（S6/S7）、
@@ -234,7 +234,7 @@ A 与 B 的唯一差异是三行日志：`The SharedPreferencesAsyncPlatform ins
 签名状态判反 / nextAction 不看签名状态        → B2、B4 红
 ```
 
-（当时）**12 个脚本 + `shared/utils` 共 199 条断言全绿**。这行数字记录的是那一轮的状态，**不是现状** —— 现状见前文分布表（450 条），此处保留只为说明"补断言时抓到 3 处"这个来龙去脉。
+（当时）**12 个脚本 + `shared/utils` 共 199 条断言全绿**。这行数字记录的是那一轮的状态，**不是现状** —— 现状见前文分布表（455 条），此处保留只为说明"补断言时抓到 3 处"这个来龙去脉。
 
 ### 把基准集从空目录变成 10 个可核验项目
 
@@ -412,7 +412,7 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
 `✓` = 已落盘，`○` = 计划中（进度见上方明细）。
 
 ```
-.deveco/skills/flutter-ohos-expert/   ← 主交付（DevEco Code project 级 Skill）
+.agents/skills/flutter-ohos-expert/   ← 主交付（自包含 Skill 包；装到哪个宿主目录由使用者决定）
 ├── SKILL.md                         ✓ 入口：四阶段流程、闸门判据、ArkTS 契约速查
 ├── FILES.md                         ✓ 文件清单（官方白名单机制）
 ├── references/                      领域知识，按需 Grep
@@ -427,7 +427,7 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
 │   ├── error-fingerprints.jsonl     ✓ 14 条报错指纹（逐字取自 parse_errors.mjs）
 │   ├── pitfall-catalog.md           ✓ 踩坑目录（67 条 P-01…P-67；P-59 起强制标注【真机】/【自检审计】来源，由 SA7 守着，P-01…P-58 为历史欠账不补标）
 │   └── criteria-sources.md          ✓ 判据溯源
-├── scripts/                         ✓ 确定性工具，18 个 .mjs + 共享库（utils/plugin-protocol/ffi-gen/pigeon-gen/deveco-cli），零依赖，450 条自检断言（目录下每个脚本都在汇总清单内）
+├── scripts/                         ✓ 确定性工具，18 个 .mjs + 共享库（utils/plugin-protocol/ffi-gen/pigeon-gen/deveco-cli），零依赖，455 条自检断言（目录下每个脚本都在汇总清单内）
 ├── agents/                          ✓ 4 个子智能体定义
 ├── assets/templates/                ○ 三目录已建，内容待补（对照与补丁基线）
 └── evals/                           ✓ 14 条可执行用例（run_evals.mjs 逐条跑）
@@ -435,22 +435,55 @@ benchmarks/                          ◐ 10 项目清单已落（候选态），
 docs/                                ✓ 设计方案、课题原文、社区核实台账
 ```
 
-> 上表只列主干。`agents/` 实际位于 Skill 目录内（`agents/` 顶层目录为预留，当前为空），因为 DevEco Code 的子智能体须随 Skill 一起被发现。
+> 上表只列主干。`agents/` 实际位于 Skill 目录内（`agents/` 顶层目录为预留，当前为空），因为子智能体须随 Skill 一起被发现（宿主从 Skill 目录内加载它们）。
 
 ---
+
+## 安装到任意智能体宿主
+
+**这个仓库是 Skill 的开发源码，不是某个宿主的运行时目录。** 主交付
+`.agents/skills/flutter-ohos-expert/` 是一个自包含、符合 Agent Skills 开放标准的 Skill 包：
+`SKILL.md`（frontmatter 含 `name` + `description`，且 `name` 与目录名一致）、
+`scripts/`、`references/`、`assets/`。**装到哪个目录由使用者决定**，仓库不预设、也不自动写入。
+
+| 宿主 | 项目级 skills 目录 |
+|---|---|
+| **Codex / 任何认 `.agents` 的智能体（推荐）** | `<repo>/.agents/skills/` |
+| Claude Code | `<repo>/.claude/skills/` |
+| DevEco Code（OpenHarmony IDE，本 Skill 的实际运行环境） | `<repo>/.agents/skills/`，也认 `<repo>/.deveco/skills/` |
+
+> 取舍：以 Codex 与 Claude Code 的 Agent Skills 规范为权威（`SKILL.md` + `scripts/` + `references/` + `assets/`）。`.agents/skills/` 是 Codex 的原生位置，也得到 DevEco Code 加载器扫描，故作为本仓库的规范落点；Claude Code 用户复制到 `.claude/skills/` 即可。WorkBuddy / CodeBuddy 的私有目录约定不在此列。
+
+把整个 `flutter-ohos-expert/` 复制或链接到目标目录即可，各宿主都有对应的用户级目录
+（家目录下的同名 skills 目录）。Codex 明确支持符号链接；Windows 上符号链接可能受权限限制，
+直接复制目录最稳妥。
+
+**最小可带资产**：`SKILL.md` + `scripts/` + `references/` + `assets/`。后者目前只有三个空目录，
+运行时模板内联在 `scripts/` 里。`agents/` 与 `evals/` 是开发期资产，`FILES.md` 是文件索引，
+可以不带 —— 但 `scripts/run_evals.mjs` 与 `scripts/acceptance_scorecard.mjs` 会读
+`evals/evals.json`，只带最小资产时不要跑这两个。
+
+**命令里的 `$SKILL_DIR`**：Skill 加载时当前目录通常是**目标工程**，不是 Skill 目录。
+`SKILL.md` 与 `FILES.md` 里的脚本命令统一写成 `node "$SKILL_DIR"/scripts/xxx.mjs`，
+`$SKILL_DIR` 指本 Skill 目录的绝对路径；宿主若提供 Skill 根变量，直接赋给它即可。
+
+**本机没有环境时**：见 `references/env-matrix.md` §9。本 Skill **不会**自动下载安装
+Flutter-ohos SDK / HarmonyOS SDK，也**不会**改写 shell 配置；`doctor.mjs` 只读体检，
+缺组件时给出 `nextActions` 指回该节并关闭 Gate 1。唯一可自动补装的是 `devecocli`
+（一个 npm 全局包），且必须显式跑 `--fix`。
 
 ## 快速开始
 
 ```bash
 # 基准集校验（阶段 0，先确认分母是真实且可复现的）
-node .deveco/skills/flutter-ohos-expert/scripts/benchmark_audit.mjs --yaml benchmarks/projects.yaml
+node .agents/skills/flutter-ohos-expert/scripts/benchmark_audit.mjs --yaml benchmarks/projects.yaml
 
 # 环境体检（阶段 1）
-node .deveco/skills/flutter-ohos-expert/scripts/doctor.mjs --project . --out .flutter-ohos/doctor.json
+node .agents/skills/flutter-ohos-expert/scripts/doctor.mjs --project . --out .flutter-ohos/doctor.json
 
 # 工程扫描 + 依赖分型（阶段 2）
-node .deveco/skills/flutter-ohos-expert/scripts/scan_project.mjs --project . --out .flutter-ohos/project-graph.json
-node .deveco/skills/flutter-ohos-expert/scripts/triage_plugins.mjs --graph .flutter-ohos/project-graph.json --out .flutter-ohos/triage.json
+node .agents/skills/flutter-ohos-expert/scripts/scan_project.mjs --project . --out .flutter-ohos/project-graph.json
+node .agents/skills/flutter-ohos-expert/scripts/triage_plugins.mjs --graph .flutter-ohos/project-graph.json --out .flutter-ohos/triage.json
 ```
 
 前置条件：Node ≥ 22、DevEco Studio（含 SDK）、ohos 版 Flutter SDK（`flutter --version` 含 `ohos` 标识）。

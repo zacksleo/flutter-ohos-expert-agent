@@ -35,6 +35,7 @@ import {
   parseArgs,
   readText,
   walk,
+  isCliEntry,
 } from './shared/utils.mjs';
 
 // ─────────────────────────────────────────────────────────────
@@ -543,5 +544,5 @@ async function mainFn() {
 
 // 仅在作为入口脚本运行时执行；被 import 时（S2b 预检复用 resolveLocalOhosPackages）不产生副作用。
 // 判据：process.argv[1] 指向本文件。
-const isEntry = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isEntry = isCliEntry(import.meta.url);
 if (isEntry) main('plugin-audit', mainFn);

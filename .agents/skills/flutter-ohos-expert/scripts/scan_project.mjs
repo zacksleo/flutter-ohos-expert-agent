@@ -28,6 +28,7 @@ import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import {
   ARTIFACTS, isDir, isFile, readText, readJson, walk, emit, parseArgs, main,
   run, probePlatform,
+  isCliEntry,
 } from './shared/utils.mjs';
 import { readdir } from 'node:fs/promises';
 
@@ -1391,5 +1392,5 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
 
 // 仅在作为入口脚本运行时执行；被 import 时（单测、triage 复用）不产生副作用。
 // 判据：process.argv[1] 指向本文件。
-const isEntry = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isEntry = isCliEntry(import.meta.url);
 if (isEntry) main('scan_project', mainFn);

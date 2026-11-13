@@ -7,7 +7,7 @@
 //   ③ 某条 cmd 输出不是 JSON 时判失败并给出尾部，不让"没输出"变成"通过"。
 
 import path from 'node:path';
-import { readJson, run, main, emit, parseArgs } from './shared/utils.mjs';
+import { readJson, run, main, emit, parseArgs , isCliEntry } from './shared/utils.mjs';
 
 const HERE = path.resolve(import.meta.dirname, '.');
 const SKILL = path.resolve(HERE, '..');
@@ -160,5 +160,5 @@ export function runEvalsSelfTest() {
   return cases;
 }
 
-const isEntry = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isEntry = isCliEntry(import.meta.url);
 if (isEntry) main('run_evals', mainFn);

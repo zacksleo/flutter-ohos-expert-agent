@@ -120,7 +120,7 @@
 ### 一条命令
 
 ```bash
-node .deveco/skills/flutter-ohos-expert/scripts/run_pipeline.mjs \
+node .agents/skills/flutter-ohos-expert/scripts/run_pipeline.mjs \
   --project benchmarks/_cache/l1_ollama --id l1_ollama \
   --results benchmarks/results/<run-id> \
   --manifest benchmarks/features/l1_ollama.json \

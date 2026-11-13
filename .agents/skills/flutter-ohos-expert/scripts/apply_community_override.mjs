@@ -26,6 +26,7 @@
 import path from 'node:path';
 import {
   emit, main, parseArgs, readJson, readText, recordProvenance, run, sha1, writeJson,
+  isCliEntry,
 } from './shared/utils.mjs';
 import { buildGitDependency } from './search_ohos_adaptation.mjs';
 import { writeFile, mkdir } from 'node:fs/promises';
@@ -505,7 +506,7 @@ export function runApplySelfTest() {
   return cases;
 }
 
-const isEntry = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isEntry = isCliEntry(import.meta.url);
 if (isEntry) {
   main('apply-community-override', mainFn);
 }

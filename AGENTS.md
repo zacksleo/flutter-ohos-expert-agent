@@ -4,9 +4,13 @@
 
 ## 一、本仓库是什么
 
-一个 **DevEco Code project 级 Skill**：把「Flutter 工程迁到鸿蒙」收敛成四阶段流水线。
+一个 **符合 Agent Skills 开放标准的 Skill 包**（主落点 `.agents/skills/`，可装到 Codex / Claude Code / DevEco Code）：把「Flutter 工程迁到鸿蒙」收敛成四阶段流水线。
 
-- 主交付在 `.deveco/skills/flutter-ohos-expert/`（唯一既是 project 级、又是本 fork 正统约定的位置）。
+- 主交付在 `.agents/skills/flutter-ohos-expert/`（Codex 的项目级 Skill 目录，也是本仓库选定的规范落点；Claude Code 用 `.claude/skills/`、DevEco Code 也扫描 `.agents/skills/` 与 `.deveco/skills/`）。
+  该目录是**自包含的 Skill 包**，符合 Agent Skills 开放标准（`SKILL.md` + `scripts/` + `references/` + `assets/`）。
+  **本仓库是开发源码，不预设宿主目录**：装到 Codex（`.agents/skills/`）、Claude Code（`.claude/skills/`）或 DevEco Code（`.agents/skills/` / `.deveco/skills/`）的哪个目录
+  由使用者决定，见 README「安装到任意智能体宿主」。脚本命令统一用 `$SKILL_DIR`，不许硬编码仓库布局；
+  `evals/evals.json` 被 `run_evals.mjs` 与 `acceptance_scorecard.mjs` 直接读取，不得移出 Skill 目录。
 - `agents/` 是 4 个子智能体定义，`benchmarks/` 是评测基准集，`docs/` 是设计与验收文档。
 - **交付物自包含**：`clone` 下来即可用，不依赖任何外部 Skill、外部仓库或联网文档。
 
@@ -82,7 +86,7 @@
 ## 七、不要做的事
 
 - ❌ 不要在 Skill 目录下加 `.version` 文件。它是"目录归程序所有"的唯一标记，加进去下次升级会被删除。
-- ❌ 不要把 Skill 放进 `.opencode/skills/`。本 fork **不扫描**该目录，放进去是哑弹。
-- ❌ 不要写入 `~/.local/share/deveco/skills/`。那是运行时产物目录，每次版本变更会被清空重建。
+- ❌ 不要把 Skill 放进宿主不扫描的目录（例如某些工具的 `.opencode/skills/`）。放入前确认该宿主的 skills 扫描路径列表。
+- ❌ 不要写入 `~/.local/share/deveco/skills/`（DevEco Code 的运行时产物目录，每次版本变更会被清空重建）—— 需要全局安装时用对应的用户级 skills 目录。
 - ❌ 不要让 `SKILL.md` 的 frontmatter `name` 与目录名不一致。IDE 按目录名建索引再与 frontmatter 做 join，不一致会导致 Skill 从 `/` 弹窗消失、启用开关失效（CLI 不报错，所以是"CLI 能用、IDE 坏掉"的隐蔽故障）。
 - ❌ 不要在没有 `description` 的情况下提交 `SKILL.md`。无 description 的 Skill 会被**静默过滤，永远到不了模型**。

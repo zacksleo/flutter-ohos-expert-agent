@@ -21,6 +21,7 @@
 
 import path from 'node:path';
 import os from 'node:os';
+import { readFile } from 'node:fs/promises';
 import {
   ARTIFACTS, HOME, ProbeReport, exists, isDir, isFile, readText, readJson,
   run, emit, parseArgs, main, probePlatform, resolveSdkRoot, readSdkPkgVersions,
@@ -35,6 +36,40 @@ import {
 } from './shared/deveco-cli.mjs';
 
 const SEMVER_MIN_JDK = 17;
+
+// ─────────────────────────────────────────────────────────────
+// 缺环境时的人工指引 —— 统一指回 references/env-matrix.md §9
+//
+// ★ 为什么抽成纯函数：本机环境永远齐全，这些失败分支平时一次都跑不到；
+//   抽出来才能被自检直接验证，而不是把指引只写进 evidence 文案
+//   （文案一改断言就失效，见 P-59 同族教训）。
+// ★ nextActions 是 ProbeReport 的白名单字段，utils.mjs 必须同步转发。
+// ─────────────────────────────────────────────────────────────
+export const ENV_SETUP_DOC = 'references/env-matrix.md';
+export const ENV_SETUP_SECTION = '9';
+/** --fix 真正会执行安装的检查项 id 白名单。加项必须同步改安装分支与 D17。 */
+export const AUTOFIX_INSTALLABLE_IDS = Object.freeze(['env.tool.devecocli']);
+
+export function envSetupRef() {
+  return `${ENV_SETUP_DOC} §${ENV_SETUP_SECTION}`;
+}
+export function envSetupActions(detail) {
+  return [
+    `按 ${envSetupRef()} 准备：${detail}`,
+    '本 Skill 不会自动下载安装 SDK，也不会改写 shell 配置；只有 devecocli 可用 --fix 补装',
+    '备好后重跑 node "$SKILL_DIR"/scripts/doctor.mjs --project . --json-only，确认 gate.open === true',
+  ];
+}
+/** 缺组件时的统一失败检查项（真实分支与自检共用，不许各写一份）。 */
+export function missingEnvCheck({ detail, evidence, critical = true }) {
+  return {
+    status: 'fail',
+    critical,
+    detail,
+    evidence,
+    nextActions: envSetupActions(detail),
+  };
+}
 
 // ─────────────────────────────────────────────────────────────
 // 九类检测
@@ -133,9 +168,7 @@ async function checkFlutter(rep, ctx) {
     const f = await resolveFlutter({ cwd: ctx.projectDir });
     ctx.flutter = f;
     if (!f.path) {
-      return {
-        status: 'fail',
-        critical: true,
+      return missingEnvCheck({
         detail: '找不到 Flutter SDK（PATH / fvm / 常见路径均未命中）',
         evidence: [
           '已尝试的查找路径：',
@@ -143,25 +176,20 @@ async function checkFlutter(rep, ctx) {
           '  2. ~/fvm/versions/<fork>/<version>/bin/flutter',
           '  3. /usr/local/flutter、~/flutter、~/dev/flutter',
           '',
-          '修法：',
-          '  fvm fork add ohos <repo> && fvm install ohos/<分支或tag>',
-          '  fvm fork add nutpi <repo> && fvm install nutpi/<tag>   # tag 也可以直装',
-          '详见 references/env-matrix.md',
+          '修法：fvm 装一个 ohos 分叉的正式版；详见 ' + envSetupRef(),
         ].join('\n'),
-      };
+      });
     }
 
     const r = await run(f.path, ['--version'], { timeoutMs: 120_000 });
     if (!r.ok) {
-      return {
-        status: 'fail',
-        critical: true,
+      return missingEnvCheck({
         detail: `找到 ${f.path} 但执行失败`,
         evidence: [
           `source=${f.source}`,
           evidenceFromRun(r, { maxLines: 10 }),
         ].join('\n'),
-      };
+      });
     }
     const text = `${r.stdout}\n${r.stderr}`;
     const isOhos = /ohos/i.test(text);
@@ -180,6 +208,7 @@ async function checkFlutter(rep, ctx) {
     return {
       status: isOhos ? 'pass' : 'fail',
       critical: !isOhos,
+      nextActions: isOhos ? [] : envSetupActions('当前 Flutter 不是 ohos 分叉，无法构建 hap'),
       detail: isOhos
         ? `flutter --version 含 ohos 标识（来源：${f.source}）`
         : `flutter --version 不含 ohos 标识 —— 这不是 ohos 版 SDK，无法构建 hap`,
@@ -299,12 +328,10 @@ async function checkDeveco(rep) {
   await rep.guarded('env.sdk.priority', 'deveco', '★ SDK 路径来源与命中层级', async () => {
     sdk = await resolveSdkRoot();
     if (!sdk.resolved) {
-      return {
-        status: 'fail',
-        critical: true,
+      return missingEnvCheck({
         detail: '四级来源全部未命中，找不到 SDK 根目录',
         evidence: sdk.evidence,
-      };
+      });
     }
     // 命中 PATH 反推层说明 env 没设对 —— 能跑但不可复现
     const viaEnv = ['flutter config --ohos-sdk', 'OHOS_HOME', 'OHOS_SDK_HOME'].includes(sdk.hitLayer);
@@ -468,6 +495,7 @@ async function checkDeveco(rep) {
     for (const g of guesses) if (await isDir(g)) found.push(g);
     return {
       status: found.length ? 'pass' : 'warn',
+      nextActions: found.length ? [] : envSetupActions('未在常见位置找到 DevEco Studio'),
       detail: found.length ? found.join(', ') : '未在常见位置找到 DevEco Studio（可能装在别处）',
       evidence: `已探测：${guesses.join('\n         ')}\n命中：${found.join(', ') || '(none)'}`,
     };
@@ -498,6 +526,7 @@ async function checkToolchain(rep, ctx) {
         return {
           status: t.critical ? 'fail' : 'warn',
           critical: t.critical,
+          nextActions: envSetupActions(`${t.name} 不可用`),
           detail: `${t.name} 既不在 PATH，也未在 DevEco 内置工具目录找到`,
           evidence: [
             evidenceFromRun(r, { maxLines: 4 }),
@@ -1195,6 +1224,51 @@ async function mainFn() {
         `默认=${t}ms，下限=${MIN}ms`);
     }
 
+    // ── D14–D17 缺环境指引与自动安装边界 ──
+    //
+    // ★ 本机环境永远齐全，缺组件分支平时一次都跑不到。这一组全部走
+    //   纯函数 / 合成 ProbeReport，不依赖本机装了什么。
+    {
+      // D14 引用不许悬空：文档必须存在，且真的有 §9 这一节
+      const docPath = path.resolve(import.meta.dirname, '..', ENV_SETUP_DOC);
+      const docText = await readFile(docPath, 'utf8').catch(() => '');
+      const sectionRe = new RegExp(`^##\\s*${ENV_SETUP_SECTION}\\.`, 'm');
+      const hasSection = sectionRe.test(docText);
+      push('D14', 'nextActions 指向的环境指引文档与章节必须真实存在（不许悬空引用）',
+        docText.length > 0 && hasSection,
+        `doc=${ENV_SETUP_DOC} size=${docText.length} section=${ENV_SETUP_SECTION} found=${hasSection}`);
+    }
+    {
+      // D15 缺组件检查项必须给可操作指引，并明确「不会自动装 SDK」
+      const c = missingEnvCheck({ detail: '找不到 Flutter SDK', evidence: '(合成)' });
+      const acts = c.nextActions ?? [];
+      const hasRef = acts.some((a) => a.includes(envSetupRef()));
+      const hasBoundary = acts.some((a) => a.includes('不会自动下载安装 SDK'));
+      // ★ every() 在空集合上恒真，先钉死集合非空（D13 的教训）
+      push('D15', '缺组件检查项必须带非空 nextActions，回指 §9，并声明本 Skill 不自动装 SDK',
+        acts.length >= 2 && acts.every((a) => typeof a === 'string' && a.length > 0) && hasRef && hasBoundary,
+        `count=${acts.length} ref=${hasRef} boundary=${hasBoundary}`);
+    }
+    {
+      // D16 ★ ProbeReport.add() 是字段白名单，新字段必须真的透出来
+      // 走完整链路 missingEnvCheck → guarded → add，而不是只测 add 一层
+      const probe = new ProbeReport({});
+      const rec = await probe.guarded('synthetic.missing', 'test', '合成缺环境项',
+        async () => missingEnvCheck({ detail: 'x', evidence: 'x' }));
+      push('D16', '缺组件指引必须穿过 ProbeReport.guarded 与 add 两层白名单（字段白名单回归）',
+        Array.isArray(rec.nextActions) && rec.nextActions.length >= 2
+          && rec.nextActions.some((a) => a.includes(envSetupRef())),
+        `nextActions=${JSON.stringify(rec.nextActions)}`);
+    }
+    {
+      // D17 ★ 只有 devecocli 可被 --fix 真装；任何 SDK/环境变量项都不得进白名单
+      const ids = [...AUTOFIX_INSTALLABLE_IDS];
+      const sdkLike = ids.filter((id) => /^env\.(sdk|flutter|deveco|vars|tool\.(ohpm|hvigorw|hdc|node))/.test(id));
+      push('D17', '--fix 可安装白名单只含 devecocli，不得包含任何 SDK / 环境变量 / 工具链项',
+        ids.length === 1 && ids[0] === 'env.tool.devecocli' && sdkLike.length === 0,
+        `ids=${JSON.stringify(ids)} sdkLike=${JSON.stringify(sdkLike)}`);
+    }
+
     const failed = results.filter((r) => !r.pass);
     await emit({
       schema: 'flutter-ohos-expert/doctor-selftest@1',
@@ -1244,7 +1318,7 @@ async function mainFn() {
       // 目前只有 devecocli 一项有自动安装能力。
       // 其余项即便声明了 autofix 也只输出建议（例如 DEVECO_SDK_HOME 的 export，
       // 那是 shell 会话级动作，脚本替用户改 shell 配置属于越界）。
-      if (c.id === 'env.tool.devecocli' && c.status !== 'pass') {
+      if (AUTOFIX_INSTALLABLE_IDS.includes(c.id) && c.status !== 'pass') {
         const inst = await installDevecoCli({ channel: 'stable' });
         let reverified = null;
         if (inst.ok) {

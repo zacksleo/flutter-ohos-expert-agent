@@ -1272,7 +1272,7 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
      全是**结构**断言。判据内部炸掉，结构上一应俱全。
 - **可复跑证据**（用三个候选全 miss 的 SDK 根）：
   ```
-  $ ls -d /Users/zacksleo/fvm/versions/ohos/oh-3.35.7-release/bin/cache/dart-sdk-ohos
+  $ ls -d ~/fvm/versions/ohos/oh-3.35.7-release/bin/cache/dart-sdk-ohos
   MISS  # 三个候选全部 miss → walk 兜底分支必然执行
   ```
   修复前调 `walk` 得 `TypeError: walkFn is not a function`；修复后返回 `{foundOhos: null}`，正常降级。
@@ -1413,7 +1413,7 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
 - **实测证据**（可复跑）：
   ```bash
   # 修前
-  node -e 'import("./.deveco/skills/flutter-ohos-expert/scripts/gen_bridge.mjs").then(async m=>{
+  node -e 'import("./.agents/skills/flutter-ohos-expert/scripts/gen_bridge.mjs").then(async m=>{
     const t=await (await import("node:fs/promises")).readFile(process.argv[1],"utf8");
     console.log(JSON.stringify(m.extractDartSurface(t).chans));})' \
     ~/.pub-cache/hosted/pub.dev/dynamic_color-1.8.1/lib/src/dynamic_color_plugin.dart

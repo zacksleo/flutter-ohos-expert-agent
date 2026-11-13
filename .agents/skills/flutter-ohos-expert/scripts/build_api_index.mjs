@@ -38,6 +38,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import {
   isDir, isFile, readText, emit, parseArgs, main, ensureDir, writeJson,
   exists,
+  isCliEntry,
 } from './shared/utils.mjs';
 
 // ─────────────────────────────────────────────────────────────
@@ -678,7 +679,9 @@ async function mainImpl(args) {
     generatedAt: new Date().toISOString(),
     sdkRoot,
     apiDirs: apiDirs.map((d) => path.relative(sdkRoot, d)),
-    outDir,
+    // manifest 始终写在 outDir 内部（path.join(outDir, '_index-manifest.json')），
+    // 故相对自身 outDir === '.'，outputs 均为同级文件名 —— 不写绝对路径，保证可移植。
+    outDir: '.',
     stats: {
       files: stats.files,
       symbols: stats.symbols,
@@ -695,10 +698,10 @@ async function mainImpl(args) {
       withDeprecated: stats.withDeprecated,
     },
     outputs: {
-      byModule: path.join(outDir, 'by-module.json'),
-      byCapability: path.join(outDir, 'by-capability.json'),
-      symbols: path.join(outDir, 'symbols.jsonl'),
-      namesZh: zhPath,
+      byModule: 'by-module.json',
+      byCapability: 'by-capability.json',
+      symbols: 'symbols.jsonl',
+      namesZh: 'names.zh.json',
       namesZhGenerated: !zhExists,
     },
     // 检索三步法的说明随索引一起输出，让下游知道怎么用
@@ -713,5 +716,5 @@ async function mainImpl(args) {
   await emit(payload, { outPath: path.join(outDir, '_index-manifest.json'), exitCode: 0 });
 }
 
-const isEntry = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isEntry = isCliEntry(import.meta.url);
 if (isEntry) main('build_api_index', mainFn);

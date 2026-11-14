@@ -231,6 +231,82 @@ async function selfTest() {
         + `P-1…P-${ENFORCE_FROM - 1} 共 ${legacy.length} 条，其中被补标 ${legacyMarked.length} 条（应为 0，历史条目不补标）`,
     });
   }
+  // SA8 ★ 数字治理：文档里的断言数、踩坑条数必须与实跑一致。
+  //   历史上"以实跑为准"只是一句纪律，FILES.md / README 的手抄数字仍然漂移
+  //   （实测抓到 utils 83 vs 84、gen_bridge 75 vs 80、README 431 vs 455）。
+  //   现在逐行比对：脚本表每一行的条数、FILES 合计、README 两处合计、踩坑条数与最大编号。
+  //   任何一个数字对不上就红 —— 数字治理从此是断言，不是自觉。
+  {
+    const mismatches = [];
+    let checked = 0;
+    const [filesText, readmeText] = await Promise.all([
+      readFile(path.join(HERE, '..', 'FILES.md'), 'utf8').catch(() => ''),
+      readFile(path.join(HERE, '..', '..', '..', '..', 'README.md'), 'utf8').catch(() => ''),
+    ]);
+    const run = await runAll();
+    const actual = new Map(run.results.map((r) => [r.script, r.count]));
+
+    // 逐行：| `node "$SKILL_DIR"/scripts/x.mjs --self-test` | N | ... |
+    const seen = new Set();
+    for (const m of filesText.matchAll(/^\| `node "\$SKILL_DIR"\/([^`\s]+)\s+--self-test` \| (\d+) \|/gm)) {
+      const script = m[1].replace(/^scripts\//, '');
+      const declared = Number(m[2]);
+      // runner 自己那行是自引用：SA8 算出的 cases.length 取决于 SA8 是否存在，
+      // 用它反推自身条数会变成"永远自洽"。这里只核对行存在，条数由目录实数守。
+      if (script === 'selftest_all.mjs') { seen.add(script); checked += 1; continue; }
+      if (!actual.has(script)) {
+        mismatches.push(`FILES.md 行 ${script} 不在 SCRIPT_LIST`);
+        continue;
+      }
+      seen.add(script);
+      checked += 1;
+      if (declared !== actual.get(script)) {
+        mismatches.push(`FILES.md ${script}: 写 ${declared} / 实跑 ${actual.get(script)}`);
+      }
+    }
+    for (const script of SCRIPT_LIST) {
+      if (!seen.has(script)) mismatches.push(`FILES.md 缺 ${script} 的条数行`);
+    }
+
+    // FILES.md 合计（= 18 个受测脚本之和，不含 runner 自身）
+    const filesTotal = filesText.match(/合计\s*(\d+)\s*条断言/);
+    if (!filesTotal) mismatches.push('FILES.md 找不到「合计 N 条断言」');
+    else if (Number(filesTotal[1]) !== run.totalAssertions) {
+      mismatches.push(`FILES.md 合计: 写 ${filesTotal[1]} / 实跑 ${run.totalAssertions}`);
+    }
+
+    // README 两处合计
+    const summary = readmeText.match(/<summary>(\d+) 条断言的分布/);
+    if (!summary) mismatches.push('README 找不到「N 条断言的分布」');
+    else if (Number(summary[1]) !== run.totalAssertions) {
+      mismatches.push(`README summary: 写 ${summary[1]} / 实跑 ${run.totalAssertions}`);
+    }
+    const readmeTotal = readmeText.match(/^\| \*\*合计\*\* \| \*\*(\d+)\*\* \| 以/m);
+    if (!readmeTotal) mismatches.push('README 找不到「合计 N」行');
+    else if (Number(readmeTotal[1]) !== run.totalAssertions) {
+      mismatches.push(`README 合计行: 写 ${readmeTotal[1]} / 实跑 ${run.totalAssertions}`);
+    }
+
+    // 踩坑条数：FILES.md「现 N 条（P-01…P-M）」
+    const cat = await readCatalog();
+    const actualCount = cat.numbers.length;
+    const actualMax = Math.max(...cat.numbers, 0);
+    const pit = filesText.match(/现\s*\*\*(\d+)\s*条\*\*（P-01…P-(\d+)/);
+    if (!pit) mismatches.push('FILES.md 找不到「现 N 条（P-01…P-M）」');
+    else {
+      if (Number(pit[1]) !== actualCount) mismatches.push(`FILES.md 踩坑条数: 写 ${pit[1]} / 实数 ${actualCount}`);
+      if (Number(pit[2]) !== actualMax) mismatches.push(`FILES.md 踩坑最大号: 写 P-${pit[2]} / 实数 P-${actualMax}`);
+    }
+
+    cases.push({
+      id: 'SA8',
+      name: '文档数字治理：FILES.md 逐行条数/合计、README 合计、踩坑条数必须与实跑一致',
+      pass: mismatches.length === 0 && SCRIPT_LIST.every((x) => seen.has(x)),
+      got: mismatches.length
+        ? `${mismatches.length} 处漂移：${mismatches.join('；')}`
+        : `核对 ${checked} 行 + 合计 ${run.totalAssertions} + 踩坑 ${actualCount} 条（P-01…P-${actualMax}），全部一致`,
+    });
+  }
   const failed = cases.filter((c) => !c.pass);
   return {
     schema: 'flutter-ohos-expert/selftest-all-selftest@1',

@@ -1,6 +1,6 @@
 {
   "schema": "flutter-ohos-expert/api-index/by-capability@1",
-  "generatedAt": "2026-11-02T15:28:49.624Z",
+  "generatedAt": "2026-11-14T08:03:14.781Z",
   "capabilityCount": 337,
   "capabilities": {
     "SystemCapability.Communication.FusionConnectivity.Core": {

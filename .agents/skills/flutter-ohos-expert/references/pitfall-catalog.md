@@ -893,7 +893,7 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   对 pub-cache 的重复遍历。跑集成测试时把每阶段 `seconds` 打出来，别只看 `failed: []`。
 - **修法**：删掉死代码。实测 **180s 超时 → 2.2s**。
 - **可自动化**：部分。断言无法覆盖"真实规模"，只能靠 L5 集成测试的阶段耗时基线兜住
-  （见 `docs/delivery-checklist.md` §6.2）。
+  （见 `references/verification-protocol.md` §13）。
 
 ### P-51 退出码把"部分跑通"判成失败（假红比漏报更误导人）
 
@@ -1490,6 +1490,65 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
 - **仍未复核**：l3 整条流水线重跑后 Gate3 的 C3/C5 是否转绿。
   这必须等 `flutter pub deps` 能跑通（三个 git 依赖可达）才能拿到完整 graph，
   在此之前**不许对外声称"l3 阶段 3 已打通"**。单包复现成立 ≠ 端到端成立。
+
+---
+
+### P-68 【自检/审计】`new URL(import.meta.url).pathname` 在含空格/中文/Windows 路径下解析出 percent-encoded 路径
+
+- **现象**：Skill 包装在 `~/My Skills/`、`~/技能/` 这类路径下时，阶段 3 的默认 `api-index`
+  目录变成 `.../My%20Skills/.../api-index`，`readText` 直接 ENOENT；Windows 上
+  `file:///C:/...` 还会变成 `/C:/...`。同一份代码在纯 ASCII 路径的 CI 机器上永远是绿的。
+- **复现条件**：默认 `--api-index`（不显式传参），且 Skill 安装路径含空格/中文/盘符。
+- **实测证据（可复跑）**：
+  ```bash
+  node -e "console.log('pathname      :', new URL('file:///tmp/My%20Skills/%E9%B8%BF%E8%92%99/x.mjs').pathname)"
+  # → /tmp/My%20Skills/%E9%B8%BF%E8%92%99/x.mjs
+  node -e "console.log('fileURLToPath:', require('node:url').fileURLToPath('file:///tmp/My%20Skills/%E9%B8%BF%E8%92%99/x.mjs'))"
+  # → /tmp/My Skills/鸿蒙/x.mjs
+  node -e "console.log('old dirname   :', require('node:path').dirname(new URL('file:///tmp/My%20Skills/x.mjs').pathname))"
+  # → /tmp/My%20Skills          ← 目录名带 %20，必然打不开
+  ```
+- **根因**：`URL.pathname` 是 URL 编码形态，不是文件系统路径。`shared/utils.mjs` 的
+  `isCliEntry` 早已用 `fileURLToPath` 并写了★注释禁止这种写法，但 `gen_bridge.mjs`
+  的默认索引解析是**全仓唯一漏网的一处**，且没有任何断言覆盖"安装路径含空格"。
+- **修法**：抽 `defaultApiIndexDir(selfUrl)`，内部 `path.dirname(fileURLToPath(selfUrl))`。
+  `PATH1` 用含 `%20`/中文的合成 URL 同时检查旧写法确实带 `%20`、新写法必须解码；
+  `PATH2` 用真实 `import.meta.url` 证明默认目录存在。变异验证：把实现改回 `pathname` → PATH1 红。
+- **判别**：报错路径里出现 `%20`、`%E9` 或 `/C:/`，先查是不是 `URL.pathname` 直取。
+- **可自动化**：是。`gen_bridge PATH1/PATH2`。
+
+---
+
+### P-69 【自检/审计】索引 manifest 不记 SDK 版本，"索引与 SDK 错配"无法被机器发现
+
+- **现象**：`api-index/_index-manifest.json` 只有 `generatedAt`、`sdkRoot`、`stats`、`outputs`，
+  没有 `apiVersion` / `platformVersion` / `compatibleSdkVersion`。用 API 24 的 SDK 建索引、
+  却在 API 26 的工程里做 3b 映射时，`since` / `permission` 判定的基准整体偏移，
+  而所有闸门仍然全绿 —— 编译能过，语义全错。
+- **复现条件**：换一台机器或换一个 SDK 版本重建索引；消费端不核对 manifest 版本。
+- **实测证据（可复跑）**：
+  ```bash
+  # 旧 manifest（修复前）
+  node -e "const m=require('./references/capability-map/api-index/_index-manifest.json'); console.log(Object.keys(m))"
+  # → [ 'schema','generatedAt','sdkRoot','apiDirs', ... ]   ← 没有 sdk
+  # 新 build_api_index 产物
+  node scripts/build_api_index.mjs --sdk "$OHOS_SDK_HOME" --out /tmp/idx --only camera
+  node -e "console.log(require('/tmp/idx/_index-manifest.json').sdk)"
+  # → { apiVersion:'26', platformVersion:'26.0.0', buildVersion:'26.0.0.105',
+  #     compatibleSdkVersion:'26.0.0', displayName:'HarmonyOS 26.0.0',
+  #     source:'default/sdk-pkg.json' }
+  ```
+- **根因**：manifest 被当成"产物清单"，没被当成"索引的版本依据"；消费端
+  `gen_bridge.createIndex()` 也不读 manifest。生产端与消费端**都没有版本这一维**。
+- **修法**：`build_api_index.mjs` 新增 `parseSdkIdentity()`，按 `sdk-pkg.json` 的 `data` 层优先、
+  `oh-uni-package.json` 回退，写入 `sdk` 对象（只写相对 `source`，不写机器绝对路径）；
+  `gen_bridge.mjs` 新增 `provenanceOf(manifest, localVersions)`，与本机 SDK 元数据比对，
+  不一致时 `versionMatch:false` + 点名两边 API 版本。只告警不阻断（索引可能来自另一台机器）。
+- **断言**：`build_api_index A9/A10`（sdk-pkg 优先 / 旧结构 API 20 括号形态）、
+  `gen_bridge PROV1–PROV4`（manifest 缺失 / 无 sdk 字段 / 同版本 / 版本不一致）。
+- **判别**：manifest 里没有 `sdk.apiVersion`，或它与本机 `sdk-pkg.json` 的 `apiVersion` 不同，
+  就**不许**把这次映射的 `since` 判定当成可复核结论。
+- **可自动化**：是。`build_api_index A9/A10` / `gen_bridge PROV1–PROV4`。
 
 ---
 

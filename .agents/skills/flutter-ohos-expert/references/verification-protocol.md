@@ -546,3 +546,48 @@ return 'platformDefault=$a（已 await）';
 全清会让 `pub get` 报 `Invalid "platforms" specification`。
 **悬空引用是 warning，空映射是 fatal** —— 此时整体回退，
 宁可保留几条警告，也不要为了「干净」把构建打断。
+
+## 13. L5 端到端集成测试（真实工程，合成目录替代不了）
+
+L1–L4 全绿仍漏过三个真实缺陷，共同特征都是「单测造的形状 ≠ 真实产物的形状」：
+
+| 真实缺陷 | 合成单测为什么照不出 | 症状 |
+| --- | --- | --- |
+| `scan_project.mjs` 对 pub-cache 每个依赖包重复遍历目录 | 合成目录只有几个包 | 真实工程 263MB 时 scan 静默卡死 >60s（修复后 2.2s） |
+| `search_ohos_adaptation.mjs` 读 `p.name`，triage 字段却是 `package` | 单测造的是 `{name:...}` | community 阶段在 10 个真实目标上恒得空数组，rc=2 假失败 |
+| `run_pipeline.mjs` 退出码恒为 `accept?0:1`，而 `accept` 只有 eval 跑过才可能真 | 单测只测子脚本，没有「分段跑」这种编排形态 | 4 阶段全 pass、`failed:[]` 却 exit=1 |
+
+**跑法（分段跑，先便宜后贵；`--offline` 让 community 不联网）**
+
+```bash
+SK="$SKILL_DIR/scripts"
+
+# ① 最便宜：工具链 + 工程判定，10 秒内出结果
+node "$SK/run_pipeline.mjs" --project <真实工程> --id <id> \
+  --results /tmp/itest --only doctor,scan --keep-going
+
+# ② 加 triage / community（真实工程 60–80 秒，依赖 pub get）
+node "$SK/run_pipeline.mjs" --project <真实工程> --id <id> \
+  --results /tmp/itest --only doctor,scan,triage,community --offline --keep-going
+
+# ③ 加 patch + eval（此时 eval 真跑过，退出码才走 accept 分支）
+node "$SK/run_pipeline.mjs" --project <真实工程> --id <id> \
+  --results /tmp/itest --only doctor,scan,triage,community,patch,eval --offline --keep-going
+```
+
+**必须核对的四件事（缺一条这次集成测试就白跑）**
+
+1. **退出码两个方向都对**：全过 → 0；`--flutter-bin /nonexistent` → 1 且 `failed:['doctor']`。只测正向等于没测。
+2. **真实工程耗时**：scan 应在秒级；到分钟级先怀疑对 pub-cache 的重复遍历。
+3. **检索目标数要与 triage 对得上**：community 目标 = T2 + T3 数量（T-PLAT 平台实现包不算）。数不对说明字段名或黑白名单写错。
+4. **`missingArtifacts` 必须为空**：阶段 rc=0 但产物没落盘，比失败更隐蔽。
+
+**跑完别只看 summary，要打开产物**：
+
+```bash
+node -e "console.log(require('/tmp/itest/pipeline.json').summary)"
+node -e "const c=require('/tmp/itest/<id>/community-adaptation-search.json');
+  console.log(c.results.map(r => r.plugin).join(', '))"
+```
+
+注意 `pipeline.json` 写在 `--results` 那一层，各阶段产物写在 `--results/<id>/` 下，不是同一目录。

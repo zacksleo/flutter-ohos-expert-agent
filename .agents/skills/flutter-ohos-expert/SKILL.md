@@ -1,7 +1,7 @@
 ---
 name: flutter-ohos-expert
 description: Flutter 工程迁移到 HarmonyOS（鸿蒙）的专用专家。当用户要把 Flutter 应用跑在鸿蒙上、让 Flutter 插件适配鸿蒙、处理 flutter build hap 的构建或签名报错、判定某个三方库是否需要鸿蒙化、生成 ArkTS 桥接代码、或排查"编译通过但真机上功能不可用"的问题时使用。触发词 — Flutter 鸿蒙、flutter_ohos、ohos 平台、build hap、har 归集、ArkTS 桥接、MethodChannel 鸿蒙、插件鸿蒙化、MissingPluginException、compatibleSdkVersion、DEVECO_SDK_HOME。不适用 — 编写纯 ArkTS/ArkUI 页面、鸿蒙原生应用开发、Flutter 的 Android/iOS 常规问题。签名与上架分发不在本 Skill 实现范围内，一律委托 devecocli（signature generate / build / run），本 Skill 只做前置检查与失败归因；devecocli 本身未安装时由本 Skill 自动检测并安装（`node "$SKILL_DIR"/scripts/doctor.mjs --fix`，绝不用 sudo）。
-license: Apache-2.0
+license: MIT
 ---
 
 # Flutter 鸿蒙迁移专家
@@ -495,4 +495,4 @@ node "$SKILL_DIR"/scripts/run_evals.mjs              # 用例集 14 条
 > 提交前的最低门槛是 `selftest_all.mjs` 的 `ok=true, totalFail=0`。
 > 断言有效性靠**变异测试**：把历史缺陷改回代码，对应断言必须变红。
 > **断言总数不写进文档**——写死的数字必然漂移，以脚本实跑输出为准。
-> 真实工程的端到端验证见 `docs/delivery-checklist.md` §6.2（单测照不出规模问题）。
+> 真实工程的端到端验证（L5）见 `references/verification-protocol.md` §13（单测照不出规模问题）。

@@ -505,3 +505,30 @@
   含幂等 A2、重复键 A3、无确认 A14/A16、未核实 A9、hosted A12、顺序回归 A19）；
   A19 经变异测试验证（插入点改段首 → 红）；SA5 经变异测试验证
   （utils 自检删 fail 字段 → 红）。
+
+## P-68 安装路径解析必须走 `fileURLToPath`，不能取 `URL.pathname`
+
+- **一手依据**（工具链行为）：`new URL('file:///tmp/My%20Skills/%E9%B8%BF%E8%92%99/x.mjs').pathname`
+  返回 `/tmp/My%20Skills/%E9%B8%BF%E8%92%99/x.mjs`；`fileURLToPath` 返回
+  `/tmp/My Skills/鸿蒙/x.mjs`。前者做 `path.dirname` 后仍是 `%20` 形态，`readText` 必 ENOENT。
+- **第二处证据**（代码级契约）：`shared/utils.mjs` 的 `isCliEntry` 已用 `fileURLToPath`
+  并在★注释里明确禁止 `pathname`；`run_evals.mjs` 等入口用 `import.meta.dirname`。
+  `gen_bridge.mjs` 是唯一漏网处。
+- **核实方式**：`node scripts/gen_bridge.mjs --self-test` 的 PATH1/PATH2；变异验证——
+  把 `defaultApiIndexDir` 改回 `pathname` → PATH1 红（实测 got 里同时出现
+  `旧=/tmp/My%20Skills/...` 与 `新=/tmp/My%20Skills/...`）。
+- **复现**：`node -e "console.log(require('node:url').fileURLToPath('file:///tmp/My%20Skills/x'))"`。
+
+## P-69 索引 manifest 必须记录 SDK 版本，消费端必须与本机 SDK 比对
+
+- **一手依据**（环境事实）：`<sdk>/default/sdk-pkg.json` 的 `data` 层给出
+  `apiVersion/platformVersion/version/displayName`；旧结构只有
+  `ets/oh-uni-package.json`。修复前仓库内 manifest 的键集合里没有 `sdk`。
+- **第二处证据**（工具链行为）：`build_api_index.mjs --only camera` 修复后产出
+  `sdk:{apiVersion:'26',platformVersion:'26.0.0',buildVersion:'26.0.0.105',
+  compatibleSdkVersion:'26.0.0',displayName:'HarmonyOS 26.0.0',source:'default/sdk-pkg.json'}`；
+  `gen_bridge` 对本机 SDK 比对后输出 `versionMatch:true, warning:null`。
+- **核实方式**：`build_api_index --self-test` A9/A10（sdk-pkg 优先 / 旧结构回退），
+  `gen_bridge --self-test` PROV1–PROV4（缺失 / 无 sdk / 同版本 / 异版本）。
+- **复现**：`node scripts/build_api_index.mjs --sdk "$OHOS_SDK_HOME" --out /tmp/idx --only camera`
+  后读 `/tmp/idx/_index-manifest.json` 的 `sdk` 字段。

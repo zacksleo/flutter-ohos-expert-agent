@@ -60,12 +60,13 @@
  */
 
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import {
   ARTIFACTS, main, emit, parseArgs, readText, readJson, writeJson,
   exists, isDir, isFile, walk, ensureDir, recordProvenance,
-  isCliEntry,
+  collectSdkAcrossRoots, isCliEntry,
 } from './shared/utils.mjs';
 import { detectProtocol, PROTOCOL } from './shared/plugin-protocol.mjs';
 import {
@@ -1016,6 +1017,86 @@ export function matchSystemApi(line) {
 // ─────────────────────────────────────────────────────────────
 // 四、3b · 映射（本地索引，三步收敛）
 // ─────────────────────────────────────────────────────────────
+
+/**
+ * 默认 api-index 目录（随 Skill 包内置的那份）。
+ *
+ * ★ 必须经 fileURLToPath 解析自身 URL，不许直接取 `new URL(...).pathname`：
+ *   pathname 是 percent-encoded 形态 —— Skill 装到含空格/中文的目录（如 `~/My Skills/`）
+ *   时会得到 `My%20Skills`，readText 必失败（P-68）；Windows 盘符形态 `file:///C:/...`
+ *   还会变成 `/C:/...`。`shared/utils.mjs` 的 isCliEntry 早已写明同款约束，
+ *   这里曾经是全仓唯一漏网的"解析自身路径"分支。回归锁：PATH1/PATH2。
+ */
+export function defaultApiIndexDir(selfUrl) {
+  return path.join(path.dirname(fileURLToPath(selfUrl)), '..', 'references', 'capability-map', 'api-index');
+}
+
+/**
+ * 索引溯源（P-69）：3b 映射的 since/permission 判定全部以
+ * 「索引是从哪个 SDK 生成的」为前提。manifest 缺失或没记版本时如实告警，
+ * 不许静默用一份来历不可核的索引做映射。
+ */
+export function provenanceOf(manifestValue, localVersions = null) {
+  let base;
+  if (!manifestValue) {
+    base = {
+      sdk: null,
+      generatedAt: null,
+      warning: '读不到 _index-manifest.json。索引来历不可核：用 build_api_index.mjs 重建一份带版本溯源的索引，或 --api-index 显式指定',
+    };
+  } else {
+    const sdk = manifestValue.sdk ?? null;
+    if (!sdk || sdk.apiVersion == null) {
+      base = {
+        sdk: null,
+        generatedAt: manifestValue.generatedAt ?? null,
+        warning: '索引 manifest 没有记录 SDK 版本（P-69，旧版 build_api_index 生成）。since/权限判定的版本基准不可核，建议用新 build_api_index.mjs 重建',
+      };
+    } else {
+      base = {
+        sdk: {
+          apiVersion: sdk.apiVersion,
+          platformVersion: sdk.platformVersion ?? null,
+          buildVersion: sdk.buildVersion ?? null,
+          compatibleSdkVersion: sdk.compatibleSdkVersion ?? null,
+          displayName: sdk.displayName ?? null,
+          source: sdk.source ?? null,
+        },
+        generatedAt: manifestValue.generatedAt ?? null,
+        warning: null,
+      };
+    }
+  }
+
+  // ── 与本机 SDK 比对（P-69 的第二半）──
+  // 只记录版本、不阻断：索引可能来自另一台机器/另一套 SDK，生成阶段不该因此直接失败；
+  // 但 since/权限判定整体偏移属于"编译能过、语义全错"，必须留下可机器读的告警字段。
+  if (!base.sdk) return { ...base, localSdk: null, versionMatch: null };
+  const locals = (localVersions ?? [])
+    .filter((v) => v && v.apiVersion != null && v.compatibleSdkVersion);
+  if (!locals.length) {
+    return {
+      ...base,
+      localSdk: null,
+      versionMatch: null,
+      warning: base.warning ?? '本机未探测到可用 SDK 元数据，索引与当前 SDK 的版本一致性无法核对',
+    };
+  }
+  const hit = locals.find((v) => String(v.apiVersion) === String(base.sdk.apiVersion));
+  const localSdk = {
+    apiVersion: hit?.apiVersion ?? locals.map((v) => v.apiVersion).join(','),
+    compatibleSdkVersion: hit?.compatibleSdkVersion ?? locals.map((v) => v.compatibleSdkVersion).join(','),
+    root: hit?.root ?? null,
+  };
+  if (hit) return { ...base, localSdk, versionMatch: true };
+  return {
+    ...base,
+    localSdk,
+    versionMatch: false,
+    warning: `索引由 API ${base.sdk.apiVersion} 生成，但本机可用 SDK 为 API ${localSdk.apiVersion}`
+      + `（${localSdk.compatibleSdkVersion}）—— since/权限判定的版本基准可能整体偏移，建议用本机 SDK 重建索引`,
+  };
+}
 
 /** 懒加载 api-index，避免每次查询都重读 9MB jsonl。 */
 export function createIndex(apiIndexDir) {
@@ -2126,10 +2207,9 @@ async function mainFn() {
   const args = parseArgs();
   const triagePath = args.triage ?? args._[0];
   const graphPath = args.graph ?? null;
-  const apiIndexDir = args['api-index'] ?? path.join(
-    path.dirname(new URL(import.meta.url).pathname),
-    '..', 'references', 'capability-map', 'api-index',
-  );
+  // ★ 默认值必须经 defaultApiIndexDir（fileURLToPath）解析 —— 直接取
+  //   `new URL(...).pathname` 在含空格/中文的安装路径下会得到 %20 形态（P-68）。
+  const apiIndexDir = args['api-index'] ?? defaultApiIndexDir(import.meta.url);
   const outDir = args.out ?? '.flutter-ohos';
   const writeTo = args.write === true || args.write === 'true';
   const selfTest = args['self-test'] === true;
@@ -2641,6 +2721,68 @@ class DynamicColorPlugin {
     }
     bad += surfaceCases.filter((c) => !c.pass).length;
 
+    // ── PATH：默认 api-index 路径解析（P-68 回归锁）──
+    // 旧实现 `path.dirname(new URL(import.meta.url).pathname)` 在含空格/中文的
+    // 安装路径下会拿到 percent-encoded 形态。PATH1 直接构造这种 URL，
+    // PATH2 用真实模块 URL 证明默认目录确实可解析；两条都必须能变红。
+    const pathCases = [];
+    {
+      const fakeUrl = 'file:///tmp/My%20Skills/%E9%B8%BF%E8%92%99/scripts/gen_bridge.mjs';
+      const legacy = path.dirname(new URL(fakeUrl).pathname);
+      const fixed = defaultApiIndexDir(fakeUrl);
+      pathCases.push({
+        id: 'PATH1',
+        name: 'SKILL_DIR 含空格/中文时默认索引路径必须解码（不许 %20 形态）',
+        pass: legacy.includes('%20') && fixed.includes('My Skills')
+          && fixed.includes('鸿蒙') && !fixed.includes('%E9') && !fixed.includes('%20'),
+        got: `旧=${legacy} 新=${fixed}`,
+      });
+      const real = defaultApiIndexDir(import.meta.url);
+      pathCases.push({
+        id: 'PATH2',
+        name: '真实模块 URL 解析出的默认 api-index 目录必须存在',
+        pass: await isDir(real) && real.endsWith(path.join('references', 'capability-map', 'api-index')),
+        got: real,
+      });
+    }
+    bad += pathCases.filter((c) => !c.pass).length;
+
+    // ── PROV：索引溯源与版本核对（P-69 回归锁）──
+    const provCases = [];
+    {
+      const missing = provenanceOf(null);
+      provCases.push({
+        id: 'PROV1',
+        name: '反证：manifest 缺失时不得静默，必须给出不可核告警',
+        pass: missing.sdk === null && typeof missing.warning === 'string' && missing.warning.includes('不可核'),
+        got: `sdk=${missing.sdk} warning=${missing.warning}`,
+      });
+      const legacy = provenanceOf({ generatedAt: 'x' });
+      provCases.push({
+        id: 'PROV2',
+        name: '反证：旧 manifest 无 sdk 字段时必须告警（不许当成本机版本）',
+        pass: legacy.sdk === null && typeof legacy.warning === 'string' && legacy.warning.includes('没有记录 SDK 版本'),
+        got: `sdk=${legacy.sdk} warning=${legacy.warning}`,
+      });
+      const m = { sdk: { apiVersion: '26', compatibleSdkVersion: '26.0.0' }, generatedAt: 'x' };
+      const same = provenanceOf(m, [{ apiVersion: '26', compatibleSdkVersion: '26.0.0' }]);
+      const diff = provenanceOf(m, [{ apiVersion: '24', compatibleSdkVersion: '6.1.1(24)' }]);
+      provCases.push({
+        id: 'PROV3',
+        name: '本机 SDK 与 manifest 同版本时 versionMatch=true 且无告警',
+        pass: same.versionMatch === true && same.warning === null,
+        got: `match=${same.versionMatch} warning=${same.warning}`,
+      });
+      provCases.push({
+        id: 'PROV4',
+        name: '反证：本机 SDK 与 manifest 版本不一致时必须 versionMatch=false 并点名两边版本',
+        pass: diff.versionMatch === false && String(diff.warning).includes('API 26')
+          && String(diff.warning).includes('API 24'),
+        got: `match=${diff.versionMatch} warning=${diff.warning}`,
+      });
+    }
+    bad += provCases.filter((c) => !c.pass).length;
+
     // ★★ assertions 必须统计**所有能让自检判红的检查**，不能只报锚表条数。
     //
     //   此前 `assertions: results.length` 只数锚表（35），而 bind/variant/code/surface
@@ -2650,7 +2792,8 @@ class DynamicColorPlugin {
     //   "变异测试/通道提取"这些最该被看见的部分**。数字偏小比数字漂移更危险：
     //   它让人以为覆盖面很小，而实际保护面被低估的部分恰好是最关键的。
     const allChecks = results.length
-      + bindCases.length + variantCases.length + codeCases.length + surfaceCases.length;
+      + bindCases.length + variantCases.length + codeCases.length + surfaceCases.length
+      + pathCases.length + provCases.length;
 
     await emit({
       schema: 'flutter-ohos-expert/gen-bridge-selftest@1',
@@ -2664,6 +2807,8 @@ class DynamicColorPlugin {
         variant: variantCases.length,
         code: codeCases.length,
         surface: surfaceCases.length,
+        path: pathCases.length,
+        provenance: provCases.length,
       },
       failed: bad,
       // 失败的必须一眼看到 —— 锚表写错会让整个映射层变成噪音源
@@ -2689,6 +2834,16 @@ class DynamicColorPlugin {
         pass: surfaceCases.filter((c) => c.pass).length,
         total: surfaceCases.length,
         failures: surfaceCases.filter((c) => !c.pass),
+      },
+      pathSelfTest: {
+        pass: pathCases.filter((c) => c.pass).length,
+        total: pathCases.length,
+        failures: pathCases.filter((c) => !c.pass),
+      },
+      provenanceSelfTest: {
+        pass: provCases.filter((c) => c.pass).length,
+        total: provCases.length,
+        failures: provCases.filter((c) => !c.pass),
       },
       results,
     }, { exitCode: (bad === 0 && bindCases.every((c) => c.pass)) ? 0 : 2 });
@@ -2728,6 +2883,15 @@ class DynamicColorPlugin {
   };
 
   const index = createIndex(apiIndexDir);
+
+  // ── 索引溯源（P-69）：映射开工前先核 manifest，来历不明如实告警 ──
+  // 只在本机真能探到 SDK 元数据时才做版本比对（纯文件系统探测，不 spawn flutter）。
+  const manifestRes = await readJson(path.join(apiIndexDir, '_index-manifest.json'));
+  const localSdkProbe = manifestRes.value?.sdk ? await collectSdkAcrossRoots(null) : null;
+  const indexProvenance = {
+    apiIndexDir,
+    ...provenanceOf(manifestRes.value, localSdkProbe?.versions),
+  };
 
   const t2 = (triage.packages ?? []).filter((p) => p.type === 'T2');
   const results = [];
@@ -3064,6 +3228,7 @@ class DynamicColorPlugin {
     ok: true,
     generatedAt: new Date().toISOString(),
     apiIndexDir,
+    indexProvenance,
     t2Count: t2.length,
     generatedCount: results.filter((r) => r.ok).length,
     l3Gaps: gapCount,

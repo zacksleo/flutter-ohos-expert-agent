@@ -1,8 +1,16 @@
 {
   "schema": "flutter-ohos-expert/api-index@1",
   "ok": true,
-  "generatedAt": "2026-11-02T15:28:49.673Z",
+  "generatedAt": "2026-11-14T08:03:14.835Z",
   "sdkRoot": "/Applications/DevEco-Studio.app/Contents/sdk",
+  "sdk": {
+    "apiVersion": "26",
+    "platformVersion": "26.0.0",
+    "buildVersion": "26.0.0.105",
+    "compatibleSdkVersion": "26.0.0",
+    "displayName": "HarmonyOS 26.0.0",
+    "source": "default/sdk-pkg.json"
+  },
   "apiDirs": [
     "default/openharmony/ets/api",
     "default/hms/ets/api"
@@ -127,7 +135,7 @@
     "byCapability": "by-capability.json",
     "symbols": "symbols.jsonl",
     "namesZh": "names.zh.json",
-    "namesZhGenerated": true
+    "namesZhGenerated": false
   },
   "howToQuery": [
     "① 能力域定位：Android API 名 → by-capability.json 里的 syscap 候选",

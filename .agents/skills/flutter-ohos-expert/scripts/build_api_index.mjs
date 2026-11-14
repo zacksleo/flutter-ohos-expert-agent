@@ -36,8 +36,8 @@
 import path from 'node:path';
 import { readdir, readFile } from 'node:fs/promises';
 import {
-  isDir, isFile, readText, emit, parseArgs, main, ensureDir, writeJson,
-  exists,
+  isDir, isFile, readText, readJson, emit, parseArgs, main, ensureDir, writeJson,
+  exists, formatSdkVersion,
   isCliEntry,
 } from './shared/utils.mjs';
 
@@ -357,6 +357,65 @@ async function locateApiDirs(sdkRoot) {
   return found;
 }
 
+/**
+ * 把 SDK 元数据归一成可写进 manifest 的版本快照（P-69）。
+ *
+ * 两个文件的分工（本机实测）：
+ *   · `<sdk>/<version>/sdk-pkg.json` 的 `data` 层 → 权威版本 + 市场名（HarmonyOS 26.0.0）
+ *   · `<sdk>/<version>/openharmony/ets/oh-uni-package.json` → 旧版唯一来源（API 20 实测）
+ *
+ * `sdk-pkg.json` 优先：它的 displayName 是产品名，oh-uni 的只是分量名（Ets）。
+ * 反例锁在 A10：只有 oh-uni 时不能返回 null，也不能把 `6.0.0.47` 直接当 API 版本。
+ */
+export function parseSdkIdentity(sdkPkgValue, uniPkgValue = null) {
+  const sdkData = sdkPkgValue ? (sdkPkgValue.data ?? sdkPkgValue) : null;
+  const uniData = uniPkgValue ?? null;
+  const apiVersion = sdkData?.apiVersion ?? uniData?.apiVersion ?? null;
+  const platformVersion = sdkData?.platformVersion ?? uniData?.platformVersion ?? null;
+  if (apiVersion == null && platformVersion == null) return null;
+  return {
+    apiVersion: apiVersion == null ? null : String(apiVersion),
+    platformVersion: platformVersion ?? null,
+    // version 带构建号（26.0.0.105），只作溯源，不许直接塞 compatibleSdkVersion
+    buildVersion: sdkData?.version ?? sdkData?.sdkVersion ?? uniData?.version ?? null,
+    compatibleSdkVersion: formatSdkVersion(platformVersion, apiVersion),
+    displayName: sdkData?.displayName ?? uniData?.displayName ?? null,
+  };
+}
+
+/** 读本轮索引实际依据的 SDK 元数据；找不到就返回 null（manifest 里如实留空，不编造）。 */
+async function readSdkIdentity(sdkRoot, apiDirs) {
+  const sdkPkgCandidates = [path.join(sdkRoot, 'sdk-pkg.json'), path.join(sdkRoot, 'default', 'sdk-pkg.json')];
+  for (const d of apiDirs) {
+    // <version>/openharmony/ets/api → 上溯三级回到 <version>
+    sdkPkgCandidates.push(path.join(d, '..', '..', '..', 'sdk-pkg.json'));
+  }
+  let sdkPkg = null;
+  let sdkPkgPath = null;
+  for (const c of [...new Set(sdkPkgCandidates)]) {
+    if (!(await isFile(c))) continue;
+    const r = await readJson(c);
+    if (r.value) { sdkPkg = r.value; sdkPkgPath = c; break; }
+  }
+
+  let uniPkg = null;
+  let uniPath = null;
+  for (const d of apiDirs) {
+    // apiDirs 命中 .../ets/api 时，oh-uni-package.json 在它的上一级；兜底也查本级
+    for (const c of [path.join(path.dirname(d), 'oh-uni-package.json'), path.join(d, 'oh-uni-package.json')]) {
+      if (!(await isFile(c))) continue;
+      const r = await readJson(c);
+      if (r.value) { uniPkg = r.value; uniPath = c; break; }
+    }
+    if (uniPkg) break;
+  }
+
+  const id = parseSdkIdentity(sdkPkg, uniPkg);
+  if (!id) return null;
+  const source = sdkPkgPath ?? uniPath;
+  return { ...id, source: source ? path.relative(sdkRoot, source) : null };
+}
+
 async function mainFn() {
   // ── 自检 ──
   // 索引整个能力族映射的地基：4174 个 .d.ts 抽出来的符号就是"鸿蒙有没有这个能力"的唯一依据。
@@ -470,6 +529,27 @@ async function mainFn() {
         JSON.stringify(s.map((x) => `${x.name}@${x.line}`)));
     }
 
+    // A9 sdk-pkg.json 的 data 层优先于 oh-uni（displayName 必须是产品名，不是分量名）
+    {
+      const id = parseSdkIdentity(
+        { data: { apiVersion: '26', platformVersion: '26.0.0', version: '26.0.0.105', displayName: 'HarmonyOS 26.0.0' } },
+        { apiVersion: '26', platformVersion: '26.0.0', displayName: 'Ets' },
+      );
+      push('A9', 'sdk-pkg.json 优先：API 26 的 compatibleSdkVersion 是纯点分形态，displayName 取产品名',
+        id?.apiVersion === '26' && id?.compatibleSdkVersion === '26.0.0'
+          && id?.displayName === 'HarmonyOS 26.0.0' && id?.buildVersion === '26.0.0.105',
+        JSON.stringify(id));
+    }
+
+    // A10 反证：只有 oh-uni-package.json 的旧结构也必须识别，且 API 20 走括号形态
+    {
+      const id = parseSdkIdentity(null,
+        { apiVersion: '20', platformVersion: '6.0.0', version: '6.0.0.47', displayName: 'Ets' });
+      push('A10', '反证：无 sdk-pkg.json 时退回 oh-uni-package.json，API 20 → 6.0.0(20)',
+        id?.apiVersion === '20' && id?.compatibleSdkVersion === '6.0.0(20)' && id?.buildVersion === '6.0.0.47',
+        JSON.stringify(id));
+    }
+
     const failed = results.filter((r) => !r.pass);
     await emit({
       schema: 'flutter-ohos-expert/api-index-selftest@1',
@@ -503,6 +583,7 @@ async function mainImpl(args) {
   }
 
   const apiDirs = await locateApiDirs(sdkRoot);
+  const sdkIdentity = apiDirs.length ? await readSdkIdentity(sdkRoot, apiDirs) : null;
   if (!apiDirs.length) {
     await emit({
       schema: 'flutter-ohos-expert/api-index@1',
@@ -678,6 +759,9 @@ async function mainImpl(args) {
     ok: true,
     generatedAt: new Date().toISOString(),
     sdkRoot,
+    // 索引的版本依据（P-69）：只记可移植字段，不写机器绝对路径。
+    // 缺失即为 null —— 下游 gen_bridge 会把它当作"来历不可核"告警。
+    sdk: sdkIdentity,
     apiDirs: apiDirs.map((d) => path.relative(sdkRoot, d)),
     // manifest 始终写在 outDir 内部（path.join(outDir, '_index-manifest.json')），
     // 故相对自身 outDir === '.'，outputs 均为同级文件名 —— 不写绝对路径，保证可移植。

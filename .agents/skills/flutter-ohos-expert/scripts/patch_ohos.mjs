@@ -237,6 +237,21 @@ struct Index {
 `,
 };
 
+/**
+ * 把内置模板按指定 compatibleSdkVersion 渲染成 { 相对路径: 内容 }。
+ * 仅用于静态基线导出（scripts/export_templates.mjs），
+ * 运行时仍直接使用上面的 TEMPLATES，不读外部文件（AGENTS.md ④）。
+ */
+export function renderBuiltinTemplates(
+  compatibleSdkVersion = '26.0.0',
+  bundleName = 'com.example.flutter_ohos_app',
+) {
+  const vars = { compatibleSdkVersion, bundleName };
+  const out = {};
+  for (const [rel, render] of Object.entries(TEMPLATES)) out[rel] = render(vars);
+  return out;
+}
+
 // ─────────────────────────────────────────────────────────────
 // 二、工具函数
 // ─────────────────────────────────────────────────────────────

@@ -429,7 +429,7 @@ references/
   criteria-sources.md          ← 每条判据的出处与独立核实方式
   verification-protocol.md     ← 真机验证协议
 scripts/                       ← 确定性工具，全部 .mjs，零依赖
-assets/templates/              ← 三目录已建、内容待补；运行时模板内联在 scripts/（对照与补丁基线）
+assets/templates/              ✓ 35 个静态基线（api26/api20/plugin-bridge/ability）；运行时模板内联在 scripts/，本目录不参与生成
 evals/evals.json               ← 官方事实标准的用例集
 ```
 

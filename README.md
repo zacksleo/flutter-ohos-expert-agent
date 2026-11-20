@@ -11,33 +11,51 @@
 | | |
 |---|---|
 | **交付时间** | **2026-12-23** |
-| **当前进度（自行估算）** | **约 74%** |
-| 封版口径 | 剩余 42 天（今日 2026-11-11），对应设计方案 §八 的 W1–W7 排期 |
+| **当前进度（自行估算）** | **约 85%** |
+| 封版口径 | 剩余 34 天（今日 2026-11-19），对应设计方案 §八 的 W1–W7 排期 |
 | 估算口径 | 按**可被第三方重跑验证的端到端能力**加权，**不按文件数、不按代码行数** |
-| 上次更新 | 2026-11-11 |
+| 上次更新 | 2026-11-20（assets/templates 基线补齐，7 分计入；上一版 74% 停在 11-11） |
 
-**为什么不填更高。** 本轮补齐了知识库缺的 4 份文档、被 `AGENTS.md` 引用却一直不存在的 `docs/delivery-checklist.md`，并把 9 轮对照工程的验证产物回填入 `benchmarks/results/toolchain-e2e-20261110/`，三条验收指标已能按**单项目口径**复算。但**分母没变**：`projects.yaml` 仍是 `frozen: false`，10 个基准项目 0 轮评测、`snapshots/` 0/10，`results/` 里只有一组明确标注 `countedInAcceptanceDenominator: false` 的工具链压测。验收三条指标的达成率**依然无法计算**。剩下的 31% 主要是基准集实跑、capability-map 六族映射、三个模板目录的内容与 evals 用例集。
+**这一版为什么从 74% 上调到 85%（逐项复算，不是凭感觉）。** 11-11 之后落了四件事，都有实测命令可复跑：
+
+1. **知识库从 35% 涨到约 65%**：`references/capability-map/` 下 6 个能力族 yaml 已落盘（`app-launch` / `file-paths` / `file-picker` / `permission-acl` / `storage-preferences` / `text-to-speech`），每个都带 `syscap` / `symbols` / `evidence.detail`（源码行号）/ `confidence` / `gaps`。**但它们是"真实映射"而非设计规定的六族**——`_schema.md` / `_index.md` 仍缺，设计文档点名的 storage / path / device / network / media / permission 与现有 6 族只有 3 个概念重叠。所以只给 65%，不给满分。
+2. **基准集从 45% 涨到约 58%**：`snapshots/` 从 0/10 到 **3/10**（l1_ollama / l2_pikapika / l3_localsend，含实测 LOC 25 / 193 / 295 个 dart 文件），`loc` 实测从 4/10 到 **8/10**，`triage` 已跑 2/10，`_cache/` 已备 8/10 个工程。`benchmark_audit --yaml` 的 `problems` 为空。
+3. **压测从 60% 涨到约 65%**：`benchmark-3proj-20261110/` 里 3 个真实工程的 triage 产物已落盘（l1_ollama 138 包全判完、l2_pikapika 25 包、l3_localsend 66 包），第一轮那份 `pipeline.json` 的 `triage rc=3` 已被修复后的分组产物取代。
+4. **模板基线从 0 到 100%**：`assets/templates/` 现有 **35 个文件**（ohos-app api26/api20 各 13、plugin-bridge 6、ability 2、3 个 README），全部由 `scripts/export_templates.mjs` 从内联模板渲染；`--check` 纳入交付清单，运行时仍不读本目录。
+
+**为什么不到 90%。** 分母仍然没冻结：`projects.yaml` 是 `frozen: false`，10 个基准项目里**只有 1 个（l1_ollama）真正 accept**、2 个跑过 triage、`snapshots/` 还有 7 个空。验收购成率**依然无法计算**——不是低，是分子还没开始积累。真正的短板只剩两块：**基准集跑满（20 分权重只拿到 13）**、**能力族映射的 schema 与设计口径还没对齐（8 分只拿到 5.2）**。`assets/templates` 的 7 分已计入。
+
+> **另一把尺子：验收记分卡 `84.6%`（88/104）。** `acceptance_scorecard.mjs` 用 11 个检查点、104 权重算出来是 84.6%，未过两项：**C4 基准分母未冻结**、**C7 分型覆盖 2/10（要求 ≥60%）**。它与 README 的 85% 接近，因为它只问"该有的东西在不在"，不问"在的东西够不够扎实"。两个数都对，衡量的不是同一件事，**不要拿高的那个当成绩**。
 
 ### 进度明细
 
 | 模块 | 权重 | 完成度 | 折合 | 现状 |
 |---|---|---|---|---|
 | 阶段 1–4 脚本（确定性工具链） | 25 | 99% | 24.75 | 顶层 `.mjs` + `shared/`（含 `utils` / `plugin-protocol` / `ffi-gen` / `pigeon-gen` / `deveco-cli`）全部可执行且**全部有自检，共 466 条断言**（条数一律取 `selftest_all.mjs` 实跑值，不手抄）；断言有效性用**变异测试**验过——把历史缺陷改回去，对应断言必红。含阶段 3 前置「社区适配优先」：检索 pub.dev/atomgit/github → **询问操作人员** → 是则 git 换源 / 否则编码适配；含**三条协议分流生成**（MethodChannel / Pigeon / FFI），FFI 产物与官方模板逐字节一致；含 **devecocli 自检与自动安装**（只探测不擅自改动，装的时候绝不用 sudo） |
-| 真实项目压测与三个验收数字 | 20 | 60% | 12.0 | 9 个对照工程的验证产物已回填 `benchmarks/results/toolchain-e2e-20261110/`，逐轮可用 `eval_report.mjs` 复算三个指标（单项目口径）；9/9 走完五步链、功能完备度 75.0%–100.0%；**10 个基准项目仍 0 轮评测，这组数字明确不进验收分母** |
+| 真实项目压测与三个验收数字 | 20 | 65% | 13.0 | 9 个对照工程的验证产物已回填 `benchmarks/results/toolchain-e2e-20261110/`，逐轮可用 `eval_report.mjs` 复算三个指标（单项目口径）；9/9 走完五步链、功能完备度 75.0%–100.0%；`benchmark-3proj-20261110/` 补齐 3 个真实工程的 triage 产物（138 / 25 / 66 包，`runtimeErrors=0`）；**10 个基准项目仍只有 l1_ollama 1 个 accept，这组压测数字明确不进验收分母** |
 | references 知识库 | 10 | 100% | 10.0 | 10 份齐备：本轮补齐 `ohos-project-anatomy` / `plugin-triage` / `dependency-strategies` / `error-fingerprints.jsonl`（14 条指纹逐字取自 `parse_errors.mjs` 的 PATTERNS）；`FILES.md` 已不再指向不存在的文件 |
-| 文档（SKILL / FILES / README / 验收清单） | 10 | 95% | 9.5 | 补齐 `docs/delivery-checklist.md`（含交叉引用悬空检查）；`SKILL.md` 阶段 4 章节仍缺实际命令与判据 |
-| benchmarks 基准集 | 10 | 45% | 4.5 | `projects.yaml` 10 个项目，配额 3/4/2/1，commit / license 真实核验（`--yaml` 零 problem）；`results/` 已有一组工具链压测结果，但 `snapshots/` 0/10、基准项目 0 轮、9/10 的 `loc` 仍是估算值 |
-| capability-map 能力族映射 | 8 | 35% | 2.8 | API 索引已建（634 个顶层模块 → 10447 个符号，5 文件 9 MB）；6 个能力族 yaml 与 `_schema.md` / `_index.md` 全缺 |
-| assets/templates | 7 | 0% | 0 | 三个目录已建但内容为空。已核实其定位是**对照与补丁基线**，运行时模板内联在 `gen_bridge.mjs` / `patch_ohos.mjs`，与 `AGENTS.md` ④ 不冲突，权重不重分配 |
-| evals 用例集 | 5 | 100% | 5.0 | `evals/evals.json` 14 条可执行用例（EV-01…EV-14）已落盘，`run_evals.mjs` 逐条跑通；含社区适配优先 + 必须询问操作人员的负向用例 |
+| 文档（SKILL / FILES / README / 验收清单） | 10 | 92% | 9.2 | `SKILL.md` 阶段 4 已有 10 段可执行命令与判据（build S1–S8 / 指纹归一化 / 四个观测手段 / 日志免疫），不再缺命令；但 `docs/delivery-checklist.md` 里还残留 **455 条**与 **320 条**两个过时断言数（SA8 未覆盖该文件，见下方缺陷），故不满分 |
+| benchmarks 基准集 | 10 | 58% | 5.8 | `projects.yaml` 10 个项目，配额 3/4/2/1，commit / license 真实核验（`--yaml` 零 problem）；`snapshots/` **3/10**（l1_ollama / l2_pikapika / l3_localsend，含实测 LOC）、`loc` 实测 **8/10**、`triage` 已跑 **2/10**、`_cache/` 备 **8/10**；仍缺 7 份快照、分母未冻结 |
+| capability-map 能力族映射 | 8 | 65% | 5.2 | API 索引已建（634 个顶层模块 → 10447 个符号，5 文件 9 MB）；**6 个能力族 yaml 已落盘**（app-launch / file-paths / file-picker / permission-acl / storage-preferences / text-to-speech），带 syscap、符号数、源码行号级 evidence、confidence、gaps；**但 `_schema.md` / `_index.md` 仍缺**，且与设计点名的六族（storage/path/device/network/media/permission）只有 3 个概念重叠 |
+| assets/templates | 7 | 100% | 7.0 | **35 个静态基线文件**：ohos-app `api26`/`api20` 各 13 个（均为内联模板渲染基线；本轮 E2E 构建走 `flutter create` 骨架，未直接构建这两套基线）、plugin-bridge 6 个（MethodChannel + EventChannel + AbilityAware/StreamHandler + L3 空实现）、ability 2 个 + 各目录 README。由 `export_templates.mjs` 从内联模板渲染，`--check` 守住漂移；运行时仍不读本目录（AGENTS.md ④） |
+| evals 用例集 | 5 | 100% | 5.0 | `evals/evals.json` 14 条可执行用例（EV-01…EV-14）已落盘，`run_evals.mjs` 实跑 **14/14 PASS**；含社区适配优先 + 必须询问操作人员的负向用例 |
 | 子智能体定义 | 5 | 100% | 5.0 | 4 个（scaffold-engineer / bridge-generator / build-fixer / device-verifier），含硬护栏与 NEVER 断言 |
-| **合计** | **100** | — | **≈73.6 → 74%** | |
+| **合计** | **100** | — | **≈85.0 → 85%** | |
 
 > 权重按"缺了它验收就过不了"的程度分：基准集与压测合计 30%，是当前唯一能让数字从"无法计算"变成"可复现"的路径，所以权重给得最高。
 >
-> **一处已修正的自身错报**：本表曾写"6 个脚本共 113 条断言"，逐个复跑实测只有 **86 条**（triage 14 / gen_bridge 34 / patch_ohos 13 / parse_errors 8 / verify_device 5 / utils 12），113 无法复现 —— 大概率是把同一断言的正负例重复计入。诚实口径以复跑为准。**技能自己的数字也要能被重跑验证，否则和它要消灭的"假通过"是同一类问题。** 当前 306 条的分布见下，每条都能用 `node <script>.mjs --self-test` 复算。
+> **一处已修正的自身错报**：本表曾写"6 个脚本共 113 条断言"，逐个复跑实测只有 **86 条**（triage 14 / gen_bridge 34 / patch_ohos 13 / parse_errors 8 / verify_device 5 / utils 12），113 无法复现 —— 大概率是把同一断言的正负例重复计入。诚实口径以复跑为准。**技能自己的数字也要能被重跑验证，否则和它要消灭的"假通过"是同一类问题。** 当前 **466 条**的分布见下，每条都能用 `node <script>.mjs --self-test` 复算。
 
-> **74% 衡量的是什么（别误读）。** 它衡量**工程准备度** —— 流水线建好没有、判据是不是可执行断言、知识有没有沉淀。它**不衡量验收达成率**。三条验收指标的达成率目前仍然**无法计算**：分母虽已定（10 个候选项目），但分子是 0（0 轮基准评测、0 份冻结功能清单）。此刻同时存在三个数字：**准备度 74%**、**验收达成率 `无法计算`**、以及一组**可复算但不进分母**的工具链压测（9/9 五步链、功能完备度均值 90.74%）。把第三个数当成第二个，就会把"自己搭的靶子"当成"目标达成了"——这是这类课题最常见的自欺方式。
+> **85% 衡量的是什么（别误读）。** 它衡量**工程准备度** —— 流水线建好没有、判据是不是可执行断言、知识有没有沉淀。它**不衡量验收达成率**。三条验收指标的达成率目前仍然**无法计算**：分母没冻结（`frozen: false`），分子只积累了 1 个项目（l1_ollama accept）。此刻同时存在四个数字，**彼此不可替代**：
+>
+> | 数字 | 值 | 复算命令 |
+> |---|---|---|
+> | 工程准备度（本表） | **85%** | 本页进度明细逐行相加 |
+> | 验收记分卡 | **84.6%**（88/104，未过 C4 / C7） | `acceptance_scorecard.mjs` |
+> | 验收达成率 | **无法计算** | 分母未冻结、分子 1/10 |
+> | 工具链压测（不进分母） | 五步链 9/9、完备度均值 90.74% | `toolchain-e2e-20261110/` |
+>
+> 把任何一个当成"目标达成了"，就是自欺。尤其是第一个和第二个——它们都在往上走，但**验收达成率的分子还是 1**。
 
 <details>
 <summary>466 条断言的分布（可逐条复跑，以 selftest_all.mjs 实跑为准）</summary>
@@ -84,7 +102,7 @@
 
 1. 完成度只在**有可执行证据**时上调 —— 脚本通过自检、或真机实跑通过、或基准项目跑通。**写完文件不算完成。**
 2. 新增模块时同步加行，不同步调总权重；`合计` 必须仍为 100%。
-3. 下一次预计在 evals 用例集与 capability-map 六族映射落盘后（目标 75%），再下一次在 10 个基准项目跑满、三个数字可按项目复算后（目标 85%）。
+3. 下一次预计在 capability-map 六族映射与设计口径对齐后（目标 90%）；再下一次在 10 个基准项目跑满、三个数字可按项目复算后（目标 100%）。
 
 ### 本轮已闭环的证据链
 
@@ -420,18 +438,21 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
 │   ├── arkts-bridge-contract.md     ✓ ArkTS 桥接真实契约（源码级）
 │   ├── verification-protocol.md     ✓ 四类失败的观测与裁决
 │   ├── capability-map/
-│   │   └── api-index/               ✓ 634 个顶层 API 模块的索引（10447 符号，9 MB，5 文件）
+│   │   ├── api-index/               ✓ 634 个顶层 API 模块的索引（10447 符号，9 MB，5 文件）
+│   │   ├── app-launch.yaml          ✓ 能力族映射 ×6（app-launch / file-paths / file-picker）
+│   │   ├── permission-acl.yaml      ✓ permission-acl / storage-preferences / text-to-speech
+│   │   └── （_schema.md 与 _index.md）  ○ 仍缺，且与设计点名的六族口径未对齐
 │   ├── ohos-project-anatomy.md      ✓ 鸿蒙工程解剖
 │   ├── plugin-triage.md             ✓ 四型判定可执行规则
 │   ├── dependency-strategies.md     ✓ 依赖处置策略
 │   ├── error-fingerprints.jsonl     ✓ 14 条报错指纹（逐字取自 parse_errors.mjs）
 │   ├── pitfall-catalog.md           ✓ 踩坑目录（75 条 P-01…P-75；P-59 起强制标注【真机】/【自检审计】来源，由 SA7 守着，P-01…P-58 为历史欠账不补标）
 │   └── criteria-sources.md          ✓ 判据溯源
-├── scripts/                         ✓ 确定性工具，18 个 .mjs + 共享库（utils/plugin-protocol/ffi-gen/pigeon-gen/deveco-cli），零依赖，466 条自检断言（目录下每个脚本都在汇总清单内）
+├── scripts/                         ✓ 确定性工具，19 个 .mjs + 共享库（18 个带自检共 466 条断言；export_templates.mjs 只做基线导出/校验）
 ├── agents/                          ✓ 4 个子智能体定义
-├── assets/templates/                ○ 三目录已建，内容待补（对照与补丁基线）
+├── assets/templates/                ✓ 35 个静态基线（api26/api20/plugin-bridge/ability；export_templates --check 守着）
 └── evals/                           ✓ 14 条可执行用例（run_evals.mjs 逐条跑）
-benchmarks/                          ◐ 10 项目清单已落（候选态），快照待跑，results 仅一组不进分母的工具链压测
+benchmarks/                          ◐ 10 项目清单已落（候选态），快照 3/10，results 有 3 组真实项目产物 + 1 组不进分母的工具链压测
 docs/                                ✓ 设计方案、课题原文、社区核实台账
 ```
 

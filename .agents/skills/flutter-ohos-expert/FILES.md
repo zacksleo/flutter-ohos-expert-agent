@@ -39,6 +39,9 @@
 
 **合计 466 条断言，全绿才算可提交。**
 
+> 另有 `scripts/export_templates.mjs`：无 `--self-test`，只做 `assets/templates` 的 `--write` / `--check`；
+> 不进入 `SCRIPT_LIST`，也不计入 466 条断言。
+
 @note **上表逐行相加是 474，不是 466 —— 差的 8 条就是 `selftest_all` 自己那行。** runner 报告的 `scripts=18 / totalAssertions=466` 只统计它 spawn 的 18 个脚本，不含自身；而上表把它也列了一行（它确实有自检要跑）。两个数都对，口径不同：正文一律引用 **466**（与实跑输出对齐），看到表格加出 474 时不要以为哪里抄错了。
 
 > 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值，并由 `selftest_all.mjs` 统一汇总，杜绝手抄漂移。
@@ -113,11 +116,17 @@
 
 ### references/capability-map/
 
-@note 当前**只有 api-index 数据落盘**（5 个文件，9 MB）。映射表本身尚未落盘：
-_schema.md、_index.md 与 storage / path / device / network / media / permission 六个能力族 yaml
-均在 README 进度明细里记为未完成（8% 权重 / 35%），运行时不要尝试读取它们。
-这 8 份不写进本文件的路径清单，避免白名单指向不存在的文件。
+@note **api-index（5 文件 9 MB）+ 6 个能力族 yaml 已落盘**；但 `_schema.md` 与 `_index.md`
+仍缺，且现有 6 族（app-launch / file-paths / file-picker / permission-acl / storage-preferences /
+text-to-speech）**与设计文档点名的六族（storage / path / device / network / media / permission）
+只有 3 个概念重叠**。所以：查单个能力族可以读，**不要假设六族齐备**；找不到的族如实说"未落盘"。
 
+- `references/capability-map/app-launch.yaml` — 拉起外部应用 / 打开链接（url_launcher）。
+- `references/capability-map/file-paths.yaml` — 沙箱路径（path_provider）。
+- `references/capability-map/file-picker.yaml` — 文件选择器。
+- `references/capability-map/permission-acl.yaml` — 权限申请与 ACL。
+- `references/capability-map/storage-preferences.yaml` — 键值存储（shared_preferences）。
+- `references/capability-map/text-to-speech.yaml` — 语音合成。
 - `references/capability-map/api-index/by-capability.json` — syscap → 模块列表（约 300 个能力域）。
 - `references/capability-map/api-index/by-module.json` — 模块 → kit / syscap / permission / since / 导出符号。
 - `references/capability-map/api-index/symbols.jsonl` — 每个导出符号一行，含签名、since、permission、throws。
@@ -137,13 +146,18 @@ _schema.md、_index.md 与 storage / path / device / network / media / permissio
 
 ## assets/templates/
 
-@note 三个目录已建、各放一个 `.gitkeep` 占位（git 不跟踪空目录，fresh clone 靠它保住路径），内容仍为空（README 进度明细记 0%）。它们是**对照与补丁基线**，
-不参与运行时代码生成 —— 生成模板按 `AGENTS.md` ④ 内联在 `gen_bridge.mjs` / `patch_ohos.mjs`
-里，因此与「模板内联」的硬约定并不冲突，无需把这份权重挪走。
+@note 本目录是**静态基线**：由 `scripts/export_templates.mjs` 从 `patch_ohos.mjs` /
+`gen_bridge.mjs` 的内联模板渲染生成，运行时**不读取**（AGENTS.md ④）。
+`--check` 已纳入 `docs/delivery-checklist.md`，漂移即失败。
 
-- `assets/templates/ohos-app/` — `ohos/` 工程骨架（API20 / API26 两套）。优先用 `flutter create . --platforms ohos` 生成，此处供对照与补丁基线。
-- `assets/templates/plugin-bridge/` — 插件桥接骨架（ArkTS 三接口，已与 embedding har 源码互证）。
-- `assets/templates/ability/` — EntryAbility 变体（单 Ability / 混合开发）。
+- `ohos-app/api26/` — 13 个文件，`compatibleSdkVersion=26.0.0`；由内联模板渲染，**本轮 E2E 未直接构建本基线**（E2E 走 `flutter create` 骨架）。
+- `ohos-app/api20/` — 13 个文件，`6.0.0(20)`；同一模板渲染的基线，**未构建验证**。
+- `plugin-bridge/` — 6 个文件 + README；固定 fixture（MethodChannel + EventChannel +
+  AbilityAware），生成的类实现 `FlutterPlugin` / `MethodCallHandler` / `AbilityAware` / `StreamHandler`，
+  全 L3 空实现带 `UnimplementedError` 与 capability 名。
+- `ability/EntryAbility.ets` — 已验证的单 Ability 入口（来自内联模板）。
+- `ability/MixedEntryAbility.md` — 混合开发契约说明，**未构建验证**，不是可编译模板。
+- 生成/校验：`node scripts/export_templates.mjs --write|--check`（默认 `--check`）。
 
 ## evals/
 

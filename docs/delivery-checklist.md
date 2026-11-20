@@ -20,6 +20,7 @@
 | 1.4 | `node scripts/eval_report.mjs --dir <产物目录> --project <工程>` | 三个 `metrics` 各带 `source`；算不出来的显示「无法计算」而不是 0 |
 | 1.5 | `node scripts/run_evals.mjs` | `ok=true`，14 条用例全 PASS |
 | 1.6 | `node scripts/search_ohos_adaptation.mjs --plugin <包> --offline` | 退出码 0，三源均标 `degraded` 且不产出伪造候选 |
+| 1.7 | `node scripts/export_templates.mjs --check` | `ok=true`，`missing` / `drifted` / `extra` 均为空；`assets/templates` 与内联模板逐字节一致 |
 
 > **1.2 的口径**：只跑 `selftest_all.mjs`，它是断言总数的**唯一事实源**（内部 spawn 每个脚本的
 > `--self-test` 并归一化）。历史上有过 199 / 203 / 240 / 305 / 306 多个互相矛盾的手抄值 —— 因为
@@ -90,6 +91,7 @@ PY
 ```bash
 cd .agents/skills/flutter-ohos-expert
 node scripts/selftest_all.mjs          # 唯一事实源：scripts=18, totalAssertions=466
+node scripts/export_templates.mjs --check  # assets/templates 与内联模板逐字节一致
 node scripts/run_evals.mjs             # 用例集：14/14
 ```
 

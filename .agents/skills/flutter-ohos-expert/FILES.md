@@ -20,7 +20,7 @@
 | `node "$SKILL_DIR"/scripts/shared/utils.mjs --self-test` | 84 | U1–U19：`run()` 超时必须返回、指纹稳定性、`formatSdkVersion`、critical skip 等价替代、多安装位置/旧结构 SDK 探测、跨根聚合、U14 环境无关（不锁 SDK 命中层级）；**另聚合三套协议断言**：PR1–PR14 协议判定、FF1–FF19 FFI 生成、PG1–PG31 Pigeon 生成。**84 = 19 + 14 + 19 + 31 + 1（U20 isCliEntry 符号链接入口）**，此数由 `selftest_all.mjs` 实跑得出 |
 | `node "$SKILL_DIR"/scripts/triage_plugins.mjs --self-test` | 37 | N1–N10 负向断言（含联邦插件形态与适配包版本对齐）；**GATE 4 条：Gate 2 结论必须是纯函数** —— 空 `packages` 时 `coverage=null`（不是 1）、`reason` 不得说「均有明确结论」、`open` 必须为 false、有未判定项时 coverage 如实反映比例（变异验证：把空集 coverage 改回 1 → GATE 红） |
 | `node "$SKILL_DIR"/scripts/gen_bridge.mjs --self-test` | 86 | **锚表 35 + bind 13 + variant 8 + code 4 + surface 20 + path 2 + provenance 4**（`breakdown` 字段分项自证）。**PATH1/PATH2** 锁默认 api-index 路径解析（含空格/中文的 URL 必须解码）；**PROV1–PROV4** 锁索引溯源（manifest 缺失/无 SDK 版本/版本一致/版本不一致四种形态）。锚表结构与 API 索引命中、绑定/幂等/C10（有通道就必须有方法映射）、B11–B13 协议感知 pubspec 补丁、**D1–D20 通道与方法提取**（Pigeon 4 方法同名变量必须提 4 条 / 常量间接 / 变量→变量别名链 / 别名成环不死循环 / 去重合并但吞不掉方法 / **`.send()` 方法提取** / 声明未用不算方法 / 非通道构造不误抓）；**D16–D20 是 P-67 的回归锁**：`OptionalMethodChannel` + 跨行构造必须提取 / `kind` 必须归一化为 `MethodChannel`（否则下游 5 处按 `kind` 精确相等判断会静默丢弃）/ 归一化后仍须保留原始类名 `chanClass`（Optional 对"未注册"返回 null 不抛，语义与 MethodChannel 不同）/ 通道名与方法名都在常量里时方法也要挂上 / **不存在的 `OptionalEventChannel` 不得臆造**（负向） |
-| `node "$SKILL_DIR"/scripts/patch_ohos.mjs --self-test` | 26 | 纯函数（路径/版本/模块声明/bundleName 至少 3 段） |
+| `node "$SKILL_DIR"/scripts/patch_ohos.mjs --self-test` | 28 | 纯函数（路径/版本/模块声明/bundleName 至少 3 段） |
 | `node "$SKILL_DIR"/scripts/parse_errors.mjs --self-test` | 8 | 指纹稳定性为主 |
 | `node "$SKILL_DIR"/scripts/verify_device.mjs --self-test` | 21 | 证书链 SPKI（含一条反证）、V6 免疫日志剔除 E2E 行、V6 真实异常仍保留、V9 伪 UNSUPPORTED 识别与合法 UNSUPPORTED 不误报、V9 PASS 行未求值对象（用例假成功）识别 |
 | `node "$SKILL_DIR"/scripts/eval_report.mjs --self-test` | 17 | 闸门必须进 blocker、单项 FAIL 不得被平均分掩盖、缺证据不得算通过、产物清单证据回退、评测输入形态与审计对象校验（E16/E17） |
@@ -37,9 +37,9 @@
 | `node "$SKILL_DIR"/scripts/run_evals.mjs --self-test` | 6 | ★ 未知 expect 键必须判失败（曾静默通过）、ok/断言数/断言 id/字段/检查点各自的正负例 |
 | `node "$SKILL_DIR"/scripts/selftest_all.mjs --self-test` | 8 | 清单文件存在性、三字段归一化、失败不洗白（含 ok=false 缺 fail 字段反证）、utils 真实输出带 fail 字段实跑核验；**SA6 踩坑编号连续无洞无重复**、**SA7 P-59 起条目必须标【真机】/【自检审计】且历史条目不许事后补标**（变异验证：去掉一条标记 → SA7 点名该条；删掉中间一条 → SA6 报 `缺=60`）、**SA8 文档数字治理**（FILES.md 逐行条数 / 合计、README 两处合计、踩坑条数与最大编号必须与实跑一致） |
 
-**合计 464 条断言，全绿才算可提交。**
+**合计 466 条断言，全绿才算可提交。**
 
-@note **上表逐行相加是 472，不是 464 —— 差的 8 条就是 `selftest_all` 自己那行。** runner 报告的 `scripts=18 / totalAssertions=464` 只统计它 spawn 的 18 个脚本，不含自身；而上表把它也列了一行（它确实有自检要跑）。两个数都对，口径不同：正文一律引用 **464**（与实跑输出对齐），看到表格加出 472 时不要以为哪里抄错了。
+@note **上表逐行相加是 474，不是 466 —— 差的 8 条就是 `selftest_all` 自己那行。** runner 报告的 `scripts=18 / totalAssertions=466` 只统计它 spawn 的 18 个脚本，不含自身；而上表把它也列了一行（它确实有自检要跑）。两个数都对，口径不同：正文一律引用 **466**（与实跑输出对齐），看到表格加出 474 时不要以为哪里抄错了。
 
 > 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值，并由 `selftest_all.mjs` 统一汇总，杜绝手抄漂移。
 > 上表数字也会漂移（本轮就因新增协议断言从 320 涨到 380）。**以 `selftest_all.mjs` 输出为唯一准绳**，本表仅作参考分布。
@@ -74,7 +74,7 @@
 
 ### 阶段 2′ · 脚手架
 
-- `scripts/patch_ohos.mjs` — `ohos/` 生成与补丁：build-profile / module.json5 / har 归集校验 / 签名前置。优先 `flutter create . --platforms ohos`（版本自洽），失败且骨架不完整才降级内置模板并**显式标注代价**。含 `--self-test`（20 条纯函数单测）与 H1–H3 / S1–S3 检查。
+- `scripts/patch_ohos.mjs` — `ohos/` 生成与补丁：build-profile / module.json5 / har 归集校验 / 签名前置。优先 `flutter create . --platforms ohos`（版本自洽），失败且骨架不完整才降级内置模板并**显式标注代价**。含 `--self-test`（28 条纯函数单测）与 H1–H3 / S1–S3 检查。
 
 ### 阶段 3 前置 · 社区适配优先（检索 → 询问操作人员 → 换源/编码适配）
 
@@ -106,7 +106,7 @@
 - `references/plugin-triage.md` — **判型有疑问时读**。四型可执行规则 + 误判反例。
 - `references/arkts-bridge-contract.md` — **写 ArkTS 桥接前必读**。逐字取自 embedding har 源码与官方模板的接口契约。含"怎么自己复核"命令、9 条易错契约点、以及§10 已知未覆盖清单。
 - `references/dependency-strategies.md` — **处理 T0 时读**。联合插件三形态 + `dependency_overrides` 陷阱。
-- `references/pitfall-catalog.md` — **遇到怪现象时先 Grep 这里**。只收复现过并修好的条目，现 **69 条**（P-01…P-69，编号连续无断号），按「依赖形态 / 桥接外设 / 构建签名 / 日志验证 / 第三方适配包与 SDK 兼容 / 对照测试实测 / 多协议生成」分组编号。每条标注来源：`【真机】`（设备上实跑到的，带 hilog/栈）或 `【自检/审计】`（脚本自检、变异测试或源码审计抓出的，带可复跑命令与实际输出）—— 后者不降级，P-52/P-56/P-59 都是这条路径抓到的且已固化成会红的断言。每条六字段：现象 / 复现条件 / 根因 / 判别 / 修法 / 可自动化；`可自动化=是` 的标注了对应断言编号。文末"待验证清单"收已被怀疑但未实测的条目，**不许写进正文**。
+- `references/pitfall-catalog.md` — **遇到怪现象时先 Grep 这里**。只收复现过并修好的条目，现 **75 条**（P-01…P-75，编号连续无断号），按「依赖形态 / 桥接外设 / 构建签名 / 日志验证 / 第三方适配包与 SDK 兼容 / 对照测试实测 / 多协议生成」分组编号。每条标注来源：`【真机】`（设备上实跑到的，带 hilog/栈）或 `【自检/审计】`（脚本自检、变异测试或源码审计抓出的，带可复跑命令与实际输出）—— 后者不降级，P-52/P-56/P-59 都是这条路径抓到的且已固化成会红的断言。每条六字段：现象 / 复现条件 / 根因 / 判别 / 修法 / 可自动化；`可自动化=是` 的标注了对应断言编号。文末"待验证清单"收已被怀疑但未实测的条目，**不许写进正文**。
 - `references/error-fingerprints.jsonl` — 构建报错时查指纹 → 修复算子。
 - `references/criteria-sources.md` — **被质疑判据时读**。每条判据的出处、核实方式、复现命令。
 - `references/verification-protocol.md` — 真机验证协议与留证格式。

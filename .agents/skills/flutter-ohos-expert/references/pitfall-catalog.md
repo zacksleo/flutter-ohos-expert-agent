@@ -1552,9 +1552,155 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
 
 ---
 
+### P-70 【自检/审计】T3 的 `generate-degraded-stub` 动作只写在 triage 里，没有任何脚本实现它
+
+- **现象**：一个含 2 个 T3 包（`jni` / `jni_flutter`）的真实工程跑完阶段 3，
+  `gen_bridge` 返回 `ok=true`、`generatedCount=0`、`byProtocol={}`、`surface.packages=[]`，
+  而 `gate.open=true`（reason 为「骨架校验全通过；L3 缺口 0 条」）。
+  磁盘上 `ohos/` 下**没有任何 `jni` 相关文件**。
+- **复现命令**：
+  ```bash
+  # triage 明确规划了这个动作
+  node -e "const t=require('$R/triage.json');
+    console.log(t.packages.filter(p=>p.type==='T3').map(p=>p.actions.map(a=>a.op)))"
+  # → [ [ 'generate-degraded-stub' ], [ 'generate-degraded-stub' ] ]
+
+  # gen_bridge 只认 T2，T3/T0 一个分支都没有
+  grep -nE "'T3'|'T0'" gen_bridge.mjs      # → 无命中
+  grep -n 'p.type === ' gen_bridge.mjs     # → 只有 p.type === 'T2'
+  ```
+- **根因**：`gen_bridge.mjs:2896` 只筛 `type === 'T2'`；`T0` 由 `patch_ohos.mjs` 的
+  `t0-ohos-deps` 步骤承接（有实现），**唯独 `T3` 的 action 无人消费**。
+  `gapCount` 由 `results[].mappings[].level==='L3'` 求和，而 T3 包根本没进 `results`，
+  于是缺口恒为 0 —— **空集合让 Gate 变绿**，与 P-57 同族。
+- **为什么这是硬缺陷**：`SKILL.md:442` 明确承诺「T3 的空实现要抛带能力名的 `UnimplementedError`，
+  不是让它在运行时静默炸成 `MissingPluginException`」。这是本课题**最低承诺**，
+  现在等于没兑现：T3 包被静默忽略，真机上仍是 `MissingPluginException`。
+- **修法**：`gen_bridge` 增加 T3 分支，按 action 的 `requirement` 生成可诊断桩
+  （抛 `UnimplementedError('<能力名>')`），并让 `l3Gaps` 把 T3 包计入缺口数；
+  Gate 在「有 T3 包但生成 0 个桩」时必须关闭。
+- **可自动化**：是。需补断言：**T3 包存在时必须至少有对应数量的降级桩，否则 Gate 关闭**。
+
+---
+
+### P-71 【自检/审计】ohpm 建符号链接前不建父目录，报 `00625004 SymLink Dir Failed` / EIO
+
+- **现象**：`flutter build hap` 在 S3 卡死，报
+  `Error: 00625004 SymLink Dir Failed` +
+  `00613005 ... symlink, code: EIO, details: No such file or directory (os error 2)`。
+  目标目录（`oh_modules/.ohpm/@ohos+hypium@1.0.6/oh_modules/@ohos/hypium`）**实际存在且内容齐全**。
+- **复现条件**：`ohos/oh_modules/@ohos/` 这个父目录不存在时必现。
+  ohpm 直接 `link(目标, oh_modules/@ohos/hypium)`，而它不会先 `mkdir -p oh_modules/@ohos`。
+- **修法（手工解药，验证过）**：
+  ```bash
+  cd <project>/ohos
+  mkdir -p oh_modules/@ohos
+  ohpm install          # 若仍报错，还要 mkdir -p oh_modules/.ohpm/oh_modules/@ohos
+  # → install completed in 0s 295ms
+  ```
+- **判别**：报 `SymLink Dir Failed` 且 `EIO/ENOENT` 时，**先去 `ls -ld` 报错路径的父目录**，
+  不要怀疑 SDK 或工程配置。手工 `ln -s` 到同一目标能成功，就证明不是权限、不是路径特殊字符。
+- **可自动化**：是。`build.mjs` 的 S3 前置可加一条「确保 `oh_modules/@ohos` 与
+  `.ohpm/oh_modules/@ohos` 存在」，或 parse_errors 把该错误码归到「补父目录后重试」算子。
+
+---
+
+### P-72 【自检/审计】上游 `*_ohos` 适配包的 `oh-package.json5` 声明 `file:libs/flutter.har` 但包内不带该文件
+
+- **现象**：T0 换源到 `path_provider_ohos@2.2.1` / `shared_preferences_ohos@2.2.0` 后，
+  S2b 拦下：「`oh-package` 声明 `file:libs/flutter.har` 但文件不存在 —— ohpm 会静默回落 registry
+  拉一个未知版本，构建结果取决于那个版本声明了什么」。
+- **复现命令**：
+  ```bash
+  cat ~/.pub-cache/hosted/pub.dev/path_provider_ohos-2.2.1/ohos/oh-package.json5
+  # → "dependencies": { "@ohos/flutter_ohos": "file:libs/flutter.har" }
+  ls ~/.pub-cache/hosted/pub.dev/path_provider_ohos-2.2.1/ohos/libs/   # → 不存在
+  ```
+- **根因**：适配包把 har 当"本地依赖"声明，但 pub 包不收二进制，发布时没带 `libs/flutter.har`。
+  这是**上游包缺陷**，不是本 Skill 的；S2b 拦得对。
+- **修法**：从 SDK 引擎目录复制一份进去（本机实测可用）：
+  ```bash
+  cp $FLUTTER/bin/cache/artifacts/engine/ohos-arm64-release/flutter.har \
+     <pkg>/ohos/libs/flutter.har
+  ```
+- **判别**：同一包在 `pub-cache` 下**可能有两份**（`pub.dev` 与镜像 `pub.flutter-io.cn`），
+  补 har 必须补**实际被解析的那一份**；补错副本时 S2b 会继续报同一句话，容易误判成"修法无效"。
+- **可自动化**：部分。S2b 已能检出并给出修法；自动复制需谨慎（会改 pub-cache，属于跨边界写）。
+
+### P-73 【自检/审计】新装 Flutter SDK 不自带 `flutter.har`，Gate3 曾把"从零安装"锁死
+
+- **现象**：新装 oh-flutter SDK（`bin/cache/artifacts/engine` 下只有宿主产物）+ `flutter create --platforms ohos` 出来的新工程，
+  跑 `patch_ohos.mjs` 得到 `har.action="unresolved"`、`gate.open=false`，
+  reason 为「SDK 下未找到 flutter.har：build.mjs S2 必然拦截」，而 nextAction 却在讲签名——
+  从零用户会去修一个并不存在的问题。
+- **复现命令**：
+  ```bash
+  # 刚装好的 SDK：har 数量为 0（har 不是 git 仓库的一部分）
+  find <flutter>/bin/cache/artifacts/engine -name flutter.har | wc -l   # → 0
+
+  # 新工程直接跑 patch：旧实现的 Gate3 会关
+  node "$SKILL_DIR"/scripts/patch_ohos.mjs --project <fresh_app> --out /tmp/p
+  # → gate.open=false, reason="SDK 下未找到 flutter.har…"
+  ```
+- **根因**：`flutter.har` 由 `flutter precache --ohos` 或首次 `flutter build hap` 下载，
+  不在 SDK 仓库里；而流水线顺序是 patch → build，用 har 当 Gate3 硬前置就形成环：
+  patch 等 har → har 等 build → build 排在 patch 之后。源码里那条注释也写明"卡在这里会让流程死锁"。
+- **修法**：先跑 `flutter precache --ohos`（实测 **8s 补齐 6 个变体**：arm64/x64 × debug/profile/release）；
+  patch 已把 har 降级为 warning，Gate3 不再因它关闭，并在 nextAction 里直接给出 precache 命令。
+- **判别**：`harCollectionStep.action === 'unresolved'` 且 Gate3 的硬失败**仅此一项** → 就是这个坑；
+  若同时有签名/版本失败，仍应按那些错误处理。
+- **可自动化**：是。P27（har 缺失不得单独关闸）与 P28（签名失败仍须关闸）为负向/正向成对断言。
+
+### P-74 【自检/审计】`~/.ohos/config` 存在但缺 `material/` 子目录时 SignHap 报 00308018 ENOENT
+
+- **现象**：`flutter build hap` 已产出 107MB 的 unsigned hap，随后在 `:entry:default@SignHap` 失败：
+  ```
+  Error Code: 00308018 Unknown Error
+  ENOENT: no such file or directory, stat '<HOME>/.ohos/config/material'
+  ```
+- **复现条件**：把已有签名材料只复制 `*.p12` / `*.p7b` / `*.cer` 到新 HOME 的 `.ohos/config`，
+  没有复制同级的 `material/` 目录。实测 `material/` 只有 20KB，很容易在"只拷证书"时漏掉。
+- **根因**：DevEco 的签名材料不只有三件套；`material/` 是签名工具使用的材料索引，
+  SignHap 会直接 `stat` 这个路径，父目录不存在就 ENOENT，错误码却显示为未知错误 00308018。
+- **修法**：复制**整个** `~/.ohos/config/`（含 `material/`），或让 DevEco Studio 保存一次 Signing Configs 由它生成。
+- **判别**：00308018 + ENOENT 指向 `config/material` → 缺目录，不是证书过期、密码错误或 profile 与 bundleName 不匹配。
+- **可自动化**：部分。`doctor` 的 `env.signing.materials` 目前只看目录是否存在，可补一条"material 子目录"检查。
+
+### P-75 【自检/审计】DevEco Code 每次工具调用是新 shell，`export` 不跨命令保留 → patch 选到没有 har 的 Flutter SDK
+
+- **现象**：在 DevEco Code 里让 agent 跑四阶段。第一条命令 export 了
+  `PATH=<目标 Flutter>/bin:$PATH`，doctor 正确；后续 triage/patch 只 export 了
+  `SKILL_DIR` 与工程根。patch 的 `resolveFlutter()` 在 PATH 里找不到 flutter，
+  回落到 `~/fvm/versions/nutpi/3.50.0+ohos-1.0.0`（版本最高），而该 SDK 没有
+  `flutter.har` → `harRequiredApi=null` → `compatibleSdkVersion` 按候选最低 API 选成
+  `6.0.0(20)`。
+- **复现命令**：
+  ```bash
+  cd <project>
+  # A. 不内联 PATH（模拟"上一条 export 丢失"）
+  node "$SKILL_DIR"/scripts/patch_ohos.mjs --project . --triage .flutter-ohos/triage.json --out /tmp/a
+  # → sdk.compatibleSdkVersion="6.0.0(20)", sdk.harRequiredApi=null
+  # → warnings: 当前 Flutter（fvm:nutpi/3.50.0+ohos-1.0.0…）下读不到 flutter.har…
+
+  # B. 每条命令内联 PATH
+  PATH=<目标 Flutter>/bin:$PATH OHOS_SDK_HOME=/Applications/DevEco-Studio.app/Contents/sdk     node "$SKILL_DIR"/scripts/patch_ohos.mjs --project . --triage .flutter-ohos/triage.json --out /tmp/b
+  # → sdk.compatibleSdkVersion="6.1.1(24)", sdk.harRequiredApi=24，warnings=[]
+  ```
+- **根因**：DevEco Code 的 shell 工具每次调用是独立进程，不保证继承上一条命令的 `export`；
+  而 Skill 文档默认"在一个 shell 里 export 一次"。fvm 里版本号最高的 SDK 未必有 ohos
+  engine 产物，于是"选最新"反而选到不可用的那一套。
+- **修法**：每条命令都在**同一行内联** `PATH` / `OHOS_SDK_HOME` / `PUB_CACHE`，
+  或写 `env.sh` 并在每条命令前 `source`。patch 已新增 warning：读不到 har 时明确打印
+  当前 Flutter 的 source/path 与降级后的 API，避免静默选错。
+- **判别**：patch 的 warnings 出现「当前 Flutter（…）下读不到 flutter.har：compatibleSdkVersion
+  只能按候选最低 API 选择（本次 6.0.0(20)）」——不是 SDK 装错了，是这条命令的 PATH 不对。
+- **可自动化**：部分。warning 已固化；`resolveFlutter()` 仍按版本/HTTPS/setup 打分，
+  未把"该 SDK 是否有 har"纳入评分，这是下一步可改进项。
+
+---
+
 ## 待验证清单
 
 以下是**已被怀疑但没有实测到**的条目，**不进上面的正文**，等真机复现后再转正：
 
-- 纯命令行环境缺 `~/.ohos/config` 时首次构建挂在签名（目前只做过源码侧核实，未复现）。
 - `dependency_overrides` 在无版本冲突时不生效（设计期记录，本仓库尚未实际触发）。

@@ -804,6 +804,26 @@ export function extractPermissionHints(logText) {
   return hints;
 }
 
+/**
+ * Gate3 的硬失败项。抽成纯函数是为了能被 runPatchSelfTest 直接断言。
+ * ★ 刻意不包含 "har 尚未下载"：新装 SDK 第一次跑时 har 必然不存在，
+ *   而它要靠 flutter precache --ohos / 首次 flutter build hap 才会产生。
+ *   把 har 放进硬失败会让从零安装死锁：patch 等 har → har 等 build → build 排在 patch 之后。
+ */
+export function computeGateHardFailures({
+  signingChecks = [],
+  scaffoldPath = null,
+  compatibleSdkVersion = null,
+  versionBlocker = null,
+} = {}) {
+  return [
+    ...signingChecks.filter((c) => !c.info && !c.pass).map((c) => `签名前置 ${c.id}：${c.name}`),
+    ...(scaffoldPath === null ? ['脚手架未生成'] : []),
+    ...(compatibleSdkVersion === null ? ['未能从 sdk-pkg.json 读到 compatibleSdkVersion'] : []),
+    ...(versionBlocker ? [versionBlocker] : []),
+  ];
+}
+
 async function mainFn() {
   const args = parseArgs();
   const projectDir = path.resolve(args.project ?? args._[0] ?? '.');
@@ -1216,14 +1236,15 @@ async function mainFn() {
 
   // ── Gate 3 判定 ──
   // ★ 闸门只卡"骨架与签名前置"，不卡 har —— 首次跑时 har 必然还没有，
-  //   那是 flutter build hap 的产物，属于阶段 4。卡在这里会让流程死锁。
-  const hardFailures = [
-    ...signing.checks.filter((c) => !c.info && !c.pass).map((c) => `签名前置 ${c.id}：${c.name}`),
-    ...(scaffoldPath === null ? ['脚手架未生成'] : []),
-    ...(compatibleSdkVersion === null ? ['未能从 sdk-pkg.json 读到 compatibleSdkVersion'] : []),
-    ...(versionBlocker ? [versionBlocker] : []),
-    ...(harCollection.action === 'unresolved' ? ['SDK 下未找到 flutter.har：build.mjs S2 必然拦截，先补齐 SDK engine 产物'] : []),
-  ];
+  //   那是 flutter precache --ohos / 首次 flutter build hap 的产物，属于阶段 4。
+  //   卡在这里会让流程死锁：patch 等 har → har 等 build → build 又排在 patch 之后。
+  //   实测复现：新装 3.47.9-ohos-1.0.0 + flutter create 出来的工程 → har=unresolved，Gate3=false。
+  const hardFailures = computeGateHardFailures({
+    signingChecks: signing.checks,
+    scaffoldPath,
+    compatibleSdkVersion,
+    versionBlocker,
+  });
 
   const payload = {
     schema: 'flutter-ohos-expert/patch-ohos@1',
@@ -1256,15 +1277,23 @@ async function mainFn() {
       reason: hardFailures.length ? hardFailures.join('；') : '骨架合法 + 版本自洽 + 签名前置就绪',
       nextAction: hardFailures.length
         ? '按 steps / signing.checks 的 detail 修复；签名问题优先用 DevEco Studio 保存一次 Signing Configs'
-        : '进入阶段 3：node scripts/build_api_index.mjs 然后 node scripts/gen_bridge.mjs',
+        : (harCollection.action === 'unresolved'
+          ? '先执行 flutter precache --ohos 补齐 engine 产物（实测约 8s），再进入阶段 3'
+          : '进入阶段 3：node scripts/build_api_index.mjs 然后 node scripts/gen_bridge.mjs'),
       note: harCollection.action === 'unresolved'
-        ? 'har 是 build.mjs S2 的硬前置：SDK 下没找到 flutter.har，闸门必须关'
+        ? '新装 SDK 尚未下载 engine 产物（flutter.har）：执行 flutter precache --ohos 或首次 flutter build hap 会自动补齐；不阻塞脚手架，S2 在构建后校验'
         : `har 归集在接线阶段完成（${harCollection.action}）；S2 以它为硬前置，不再留到阶段 4`,
     },
     warnings: [
       ...versionWarnings,
       ...(scaffoldPath === 'builtin-template'
         ? ['使用了内置降级模板：不含图标二进制 / ohosTest / hvigor-config.json5。建议在装有 flutter 工具的机器上重跑以获取官方骨架。']
+        : []),
+      ...(harCollection.action === 'unresolved'
+        ? ['新装 Flutter SDK 不自带 flutter.har：先执行 `flutter precache --ohos`（实测 8s 补齐 6 个变体），否则 build.mjs S2 会拦截。']
+        : []),
+      ...(harRequiredApi == null
+        ? [`当前 Flutter（${flutterForVersion?.source ?? 'unknown'}，${flutterForVersion?.path ?? '未解析'}）下读不到 flutter.har：compatibleSdkVersion 只能按候选最低 API 选择（本次 ${compatibleSdkVersion ?? '未知'}）。请确认每条命令的 PATH 都指向目标 Flutter（宿主可能每次工具调用都是新 shell），或执行 flutter precache --ohos 后重跑。`]
         : []),
       ...(harCheck.open ? [] : [`har 归集仍有 ${harCheck.checks.filter((c) => !c.pass).length} 项未通过（本轮动作：${harCollection.action}）；S2 会拦截，需按 steps.har-collection 修完再构建。`]),
       // ★ 真实项目遗留的非法 bundleName 会被静默带到 S4 才炸（hvigor 00303038）。
@@ -1694,6 +1723,36 @@ export async function runPatchSelfTest() {
     const pass = r1.added.length === 1 && r2.added.length === 0 && prov.written.length === 1;
     cases.push({ id: 'P26', name: 'provenance 重复登记不重复写入（幂等）', pass, got: `first=${r1.added.length} second=${r2.added.length} total=${prov.written.length}` });
     await rm(tmp, { recursive: true, force: true });
+  }
+
+  // ── P27/P28：Gate3 不得因"新装 SDK 还没有 har"而死锁 ──
+  // 实测复现：新装 3.47.9-ohos SDK + flutter create → SDK 下无 flutter.har；
+  // 旧实现把它列为硬失败，于是 patch 等 har、har 等 build、build 又排在 patch 之后。
+  {
+    const f = computeGateHardFailures({
+      signingChecks: [],
+      scaffoldPath: '/x/ohos',
+      compatibleSdkVersion: '26.0.0',
+    });
+    cases.push({
+      id: 'P27',
+      name: '正向：har 尚未下载不得单独关闭 Gate3（从零安装不得死锁）',
+      pass: f.length === 0,
+      got: JSON.stringify(f),
+    });
+  }
+  {
+    const f = computeGateHardFailures({
+      signingChecks: [{ id: 'S1', name: '签名材料', pass: false }],
+      scaffoldPath: '/x/ohos',
+      compatibleSdkVersion: '26.0.0',
+    });
+    cases.push({
+      id: 'P28',
+      name: '负向：签名前置失败仍必须关闭 Gate3（放宽 har 不能顺带放过真错误）',
+      pass: f.length === 1 && f[0].includes('签名前置 S1'),
+      got: JSON.stringify(f),
+    });
   }
 
   return cases;

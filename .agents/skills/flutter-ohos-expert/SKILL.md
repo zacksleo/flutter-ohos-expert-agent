@@ -49,6 +49,17 @@ doctor.mjs        →    scan_project.mjs      →   patch_ohos.mjs    →   gen
 >
 > 另：`run_pipeline.mjs` / `benchmark_audit.mjs` / `acceptance_scorecard.mjs` / `selftest_all.mjs` 是**仓库开发期**工具，依赖 `benchmarks/` 与 git 仓库根；只安装 Skill 包时不需要带它们。
 
+> ⚠️ **宿主的每条命令可能是新 shell**：DevEco Code 等宿主的工具调用不保证保留上一条命令的 `export`。
+> 只在第一条命令里 export，后续 `patch_ohos` 会重新选到另一套 Flutter SDK
+> （实测：选中 fvm 3.50，但该 SDK 没有 `flutter.har`，`compatibleSdkVersion` 被降到 API 20）。
+> 每条命令都要在**同一行内联**所需环境：
+>
+> ```bash
+> PATH="$FLUTTER/bin:$PATH" OHOS_SDK_HOME="$TOOL_HOME/sdk" node "$SKILL_DIR"/scripts/patch_ohos.mjs --project .
+> ```
+>
+> 或先写一个 `env.sh`，每条命令前 `source ./env.sh && node ...`。
+
 ### 阶段 1 · 环境就绪 —— `scripts/doctor.mjs`
 
 **直接跑，不派子智能体。** 这是一次性线性探测，派 subagent 的上下文重建开销比任务本身还大。

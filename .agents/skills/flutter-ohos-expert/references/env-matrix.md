@@ -204,6 +204,18 @@ node "$SKILL_DIR"/scripts/doctor.mjs --project . --fix    # 只补 devecocli，�
 | HarmonyOS / OpenHarmony SDK | DevEco Studio 的 SDK 管理器安装；SDK 根取 `$TOOL_HOME/sdk`，**不是** `.../sdk/default` | 根下有 `default/openharmony` 或 `default/hms`；`compatibleSdkVersion` 只能从 `sdk-pkg.json`（旧版读 `ets/oh-uni-package.json`）读出来，**不许猜** |
 | 工具链 | DevEco Studio 附带 `ohpm` / `hvigorw` / `hdc`；JDK ≥17；Node ≥22；`devecocli` 是独立 npm 全局包 | `ohpm -v`、`hvigorw -v` 可执行；`hdc list targets` 能列设备；`devecocli` 缺失不阻塞构建，只影响签名/装机/分发 |
 
+### 9.1.1 装完 Flutter SDK 立刻 precache（否则 `flutter.har` 不存在）
+
+`flutter.har` **不在 SDK 仓库里**，由 `flutter precache --ohos` 或首次 `flutter build hap` 下载。
+从零装完 SDK 后先跑这一步，否则新工程的 `patch_ohos` 会报 `har.action="unresolved"`：
+
+```bash
+"$FLUTTER/bin/flutter" precache --ohos
+find "$FLUTTER/bin/cache/artifacts/engine" -name flutter.har | wc -l   # 实测 8s → 6
+```
+
+Gate3 已不再因为缺 har 而关闭（P-73），但 `build.mjs` 的 S2 仍会拦；先 precache 最省事。
+
 > ⚠️ 同一台机器上常有多个 Flutter SDK，它们**并不等价**。用 Dart 3.9 的 SDK 去解要求
 > Dart 3.13 的工程，会直接 version solving failed，而报错看起来像依赖拉不到。
 > 选取按「正式版 > 预发布 / HTTPS > SSH / `.fvmrc` 指定 > 其他」打分，候选与理由全部写进 evidence。
@@ -238,7 +250,8 @@ node "$SKILL_DIR"/scripts/doctor.mjs --project . --json-only
 
 - 输出是**单个合法 JSON**，含 `gate` 与 `checks`；
 - `gate.open === true`；`summary.criticalFailed` 与 `summary.criticalSkipped` 都为空；
-- `env.sdk.priority` 报告了实际命中层级。靠「PATH 反推」命中的机器当下能跑，但换机器/换 shell 会失效 —— 应显式设置 `HOS_SDK_HOME` 或 `flutter config --ohos-sdk`。
+- `env.sdk.priority` 报告了实际命中层级。靠「PATH 反推」命中的机器当下能跑，但换机器/换 shell 会失效 —— 应显式设置 `HOS_SDK_HOME` 或 `flutter config --ohos-sdk`；
+- `flutter precache --ohos` 已执行，`bin/cache/artifacts/engine` 下至少 1 个 `flutter.har`（新装 SDK 首次必须做，见 §9.1.1）。
 
 **Gate 1 = 空工程也能 `flutter build hap` 并装机冷启。** 这道闸门不过，不要进阶段 2。
 环境类报错一律在环境层解决，不要往工程文件里塞绕过的配置（见 §7）。

@@ -22,7 +22,7 @@
 
 | 模块 | 权重 | 完成度 | 折合 | 现状 |
 |---|---|---|---|---|
-| 阶段 1–4 脚本（确定性工具链） | 25 | 99% | 24.75 | 顶层 `.mjs` + `shared/`（含 `utils` / `plugin-protocol` / `ffi-gen` / `pigeon-gen` / `deveco-cli`）全部可执行且**全部有自检，共 464 条断言**（条数一律取 `selftest_all.mjs` 实跑值，不手抄）；断言有效性用**变异测试**验过——把历史缺陷改回去，对应断言必红。含阶段 3 前置「社区适配优先」：检索 pub.dev/atomgit/github → **询问操作人员** → 是则 git 换源 / 否则编码适配；含**三条协议分流生成**（MethodChannel / Pigeon / FFI），FFI 产物与官方模板逐字节一致；含 **devecocli 自检与自动安装**（只探测不擅自改动，装的时候绝不用 sudo） |
+| 阶段 1–4 脚本（确定性工具链） | 25 | 99% | 24.75 | 顶层 `.mjs` + `shared/`（含 `utils` / `plugin-protocol` / `ffi-gen` / `pigeon-gen` / `deveco-cli`）全部可执行且**全部有自检，共 466 条断言**（条数一律取 `selftest_all.mjs` 实跑值，不手抄）；断言有效性用**变异测试**验过——把历史缺陷改回去，对应断言必红。含阶段 3 前置「社区适配优先」：检索 pub.dev/atomgit/github → **询问操作人员** → 是则 git 换源 / 否则编码适配；含**三条协议分流生成**（MethodChannel / Pigeon / FFI），FFI 产物与官方模板逐字节一致；含 **devecocli 自检与自动安装**（只探测不擅自改动，装的时候绝不用 sudo） |
 | 真实项目压测与三个验收数字 | 20 | 60% | 12.0 | 9 个对照工程的验证产物已回填 `benchmarks/results/toolchain-e2e-20261110/`，逐轮可用 `eval_report.mjs` 复算三个指标（单项目口径）；9/9 走完五步链、功能完备度 75.0%–100.0%；**10 个基准项目仍 0 轮评测，这组数字明确不进验收分母** |
 | references 知识库 | 10 | 100% | 10.0 | 10 份齐备：本轮补齐 `ohos-project-anatomy` / `plugin-triage` / `dependency-strategies` / `error-fingerprints.jsonl`（14 条指纹逐字取自 `parse_errors.mjs` 的 PATTERNS）；`FILES.md` 已不再指向不存在的文件 |
 | 文档（SKILL / FILES / README / 验收清单） | 10 | 95% | 9.5 | 补齐 `docs/delivery-checklist.md`（含交叉引用悬空检查）；`SKILL.md` 阶段 4 章节仍缺实际命令与判据 |
@@ -40,7 +40,7 @@
 > **74% 衡量的是什么（别误读）。** 它衡量**工程准备度** —— 流水线建好没有、判据是不是可执行断言、知识有没有沉淀。它**不衡量验收达成率**。三条验收指标的达成率目前仍然**无法计算**：分母虽已定（10 个候选项目），但分子是 0（0 轮基准评测、0 份冻结功能清单）。此刻同时存在三个数字：**准备度 74%**、**验收达成率 `无法计算`**、以及一组**可复算但不进分母**的工具链压测（9/9 五步链、功能完备度均值 90.74%）。把第三个数当成第二个，就会把"自己搭的靶子"当成"目标达成了"——这是这类课题最常见的自欺方式。
 
 <details>
-<summary>464 条断言的分布（可逐条复跑，以 selftest_all.mjs 实跑为准）</summary>
+<summary>466 条断言的分布（可逐条复跑，以 selftest_all.mjs 实跑为准）</summary>
 
 | 脚本 | 条数 | 最近新增 |
 |---|---:|---|
@@ -63,11 +63,11 @@
 | `run_pipeline` | 5 | **新增**（退出码双向：分段跑不假红 / 有失败必非 0 / 异常输入按失败处理） |
 | `run_evals` | 6 | **新增**（★ 未知 expect 键必须判失败——此前注释声称如此、代码却是静默通过，拼错一个键名该用例就永远绿） |
 | `selftest_all` | 8 | +3（**SA6 踩坑编号连续无洞 / SA7 P-59 起必须标来源 / SA8 文档数字治理**——准入规则与手抄数字此前只是句话，没人复核；现在漏标、数字漂移都即红） |
-| **合计** | **464** | 以 `node scripts/selftest_all.mjs` 实跑为唯一事实源 |
+| **合计** | **466** | 以 `node scripts/selftest_all.mjs` 实跑为唯一事实源 |
 
-> **这张表为什么加不出 464。** 上表逐行相加是 **472**，比合计多 8 —— 多的就是 `selftest_all` 自己那 8 条。`selftest_all` 是 runner，它统计的 `scripts=18 / totalAssertions=464` 指的是**被它 spawn 的 18 个脚本**，不含自身；而这张表把它也列成一行了（因为它的自检同样要跑）。
+> **这张表为什么加不出 466。** 上表逐行相加是 **474**，比合计多 8 —— 多的就是 `selftest_all` 自己那 8 条。`selftest_all` 是 runner，它统计的 `scripts=18 / totalAssertions=466` 指的是**被它 spawn 的 18 个脚本**，不含自身；而这张表把它也列成一行了（因为它的自检同样要跑）。
 >
-> 两个数都是真的，只是口径不同：**464 = 18 个受测脚本的断言数**（runner 输出的那个数），**472 = 本表 19 行的字面相加**。本文所有正文数字统一用 464（与实跑输出对齐），这里把差异写明，免得后来人对着表相加发现差 8 却找不到来源。
+> 两个数都是真的，只是口径不同：**466 = 18 个受测脚本的断言数**（runner 输出的那个数），**474 = 本表 19 行的字面相加**。本文所有正文数字统一用 466（与实跑输出对齐），这里把差异写明，免得后来人对着表相加发现差 8 却找不到来源。
 
 > 「最近新增」列记录各脚本建立时的增量；后续对照测试轮次的增量为：
 > 第五轮 `audit_ohos_plugins` +7（A7–A13）、第六轮 `verify_device` +2（S6/S7）、
@@ -234,7 +234,7 @@ A 与 B 的唯一差异是三行日志：`The SharedPreferencesAsyncPlatform ins
 签名状态判反 / nextAction 不看签名状态        → B2、B4 红
 ```
 
-（当时）**12 个脚本 + `shared/utils` 共 199 条断言全绿**。这行数字记录的是那一轮的状态，**不是现状** —— 现状见前文分布表（464 条），此处保留只为说明"补断言时抓到 3 处"这个来龙去脉。
+（当时）**12 个脚本 + `shared/utils` 共 199 条断言全绿**。这行数字记录的是那一轮的状态，**不是现状** —— 现状见前文分布表（466 条），此处保留只为说明"补断言时抓到 3 处"这个来龙去脉。
 
 ### 把基准集从空目录变成 10 个可核验项目
 
@@ -425,9 +425,9 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
 │   ├── plugin-triage.md             ✓ 四型判定可执行规则
 │   ├── dependency-strategies.md     ✓ 依赖处置策略
 │   ├── error-fingerprints.jsonl     ✓ 14 条报错指纹（逐字取自 parse_errors.mjs）
-│   ├── pitfall-catalog.md           ✓ 踩坑目录（69 条 P-01…P-69；P-59 起强制标注【真机】/【自检审计】来源，由 SA7 守着，P-01…P-58 为历史欠账不补标）
+│   ├── pitfall-catalog.md           ✓ 踩坑目录（75 条 P-01…P-75；P-59 起强制标注【真机】/【自检审计】来源，由 SA7 守着，P-01…P-58 为历史欠账不补标）
 │   └── criteria-sources.md          ✓ 判据溯源
-├── scripts/                         ✓ 确定性工具，18 个 .mjs + 共享库（utils/plugin-protocol/ffi-gen/pigeon-gen/deveco-cli），零依赖，464 条自检断言（目录下每个脚本都在汇总清单内）
+├── scripts/                         ✓ 确定性工具，18 个 .mjs + 共享库（utils/plugin-protocol/ffi-gen/pigeon-gen/deveco-cli），零依赖，466 条自检断言（目录下每个脚本都在汇总清单内）
 ├── agents/                          ✓ 4 个子智能体定义
 ├── assets/templates/                ○ 三目录已建，内容待补（对照与补丁基线）
 └── evals/                           ✓ 14 条可执行用例（run_evals.mjs 逐条跑）

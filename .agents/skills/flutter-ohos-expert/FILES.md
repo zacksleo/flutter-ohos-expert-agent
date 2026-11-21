@@ -22,7 +22,7 @@
 | `node "$SKILL_DIR"/scripts/gen_bridge.mjs --self-test` | 86 | **锚表 35 + bind 13 + variant 8 + code 4 + surface 20 + path 2 + provenance 4**（`breakdown` 字段分项自证）。**PATH1/PATH2** 锁默认 api-index 路径解析（含空格/中文的 URL 必须解码）；**PROV1–PROV4** 锁索引溯源（manifest 缺失/无 SDK 版本/版本一致/版本不一致四种形态）。锚表结构与 API 索引命中、绑定/幂等/C10（有通道就必须有方法映射）、B11–B13 协议感知 pubspec 补丁、**D1–D20 通道与方法提取**（Pigeon 4 方法同名变量必须提 4 条 / 常量间接 / 变量→变量别名链 / 别名成环不死循环 / 去重合并但吞不掉方法 / **`.send()` 方法提取** / 声明未用不算方法 / 非通道构造不误抓）；**D16–D20 是 P-67 的回归锁**：`OptionalMethodChannel` + 跨行构造必须提取 / `kind` 必须归一化为 `MethodChannel`（否则下游 5 处按 `kind` 精确相等判断会静默丢弃）/ 归一化后仍须保留原始类名 `chanClass`（Optional 对"未注册"返回 null 不抛，语义与 MethodChannel 不同）/ 通道名与方法名都在常量里时方法也要挂上 / **不存在的 `OptionalEventChannel` 不得臆造**（负向） |
 | `node "$SKILL_DIR"/scripts/patch_ohos.mjs --self-test` | 28 | 纯函数（路径/版本/模块声明/bundleName 至少 3 段） |
 | `node "$SKILL_DIR"/scripts/parse_errors.mjs --self-test` | 8 | 指纹稳定性为主 |
-| `node "$SKILL_DIR"/scripts/verify_device.mjs --self-test` | 21 | 证书链 SPKI（含一条反证）、V6 免疫日志剔除 E2E 行、V6 真实异常仍保留、V9 伪 UNSUPPORTED 识别与合法 UNSUPPORTED 不误报、V9 PASS 行未求值对象（用例假成功）识别 |
+| `node "$SKILL_DIR"/scripts/verify_device.mjs --self-test` | 23 | 证书链 SPKI（含一条反证）、V6 免疫日志剔除 E2E 行、V6 真实异常仍保留、V9 伪 UNSUPPORTED 识别与合法 UNSUPPORTED 不误报、V9 PASS 行未求值对象（用例假成功）识别 |
 | `node "$SKILL_DIR"/scripts/eval_report.mjs --self-test` | 17 | 闸门必须进 blocker、单项 FAIL 不得被平均分掩盖、缺证据不得算通过、产物清单证据回退、评测输入形态与审计对象校验（E16/E17） |
 | `node "$SKILL_DIR"/scripts/build_api_index.mjs --self-test` | 10 | `.d.ts` 抽取：形态/enum 数值/jsdoc 标签/constructor 排除/注释负向；**A9/A10** 锁 SDK 版本溯源（sdk-pkg.json 优先、无它时退回 oh-uni-package.json，API 20 走括号形态） |
 | `node "$SKILL_DIR"/scripts/scan_project.mjs --self-test` | 19 | 通道常量解析、注释排除、路由三形态、零宽死循环、package_config 解析间接 path 依赖（正负例）；**S10–S15 pub workspace 布局**：workspace 根无 lib 时定位到应用成员目录 / 根不得被当应用包 / 成员全非应用时如实退回并说明 / 单包工程 appDir 恒等于根 / flutter 不在 PATH 必须报 `spawn-error` 而非 `exit=null` / workspace 成员列表与 resolution 可解析；**S16–S19（P-67）**：跨行构造调用（通道名换到下一行）必须抓到 / 反向：同行写法不得被跨行函数重复计数 / `OptionalMethodChannel` 必须识别且 `kind` 归一化 / **反向：SDK 中不存在的 `OptionalEventChannel` 不得凭空识别**（防正则写宽生野通道）。全部用临时目录合成 fixture，不依赖本机真实工程 |
@@ -37,12 +37,12 @@
 | `node "$SKILL_DIR"/scripts/run_evals.mjs --self-test` | 6 | ★ 未知 expect 键必须判失败（曾静默通过）、ok/断言数/断言 id/字段/检查点各自的正负例 |
 | `node "$SKILL_DIR"/scripts/selftest_all.mjs --self-test` | 8 | 清单文件存在性、三字段归一化、失败不洗白（含 ok=false 缺 fail 字段反证）、utils 真实输出带 fail 字段实跑核验；**SA6 踩坑编号连续无洞无重复**、**SA7 P-59 起条目必须标【真机】/【自检审计】且历史条目不许事后补标**（变异验证：去掉一条标记 → SA7 点名该条；删掉中间一条 → SA6 报 `缺=60`）、**SA8 文档数字治理**（FILES.md 逐行条数 / 合计、README 两处合计、踩坑条数与最大编号必须与实跑一致） |
 
-**合计 466 条断言，全绿才算可提交。**
+**合计 468 条断言，全绿才算可提交。**
 
 > 另有 `scripts/export_templates.mjs`：无 `--self-test`，只做 `assets/templates` 的 `--write` / `--check`；
-> 不进入 `SCRIPT_LIST`，也不计入 466 条断言。
+> 不进入 `SCRIPT_LIST`，也不计入 468 条断言。
 
-@note **上表逐行相加是 474，不是 466 —— 差的 8 条就是 `selftest_all` 自己那行。** runner 报告的 `scripts=18 / totalAssertions=466` 只统计它 spawn 的 18 个脚本，不含自身；而上表把它也列了一行（它确实有自检要跑）。两个数都对，口径不同：正文一律引用 **466**（与实跑输出对齐），看到表格加出 474 时不要以为哪里抄错了。
+@note **上表逐行相加是 476，不是 468 —— 差的 8 条就是 `selftest_all` 自己那行。** runner 报告的 `scripts=18 / totalAssertions=468` 只统计它 spawn 的 18 个脚本，不含自身；而上表把它也列了一行（它确实有自检要跑）。两个数都对，口径不同：正文一律引用 **468**（与实跑输出对齐），看到表格加出 476 时不要以为哪里抄错了。
 
 > 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值，并由 `selftest_all.mjs` 统一汇总，杜绝手抄漂移。
 > 上表数字也会漂移（本轮就因新增协议断言从 320 涨到 380）。**以 `selftest_all.mjs` 输出为唯一准绳**，本表仅作参考分布。

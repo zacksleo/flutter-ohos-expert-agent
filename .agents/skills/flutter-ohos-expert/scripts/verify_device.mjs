@@ -476,6 +476,20 @@ async function mainFn() {
         classifyScreen(mkTree(['<模型选择>', '没有填写主机地址，请打开设置以进行设置'])) === 'home',
         'snackbar guard');
 
+      // 22) 自定义 home 标记：不同 App 的主界面文案不能被写死在工具里
+      push('S22 自定义 home 标记（textExists）命中判 home，未命中仍 subpage',
+        classifyScreen(mkTree(['OK', 'counter=3']), { textExists: ['OK'] }) === 'home'
+        && classifyScreen(mkTree(['OK', 'counter=3']), { textExists: ['NOPE'] }) === 'subpage',
+        'custom home marker');
+
+      // 23) 无 home 标记时未知页不得盲按 Back；drawer/settings 仍要按
+      push('S23 无 home 标记时未知页不按 Back，drawer/settings 仍按 Back',
+        shouldPressBack('subpage', false) === false
+        && shouldPressBack('drawer', false) === true
+        && shouldPressBack('settings', false) === true
+        && shouldPressBack('home', false) === false,
+        'back policy');
+
       // 21) hapSignToolCandidates：hdc 反推优先、多候选去重
       {
         const hdcPath = '/x/sdk/default/openharmony/toolchains/hdc';
@@ -1271,9 +1285,13 @@ export async function locateHapSignTool(hdcPath, sdkRoot) {
  * 按控件树文本特征判断当前屏幕（纯函数，可单测）：
  * home / drawer / settings / subpage。
  */
-export function classifyScreen(tree) {
-  const texts = flattenNodes(tree).map((n) => String(n.attributes?.text ?? ''));
+export function classifyScreen(tree, home = null) {
+  const nodes = flattenNodes(tree);
+  const texts = nodes.map((n) => String(n.attributes?.text ?? ''));
   const has = (s) => texts.some((t) => t.includes(s));
+  // 自定义 home 标记优先：不同 App 的主界面文案不可能写死在工具里。
+  if (home?.textExists?.length && home.textExists.some((s) => has(s))) return 'home';
+  if (home?.typeExists && nodes.some((n) => n.attributes?.type === home.typeExists)) return 'home';
   if (has('导航菜单')) return 'drawer';
   // settings 必须同时有主机地址与设置分区入口 —— 主界面 SnackBar 文案
   // 「没有填写主机地址…」也含"主机地址"，只看单串会误判，导致 goHome 在主界面乱 back。
@@ -1286,17 +1304,32 @@ export function classifyScreen(tree) {
  * 设备侧：无论当前在哪一层，连续 back 直到回到主界面（home）。
  * 最多 4 次，避免在异常状态下无限回退。
  */
-async function goHome(hdc, projectDir) {
+/**
+ * 是否应该按 Back。
+ * ★ 没有 home 标记时，未知页面**不能盲按 Back**：那会把 App 直接退到桌面，
+ *   后续所有功能点都会以"goHome 失败"收场（Lite 的 lite_accept 实测）。
+ *   只有明确识别出 drawer/settings 才按 Back。
+ */
+export function shouldPressBack(screen, hasHomeMarker) {
+  if (screen === 'home') return false;
+  if (!hasHomeMarker && screen === 'subpage') return false;
+  return true;
+}
+
+async function goHome(hdc, projectDir, manifest = null) {
+  const home = manifest?.home ?? null;
+  const hasHomeMarker = Boolean(home?.textExists?.length || home?.typeExists);
   for (let i = 0; i < 4; i += 1) {
     const tree = await captureLayout(hdc, projectDir);
     if (!tree) return false;
-    if (classifyScreen(tree) === 'home') return true;
+    const screen = classifyScreen(tree, home);
+    if (!shouldPressBack(screen, hasHomeMarker)) return true;
     await run(hdc, ['shell', 'uitest', 'uiInput', 'keyEvent', 'Back'],
       { cwd: projectDir, timeoutMs: 30_000 });
     await sleep(900);
   }
   const finalTree = await captureLayout(hdc, projectDir);
-  return finalTree ? classifyScreen(finalTree) === 'home' : false;
+  return finalTree ? !shouldPressBack(classifyScreen(finalTree, home), hasHomeMarker) : false;
 }
 
 /**
@@ -1314,7 +1347,7 @@ export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
 
     // 每个功能点先回到主界面，保证独立可重入（F15 等显式声明 reset=false 的除外）
     if (feature.reset !== false) {
-      const homed = await goHome(hdc, projectDir);
+      const homed = await goHome(hdc, projectDir, manifest);
       stepLog.push(`goHome=${homed}`);
       if (!homed) {
         results.push({

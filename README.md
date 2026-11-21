@@ -31,7 +31,7 @@
 
 | 模块 | 权重 | 完成度 | 折合 | 现状 |
 |---|---|---|---|---|
-| 阶段 1–4 脚本（确定性工具链） | 25 | 99% | 24.75 | 顶层 `.mjs` + `shared/`（含 `utils` / `plugin-protocol` / `ffi-gen` / `pigeon-gen` / `deveco-cli`）全部可执行且**全部有自检，共 466 条断言**（条数一律取 `selftest_all.mjs` 实跑值，不手抄）；断言有效性用**变异测试**验过——把历史缺陷改回去，对应断言必红。含阶段 3 前置「社区适配优先」：检索 pub.dev/atomgit/github → **询问操作人员** → 是则 git 换源 / 否则编码适配；含**三条协议分流生成**（MethodChannel / Pigeon / FFI），FFI 产物与官方模板逐字节一致；含 **devecocli 自检与自动安装**（只探测不擅自改动，装的时候绝不用 sudo） |
+| 阶段 1–4 脚本（确定性工具链） | 25 | 99% | 24.75 | 顶层 `.mjs` + `shared/`（含 `utils` / `plugin-protocol` / `ffi-gen` / `pigeon-gen` / `deveco-cli`）全部可执行且**全部有自检，共 468 条断言**（条数一律取 `selftest_all.mjs` 实跑值，不手抄）；断言有效性用**变异测试**验过——把历史缺陷改回去，对应断言必红。含阶段 3 前置「社区适配优先」：检索 pub.dev/atomgit/github → **询问操作人员** → 是则 git 换源 / 否则编码适配；含**三条协议分流生成**（MethodChannel / Pigeon / FFI），FFI 产物与官方模板逐字节一致；含 **devecocli 自检与自动安装**（只探测不擅自改动，装的时候绝不用 sudo） |
 | 真实项目压测与三个验收数字 | 20 | 65% | 13.0 | 9 个对照工程的验证产物已回填 `benchmarks/results/toolchain-e2e-20261110/`，逐轮可用 `eval_report.mjs` 复算三个指标（单项目口径）；9/9 走完五步链、功能完备度 75.0%–100.0%；`benchmark-3proj-20261110/` 补齐 3 个真实工程的 triage 产物（138 / 25 / 66 包，`runtimeErrors=0`）；**10 个基准项目仍只有 l1_ollama 1 个 accept，这组压测数字明确不进验收分母** |
 | references 知识库 | 10 | 100% | 10.0 | 10 份齐备：本轮补齐 `ohos-project-anatomy` / `plugin-triage` / `dependency-strategies` / `error-fingerprints.jsonl`（14 条指纹逐字取自 `parse_errors.mjs` 的 PATTERNS）；`FILES.md` 已不再指向不存在的文件 |
 | 文档（SKILL / FILES / README / 验收清单） | 10 | 92% | 9.2 | `SKILL.md` 阶段 4 已有 10 段可执行命令与判据（build S1–S8 / 指纹归一化 / 四个观测手段 / 日志免疫），不再缺命令；但 `docs/delivery-checklist.md` 里还残留 **455 条**与 **320 条**两个过时断言数（SA8 未覆盖该文件，见下方缺陷），故不满分 |
@@ -44,7 +44,7 @@
 
 > 权重按"缺了它验收就过不了"的程度分：基准集与压测合计 30%，是当前唯一能让数字从"无法计算"变成"可复现"的路径，所以权重给得最高。
 >
-> **一处已修正的自身错报**：本表曾写"6 个脚本共 113 条断言"，逐个复跑实测只有 **86 条**（triage 14 / gen_bridge 34 / patch_ohos 13 / parse_errors 8 / verify_device 5 / utils 12），113 无法复现 —— 大概率是把同一断言的正负例重复计入。诚实口径以复跑为准。**技能自己的数字也要能被重跑验证，否则和它要消灭的"假通过"是同一类问题。** 当前 **466 条**的分布见下，每条都能用 `node <script>.mjs --self-test` 复算。
+> **一处已修正的自身错报**：本表曾写"6 个脚本共 113 条断言"，逐个复跑实测只有 **86 条**（triage 14 / gen_bridge 34 / patch_ohos 13 / parse_errors 8 / verify_device 5 / utils 12），113 无法复现 —— 大概率是把同一断言的正负例重复计入。诚实口径以复跑为准。**技能自己的数字也要能被重跑验证，否则和它要消灭的"假通过"是同一类问题。** 当前 **468 条**的分布见下，每条都能用 `node <script>.mjs --self-test` 复算。
 
 > **85% 衡量的是什么（别误读）。** 它衡量**工程准备度** —— 流水线建好没有、判据是不是可执行断言、知识有没有沉淀。它**不衡量验收达成率**。三条验收指标的达成率目前仍然**无法计算**：分母没冻结（`frozen: false`），分子只积累了 1 个项目（l1_ollama accept）。此刻同时存在四个数字，**彼此不可替代**：
 >
@@ -58,7 +58,7 @@
 > 把任何一个当成"目标达成了"，就是自欺。尤其是第一个和第二个——它们都在往上走，但**验收达成率的分子还是 1**。
 
 <details>
-<summary>466 条断言的分布（可逐条复跑，以 selftest_all.mjs 实跑为准）</summary>
+<summary>468 条断言的分布（可逐条复跑，以 selftest_all.mjs 实跑为准）</summary>
 
 | 脚本 | 条数 | 最近新增 |
 |---|---:|---|
@@ -66,7 +66,7 @@
 | `gen_bridge` | 86 | 锚表 35 + bind 13 + variant 8 + code 4 + **surface 20（D1–D20 通道提取）** + **path 2 + provenance 4（P-68/P-69 回归锁）**；新增 D16–D20（**`OptionalMethodChannel` + 跨行构造必须提取、`kind` 归一化、保留 `chanClass`、不存在的 `OptionalEventChannel` 不得臆造**）；另含 B11–B13 协议感知 pubspec 补丁 |
 | `patch_ohos` | 26 | +6（P17–P20 bundleName 至少 3 段等） |
 | `parse_errors` | 8 | — |
-| `verify_device` | 21 | — |
+| `verify_device` | 23 | — |
 | `shared/utils` | 84 | U1–U19 环境/工具类断言 + U20 `isCliEntry` 符号链接入口 + PR1–PR14 协议判定 + FF1–FF19 FFI 生成 + PG1–PG31 Pigeon 生成（其中 PG21/PG22/PG26 三条是**变异测试**：故意注入缺陷，验证对应断言必须判红） |
 | `eval_report` | 17 | +2（E16/E17：评测输入形态与审计对象校验） |
 | `build_api_index` | 10 | A9/A10 锁 SDK 版本溯源（sdk-pkg.json 优先 / oh-uni-package.json 回退） |
@@ -81,11 +81,11 @@
 | `run_pipeline` | 5 | **新增**（退出码双向：分段跑不假红 / 有失败必非 0 / 异常输入按失败处理） |
 | `run_evals` | 6 | **新增**（★ 未知 expect 键必须判失败——此前注释声称如此、代码却是静默通过，拼错一个键名该用例就永远绿） |
 | `selftest_all` | 8 | +3（**SA6 踩坑编号连续无洞 / SA7 P-59 起必须标来源 / SA8 文档数字治理**——准入规则与手抄数字此前只是句话，没人复核；现在漏标、数字漂移都即红） |
-| **合计** | **466** | 以 `node scripts/selftest_all.mjs` 实跑为唯一事实源 |
+| **合计** | **468** | 以 `node scripts/selftest_all.mjs` 实跑为唯一事实源 |
 
-> **这张表为什么加不出 466。** 上表逐行相加是 **474**，比合计多 8 —— 多的就是 `selftest_all` 自己那 8 条。`selftest_all` 是 runner，它统计的 `scripts=18 / totalAssertions=466` 指的是**被它 spawn 的 18 个脚本**，不含自身；而这张表把它也列成一行了（因为它的自检同样要跑）。
+> **这张表为什么加不出 468。** 上表逐行相加是 **476**，比合计多 8 —— 多的就是 `selftest_all` 自己那 8 条。`selftest_all` 是 runner，它统计的 `scripts=18 / totalAssertions=468` 指的是**被它 spawn 的 18 个脚本**，不含自身；而这张表把它也列成一行了（因为它的自检同样要跑）。
 >
-> 两个数都是真的，只是口径不同：**466 = 18 个受测脚本的断言数**（runner 输出的那个数），**474 = 本表 19 行的字面相加**。本文所有正文数字统一用 466（与实跑输出对齐），这里把差异写明，免得后来人对着表相加发现差 8 却找不到来源。
+> 两个数都是真的，只是口径不同：**468 = 18 个受测脚本的断言数**（runner 输出的那个数），**476 = 本表 19 行的字面相加**。本文所有正文数字统一用 468（与实跑输出对齐），这里把差异写明，免得后来人对着表相加发现差 8 却找不到来源。
 
 > 「最近新增」列记录各脚本建立时的增量；后续对照测试轮次的增量为：
 > 第五轮 `audit_ohos_plugins` +7（A7–A13）、第六轮 `verify_device` +2（S6/S7）、
@@ -252,7 +252,7 @@ A 与 B 的唯一差异是三行日志：`The SharedPreferencesAsyncPlatform ins
 签名状态判反 / nextAction 不看签名状态        → B2、B4 红
 ```
 
-（当时）**12 个脚本 + `shared/utils` 共 199 条断言全绿**。这行数字记录的是那一轮的状态，**不是现状** —— 现状见前文分布表（466 条），此处保留只为说明"补断言时抓到 3 处"这个来龙去脉。
+（当时）**12 个脚本 + `shared/utils` 共 199 条断言全绿**。这行数字记录的是那一轮的状态，**不是现状** —— 现状见前文分布表（468 条），此处保留只为说明"补断言时抓到 3 处"这个来龙去脉。
 
 ### 把基准集从空目录变成 10 个可核验项目
 
@@ -448,7 +448,7 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
 │   ├── error-fingerprints.jsonl     ✓ 14 条报错指纹（逐字取自 parse_errors.mjs）
 │   ├── pitfall-catalog.md           ✓ 踩坑目录（75 条 P-01…P-75；P-59 起强制标注【真机】/【自检审计】来源，由 SA7 守着，P-01…P-58 为历史欠账不补标）
 │   └── criteria-sources.md          ✓ 判据溯源
-├── scripts/                         ✓ 确定性工具，19 个 .mjs + 共享库（18 个带自检共 466 条断言；export_templates.mjs 只做基线导出/校验）
+├── scripts/                         ✓ 确定性工具，19 个 .mjs + 共享库（18 个带自检共 468 条断言；export_templates.mjs 只做基线导出/校验）
 ├── agents/                          ✓ 4 个子智能体定义
 ├── assets/templates/                ✓ 35 个静态基线（api26/api20/plugin-bridge/ability；export_templates --check 守着）
 └── evals/                           ✓ 14 条可执行用例（run_evals.mjs 逐条跑）

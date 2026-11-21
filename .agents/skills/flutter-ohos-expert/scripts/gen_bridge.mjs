@@ -91,6 +91,11 @@ export const TODO_MARK = '// TODO(bridge)';
 /** L3 无映射时抛的错类型，必须带能力名，否则真机上又是一条无信息的 MissingPluginException。 */
 export const UNIMPLEMENTED_ERROR = 'UnimplementedError';
 
+/** T3 闸门：有 T3 包时，生成桩数量必须等于 T3 数量；否则 Gate 必须关闭（P-70）。 */
+export function t3GateOpen(t3Count, t3Generated) {
+  return t3Count === 0 || t3Generated === t3Count;
+}
+
 /**
  * Pigeon 通道前缀。与 audit_ohos_plugins.mjs 的 PIGEON_PREFIX 同一个常量口径：
  * 通道名以它开头即视为 Pigeon 协议产物。
@@ -1256,7 +1261,7 @@ export function toArktsModuleName(pkgName) {
  */
 export function renderPlugin(cfg) {
   const {
-    pluginClass, moduleName, channels, mappings, needsAbility, packageName,
+    pluginClass, moduleName, channels, mappings, needsAbility, packageName, degraded = false,
   } = cfg;
 
   const methodChannels = channels.filter((c) => c.kind !== 'EventChannel');
@@ -1418,7 +1423,12 @@ export function renderPlugin(cfg) {
   L.push(`  onMethodCall(call: MethodCall, result: MethodResult): void {`);
   L.push(`    // ★ 参数取值纪律：call.argument(key) 只接受 Map / 普通 Object。`);
   L.push(`    //   传其他类型会抛 ClassCastException（MethodCall.ets:56，未文档化）。`);
-  if (!allMethods.length) {
+  if (degraded) {
+    // T3 降级桩：不按方法名分支，任何方法都返回可诊断的 UnimplementedError。
+    // ★ 不能 return result.notImplemented()：Dart 侧会表现为 MissingPluginException，
+    //   无法带能力名，也看不出是"未迁移"还是"插件没注册"。
+    L.push(`    result.error('${UNIMPLEMENTED_ERROR}', \`capability not migrated: \${call.method}\`, { capability: call.method, method: call.method });`);
+  } else if (!allMethods.length) {
     L.push(`    // Dart 侧未发现任何 invokeMethod 字面量：本通道可能只做事件推送。`);
     L.push(`    result.notImplemented();`);
   } else {
@@ -2070,6 +2080,35 @@ export function runBindSelfTest() {
       name: '无映射时生成可诊断错误且带 capability',
       pass: ets.includes("result.error('UnimplementedError'") && /capability:\s*'foo'/.test(ets),
       got: ets.split('\n').filter((l) => l.includes('UnimplementedError')).length + ' 处',
+    });
+  }
+
+  // 用例 6b：T3 降级桩必须 catch-all 抛 UnimplementedError（不能 notImplemented）
+  {
+    const ets = renderPlugin({
+      pluginClass: 'T3Plugin', moduleName: 't3', needsAbility: false, packageName: 't3',
+      degraded: true,
+      channels: [{ name: 't3/channel', kind: 'MethodChannel', methods: [] }],
+      mappings: [],
+    });
+    cases.push({
+      id: 'B7',
+      name: 'T3 降级桩 catch-all 抛 UnimplementedError + capability，不得 notImplemented',
+      pass: ets.includes("result.error('UnimplementedError'")
+        && ets.includes('capability')
+        && ets.includes('t3/channel')
+        && !ets.includes('result.notImplemented()'),
+      got: ets.split('\n').filter((l) => l.includes('UnimplementedError') || l.includes('notImplemented')).join(' | '),
+    });
+  }
+
+  // 用例 6c：T3 闸门——有 T3 包时生成数必须等于 T3 数
+  {
+    cases.push({
+      id: 'B8',
+      name: 'T3 闸门：有 T3 但生成不足必须关闭；无 T3 时恒开',
+      pass: t3GateOpen(2, 2) === true && t3GateOpen(2, 1) === false && t3GateOpen(0, 0) === true,
+      got: `2/2=${t3GateOpen(2, 2)} 2/1=${t3GateOpen(2, 1)} 0/0=${t3GateOpen(0, 0)}`,
     });
   }
 
@@ -3214,7 +3253,99 @@ class DynamicColorPlugin {
     });
   }
 
-  const allOpen = results.every((r) => r.ok);
+  // ── T3：降级桩（P-70）──
+  // triage 规划了 generate-degraded-stub，但原实现只处理 T2，T3 被静默忽略：
+  // generatedCount=0、l3Gaps=0、Gate 仍绿。这里为每个 T3 包生成一个 catch-all 桩；
+  // 从插件 Dart 源码提取 MethodChannel/EventChannel，提取不到就判失败并关闭 Gate。
+  const t3 = (triage.packages ?? []).filter((p) =>
+    p.type === 'T3' && (p.actions ?? []).some((a) => a.op === 'generate-degraded-stub'));
+  const t3Results = [];
+  for (const pkg of t3) {
+    const srcDir = pkgDirOf(pkg.package);
+    if (!srcDir || !(await isDir(srcDir))) {
+      t3Results.push({
+        package: pkg.package, type: 'T3', protocol: 'degraded-stub', ok: false,
+        error: `找不到源码目录（${srcDir ?? 'null'}）。先 flutter pub get，或确认 graph 里有 srcDir。`,
+      });
+      continue;
+    }
+    const surface = await extractSurface([srcDir]);
+    surface.scannedDirs = [srcDir];
+    const channels = surface.channels ?? [];
+    if (!channels.length) {
+      t3Results.push({
+        package: pkg.package, type: 'T3', protocol: 'degraded-stub', ok: false,
+        error: 'T3 但未从插件 Dart 源码提取到 MethodChannel/EventChannel，无法生成可注册的降级桩',
+        surface: { channels: [], nativeCalls: surface.nativeCalls.length },
+      });
+      continue;
+    }
+
+    const pluginClass = toPluginClass(null, camel(pkg.package));
+    const moduleName = toArktsModuleName(pkg.package);
+    const androidPkg = (graph?.packages ?? []).find((x) => x.name === pkg.package)
+      ?.pluginPlatforms?.android?.package ?? `com.example.${moduleName}`;
+    const generated = {
+      pluginEts: renderPlugin({
+        pluginClass, moduleName, channels, mappings: [], needsAbility: false,
+        packageName: androidPkg, degraded: true,
+      }),
+      indexEts: renderIndexEts(pluginClass),
+      ohPackage: renderOhPackage(moduleName),
+      hvigorfile: renderHvigorfile(),
+      buildProfile: renderBuildProfile(),
+      moduleJson5: renderModuleJson5(moduleName),
+    };
+    const stubOk = generated.pluginEts.includes("result.error('UnimplementedError'")
+      && generated.pluginEts.includes('capability')
+      && channels.every((c) => generated.pluginEts.includes(c.name));
+
+    const outFiles = [];
+    if (writeTo) {
+      const ohosDir = path.join(srcDir, 'ohos');
+      const put = async (rel, content) => {
+        const full = path.join(ohosDir, rel);
+        await ensureDir(path.dirname(full));
+        await writeFile(full, content, 'utf8');
+        outFiles.push(path.relative(srcDir, full));
+      };
+      await put(`src/main/ets/components/plugin/${pluginClass}.ets`, generated.pluginEts);
+      await put('index.ets', generated.indexEts);
+      await put('oh-package.json5', generated.ohPackage);
+      await put('hvigorfile.ts', generated.hvigorfile);
+      await put('build-profile.json5', generated.buildProfile);
+      await put('src/main/module.json5', generated.moduleJson5);
+      const pubPath = path.join(srcDir, 'pubspec.yaml');
+      const pub = await readText(pubPath);
+      if (pub != null) {
+        const patched = patchPubspec(pub, { pluginClass, packageName: androidPkg });
+        if (patched.inserted && patched.text !== pub) {
+          await writeFile(pubPath, patched.text, 'utf8');
+          outFiles.push('pubspec.yaml');
+        } else if (patched.inserted) {
+          outFiles.push('pubspec.yaml(unchanged)');
+        }
+      }
+      try {
+        await recordProvenance(path.resolve(outDir), 'gen_bridge', outFiles);
+      } catch { /* provenance 写失败不阻塞生成 */ }
+    }
+
+    surfaceBundle.packages.push({ package: pkg.package, ...surface, degradedStub: true });
+    t3Results.push({
+      package: pkg.package, type: 'T3', protocol: 'degraded-stub', ok: stubOk,
+      degradedStub: true, pluginClass, moduleName,
+      channels: channels.map((c) => ({ name: c.name, kind: c.kind, methods: c.methods })),
+      surface: { channels: channels.map((c) => ({ ...c })), nativeCalls: surface.nativeCalls.length },
+      written: outFiles,
+      error: stubOk ? null : '降级桩未包含 UnimplementedError/capability 或通道名',
+    });
+  }
+  results.push(...t3Results);
+
+  const t3OkCount = t3Results.filter((r) => r.ok).length;
+  const t3Ok = t3GateOpen(t3.length, t3OkCount);
+  const allOpen = results.every((r) => r.ok) && t3Ok;
   const gapCount = results.reduce((n, r) => n + (r.mappings ?? []).filter((x) => x.level === 'L3').length, 0);
   // 按协议汇总：一个工程里三种协议可以共存，混在一起报"生成了 N 个"会掩盖分布
   const byProtocol = {};
@@ -3230,19 +3361,22 @@ class DynamicColorPlugin {
     apiIndexDir,
     indexProvenance,
     t2Count: t2.length,
+    t3Count: t3.length,
+    t3Generated: t3OkCount,
     generatedCount: results.filter((r) => r.ok).length,
-    l3Gaps: gapCount,
+    l3Gaps: gapCount + t3OkCount,
     byProtocol,
     gate: {
       id: 'Gate3',
       name: '桥接生成',
       open: allOpen,
       reason: allOpen
-        ? `骨架校验全通过；L3 缺口 ${gapCount} 条（缺口是结论，不是失败）`
-        : `有 ${results.filter((r) => !r.ok).length} 个插件生成产物未通过骨架校验`,
+        ? `骨架校验全通过；L3 缺口 ${gapCount + t3OkCount} 条（含 T3 降级桩 ${t3OkCount} 个；缺口是结论，不是失败）`
+        : `有 ${results.filter((r) => !r.ok).length} 个插件生成产物未通过骨架校验`
+          + (t3Ok ? '' : `；T3 包 ${t3.length} 个，只生成 ${t3OkCount} 个降级桩`),
       nextAction: allOpen
         ? '进入阶段 4：node scripts/build.mjs --project . --stage all'
-        : '看 results[].gate.checks 里 failures 的编号，按 references/arkts-bridge-contract.md 修模板',
+        : 'T3 包必须生成降级桩：检查插件 Dart 源码里的 MethodChannel 是否可提取；其余失败看 results[].gate.checks 的 failures 编号',
     },
     results,
     // 3a 的完整产物随主输出一起落盘，便于逐条复核

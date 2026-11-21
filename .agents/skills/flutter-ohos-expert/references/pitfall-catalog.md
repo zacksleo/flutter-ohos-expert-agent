@@ -1552,7 +1552,7 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
 
 ---
 
-### P-70 【自检/审计】T3 的 `generate-degraded-stub` 动作只写在 triage 里，没有任何脚本实现它
+### P-70 【自检/审计】T3 的 `generate-degraded-stub` 动作只写在 triage 里，没有任何脚本实现它（已修复）
 
 - **现象**：一个含 2 个 T3 包（`jni` / `jni_flutter`）的真实工程跑完阶段 3，
   `gen_bridge` 返回 `ok=true`、`generatedCount=0`、`byProtocol={}`、`surface.packages=[]`，
@@ -1580,6 +1580,16 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   （抛 `UnimplementedError('<能力名>')`），并让 `l3Gaps` 把 T3 包计入缺口数；
   Gate 在「有 T3 包但生成 0 个桩」时必须关闭。
 - **可自动化**：是。需补断言：**T3 包存在时必须至少有对应数量的降级桩，否则 Gate 关闭**。
+
+- **修复（2026-11-22，实测）**：`gen_bridge` 增加 T3 分支：
+  从插件 Dart 源码 `extractSurface([srcDir])` 提取 MethodChannel/EventChannel，
+  用 `renderPlugin({ degraded: true })` 生成 catch-all 桩，任何方法都返回
+  `UnimplementedError` + capability 名；提取不到通道则记失败并关闭 Gate。
+  回归断言 B7（桩必须 catch-all 抛 UnimplementedError，不得 notImplemented）与
+  B8（有 T3 包时生成数必须等于 T3 数）。
+  实测 `device_identity_plus`：`t3Count=1, t3Generated=1, generatedCount=1`，
+  模拟器 UI 显示 `PlatformException(UnimplementedError, capability not migrated: getDeviceId, ...)`，
+  不再出现 `MissingPluginException`。
 
 ---
 

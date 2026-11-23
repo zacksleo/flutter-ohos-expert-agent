@@ -12,6 +12,11 @@ node_modules/
 .hvigor/
 .workbuddy
 .flutter-ohos/
+.report
+
+# DevEco Code 的运行时目录：它自己会写 .gitignore / node_modules / package.json，
+# 里面的 skills/ 只是安装时的入口（指向 .agents/skills/ 的符号链接），不是源码
+.deveco/
 
 # 基准集：上游源码不入库，只留清单与指纹（见 benchmarks/README.md）
 benchmarks/_cache/
@@ -22,3 +27,10 @@ benchmarks/results/**/build/
 benchmarks/results/benchmark-3proj-*/**/*.json
 benchmarks/results/toolchain-*/**/*.json
 benchmarks/snapshots/*.json
+
+# 本地测试记录：只在本机留证，不入库、不上传
+.report
+benchmarks/plugins-20261120/
+benchmarks/results/lite-20261120-*/
+docs/e2e-test-report-*.md
+docs/lite-report-*.md

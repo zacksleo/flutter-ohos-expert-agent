@@ -298,9 +298,29 @@ async function selfTest() {
       if (Number(pit[2]) !== actualMax) mismatches.push(`FILES.md 踩坑最大号: 写 P-${pit[2]} / 实数 P-${actualMax}`);
     }
 
+    // docs/delivery-checklist.md 也是「数字复算」的权威入口，必须一并核对。
+    // 历史上它漂到 455 与 320（实跑 464），而 SA8 当时只扫 FILES.md / README，
+    // 于是这份「要求别人数字可复算」的清单自己成了漂移最严重的文件 —— 覆盖漏洞，不是笔误。
+    const checklistText = await readFile(
+      path.join(HERE, '..', '..', '..', '..', 'docs', 'delivery-checklist.md'), 'utf8',
+    ).catch(() => '');
+    if (!checklistText) mismatches.push('找不到 docs/delivery-checklist.md（数字复算清单缺失）');
+    else {
+      const dcTotal = checklistText.match(/合计\s*(\d+)\s*条/);
+      if (!dcTotal) mismatches.push('delivery-checklist.md 找不到「合计 N 条」');
+      else if (Number(dcTotal[1]) !== run.totalAssertions) {
+        mismatches.push(`delivery-checklist.md 合计: 写 ${dcTotal[1]} / 实跑 ${run.totalAssertions}`);
+      }
+      const dcInline = checklistText.match(/totalAssertions=(\d+)/);
+      if (!dcInline) mismatches.push('delivery-checklist.md 找不到「totalAssertions=N」');
+      else if (Number(dcInline[1]) !== run.totalAssertions) {
+        mismatches.push(`delivery-checklist.md totalAssertions: 写 ${dcInline[1]} / 实跑 ${run.totalAssertions}`);
+      }
+    }
+
     cases.push({
       id: 'SA8',
-      name: '文档数字治理：FILES.md 逐行条数/合计、README 合计、踩坑条数必须与实跑一致',
+      name: '文档数字治理：FILES.md 逐行条数/合计、README 合计、delivery-checklist 两处、踩坑条数必须与实跑一致',
       pass: mismatches.length === 0 && SCRIPT_LIST.every((x) => seen.has(x)),
       got: mismatches.length
         ? `${mismatches.length} 处漂移：${mismatches.join('；')}`

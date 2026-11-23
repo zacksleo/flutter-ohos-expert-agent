@@ -331,6 +331,26 @@ export function resolveUnionForm(pkg, candidate) {
 }
 
 /**
+ * 联邦 hub 且主包没有 ohos 实现、又没有现成适配包时的正确动作。
+ * 不能落到 T2 generate-bridge：hub 主包没有原生目录，也没有 platforms.ohos，
+ * 把 ArkTS 桥接生成到主包里不会被注册（image_picker 实测）。
+ */
+export function federatedHubAction(pkg) {
+  const fed = detectFederated(pkg);
+  if (!fed.isHub || pkg.pluginPlatforms?.ohos) return null;
+  return {
+    type: 'T2',
+    typeLabel: '联邦插件：需新建 ohos 实现包',
+    action: {
+      op: 'create-ohos-implementation-package',
+      dependency: `${pkg.name}_ohos`,
+      note: `新建 ${pkg.name}_ohos 实现插件，并在主包 ${pkg.name} 的 pubspec 增加 platforms.ohos.default_package；不能把桥接生成到联邦主包`,
+    },
+    reason: 'federated-hub-without-ohos',
+  };
+}
+
+/**
  * 识别「联邦插件主包」（federated plugin hub）。
  *
  * 结构特征（只看 pubspec，不看包名）：
@@ -739,6 +759,36 @@ export async function triagePackage(pkg, ctx) {
     };
   }
 
+  // ── 前置 0.6：主包自己已经声明 ohos 实现 → T0 整合式，零改动 ──
+  // ★ 实证：flutter_amap_map / flutter_amap_position 的 pubspec 已有 platforms.ohos.pluginClass，
+  //   旧逻辑只有"找到候选适配包"时才走 resolveUnionForm，于是继续检索并误判成 T3/T2。
+  const ownOhos = pkg.pluginPlatforms?.ohos ?? null;
+  if (ownOhos) {
+    chain.push({
+      step: 'PRE0.6',
+      question: '主包是否已声明 ohos 实现？',
+      answer: '是',
+      reasons: [
+        `pubspec 的 flutter.plugin.platforms.ohos 已存在：${JSON.stringify(ownOhos)}`,
+        '加依赖即注册，无需检索候选适配包，也无需生成主包桥接',
+      ],
+    });
+    return {
+      package: pkg.name,
+      version: pkg.version,
+      type: 'T0',
+      typeLabel: '整合式联合插件（主包已声明 ohos）',
+      confidence: 'high',
+      decidedBy: 'main-package-declares-ohos',
+      chain,
+      actions: [{ op: 'none', note: '零改动：主包 platforms.ohos 已声明，pub get 后自动注册' }],
+      gap: null,
+      blockers: [],
+      unresolved: false,
+      summary: `T0 整合式：${pkg.name} 主包已声明 ohos 实现`,
+    };
+  }
+
   // ── 判定 A ──
   const native = hasNativeImplementation(pkg, graph.channels);
   chain.push({
@@ -1001,6 +1051,40 @@ export async function triagePackage(pkg, ctx) {
       // 关键：这不是"未判定"，是"必须有结论"的待办项 —— Gate 2 会拦住
       unresolved: true,
       summary: 'T2? 待定：生态检索不完备，需重试或人工确认（不得按 N8 判 T3）',
+    };
+  }
+
+  // 联邦 hub 没有 ohos 实现：不能用主包 generate-bridge，必须新建 <name>_ohos。
+  const hubAction = federatedHubAction(pkg);
+  if (hubAction) {
+    chain.push({
+      step: 'C→FED-T2',
+      question: '联邦主包没有 ohos 实现，能直接在主包生成桥接吗？',
+      answer: '不能',
+      reasons: [
+        `${pkg.name} 是联邦 hub，原生实现都在 default_package 子包，主包自身无原生目录`,
+        '主包 platforms 没有 ohos；在主包生成 ArkTS 桥接不会被引擎注册',
+        `正确动作：新建 ${hubAction.action.dependency}，并 patch 主包 pubspec 的 platforms.ohos.default_package`,
+      ],
+    });
+    return {
+      package: pkg.name,
+      version: pkg.version,
+      type: hubAction.type,
+      typeLabel: hubAction.typeLabel,
+      confidence: 'high',
+      decidedBy: hubAction.reason,
+      chain,
+      actions: [hubAction.action],
+      gap: {
+        kind: 'missing-ohos-implementation',
+        capability: `${pkg.name} 的 ohos 平台实现`,
+        note: `需要新建 ${hubAction.action.dependency}；不能把桥接生成到联邦主包`,
+      },
+      blockers: [],
+      surface,
+      unresolved: false,
+      summary: `T2 联邦插件：需新建 ${hubAction.action.dependency} 实现包，不能在主包生成桥接`,
     };
   }
 
@@ -1391,6 +1475,19 @@ export function runSelfTest() {
       name: '适配包与主包同版本 → 对齐',
       got: checkAdapterVersionAlignment('2.5.4', '2.5.4').aligned,
       want: true,
+    },
+    {
+      name: '联邦 hub 无 ohos → create-ohos-implementation-package，不得 generate-bridge',
+      got: (() => {
+        const r = federatedHubAction(FED_HUB);
+        return { type: r?.type, op: r?.action?.op, dep: r?.action?.dependency };
+      })(),
+      want: { type: 'T2', op: 'create-ohos-implementation-package', dep: 'url_launcher_ohos' },
+    },
+    {
+      name: '主包已声明 ohos → federatedHubAction 返回 null（由 PRE0.6 判 T0）',
+      got: federatedHubAction(INTEGRATED),
+      want: null,
     },
   ];
 

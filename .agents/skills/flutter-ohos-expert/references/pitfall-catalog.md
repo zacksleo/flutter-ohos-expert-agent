@@ -1707,6 +1707,34 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
 - **可自动化**：部分。warning 已固化；`resolveFlutter()` 仍按版本/HTTPS/setup 打分，
   未把"该 SDK 是否有 har"纳入评分，这是下一步可改进项。
 
+### P-76 【自检/审计】联邦 hub 被判 T2 `generate-bridge`，桥接生成到主包不会注册
+
+- **现象**：`image_picker 1.2.4` 是联邦 hub，主包 `platforms` 只有
+  android/ios/linux/macos/web/windows 的 `default_package`，没有 ohos，主包自身也没有
+  android/ios/ohos 目录；triage 却判 `T2, action=generate-bridge`。
+  `gen_bridge` 会把 ArkTS 桥接写进 `image_picker` 主包，而主包没有 `platforms.ohos`，
+  生成物不会被引擎注册，真机仍是 `MissingPluginException`。
+- **复现命令**：
+  ```bash
+  flutter create --platforms ohos ip_app && cd ip_app
+  flutter pub add image_picker
+  node "$SKILL_DIR"/scripts/scan_project.mjs --project .
+  node "$SKILL_DIR"/scripts/triage_plugins.mjs --graph .flutter-ohos/project-graph.json --out .flutter-ohos/triage.json
+  # 旧结果：image_picker T2, action=generate-bridge
+  ```
+- **根因**：联邦 hub 没有 ohos 实现时，旧逻辑继续走 T2 分支；
+  `image_picker_ohos` 在 pub.dev 不存在（404），没有候选可走 T0 unintegrated-union，
+  于是被当成普通原生插件，错误地要求在主包生成桥接。
+- **修法**：
+  1. triage 增加 `federatedHubAction()`：hub 无 ohos 且无候选 → T2 +
+     `create-ohos-implementation-package`（依赖 `<name>_ohos`），禁止 `generate-bridge`；
+  2. 主包已声明 `platforms.ohos` → PRE0.6 直接判 T0 integrated-union；
+  3. gen_bridge 跳过 hub，Gate 关闭并输出"需新建 `<name>_ohos` 实现包"；
+  4. 测试：triage 39 条、gen_bridge 89 条，覆盖 hub 无 ohos / 主包已声明 ohos 两向。
+- **判别**：triage 的 `decidedBy=federated-hub-without-ohos` + action
+  `create-ohos-implementation-package` 是正确结论；若仍出现 `generate-bridge`，就是这个坑。
+- **可自动化**：是。联邦 hub 测试与 `needsOhosImplementationPackage()` 断言已固化。
+
 ---
 
 ## 待验证清单

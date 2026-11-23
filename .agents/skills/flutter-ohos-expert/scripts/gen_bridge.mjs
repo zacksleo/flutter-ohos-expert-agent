@@ -96,6 +96,11 @@ export function t3GateOpen(t3Count, t3Generated) {
   return t3Count === 0 || t3Generated === t3Count;
 }
 
+/** 联邦 hub 的 T2 动作：必须新建 <name>_ohos，不能在主包 generate-bridge。 */
+export function needsOhosImplementationPackage(pkg) {
+  return (pkg?.actions ?? []).some((a) => a.op === 'create-ohos-implementation-package');
+}
+
 /**
  * Pigeon 通道前缀。与 audit_ohos_plugins.mjs 的 PIGEON_PREFIX 同一个常量口径：
  * 通道名以它开头即视为 Pigeon 协议产物。
@@ -2112,6 +2117,18 @@ export function runBindSelfTest() {
     });
   }
 
+  // 用例 6d：联邦 hub 的 T2 动作必须识别为 create-ohos-implementation-package
+  {
+    cases.push({
+      id: 'B9',
+      name: '联邦 hub 必须新建 <name>_ohos，不得进入主包 generate-bridge',
+      pass: needsOhosImplementationPackage({ actions: [{ op: 'create-ohos-implementation-package' }] }) === true
+        && needsOhosImplementationPackage({ actions: [{ op: 'generate-bridge' }] }) === false
+        && needsOhosImplementationPackage({}) === false,
+      got: 'create-ohos-implementation-package recognized',
+    });
+  }
+
   // ── 用例 7–10：patchPubspec 幂等性（★ 真实事故回归）──
   // 事故现场：连跑 5 次后 pubspec 里有 5 个重复 `ohos:` 键，
   //   `flutter pub get` 报 "Duplicate mapping key"，`flutter create` 因此 exit 65。
@@ -2932,7 +2949,9 @@ class DynamicColorPlugin {
     ...provenanceOf(manifestRes.value, localSdkProbe?.versions),
   };
 
-  const t2 = (triage.packages ?? []).filter((p) => p.type === 'T2');
+  const t2All = (triage.packages ?? []).filter((p) => p.type === 'T2');
+  const t2 = t2All.filter((p) => !needsOhosImplementationPackage(p));
+  const federatedT2 = t2All.filter((p) => needsOhosImplementationPackage(p));
   const results = [];
   let surfaceBundle = { packages: [] };
   // 「能力缺失」错误码汇总。来源是插件的 Dart 源码（唯一可信来源），
@@ -3343,6 +3362,19 @@ class DynamicColorPlugin {
   }
   results.push(...t3Results);
 
+  // 联邦 hub 没有现成 ohos 实现：不能在主包生成桥接，必须新建 <name>_ohos。
+  for (const pkg of federatedT2) {
+    const act = (pkg.actions ?? []).find((a) => a.op === 'create-ohos-implementation-package');
+    results.push({
+      package: pkg.package,
+      type: 'T2',
+      protocol: 'needs-ohos-package',
+      ok: false,
+      action: act ?? null,
+      error: `联邦 hub：需新建 ${act?.dependency ?? `${pkg.package}_ohos`} 实现包并 patch 主包 pubspec；不能在主包生成桥接`,
+    });
+  }
+
   const t3OkCount = t3Results.filter((r) => r.ok).length;
   const t3Ok = t3GateOpen(t3.length, t3OkCount);
   const allOpen = results.every((r) => r.ok) && t3Ok;
@@ -3361,6 +3393,7 @@ class DynamicColorPlugin {
     apiIndexDir,
     indexProvenance,
     t2Count: t2.length,
+    federatedT2Count: federatedT2.length,
     t3Count: t3.length,
     t3Generated: t3OkCount,
     generatedCount: results.filter((r) => r.ok).length,
@@ -3373,6 +3406,7 @@ class DynamicColorPlugin {
       reason: allOpen
         ? `骨架校验全通过；L3 缺口 ${gapCount + t3OkCount} 条（含 T3 降级桩 ${t3OkCount} 个；缺口是结论，不是失败）`
         : `有 ${results.filter((r) => !r.ok).length} 个插件生成产物未通过骨架校验`
+          + (federatedT2.length ? `；${federatedT2.length} 个联邦 hub 需新建 <name>_ohos 实现包` : '')
           + (t3Ok ? '' : `；T3 包 ${t3.length} 个，只生成 ${t3OkCount} 个降级桩`),
       nextAction: allOpen
         ? '进入阶段 4：node scripts/build.mjs --project . --stage all'

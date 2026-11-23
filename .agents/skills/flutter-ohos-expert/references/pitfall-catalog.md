@@ -1735,6 +1735,39 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   `create-ohos-implementation-package` 是正确结论；若仍出现 `generate-bridge`，就是这个坑。
 - **可自动化**：是。联邦 hub 测试与 `needsOhosImplementationPackage()` 断言已固化。
 
+### P-77 【自检/审计】设备标识插件被误判 T3：com/example 源码被过滤 + OAID 能力未入库
+
+- **现象**：`device_identity_plus 1.1.1` triage=T3（no-capability），
+  `surface.nativeCalls=[]`；但 Android 源码里明确有
+  `Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID)`。
+  HarmonyOS 实际有 OAID（`@ohos.identifier.oaid`），不是无对应能力。
+- **复现命令**：
+  ```bash
+  devecocli docs search OAID
+  devecocli docs read '.../js-apis-oaid'
+  # → import { identifier } from '@kit.AdsKit'; identifier.getOAID(): Promise<string>
+  # → permission: ohos.permission.APP_TRACKING_CONSENT
+  ```
+- **根因 1（源码被漏扫）**：`extractSurface()` 的 `isProductPath`
+  用 `/[\\/](example|test|...)[\\/]/` 排除路径，把
+  `android/src/main/kotlin/com/example/...` 也排除了 —— `com.example` 是正常包名，
+  不是插件的 `example/` 工程。于是 Kotlin 文件根本没进 `matchSystemApi`。
+- **根因 2（能力未入库）**：triage 的 `SYSTEM_API_PATTERNS` 没有 `Settings.Secure`，
+  gen_bridge 也没有 OAID 锚点；API 索引里其实已有 `identifier.oaid.getOAID`。
+- **修法**：
+  1. 路径过滤改为**相对包根**判定：只排除根下的 `example/` 与任意层级的
+     `build/node_modules/test/integration_test`，不排除 `com/example/...`；
+  2. triage/gen_bridge 增加 `Settings.Secure` 识别；
+  3. 新增 OAID 锚点 `A-OAID` → `identifier.oaid.getOAID`，
+     `kitAlias('AdsKit','identifier.oaid')='identifier'`；
+  4. 新增 `references/capability-map/device-identity.yaml`。
+- **实测**：triage 变 T2（nativeCalls=1）；gen_bridge 映射 L2/A-OAID；
+  模拟器 UI 显示 `OK\n00000000-0000-0000-0000-000000000000`（未授权时 OAID 为全 0），
+  不再出现 `MissingPluginException`。
+- **判别**：设备标识类插件判 T3 前，必须先 `devecocli docs search OAID`；
+  Android `ANDROID_ID` / iOS IDFV 的鸿蒙对应是 OAID，不是"无能力"。
+- **可自动化**：是。路径过滤、Settings.Secure、A-OAID 均有自检断言。
+
 ---
 
 ## 待验证清单

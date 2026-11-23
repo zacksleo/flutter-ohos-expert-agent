@@ -246,6 +246,22 @@ export const ANCHORS = [
     permission: [],
     code: `        result.success(deviceInfo.productModel);`,
   },
+  {
+    id: 'A-OAID',
+    android: /^Settings\.Secure\.(getString|getInt|getLong|getFloat)$/,
+    androidMeaning: 'Settings.Secure.ANDROID_ID 等设备标识（Android device identifier；device ID）',
+    targets: [{ module: 'identifier.oaid', symbol: 'getOAID', via: 'function' }],
+    level: 'L2',
+    note: [
+      'HarmonyOS 对应 OAID（开放匿名设备标识），不是 ANDROID_ID 的等价唯一标识。',
+      '需 ohos.permission.APP_TRACKING_CONSENT；用户禁止跨应用关联时返回',
+      '00000000-0000-0000-0000-000000000000，必须按“不可用”处理，不能当账号绑定 ID。',
+      '文档依据：devecocli docs read @ohos.identifier.oaid；API 索引有 identifier.oaid.getOAID。',
+    ].join('\n'),
+    permission: ['ohos.permission.APP_TRACKING_CONSENT'],
+    code: `        const oaid: string = await identifier.getOAID();
+        result.success(oaid);`,
+  },
 
   // ── 闪光灯 / 手电筒（★ 本项目最典型语义陷阱）─────────────────
   {
@@ -897,6 +913,20 @@ export function extractAndroidPermissions(xml) {
  * 只扫主包会得到空 surface，生成一个没有任何 MethodChannel 的空壳插件
  * （Gate 3 会在 C3/C5 上判失败，但失败原因指向模板，而不是"扫错了目录"）。
  */
+/**
+ * 判断一个源码文件是否属于"产品源码"。
+ * ★ 不能简单排除所有 /example/ 段：Android 包名常是 com.example.xxx，
+ *   旧实现把 `android/src/main/kotlin/com/example/...` 也排除了，
+ *   导致 device_identity_plus 的 Settings.Secure 调用完全没被扫到，误判 T3。
+ *   只排除**包根下的** example/ 与任意层级 build/node_modules/test/integration_test。
+ */
+export function isProductSourcePath(relBase, f) {
+  const rel = path.relative(relBase, f).split(path.sep).join('/');
+  if (/^(example|test|integration_test|build|node_modules)\//.test(rel)) return false;
+  if (/(^|\/)(build|node_modules|test|integration_test)\//.test(rel)) return false;
+  return true;
+}
+
 export async function extractSurface(pkgDir) {
   const roots = Array.isArray(pkgDir) ? pkgDir : [pkgDir];
   const files = [];
@@ -914,7 +944,7 @@ export async function extractSurface(pkgDir) {
   //   声明了 INTERNET，于是被算进 native-surface，最终写进鸿蒙 module.json5 ——
   //   **多申请一个用不到的权限**。这类"看起来合理"的多余权限在审核时是真问题。
   //   同理排除 test / integration_test / build。
-  const isProductPath = (f) => !/[\\/](example|test|integration_test|build|node_modules)[\\/]/.test(f);
+  const isProductPath = (f) => isProductSourcePath(relBase, f);
   const productFiles = files.filter(isProductPath);
 
   const dartFiles = productFiles.filter((f) => f.endsWith('.dart') && /[\\/]lib[\\/]/.test(f));
@@ -1013,6 +1043,7 @@ export function matchSystemApi(line) {
     /\b(ContextCompat|ActivityCompat)\s*\.\s*(checkSelfPermission|requestPermissions)/,
     /\b(ClipboardManager|NotificationManager|NotificationCompat|SensorManager|Vibrator|LocationManager|CameraManager|ConnectivityManager|BatteryManager|PackageManager)\b/,
     /\bcreateCaptureSession\b|\bCameraCharacteristics\b|\bcreateCameraInput\b/,
+    /\bSettings\s*\.\s*Secure\s*\.\s*(getString|getInt|getLong|getFloat)\b/,
     /\bgetSharedPreferences\s*\(/,
     /\bgetPackageInfo\s*\(/,
     /\bcheckSelfPermission\s*\(/,
@@ -1561,6 +1592,9 @@ export function fieldOf(channelName) {
 
 /** Kit 名 → import 别名（Kit 导入形如 `import { camera } from '@kit.CameraKit'`）。 */
 export function kitAlias(kit, module) {
+  // OAID 模块 identifier.oaid 的 Kit 导出名是 identifier，不是 oaid。
+  // 文档：import { identifier } from '@kit.AdsKit'。
+  if (module === 'identifier.oaid') return 'identifier';
   // 官方 Kit 的导出名通常等于模块名的末段（camera / pasteboard / vibrator）
   const seg = String(module).split('.').pop();
   return seg;
@@ -2330,6 +2364,40 @@ async function mainFn() {
         });
       }
     }
+    // ── OAID 锚点（device_identity_plus 实测纠正）──
+    {
+      const oaid = ANCHORS.find((a) => a.id === 'A-OAID');
+      const line = 'val androidId: String? = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID)';
+      const ok = !!oaid
+        && oaid.android.test('Settings.Secure.getString')
+        && matchSystemApi(line) === 'Settings.Secure.getString'
+        && kitAlias('AdsKit', 'identifier.oaid') === 'identifier';
+      if (!ok) bad += 1;
+      results.push({
+        anchor: 'A-OAID',
+        target: 'device-identity',
+        ok,
+        detail: 'Settings.Secure → identifier.oaid.getOAID，Kit 导出名 identifier',
+      });
+    }
+
+    // ── 产品源码路径过滤（device_identity_plus 实测）──
+    {
+      const base = '/cache/device_identity_plus-1.1.1';
+      const prod = isProductSourcePath(base, base + '/android/src/main/kotlin/com/example/device_identity_plus/DeviceIdentityPlusPlugin.kt');
+      const exampleApp = isProductSourcePath(base, base + '/example/android/app/src/main/kotlin/com/example/demo/MainActivity.kt');
+      const testSrc = isProductSourcePath(base, base + '/android/src/test/kotlin/com/example/device_identity_plus/DeviceIdentityPlusPluginTest.kt');
+      const buildOut = isProductSourcePath(base, base + '/build/tmp/Generated.kt');
+      const ok = prod === true && exampleApp === false && testSrc === false && buildOut === false;
+      if (!ok) bad += 1;
+      results.push({
+        anchor: 'SOURCE-PATH',
+        target: 'product-source-filter',
+        ok,
+        detail: `prod=${prod} exampleApp=${exampleApp} test=${testSrc} build=${buildOut}`,
+      });
+    }
+
     // ── variants 自检（★ 这一组来自一次真实事故：三个方法拿到同一段代码）──
     // 事故回顾：probe 变体排在第一位，正则带 i 时 `is[A-Z]` 等价于 `is`+任意字母，
     //   "d-isa-ble" 被 probe 抢先命中 → disable_torch 被生成成"探测并返回 boolean"。

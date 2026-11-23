@@ -554,6 +554,8 @@ const SYSTEM_API_PATTERNS = [
   /getSystemService\s*\(\s*[\w.]+\s*\)/g,
   // Build.MODEL / Build.VERSION.RELEASE
   /\bBuild\s*\.\s*([A-Z_][\w.]*)/g,
+  // Settings.Secure.ANDROID_ID（device_identity_plus 实测：OAID 的 Android 侧对应）
+  /\bSettings\s*\.\s*Secure\s*\.\s*(getString|getInt|getLong|getFloat)\b/g,
 ];
 
 export function extractNativeCalls(source, platform) {
@@ -1475,6 +1477,11 @@ export function runSelfTest() {
       name: '适配包与主包同版本 → 对齐',
       got: checkAdapterVersionAlignment('2.5.4', '2.5.4').aligned,
       want: true,
+    },
+    {
+      name: 'Settings.Secure 必须被识别为原生设备标识调用（OAID 映射入口）',
+      got: extractNativeCalls('val id = Settings.Secure.getString(cr, Settings.Secure.ANDROID_ID)', 'android')[0]?.api ?? null,
+      want: 'Settings.Secure.getString',
     },
     {
       name: '联邦 hub 无 ohos → create-ohos-implementation-package，不得 generate-bridge',

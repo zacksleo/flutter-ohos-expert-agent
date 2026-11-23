@@ -15,7 +15,7 @@
 | # | 命令 | 通过判据 |
 |---|---|---|
 | 1.1 | `node .agents/skills/flutter-ohos-expert/scripts/doctor.mjs --project <工程>` | 退出码 0，stdout 是单个合法 JSON，含 `gate` 字段 |
-| 1.2 | `node scripts/selftest_all.mjs` | `ok=true` 且 `totalFail=0`，**合计 473 条** |
+| 1.2 | `node scripts/selftest_all.mjs` | `ok=true` 且 `totalFail=0`，**合计 478 条** |
 | 1.3 | `node scripts/benchmark_audit.mjs --yaml benchmarks/projects.yaml` | `problems` 为空 |
 | 1.4 | `node scripts/eval_report.mjs --dir <产物目录> --project <工程>` | 三个 `metrics` 各带 `source`；算不出来的显示「无法计算」而不是 0 |
 | 1.5 | `node scripts/run_evals.mjs` | `ok=true`，14 条用例全 PASS |
@@ -90,7 +90,7 @@ PY
 
 ```bash
 cd .agents/skills/flutter-ohos-expert
-node scripts/selftest_all.mjs          # 唯一事实源：scripts=18, totalAssertions=473
+node scripts/selftest_all.mjs          # 唯一事实源：scripts=18, totalAssertions=478
 node scripts/export_templates.mjs --check  # assets/templates 与内联模板逐字节一致
 node scripts/run_evals.mjs             # 用例集：14/14
 ```
@@ -176,7 +176,7 @@ node scripts/search_ohos_adaptation.mjs --plugin connectivity_plus --out /tmp/se
 
 | 真实缺陷 | 单测为什么照不出 | 症状 |
 | --- | --- | --- |
-| `scan_project.mjs` 里一行死代码 `walk(hostDir,{filter:()=>false})`，对 pub-cache 每个依赖包各遍历一次目录 | 单测用合成小目录，没有 538+473 个 pub-cache 包 | 真实工程 263MB 时 scan 静默卡死 >60s 无输出，被判超时（修复后 180s → 2.2s） |
+| `scan_project.mjs` 里一行死代码 `walk(hostDir,{filter:()=>false})`，对 pub-cache 每个依赖包各遍历一次目录 | 单测用合成小目录，没有 538+478 个 pub-cache 包 | 真实工程 263MB 时 scan 静默卡死 >60s 无输出，被判超时（修复后 180s → 2.2s） |
 | `search_ohos_adaptation.mjs` 读 `p.name`，但 triage.json 的包名字段是 `package` | 单测造的是 `{name:...}` | community 阶段在 10 个真实目标上恒得空数组，rc=2 假失败 |
 | `run_pipeline.mjs` 退出码恒为 `accept?0:1`，而 `accept` 只在 eval 跑过时才可能真 | 单测只测子脚本，没有"分段跑"这个编排形态 | 4 阶段全 pass、`failed:[]` 却 exit=1，集成脚本把"完全正常"读成"失败" |
 

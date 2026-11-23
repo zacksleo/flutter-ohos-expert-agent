@@ -1,0 +1,28 @@
+schema: flutter-ohos-expert/capability-family@1
+family: device.identity
+flutter_need: "设备标识类插件（device_identity_plus / device_info_plus 等）：Android Settings.Secure.ANDROID_ID、iOS identifierForVendor 的鸿蒙对应能力"
+ohos:
+  - module: identifier.oaid
+    kit: AdsKit
+    syscap: SystemCapability.Advertising.OAID
+    symbols: 2
+    note: "identifier.getOAID(): Promise<string> / callback 两种形态；返回 OAID"
+permission:
+  - ohos.permission.APP_TRACKING_CONSENT
+semantics:
+  android: "Settings.Secure.ANDROID_ID"
+  ios: "UIDevice.current.identifierForVendor"
+  ohos: "OAID（开放匿名设备标识）"
+  caveats:
+    - "OAID 是匿名标识，不是 ANDROID_ID/IDFV 的等价唯一标识，不能用于账号绑定"
+    - "未声明权限或用户禁止跨应用关联时返回 00000000-0000-0000-0000-000000000000，必须按不可用处理"
+    - "phone/tablet API 12+；2in1 13+；tv 20+"
+evidence:
+  kind: doc-and-api-index
+  detail:
+    - "devecocli docs search OAID → harmonyos-references/.../js-apis-oaid"
+    - "devecocli docs read 该文档：import { identifier } from '@kit.AdsKit'; identifier.getOAID(): Promise<string>"
+    - "api-index/symbols.jsonl: identifier.oaid.getOAID（since=10，permission=ohos.permission.APP_TRACKING_CONSENT）"
+confidence: high
+gaps:
+  - "OAID 在用户禁止跟踪时返回全 0；插件必须把全 0 视为不可用，而不是当成有效设备 ID"

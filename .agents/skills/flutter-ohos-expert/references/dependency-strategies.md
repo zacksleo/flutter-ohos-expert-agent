@@ -65,6 +65,46 @@
 也不要碰顶层 `flutter:` plugin 声明段。放宽只是让包能被解析，**不代表它在新 SDK 下行为正确**，
 仍要真机逐 API 验。
 
+### 5.1 适配包版本不兼容：fork 社区版本再升级
+
+当社区 `*_ohos` 包的主版本明显落后（例如 `wakelock_plus 1.8.2` 对
+`wakelock_plus_ohos 0.0.3`），不要直接换源，也不要放弃；按下面流程 fork：
+
+1. 从 pub cache 复制适配包到本地 `forks/<adapter>/`；
+2. 放宽 `environment.sdk` 到 `>=3.0.0 <4.0.0`，Flutter 下限提到当前工程要求；
+3. **逐项对照主包 platform interface 的 Pigeon 协议**：
+   - 自定义类型 ID 是否变化（实测 wakelock：旧 128/129 → 新 129/130）；
+   - ArkTS 侧 `readValueOfType` 收到的是 **int8 有符号值**（0x80 = -128，0x82 = -126），
+     不能只匹配 128/129；
+   - 写回类型 ID 必须与新版 `messages.g.dart` 一致；
+4. 用 path 依赖或 `pubspec_overrides.yaml` 把应用指向 fork；
+5. 构建后必须真机/模拟器调用一次 API，不能只看编译通过。
+
+**实测案例**：`wakelock_plus_ohos 0.0.3` fork 后修正 Pigeon 类型 ID（Toggle=129、
+IsEnabled=130）和 int8 负值匹配，应用显示 `OK / enabled=true`，无
+`MissingPluginException`。这说明“fork + 升级协议”是可行路径，而不是只能等上游。
+
+**第二个案例**：`app_settings_ohos 1.0.4` 对主包 `app_settings 9.0.1`。
+两者 MethodChannel 名一致（`com.spencerccf.app_settings/methods`），只需放宽
+`environment.sdk` 到 `>=3.0.0 <4.0.0`；fork 后 path 依赖，真机日志
+`APPSETTINGS_RESULT=OK`，无 `MissingPluginException`。
+所以 fork 后先做**协议 diff**：通道名/Pigeon codec 没变时，通常只改 environment 即可；
+变了才改 codec 类型 ID。
+
+**第三个案例**：`connectivity_plus_ohos 0.0.3` 对主包 `connectivity_plus 7.3.2`。
+fork 后需要三层修复：
+1. `environment.sdk` → `>=3.0.0 <4.0.0`；
+2. `connectivity_plus_platform_interface` 从 `^1.2.4` 升到 `^2.1.0`；
+3. `check` 的返回值从单个 `String` 改为 `List<String>`（新版 `invokeListMethod<String>`），
+   EventChannel 也发数组；
+4. `onMethodCall` 必须 try/catch + `result.error`，否则底层抛错时 Dart Future 永远挂起；
+5. 补 `ohos.permission.GET_NETWORK_INFO`。
+实测经上述修改后 UI 显示 `OK / [ConnectivityResult.ethernet]`，无 `MissingPluginException`。
+
+**协议 diff 结论**：适配包是否只需改 environment，取决于主包是否改了
+channel 协议；`app_settings` 没变，`wakelock` 改 Pigeon type id，
+`connectivity_plus` 改返回类型与 platform_interface 版本。
+
 ## 六、`file:` har 声明与实际文件（P-15）
 
 多个 pub.dev 包在 `oh-package.json5` 里声明 `file:./har/flutter.har` 或

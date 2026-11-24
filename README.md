@@ -446,7 +446,7 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
 │   ├── plugin-triage.md             ✓ 四型判定可执行规则
 │   ├── dependency-strategies.md     ✓ 依赖处置策略
 │   ├── error-fingerprints.jsonl     ✓ 14 条报错指纹（逐字取自 parse_errors.mjs）
-│   ├── pitfall-catalog.md           ✓ 踩坑目录（77 条 P-01…P-77；P-59 起强制标注【真机】/【自检审计】来源，由 SA7 守着，P-01…P-58 为历史欠账不补标）
+│   ├── pitfall-catalog.md           ✓ 踩坑目录（78 条 P-01…P-78；P-59 起强制标注【真机】/【自检审计】来源，由 SA7 守着，P-01…P-58 为历史欠账不补标）
 │   └── criteria-sources.md          ✓ 判据溯源
 ├── scripts/                         ✓ 确定性工具，19 个 .mjs + 共享库（18 个带自检共 478 条断言；export_templates.mjs 只做基线导出/校验）
 ├── agents/                          ✓ 4 个子智能体定义

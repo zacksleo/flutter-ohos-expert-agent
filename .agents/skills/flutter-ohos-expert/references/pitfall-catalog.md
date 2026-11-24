@@ -1768,6 +1768,26 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   Android `ANDROID_ID` / iOS IDFV 的鸿蒙对应是 OAID，不是"无能力"。
 - **可自动化**：是。路径过滤、Settings.Secure、A-OAID 均有自检断言。
 
+### P-78 【真机】社区 `_ohos` 适配包按旧 Pigeon 类型 ID 编码，升级主包后 `FormatException: Message corrupted`
+
+- **现象**：`wakelock_plus 1.8.2` + `wakelock_plus_ohos 0.0.3`（放宽 SDK 后）编译通过，
+  运行时 `WakelockPlus.enable()` 抛 `FormatException: Message corrupted`，
+  无 `MissingPluginException`，日志也不指向 Pigeon。
+- **复现条件**：适配包按旧版 Pigeon 生成，主包 platform interface 升级到 Pigeon 28。
+  旧适配包写 IsEnabledMessage=128、ToggleMessage=129；新主包为 129/130。
+  ArkTS 侧 `readValueOfType(type)` 收到的是 int8：0x80=-128、0x81=-127、0x82=-126。
+- **修法**：
+  1. fork 适配包，放宽 `environment.sdk`；
+  2. 对照主包 `messages.g.dart` 的 `_PigeonCodec`：
+     - ToggleMessage 129（int8 -127）
+     - IsEnabledMessage 130（int8 -126）
+  3. `readValueOfType` 同时匹配正数与负数；
+  4. `writeValue` 写回新类型 ID；
+  5. path 依赖指向 fork，构建后真机调用 API。
+- **实测**：修正后 UI 显示 `OK / enabled=true`，无 `FormatException`、无 `MissingPluginException`。
+- **判别**：编译过、通道名对、但运行时 `Message corrupted` → 先比对 Pigeon 类型 ID，
+  不要怀疑通道注册或权限。
+- **可自动化**：部分。类型 ID 需对照主包生成的 codec；fork 后必须真机验证。
 ---
 
 ## 待验证清单

@@ -2025,3 +2025,36 @@
 - **第二处证据**（工具链行为）：同一轮 build/verify（走 hdc install）全 PASS，
   仅 e2e（走 `flutter test -d`）失败 —— 说明 hdc 目标有效，错的是命名空间。
 - **结论**：`--device` 必须传 `flutter devices` 的 name；e2e_probe 仅在唯一候选时确定性回退。
+
+## P-192 声明运行时与实测运行时必须一致，且必须进账本
+
+- **一手依据**（工具链行为）：本机 `<flutter>/bin/cache/flutter.version.json` 实测
+  `frameworkVersion=3.50.0+ohos-1.3.2`、`dartSdkVersion=3.14.0`；而 `projects.yaml` 声明
+  `frameworkVersion: 3.47.9-ohos-1.0.0` —— 两处独立取值不一致。
+  复跑：`node scripts/run_pipeline.mjs --self-test`（P14/P15）与
+  `node scripts/acceptance_scorecard.mjs`（`benchmark.runtime.check`）。
+- **第二处证据**（运行时行为）：`benchmarks/results/bench-20261125-l1_ollama/l1_ollama/doctor.json`
+  的 `resolved.frameworkVersion/dartSdkVersion` 与上述实测一致；旧 `pipeline.json` 的 `env`
+  只有 `flutter` 路径、无版本，故「哪一版跑的」当时无法回答。
+- **结论**：账本必须记 `env.toolchain`；记分卡比对声明与实测，显式矛盾判 C1 红，缺值只作 null。
+
+## P-193 上游自带 ohos/ 的工程不能当「迁移前」基准
+
+- **一手依据**（工具链行为）：`node scripts/benchmark_audit.mjs --snapshot --id l3_anxreader`
+  返回 `status: error`，`reason` 命中
+  「工程已含 ohos/ 目录且无本工具的 scaffold-report：属上游已适配工程，不能作为"迁移前"基准」。
+- **第二处证据**（工程事实）：`_cache/l3_anxreader` 目录实测含 `ohos/AppScope/`、
+  `ohos/entry/src/main/ets/entryability/EntryAbility.ets`、`ohos/hvigor/`、`ohos/hvigorconfig.ts`。
+- **结论**：迁移前基准不得含上游自带 `ohos/`；本工具 scaffold 出的（带 `.flutter-ohos/scaffold-report.json`）放行。
+
+## P-194 分子与分母必须是同一集合（基准集成员）
+
+- **一手依据**（自检/审计）：修复前 `node scripts/acceptance_scorecard.mjs` 的 C7 evidence 为
+  `判定完成 5/10（l1_ebook, l1_ollama, l2_gsy, l2_pikapika, l3_flclash）`，而
+  `benchmarks/projects.yaml` 的成员列表里没有 `l3_flclash`；同一轮 `benchmark.ids` 只有 10 项。
+  复跑：`node scripts/acceptance_scorecard.mjs --self-test`，S22 用例构造
+  「成员失败 + 非成员全绿」，断言 `attempted=1 / compileOk=0 / accepted=[] / featureMeasured=0`。
+- **第二处证据**（代码级契约）：修复前 `acceptanceNumbers()` 的 `current` 取自
+  `[...runs.values()]`，`ids` 仅用于 `denominator`；`accepted` 与 `triaged` 也在主流程里
+  从全量 runs 取。修后 `ignoredNonMembers` 显式列出被排除的 id。
+- **结论**：分子必须与分母同源；非成员结果只能作能力证据，不得进入任何验收比值。

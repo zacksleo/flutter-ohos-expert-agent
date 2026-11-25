@@ -1,0 +1,313 @@
+{
+  "schema": "flutter-ohos-expert/pipeline@1",
+  "runId": "bench-20261125-l2_gsy",
+  "generatedAt": "2026-11-25T12:33:15.298Z",
+  "project": {
+    "id": "l2_gsy",
+    "root": "benchmarks/_cache/l2_gsy",
+    "stateDir": "benchmarks/_cache/l2_gsy/.flutter-ohos",
+    "evidenceDir": "benchmarks/results/bench-20261125-l2_gsy/l2_gsy"
+  },
+  "env": {
+    "node": "v24.18.1",
+    "flutter": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter",
+    "toolchain": {
+      "frameworkVersion": "3.50.0+ohos-1.3.2",
+      "dartSdkVersion": "3.14.0",
+      "frameworkRevision": "efa62dbe3b8b8d577774b89720da3c108dbc2763",
+      "channel": "[user-branch]"
+    },
+    "sdkRoot": "/storage/Users/currentUser/command-line-tools/sdk",
+    "sdkHitLayer": "PATH 反推（hvigorw 上溯）",
+    "hdc": "/storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc",
+    "DEVECO_SDK_HOME": "/storage/Users/currentUser/command-line-tools/sdk",
+    "commit": "bfe54abfe29972b39e3e8bd097c07360895e4e8c",
+    "dirty": true
+  },
+  "stages": [
+    {
+      "id": "doctor",
+      "label": "阶段 1 环境就绪",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 6.5,
+      "stdoutBytes": 23259,
+      "gate": {
+        "id": "Gate1",
+        "name": "环境就绪",
+        "open": true,
+        "reason": "全部 critical 项通过 —— 可进入阶段 2",
+        "nextAction": "node scripts/scan_project.mjs --project <dir>"
+      },
+      "parsed": {
+        "ok": null,
+        "schema": "flutter-ohos-expert/doctor@1",
+        "gateId": "Gate1",
+        "gateOpen": true,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-25T12:30:02.497Z",
+      "artifacts": [
+        "doctor.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "scan",
+      "label": "阶段 2 形态扫描",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 9.3,
+      "stdoutBytes": 1662127,
+      "gate": null,
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/project-graph@1",
+        "gateId": null,
+        "gateOpen": null,
+        "blockers": [
+          {
+            "package": "gsy_github_app_flutter",
+            "kind": "android-only-native",
+            "file": "android/app/build.gradle",
+            "why": "abiFilters 指定 Android ABI，鸿蒙无对应概念",
+            "severity": "high"
+          },
+          {
+            "package": "gsy_github_app_flutter",
+            "kind": "android-only-native",
+            "file": "android/app/build.gradle",
+            "why": "依赖 jniLibs 预编译 .so",
+            "severity": "high"
+          },
+          {
+            "package": "gsy_github_app_flutter",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "patrol",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "share_plus",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "share_plus",
+            "kind": "ffi-dynamic-library",
+            "file": "lib/src/windows_version_helper.dart",
+            "why": "dart:ffi 动态加载原生库，需 OHOS 交叉编译产物",
+            "severity": "high"
+          },
+          {
+            "package": "jni_flutter",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "jni",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "jni",
+            "kind": "ffi-dynamic-library",
+            "file": "lib/src/jni.dart",
+            "why": "dart:ffi 动态加载原生库，需 OHOS 交叉编译产物",
+            "severity": "high"
+          },
+          {
+            "package": "webview_flutter_android",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "shared_preferences_android",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "android_intent_plus",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "url_launcher_android",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "device_info_plus",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "device_info_plus",
+            "kind": "ffi-dynamic-library",
+            "file": "lib/src/device_info_plus_windows.dart",
+            "why": "dart:ffi 动态加载原生库，需 OHOS 交叉编译产物",
+            "severity": "high"
+          },
+          {
+            "package": "connectivity_plus",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "package_info_plus",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "permission_handler_android",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "rive_native",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "依赖 jniLibs 预编译 .so",
+            "severity": "high"
+          },
+          {
+            "package": "rive_native",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "rive_native",
+            "kind": "ffi-dynamic-library",
+            "file": "lib/src/ffi/dynamic_library_helper.dart",
+            "why": "dart:ffi 动态加载原生库，需 OHOS 交叉编译产物",
+            "severity": "high"
+          },
+          {
+            "package": "flutter_inappwebview_android",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "sqflite_android",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "fluttertoast",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "flutter_performance_monitor",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "flutter_performance_monitor",
+            "kind": "ffi-dynamic-library",
+            "file": "lib/src/outbox_ownership.dart",
+            "why": "dart:ffi 动态加载原生库，需 OHOS 交叉编译产物",
+            "severity": "high"
+          },
+          {
+            "package": "gsy_github_app_flutter",
+            "kind": "app-abiFilters",
+            "file": "android/app/build.gradle",
+            "why": "工程 ABI 过滤配置，迁移时需确认 ohos 侧架构（arm64 / x64）",
+            "severity": "medium"
+          }
+        ],
+        "error": null
+      },
+      "startedAt": "2026-11-25T12:30:09.021Z",
+      "artifacts": [
+        "project-graph.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "triage",
+      "label": "阶段 2 插件分型",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 177,
+      "stdoutBytes": 1687256,
+      "gate": {
+        "id": "Gate2",
+        "name": "形态判定",
+        "open": true,
+        "emptyScan": false,
+        "reason": "全部 227 个条目均有明确结论（T0=10 T1=177 T2=4 T3=5，平台实现包=25，不适用=4，鸿蒙不可达=2）",
+        "nextAction": "node scripts/patch_ohos.mjs --project <dir> --plan <migration-plan.json>",
+        "dependencyResolution": null
+      },
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/triage@1",
+        "gateId": "Gate2",
+        "gateOpen": true,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-25T12:30:18.308Z",
+      "artifacts": [
+        "triage.json"
+      ],
+      "missingArtifacts": []
+    }
+  ],
+  "summary": {
+    "stagesRun": 3,
+    "failed": [],
+    "stoppedAt": null,
+    "gates": {
+      "gate1": true,
+      "gate3": null,
+      "buildGate": null,
+      "deviceGate": null,
+      "e2eGate": null
+    },
+    "metrics": null,
+    "accept": false
+  }
+}

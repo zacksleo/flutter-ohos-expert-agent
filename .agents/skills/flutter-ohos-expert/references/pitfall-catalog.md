@@ -4583,3 +4583,54 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
 - **修法**：`--device` 传 `flutter devices` 的名字（本机为 `ohos-local`）；或让 `e2e_probe`
   在唯一候选时按输出里的设备名自动回退，并把 `deviceFallback` 写进 attempts 证据。
 - **可自动化**：是（T12 断言 + 唯一候选回退，多个设备时不猜）。
+
+### P-192 【自检/审计】清单声明的运行时与实测运行时漂移，账本却只记 flutter 路径
+
+- **现象**：`benchmarks/projects.yaml` 的 `runtime.frameworkVersion` 写 `3.47.9-ohos-1.0.0`，
+  而本机 `doctor.json` 的 `resolved.frameworkVersion` 实测为 `3.50.0+ohos-1.3.2`（Dart `3.14.0`）。
+  `pipeline.json` 的 `env` 过去只记 `flutter` 可执行文件路径，查不到版本号 —— 于是
+  「用哪一版 fork 跑出的 accept」无法回答，声明与实测矛盾也没有任何断言会红。
+- **复现条件**：清单声明值沿用了目录里最后一版 fork 的版本号，实际换用另一版 fork / SDK 跑 accept。
+- **根因**：账本只记可执行路径不记版本；记分卡没有「声明 vs 实测」的比对。
+- **判别**：`node scripts/acceptance_scorecard.mjs` 的 `benchmark.runtime.check.consistent === false`
+  并给出 `<声明> ≠ <实测>`；或 `pipeline.json` 缺 `env.toolchain`。
+- **修法**：`run_pipeline` 读 `<flutter>/bin/cache/flutter.version.json` 写入 `env.toolchain`
+  （`classifyToolchain` 式纯函数，缺失/空白一律 null，不猜）；`acceptance_scorecard` 的
+  `runtimeCheck` 比对声明与实测，**显式矛盾把 C1 判红**，缺一边只能是 `null`（「无法证明」），
+  绝不当一致。清单声明值同步改成实测值。
+- **可自动化**：是（run_pipeline 的 P14/P15、acceptance_scorecard 的 S21）。
+
+### P-193 【自检/审计】上游自带 ohos/ 的工程被当成「迁移前」基准
+
+- **现象**：`l3_anxreader`（`Anxcye/anx-reader@0c7fc1a`，2026-10-17，MIT）上游仓库已自带
+  完整 `ohos/` 工程（`AppScope/`、`entry/src/main/ets/entryability/EntryAbility.ets`、`hvigor/`、
+  `hvigorconfig.ts`）。它本身已是鸿蒙可用工程，却被列为「待迁移」的真实项目 ——
+  等于拿别人做好的答案考自己，跑出任何结论都不能证明本工具的适配能力。
+- **复现条件**：选取的上游仓库在待测 commit 上已经包含 `ohos/` 适配目录。
+- **根因**：`benchmark_audit` 的快照/行数审计只看 `pubspec.yaml` 与平台目录，不看「是否已带 ohos/」。
+- **判别**：`node scripts/benchmark_audit.mjs --snapshot --id <id>` 返回
+  `status: error`，`reason: 工程已含 ohos/ 目录且无本工具的 scaffold-report：属上游已适配工程，不能作为"迁移前"基准`。
+- **修法**：`preMigrationProblem({hasOhosDir, hasOwnScaffold})` 不变式 —— 有 `ohos/` 且没有本工具
+  的 `.flutter-ohos/scaffold-report.json` 就拒绝冻结为迁移前基准；本工具自己 patch 出的 `ohos/`
+  （带 scaffold-report）放行，以保持 `--snapshot` 幂等。命中后应替换该基准成员，不得为凑分子把它算回来。
+- **可自动化**：是（benchmark_audit 的 F15）。
+
+### P-194 【自检/审计】非基准集项目跑通后污染分子，验收比值虚高
+
+- **现象**：`l3_flclash`（GPL-3.0，按许可白名单不得进基准集）在本地跑通 triage
+  （195/195，unresolved=0）后，记分卡 C7 的证据从 `判定完成 4/10` 变成
+  `判定完成 5/10（l1_ebook, l1_ollama, l2_gsy, l2_pikapika, l3_flclash）` ——
+  分子里出现了一个不在 `projects.yaml` 里的项目。同一处 `acceptanceNumbers` 的
+  attempted / compileOk / featureRatio / manualEdits 与 `accepted` 也都从全量 runs 聚合，
+  任何非成员只要跑通，就会同时抬高 C6、C6b、C8 的分子。
+- **复现条件**：`benchmarks/results/` 下存在一个 id 不在 `projects.yaml` 的结果目录，
+  且其 triage 或 build 阶段为 pass。
+- **根因**：`ids`（基准集）只被用来做分母，分子侧的 `[...runs.values()]` 没有按成员过滤；
+  分母与分子不是同一个集合。
+- **判别**：记分卡输出 `benchmark.triaged` 或 `coverage.triage` 的分子里出现非成员 id；
+  或 `coverage.rates.triage > benchmark.triaged.length / total`。
+- **修法**：`acceptanceNumbers` 入口先按 `ids` 过滤，并把被排除的 id 单列
+  `ignoredNonMembers`（可见但不计分）；`triageTally` 纯函数只统计成员、双条件
+  （stage pass 且 unresolved=0）；主流程 `accepted` 复用过滤后的 `acceptedRuns`；
+  S22 负向锁定「非成员全绿也进不了任何分子」。
+- **可自动化**：是（acceptance_scorecard 的 S22）。

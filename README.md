@@ -24,14 +24,14 @@
 | 能力族 | **21 个**，6/6 canonical，19 high / 2 medium / 0 low | `capability_map_audit.mjs` |
 | 能力映射 SDK 对照 | **33/33**（module / syscap / kit 全命中） | `capability_map_audit.mjs --api-index` |
 | 基准集 | **10 个**（L1/L2/L3/L4 = 3/4/2/1），中位 31,858 行 | `benchmark_audit.mjs` |
-| 缓存 / 快照 / 实测 loc | **5/10 · 5/10 · 8/10** | `acceptance_scorecard.mjs` |
-| 已 triage / 有功能清单 / accept | **3/10 · 1/10 · 1/10** | 同上 |
+| 缓存 / 快照 / 实测 loc | **8/10 · 7/10 · 8/10** | `acceptance_scorecard.mjs` |
+| 已 triage / 有功能清单 / accept | **4/10 · 1/10 · 1/10** | 同上 |
 
 > 记分卡测的是**工程准备度**，不是验收达成率。分母固定为基准集 10 个项目；
 > 没跑、没冻结、没有产物一律计 0，不用"未涉及"豁免。
 >
 > `benchmarks/_cache/` 与 `benchmarks/snapshots/` 是按 40 位 SHA 本地生成的上游副本，**不入库**；
-> 表中 5/10 是本机当前值，复跑审计后可重建。triage / 构建 / 评测数字由 `benchmarks/results/` 下的运行产物复算。
+> 表中缓存/快照是本机当前值，复跑审计后可重建。triage / 构建 / 评测数字由 `benchmarks/results/` 下的运行产物复算。
 
 ---
 
@@ -236,7 +236,7 @@ node scripts/acceptance_scorecard.mjs
 ## 断言分布
 
 <details>
-<summary>720 条断言的分布</summary>
+<summary>725 条断言的分布</summary>
 
 | 脚本 | 条数 | 覆盖重点 |
 |---|---|---|
@@ -255,16 +255,16 @@ node scripts/acceptance_scorecard.mjs
 | `build` | 20 | 产物、签名、预检 |
 | `audit_ohos_plugins` | 15 | Pigeon 通道差集 |
 | `capability_map_audit` | 19 | 能力族结构、质量下限、真实 SDK 对照 |
-| `benchmark_audit` | 49 | YAML 解析、SHA、许可、配额、loc 口径 |
-| `acceptance_scorecard` | 20 | 验收口径、项目矩阵、构建覆盖 |
+| `benchmark_audit` | 50 | YAML 解析、SHA、许可、配额、loc 口径、上游 ohos 拒绝 |
+| `acceptance_scorecard` | 22 | 验收口径、项目矩阵、构建覆盖、运行时一致性、基准集成员口径 |
 | `search_ohos_adaptation` | 20 | 候选检索、名字匹配、排序 |
 | `apply_community_override` | 20 | git 换源幂等、确认闸门 |
 | `apply_adapter_asset` | 9 | 版本/哈希校验、幂等、不改 pub-cache |
-| `run_pipeline` | 13 | 退出码双向、adapters/e2e 夹点、闸门账本、V10 降级条件 |
+| `run_pipeline` | 15 | 退出码双向、adapters/e2e 夹点、闸门账本、V10 降级条件、工具链版本账本 |
 | `run_evals` | 6 | 未知 expect 键必须失败 |
-| **合计** | **720** | 以 `node scripts/selftest_all.mjs` 实跑为唯一事实源 |
+| **合计** | **725** | 以 `node scripts/selftest_all.mjs` 实跑为唯一事实源 |
 
-`selftest_all` 自身另有 8 条 SA 断言（编号连续性、来源标注、文档数字治理），不计入 720。
+`selftest_all` 自身另有 8 条 SA 断言（编号连续性、来源标注、文档数字治理），不计入 725。
 
 </details>
 

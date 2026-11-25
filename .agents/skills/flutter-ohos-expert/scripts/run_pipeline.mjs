@@ -23,8 +23,9 @@
 
 import path from 'node:path';
 import { statSync, unlinkSync } from 'node:fs';
-import { copyFile, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { tmpdir } from 'node:os';
 import {
   ensureDir,
   isFile,
@@ -217,6 +218,42 @@ function parseJsonOutput(stdout) {
   }
 }
 
+/**
+ * 从 Flutter SDK 自带的 bin/cache/flutter.version.json 读工具链事实。
+ *
+ * 为什么必须记：pipeline.json 的 env 过去只记 flutter 可执行文件路径，
+ * 于是"用哪一版 fork 跑出来的 accept"在账本里查不到。实测撞到的漂移：
+ * projects.yaml 声明 frameworkVersion 3.47.9-ohos-1.0.0，本机实际跑的是
+ * 3.50.0+ohos-1.3.2 —— 声明与实测矛盾却没有任何断言会红。
+ *
+ * 读文件而不是跑 `flutter --version`：不打子进程、不引入 shell、结果逐字节确定。
+ * 读不到就返回 null 字段，不猜。
+ */
+export function toolchainFromVersionJson(obj) {
+  if (!obj || typeof obj !== 'object') {
+    return { frameworkVersion: null, dartSdkVersion: null, frameworkRevision: null, channel: null };
+  }
+  const str = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  return {
+    frameworkVersion: str(obj.frameworkVersion ?? obj.flutterVersion),
+    dartSdkVersion: str(obj.dartSdkVersion),
+    frameworkRevision: str(obj.frameworkRevision),
+    channel: str(obj.channel),
+  };
+}
+
+/** flutter 可执行文件 → <sdk>/bin/cache/flutter.version.json 的工具链事实。 */
+export async function readToolchainFacts(flutterPath) {
+  if (!flutterPath) return toolchainFromVersionJson(null);
+  const sdkRoot = path.resolve(path.dirname(flutterPath), '..');
+  const file = path.join(sdkRoot, 'bin/cache/flutter.version.json');
+  try {
+    return toolchainFromVersionJson(JSON.parse(await readFile(file, 'utf8')));
+  } catch {
+    return toolchainFromVersionJson(null);
+  }
+}
+
 /** 仓库状态：commit + 是否有未提交改动。两者都是"这次结果对应哪份代码"的证据。 */
 async function repoFacts() {
   const head = await run('git', ['-C', REPO_ROOT, 'rev-parse', 'HEAD'], { timeoutMs: 20_000 });
@@ -382,9 +419,12 @@ async function mainFn() {
   }
   if (pathParts.length) envPatch.PATH = [...pathParts, process.env.PATH ?? ''].join(path.delimiter);
 
+  const flutterResolved = await resolveFlutter({ cwd: projectDir });
   const envFacts = {
     node: process.version,
-    flutter: (await resolveFlutter({ cwd: projectDir }))?.path ?? null,
+    flutter: flutterResolved?.path ?? null,
+    // 工具链版本：accept 结果必须能回答"哪一版 fork / 哪一版 Dart"。
+    toolchain: await readToolchainFacts(flutterResolved?.path),
     sdkRoot: (await resolveSdkRoot({ cwd: projectDir }))?.resolved ?? null,
     sdkHitLayer: (await resolveSdkRoot({ cwd: projectDir }))?.hitLayer ?? null,
     hdc: (await resolveTool('hdc', { cwd: projectDir }))?.path ?? null,
@@ -767,6 +807,53 @@ export async function runPipelineSelfTest() {
       && shouldDeferFeatures({ manifest: 'm.json', e2eScheduled: false }) === false
       && shouldDeferFeatures({ manifest: null, e2eScheduled: true }) === false,
       'true/false/false');
+  }
+
+  // P14 ★ 工具链版本必须进账本，且解析不出来时给 null 而不是空串/猜测
+  //   实测漂移：projects.yaml 声明 3.47.9-ohos-1.0.0，本机实际 3.50.0+ohos-1.3.2，
+  //   旧账本只记 flutter 路径，查不到版本 —— 声明与实测矛盾却无人发现。
+  {
+    const ok = toolchainFromVersionJson({
+      frameworkVersion: '3.50.0+ohos-1.3.2', dartSdkVersion: '3.14.0',
+      frameworkRevision: 'efa62dbe3b', channel: '[user-branch]',
+    });
+    const empty = toolchainFromVersionJson(null);
+    const blank = toolchainFromVersionJson({ frameworkVersion: '   ' });
+    push('P14', '工具链事实：完整版本 JSON 解析出 framework/dart 版本；缺失或空白一律 null（负向）',
+      ok.frameworkVersion === '3.50.0+ohos-1.3.2' && ok.dartSdkVersion === '3.14.0'
+      && empty.frameworkVersion === null && blank.frameworkVersion === null
+      && empty.dartSdkVersion === null,
+      `ok=${ok.frameworkVersion}/${ok.dartSdkVersion} empty=${empty.frameworkVersion} blank=${blank.frameworkVersion}`);
+  }
+
+  // P15 ★ 从 flutter 可执行文件定位并解析 bin/cache/flutter.version.json。
+  //   ★ 不许把"本机没装 flutter"当成自检失败：selftest_all 要在任何机器上确定性通过。
+  //   有真 flutter 就用真的；没有就用临时 fixture 造一个同构的 version.json，
+  //   两条路径都真实走 readToolchainFacts 的文件定位 + 解析逻辑。
+  {
+    const realBin = process.env.FLUTTER_BIN_FOR_SELFTEST
+      || (process.env.PATH ?? '').split(path.delimiter)
+        .map((d) => path.join(d, 'flutter'))
+        .find((c) => isFileSync(c));
+    let flutterBin = realBin;
+    let mode = 'real';
+    if (!realBin) {
+      mode = 'fixture';
+      const root = await mkdtemp(path.join(tmpdir(), 'fl-ver-'));
+      const binDir = path.join(root, 'bin');
+      const cacheDir = path.join(binDir, 'cache');
+      await mkdir(cacheDir, { recursive: true });
+      await writeFile(path.join(cacheDir, 'flutter.version.json'), JSON.stringify({
+        frameworkVersion: '9.9.9+fixture', dartSdkVersion: '9.8.7', frameworkRevision: 'fixture', channel: 'fixture',
+      }));
+      flutterBin = path.join(binDir, 'flutter');
+    }
+    const facts = await readToolchainFacts(flutterBin);
+    const expected = mode === 'real' ? null : '9.9.9+fixture';
+    const ok = Boolean(facts.frameworkVersion && facts.dartSdkVersion)
+      && (expected === null || facts.frameworkVersion === expected);
+    push('P15', '从 flutter 可执行文件定位并读取 bin/cache/flutter.version.json（无真机 flutter 时用 fixture 覆盖同一路径）',
+      ok, `mode=${mode} flutterBin=${flutterBin ?? 'null'} version=${facts.frameworkVersion}/${facts.dartSdkVersion}`);
   }
 
   return cases;

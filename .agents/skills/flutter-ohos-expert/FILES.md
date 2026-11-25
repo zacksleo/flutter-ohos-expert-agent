@@ -32,21 +32,21 @@
 | `node "$SKILL_DIR"/scripts/build.mjs --self-test` | 20 | 产物判定、签名状态、`nextAction` 必须与证据一致、S2b 预检（SDK 版本折算/冲突/har 存在性/隐式 flutter_ohos 依赖/lib 相对 import 目标存在性/未知方法伪装/交互式授权无兜底/根工程 SDK 上界） |
 | `node "$SKILL_DIR"/scripts/audit_ohos_plugins.mjs --self-test` | 15 | Pigeon 通道差集审计：死代码命中、反向差集、clean、非构造调用不算注册、非 Pigeon 排除、跨行匹配、platforms.ohos 声明解析、插值后缀、动态注册、跨包 Pigeon 声明归类 |
 | `node "$SKILL_DIR"/scripts/capability_map_audit.mjs --self-test` | 19 | 结构 + 质量下限：21 个能力族可解析、6/6 canonical 覆盖、每条映射必须有 module/syscap/kit/evidence、high 置信度不得低于 8；**CM15–CM18**：`--api-index` 对照真实 SDK 的负向用例（module/syscap/kit 拼错必须点名）；**CM19**：high 置信度下限断言。未提供 `--api-index` 时显式告警「尚未与真实 SDK 对照」，不静默通过 |
-| `node "$SKILL_DIR"/scripts/benchmark_audit.mjs --self-test` | 49 | YAML 子集解析、commit 必须是 40 位 SHA、许可白名单、配额 3/4/2/1、分母不许为 0、估算值不许冒充实测；**F14**：`--yaml` 不带值时不得把布尔 `true` 传给 `path.resolve`（按仓库默认清单解析） |
-| `node "$SKILL_DIR"/scripts/acceptance_scorecard.mjs --self-test` | 20 | 零分母返回 null、未完成检查点计 0、同项目取最新；**S6：Skill 根只取 scripts/ 父目录**（换任一宿主布局都成立，不许硬编码 `.deveco/skills`）；**S13–S14（P-179）**：skipped 的 build 阶段不算已跑；构建前受阻单列且五类之和等于分母；**S15–S17（P-181）**：人工修复区分「测了 0 处」与「没测」、归档补读取同项目最新数值、补读不得污染严格口径；**S18–S19（P-181/P-185）**：逐项目矩阵首个阻塞阶段优先级固定；构建覆盖 2 尝试 0 成功必须是 0%（字段拼错不得变 NaN） |
+| `node "$SKILL_DIR"/scripts/benchmark_audit.mjs --self-test` | 50 | YAML 子集解析、commit 必须是 40 位 SHA、许可白名单、配额 3/4/2/1、分母不许为 0、估算值不许冒充实测；**F14**：`--yaml` 不带值时不得把布尔 `true` 传给 `path.resolve`（按仓库默认清单解析）；**F15（P-193）**：工程自带上游 `ohos/` 且无本工具 scaffold-report 时必须拒绝冻结为「迁移前」基准 |
+| `node "$SKILL_DIR"/scripts/acceptance_scorecard.mjs --self-test` | 22 | 零分母返回 null、未完成检查点计 0、同项目取最新；**S6：Skill 根只取 scripts/ 父目录**（换任一宿主布局都成立，不许硬编码 `.deveco/skills`）；**S13–S14（P-179）**：skipped 的 build 阶段不算已跑；构建前受阻单列且五类之和等于分母；**S15–S17（P-181）**：人工修复区分「测了 0 处」与「没测」、归档补读取同项目最新数值、补读不得污染严格口径；**S18–S19（P-181/P-185）**：逐项目矩阵首个阻塞阶段优先级固定；构建覆盖 2 尝试 0 成功必须是 0%（字段拼错不得变 NaN）；**S20–S22**：准入结论进矩阵归因、运行时声明/实测漂移必红、**非基准集项目跑通不得进任何分子**（含 triage 计数） |
 | `node "$SKILL_DIR"/scripts/search_ohos_adaptation.mjs --self-test` | 20 | 候选名生成、atomgit 名字匹配（fluttertpc_ 前缀）、N1 核实负向、git 依赖 HTTPS/SHA、排序（优先组织+可 git 换源优先）、决策必须问用户、★ triage 包名字段回归（`package` 非 `name`）、T-PLAT 平台实现包不纳入检索 |
 | `node "$SKILL_DIR"/scripts/apply_community_override.mjs --self-test` | 20 | git override 幂等/原地更新/段边界、未核实候选拒绝、无确认不放行（含 decision-file 负向）、hosted 无 git 拒绝、插入顺序回归 |
 | `node "$SKILL_DIR"/scripts/apply_adapter_asset.mjs --self-test` | 9 | 适配资产：版本 + sha256 校验、幂等写入、只改工程不写 pub-cache、哈希不符必须拒绝 |
-| `node "$SKILL_DIR"/scripts/run_pipeline.mjs --self-test` | 13 | ★ 退出码双向：eval 未跑时全过必须 0（分段集成测试不假红）、有失败必须 1、failed 非数组按失败处理 |
+| `node "$SKILL_DIR"/scripts/run_pipeline.mjs --self-test` | 15 | ★ 退出码双向：eval 未跑时全过必须 0（分段集成测试不假红）、有失败必须 1、failed 非数组按失败处理；**P14–P15（P-192）**：工具链版本必须进账本，`bin/cache/flutter.version.json` 解析缺失/空白一律 null，无真 flutter 时用 fixture 覆盖同一路径（不许因本机没装 flutter 判红） |
 | `node "$SKILL_DIR"/scripts/run_evals.mjs --self-test` | 6 | ★ 未知 expect 键必须判失败（曾静默通过）、ok/断言数/断言 id/字段/检查点各自的正负例 |
 | `node "$SKILL_DIR"/scripts/selftest_all.mjs --self-test` | 8 | 清单文件存在性、三字段归一化、失败不洗白（含 ok=false 缺 fail 字段反证）、utils 真实输出带 fail 字段实跑核验；**SA6 踩坑编号连续无洞无重复**、**SA7 P-59 起条目必须标【真机】/【自检审计】且历史条目不许事后补标**（变异验证：去掉一条标记 → SA7 点名该条；删掉中间一条 → SA6 报 `缺=60`）、**SA8 文档数字治理**（FILES.md 逐行条数 / 合计、README 两处合计、踩坑条数与最大编号必须与实跑一致） |
 
-**合计 720 条断言，全绿才算可提交。**
+**合计 725 条断言，全绿才算可提交。**
 
 > 另有 `scripts/export_templates.mjs`：无 `--self-test`，只做 `assets/templates` 的 `--write` / `--check`；
-> 不进入 `SCRIPT_LIST`，也不计入 720 条断言。
+> 不进入 `SCRIPT_LIST`，也不计入 725 条断言。
 
-@note **上表逐行相加是 728，不是 720 —— 差的 8 条就是 `selftest_all` 自己那行。** runner 报告的 `scripts=22 / totalAssertions=720` 只统计它 spawn 的 22 个脚本，不含自身；而上表把它也列了一行（它确实有自检要跑）。两个数都对，口径不同：正文一律引用 **720**（与实跑输出对齐），看到表格加出 728 时不要以为哪里抄错了。
+@note **上表逐行相加是 733，不是 725 —— 差的 8 条就是 `selftest_all` 自己那行。** runner 报告的 `scripts=22 / totalAssertions=725` 只统计它 spawn 的 22 个脚本，不含自身；而上表把它也列了一行（它确实有自检要跑）。两个数都对，口径不同：正文一律引用 **725**（与实跑输出对齐），看到表格加出 733 时不要以为哪里抄错了。
 
 > 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值，并由 `selftest_all.mjs` 统一汇总，杜绝手抄漂移。
 > 上表数字也会漂移（本轮就因新增协议断言从 320 涨到 380）。**以 `selftest_all.mjs` 输出为唯一准绳**，本表仅作参考分布。
@@ -68,7 +68,7 @@
 
 ### 阶段 0 · 基准集冻结（验收分母从 0 变 N）
 
-- `scripts/benchmark_audit.mjs` — 基准集审计。三种模式：`--yaml` 离线校验清单结构（配额 / SHA / 许可 / 分母口径 / 非实测 loc）、`--project` 审计已 clone 工程（真实行数 / 真实依赖 / 真实 commit）、`--remote` 联网核验上游元数据。**存在的理由是「清单里的数字哪来的」这个问题必须有可执行答案** —— 所以 `projects.yaml` 不许手写，只许审计产出。含 49 条断言，其中 M6/M7 是状态机反证（`frozen=false` 允许估算、`frozen=true` 必须实测）。
+- `scripts/benchmark_audit.mjs` — 基准集审计。三种模式：`--yaml` 离线校验清单结构（配额 / SHA / 许可 / 分母口径 / 非实测 loc）、`--project` 审计已 clone 工程（真实行数 / 真实依赖 / 真实 commit）、`--remote` 联网核验上游元数据。**存在的理由是「清单里的数字哪来的」这个问题必须有可执行答案** —— 所以 `projects.yaml` 不许手写，只许审计产出。含 50 条断言，其中 M6/M7 是状态机反证（`frozen=false` 允许估算、`frozen=true` 必须实测）。
 
 ### 阶段 1 · 环境就绪
 
@@ -113,7 +113,7 @@
 - `references/plugin-triage.md` — **判型有疑问时读**。四型可执行规则 + 误判反例。
 - `references/arkts-bridge-contract.md` — **写 ArkTS 桥接前必读**。逐字取自 embedding har 源码与官方模板的接口契约。含"怎么自己复核"命令、9 条易错契约点、以及§10 已知未覆盖清单。
 - `references/dependency-strategies.md` — **处理 T0 时读**。联合插件三形态 + `dependency_overrides` 陷阱。
-- `references/pitfall-catalog.md` — **遇到怪现象时先 Grep 这里**。只收复现过并修好的条目，现 **191 条**（P-01…P-191，编号连续无断号），按「依赖形态 / 桥接外设 / 构建签名 / 日志验证 / 第三方适配包与 SDK 兼容 / 对照测试实测 / 多协议生成」分组编号。每条标注来源：`【真机】`（设备上实跑到的，带 hilog/栈）或 `【自检/审计】`（脚本自检、变异测试或源码审计抓出的，带可复跑命令与实际输出）—— 后者不降级，P-52/P-56/P-59 都是这条路径抓到的且已固化成会红的断言。每条六字段：现象 / 复现条件 / 根因 / 判别 / 修法 / 可自动化；`可自动化=是` 的标注了对应断言编号。文末"待验证清单"收已被怀疑但未实测的条目，**不许写进正文**。
+- `references/pitfall-catalog.md` — **遇到怪现象时先 Grep 这里**。只收复现过并修好的条目，现 **194 条**（P-01…P-194，编号连续无断号），按「依赖形态 / 桥接外设 / 构建签名 / 日志验证 / 第三方适配包与 SDK 兼容 / 对照测试实测 / 多协议生成」分组编号。每条标注来源：`【真机】`（设备上实跑到的，带 hilog/栈）或 `【自检/审计】`（脚本自检、变异测试或源码审计抓出的，带可复跑命令与实际输出）—— 后者不降级，P-52/P-56/P-59 都是这条路径抓到的且已固化成会红的断言。每条六字段：现象 / 复现条件 / 根因 / 判别 / 修法 / 可自动化；`可自动化=是` 的标注了对应断言编号。文末"待验证清单"收已被怀疑但未实测的条目，**不许写进正文**。
 - `references/error-fingerprints.jsonl` — 构建报错时查指纹 → 修复算子。
 - `references/criteria-sources.md` — **被质疑判据时读**。每条判据的出处、核实方式、复现命令。
 - `references/verification-protocol.md` — 真机验证协议与留证格式。

@@ -555,6 +555,23 @@ export async function collectSourceFingerprint(dir) {
 }
 
 /**
+ * "迁移前基准"不变式：工程里不能已经带着别人写好的 ohos/ 适配。
+ *
+ * 实测事故：l3_anxreader（Anxcye/anx-reader@0c7fc1a, 2026-10-17）上游自带完整
+ * ohos/ 工程（AppScope / entry/src/main/ets/EntryAbility / hvigor），它已经是
+ * 鸿蒙可用工程。把它当"待迁移的真实项目"，等于拿别人做好的答案考自己 ——
+ * 无论我们跑出什么结论，都不能证明本工具的适配能力。
+ *
+ * 本工具自己 patch 出来的 ohos/ 会留下 .flutter-ohos/scaffold-report.json，
+ * 有这份报告就不算上游自带（否则重跑 --snapshot 的幂等性会被破坏）。
+ */
+export function preMigrationProblem({ hasOhosDir, hasOwnScaffold } = {}) {
+  if (!hasOhosDir) return null;
+  if (hasOwnScaffold) return null;
+  return '工程已含 ohos/ 目录且无本工具的 scaffold-report：属上游已适配工程，不能作为"迁移前"基准';
+}
+
+/**
  * 清单里的 `subdir`（如 localsend 的 `app`）指向真正的 Flutter 工程根。
  * 指纹仍覆盖整个仓库，但行数/依赖审计必须落在工程根上，否则会把
  * 「仓库根没有 pubspec.yaml」误记成「项目没有依赖、0 行代码」。
@@ -591,6 +608,12 @@ export async function createSnapshot(project, srcDir) {
   if (!(await isDir(projectRoot))) {
     return { ok: false, error: `subdir 指向的工程根不存在：${projectRoot}` };
   }
+  // ★ 先判"能不能当迁移前基准"，再花时间做指纹与审计。
+  const problem = preMigrationProblem({
+    hasOhosDir: await isDir(path.join(projectRoot, 'ohos')),
+    hasOwnScaffold: await isFile(path.join(projectRoot, '.flutter-ohos', 'scaffold-report.json')),
+  });
+  if (problem) return { ok: false, error: problem };
   const audit = await auditLocalProject(projectRoot);
 
   const value = {
@@ -896,6 +919,18 @@ flutter:
       && resolveYamlPathArg(false, scripts) === null && resolveYamlPathArg(null, scripts) === null
       && resolveYamlPathArg('benchmarks/projects.yaml', scripts) === path.resolve('benchmarks/projects.yaml'),
       JSON.stringify({ def, falsy: resolveYamlPathArg(false, scripts) }));
+  }
+
+  {
+    // 实测事故：l3_anxreader@0c7fc1a 上游自带完整 ohos/ 工程（EntryAbility + hvigor），
+    // 却一直被当作"待迁移的真实项目"。不拦下它，分型/构建结论都不是本工具的能力证明。
+    const upstream = preMigrationProblem({ hasOhosDir: true, hasOwnScaffold: false });
+    const ours = preMigrationProblem({ hasOhosDir: true, hasOwnScaffold: true });
+    const clean = preMigrationProblem({ hasOhosDir: false, hasOwnScaffold: false });
+    push('F15', '上游自带 ohos/ 必须拒绝冻结为迁移前基准（负向）；本工具自己 scaffold 的放行',
+      typeof upstream === 'string' && upstream.includes('已适配工程') === true
+      && ours === null && clean === null,
+      JSON.stringify({ upstream: Boolean(upstream), ours, clean }));
   }
 
   const failed = results.filter((r) => !r.pass);

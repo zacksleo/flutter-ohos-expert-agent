@@ -86,6 +86,43 @@ export function compileRateOver(runs, denominator) {
   return { ran: ran.length, ok, denominator, rate: denominator > 0 ? ok / denominator : null };
 }
 
+/**
+ * 声明运行时（projects.yaml）vs 实测运行时（accept 项目的 doctor.json）。
+ *
+ * 为什么需要：旧清单声明 frameworkVersion 3.47.9-ohos-1.0.0，本机实测
+ * 3.50.0+ohos-1.3.2 —— 声明与实测矛盾，却没有任何检查点会红。
+ * "可复现"的前提是账本里的版本号就是跑出结论的那个版本。
+ *
+ * 两种缺失都返回 consistent=null（不判 pass 也不判 fail），由调用方决定如何呈现：
+ * 没记录 ≠ 一致。
+ */
+export function runtimeCheck({ declared, actual, declaredDart, actualDart } = {}) {
+  const norm = (v) => {
+    if (typeof v !== 'string') return null;
+    const t = v.trim().replace(/^v/i, '');
+    return t ? t : null;
+  };
+  const d = norm(declared);
+  const a = norm(actual);
+  const dd = norm(declaredDart);
+  const ad = norm(actualDart);
+  if (!d || !a) {
+    return { consistent: null, declared: d, actual: a, declaredDart: dd, actualDart: ad,
+      reason: `缺声明值或实测值（declared=${d ?? 'null'} actual=${a ?? 'null'}），无法证明一致` };
+  }
+  if (d !== a) {
+    return { consistent: false, declared: d, actual: a, declaredDart: dd, actualDart: ad,
+      reason: `声明 frameworkVersion ${d} ≠ 实测 ${a}` };
+  }
+  // Dart 版本只在两边都有值时才比对：缺一边不能推出"不一致"，但也绝不能当成一致。
+  if (dd && ad && dd !== ad) {
+    return { consistent: false, declared: d, actual: a, declaredDart: dd, actualDart: ad,
+      reason: `frameworkVersion 一致但 Dart ${dd} ≠ 实测 ${ad}` };
+  }
+  return { consistent: true, declared: d, actual: a, declaredDart: dd, actualDart: ad,
+    reason: dd && ad ? 'frameworkVersion 与 Dart 版本均与声明一致' : 'frameworkVersion 一致（Dart 版本缺一边，未比对）' };
+}
+
 /** 运行时效：超窗即历史归档，不得计入当前验收。 */
 export function isStaleRun(r, nowMs, freshDays) {
   const t = runGeneratedAt(r);
@@ -152,7 +189,13 @@ export function wasBuilt(r) {
  * 分母固定为基准集（ids.length），并把"历史归档 / 未跑 / 上游不兼容 / 适配失败"分开报。
  */
 export function acceptanceNumbers({ runs, ids, nowMs = Date.now(), freshDays = 7 }) {
-  const list = [...runs.values()];
+  // ★ 只有基准集成员才能进分子/分母。跑通一个非成员（如许可不允许入库的 GPL 项目）
+  //   在旧实现里会把 attempted/compileOk/features 一起抬高 —— 数字洗绿。
+  //   非成员结果保留在 ignoredNonMembers 里供定位，但不参与任何验收比值。
+  const all = [...runs.values()];
+  const inBenchmark = (r) => ids.includes(runId(r));
+  const list = all.filter(inBenchmark);
+  const ignoredNonMembers = all.filter((r) => !inBenchmark(r)).map(runId).filter(Boolean);
   const current = list.filter((r) => !isStaleRun(r, nowMs, freshDays));
   const stale = list.filter((r) => isStaleRun(r, nowMs, freshDays));
   const denominator = ids.length;
@@ -204,9 +247,34 @@ export function acceptanceNumbers({ runs, ids, nowMs = Date.now(), freshDays = 7
     manualEditsUnmeasured: ids.filter((id) => !manualPairs.some((p) => p.id === id)),
     acceptCount: accepted.length,
     accepted: accepted.map(runId),
+    acceptedRuns: accepted,
+    ignoredNonMembers,
     current: current.map(runId),
     stale: stale.map((r) => ({ id: runId(r), generatedAt: r.pipeline?.generatedAt ?? null, accept: r.pipeline?.summary?.accept ?? null })),
   };
+}
+
+/**
+ * 分型覆盖率分子（纯函数）。
+ *
+ * 两个条件同时满足才算"已判定"：① triage 阶段 pass；② 该项目 triage.json 的 unresolved=0。
+ * 并且 ★ 只统计基准集成员：把一个非成员（例如许可不允许入库的仓库）分型跑通，
+ * 不能把 5/10 写成 6/10 —— 分子分母必须是同一集合。
+ */
+export function triageTally({ runs, ids, triageById, nowMs = Date.now(), freshDays = 7 }) {
+  const triaged = [];
+  const blocked = [];
+  for (const r of runs.values()) {
+    const id = runId(r);
+    if (!id || !ids.includes(id)) continue;
+    if (isStaleRun(r, nowMs, freshDays)) continue;
+    const passed = r.pipeline?.stages?.some((st) => st.id === 'triage' && st.status === 'pass');
+    if (!passed) continue;
+    const unresolved = triageById.get(id)?.unresolved ?? null;
+    if (unresolved === 0) triaged.push(id);
+    else blocked.push(`${id}(unresolved=${unresolved ?? '?'})`);
+  }
+  return { triaged: triaged.sort(), blocked };
 }
 
 /**
@@ -690,6 +758,57 @@ async function mainFn() {
         JSON.stringify({ hasOkField: "ok" in a, cov, zero }));
     }
 
+    // S21 ★ 运行时一致性：声明与实测矛盾必须红；缺值只能是 null（"无法证明"），
+    //       绝不能因为"没记录"就判一致 —— 那会把版本漂移洗成通过。
+    {
+      const same = runtimeCheck({ declared: '3.50.0+ohos-1.3.2', actual: '3.50.0+ohos-1.3.2',
+        declaredDart: '3.14.0', actualDart: '3.14.0' });
+      const drift = runtimeCheck({ declared: '3.47.9-ohos-1.0.0', actual: '3.50.0+ohos-1.3.2' });
+      const dartDrift = runtimeCheck({ declared: '3.50.0+ohos-1.3.2', actual: '3.50.0+ohos-1.3.2',
+        declaredDart: '3.14.0', actualDart: '3.13.0' });
+      const missing = runtimeCheck({ declared: '3.50.0+ohos-1.3.2', actual: null });
+      const prefixed = runtimeCheck({ declared: 'v3.50.0+ohos-1.3.2', actual: '3.50.0+ohos-1.3.2' });
+      push('S21', '运行时一致性：版本相同才 true；版本/Dart 漂移 false；缺实测值 null（不得当一致）',
+        same.consistent === true && drift.consistent === false && dartDrift.consistent === false
+        && missing.consistent === null && prefixed.consistent === true,
+        JSON.stringify({ same: same.consistent, drift: drift.consistent, dart: dartDrift.consistent,
+          missing: missing.consistent, prefixed: prefixed.consistent }));
+    }
+
+    // S22 ★ 成员集合一致性：非基准集项目即使 triage/build 全绿，也不许进任何分子。
+    //       反例（真实发生）：FlClash 跑通 triage 后 C7 从 4/10 变成 5/10，分子被非成员污染。
+    {
+      const now = Date.parse('2026-11-25T00:00:00Z');
+      const gen = '2026-11-25T00:00:00Z';
+      const mk = (id, opt = {}) => [id, {
+        dir: `bench-${id}`,
+        pipeline: { schema: 'flutter-ohos-expert/pipeline@1', generatedAt: gen,
+          project: { id },
+          stages: [
+            { id: 'triage', status: opt.triage === false ? 'fail' : 'pass' },
+            { id: 'build', status: 'pass' },
+          ],
+          summary: { accept: opt.accept === true,
+            metrics: { compileSuccess: opt.compile === true, featureRatio: opt.feature ?? null, manualEdits: null } } },
+      }];
+      const runs = new Map([
+        mk('l1_member_fail', { compile: false }),
+        mk('l3_gpl_outsider', { compile: true, accept: true, feature: 1 }),
+      ]);
+      const ids = ['l1_member_fail', 'l2_member_unrun'];
+      const a = acceptanceNumbers({ runs, ids, nowMs: now, freshDays: 7 });
+      const tt = triageTally({ runs, ids,
+        triageById: new Map([['l1_member_fail', { unresolved: 0 }], ['l3_gpl_outsider', { unresolved: 0 }]]),
+        nowMs: now, freshDays: 7 });
+      const memberOnly = a.attempted === 1 && a.compileOk === 0 && a.accepted.length === 0
+        && a.featureMeasured === 0 && a.ignoredNonMembers.length === 1;
+      const triageMemberOnly = tt.triaged.length === 1 && tt.triaged[0] === 'l1_member_fail';
+      push('S22', '非基准集项目跑通也不进分子：attempted/compileOk/features/accept/triage 只计成员',
+        memberOnly && triageMemberOnly,
+        JSON.stringify({ attempted: a.attempted, compileOk: a.compileOk, accepted: a.accepted,
+          featureMeasured: a.featureMeasured, ignored: a.ignoredNonMembers, triaged: tt.triaged }));
+    }
+
     const failed = results.filter((r) => !r.pass);
     await emit({
       schema: 'flutter-ohos-expert/scorecard-selftest@1',
@@ -707,6 +826,13 @@ async function mainFn() {
   const yamlText = await readFile(path.join(BENCH, 'projects.yaml'), 'utf8');
   const idMatches = [...yamlText.matchAll(/^\s*- id: (\S+)/gm)].map((m) => m[1]);
   const frozen = /^frozen: true/m.test(yamlText);
+  // 声明运行时：只取 runtime 段内的值，避免误读别处的同名字段。
+  const runtimeBlock = (yamlText.match(/^runtime:\n((?:[ \t]+.*\n?)+)/m) ?? [])[1] ?? '';
+  const yamlRuntime = {
+    frameworkVersion: (runtimeBlock.match(/^\s+frameworkVersion:\s*"?([^"\n]+?)"?\s*$/m) ?? [])[1] ?? null,
+    dartVersion: (runtimeBlock.match(/^\s+dartVersion:\s*"?([^"\n]+?)"?\s*$/m) ?? [])[1] ?? null,
+    apiVersion: (runtimeBlock.match(/^\s+apiVersion:\s*"?([^"\n]+?)"?\s*$/m) ?? [])[1] ?? null,
+  };
   const locMeasured = [...yamlText.matchAll(/^\s*locSource: measured/gm)].length;
   const benchmarkIds = idMatches.filter((i) => /^l\d/.test(i));
   const tiers = {};
@@ -777,8 +903,30 @@ async function mainFn() {
     return Number.isFinite(t) && nowMs - t <= freshDays * 86400000;
   });
   const manualAudit = manualEditsAudit(auditFresh, benchmarkIds);
-  const accepted = [...runs.values()].filter((r) => !isStaleRun(r, nowMs, freshDays) && r.pipeline?.summary?.accept === true);
+  // ★ 复用 acceptanceNumbers 的成员过滤结果：非基准集项目的 accept 不能进任何检查点。
+  const accepted = acceptance.acceptedRuns;
   const modes = compileRate(runs);
+
+  // ── 实测运行时：accept 项目归档的 doctor.json（resolved.frameworkVersion / dartSdkVersion）──
+  // 只认当前窗口内 accept 的项目：历史归档的版本不能替当前结论背书。
+  let actualRuntime = { frameworkVersion: null, dartSdkVersion: null, source: null };
+  if (accepted.length) {
+    const a = accepted[0];
+    const doc = await readJson(path.join(BENCH, 'results', a.dir, runId(a), 'doctor.json'));
+    if (doc.value?.resolved) {
+      actualRuntime = {
+        frameworkVersion: doc.value.resolved.frameworkVersion ?? null,
+        dartSdkVersion: doc.value.resolved.dartSdkVersion ?? null,
+        source: `benchmarks/results/${a.dir}/${runId(a)}/doctor.json`,
+      };
+    }
+  }
+  const rtCheck = runtimeCheck({
+    declared: yamlRuntime.frameworkVersion,
+    actual: actualRuntime.frameworkVersion,
+    declaredDart: yamlRuntime.dartVersion,
+    actualDart: actualRuntime.dartSdkVersion,
+  });
 
   // ── 可复算性：对 accept 项目重算一次，三个数字必须一致 ──
   let recomputeOk = null;
@@ -809,10 +957,6 @@ async function mainFn() {
   const capAudit = await auditCapabilityMap(path.join(SKILL, 'references/capability-map'));
   // 分型"已判定"必须 Gate 2 过：triage 阶段 pass **且** 该项目的 triage.json 里 unresolved=0。
   // 只算"跑过 triage"会把「有结论但留着未判定」也算进分子 —— 那正是 SKILL.md 说的"待定不是结论"。
-  const triaged = [...runs.values()].filter((r) => !isStaleRun(r, nowMs, freshDays)
-    && r.pipeline?.stages?.some((s) => s.id === 'triage' && s.status === 'pass'));
-  const triagedIds = new Set();
-  const triageBlocked = [];
   const triageById = new Map();
   // 读所有跑过的项目的 triage.json，而不仅是 stage=pass 的：
   // 失败项目也要在矩阵里显示 unresolved，否则"卡在分型"会被误读成"没跑"。
@@ -826,12 +970,9 @@ async function mainFn() {
       gateReason: tj.value?.gate?.reason ?? null,
     });
   }
-  for (const r of triaged) {
-    const id = runId(r);
-    const unresolved = triageById.get(id)?.unresolved ?? null;
-    if (unresolved === 0) triagedIds.add(id);
-    else triageBlocked.push(`${id}(unresolved=${unresolved ?? '?'})`);
-  }
+  const triage = triageTally({ runs, ids: benchmarkIds, triageById, nowMs, freshDays });
+  const triagedIds = new Set(triage.triaged);
+  const triageBlocked = triage.blocked;
   const cached = (await readdir(path.join(BENCH, '_cache'), { withFileTypes: true }).catch(() => []))
     .filter((d) => d.isDirectory()).map((d) => d.name);
   const featureManifests = (await readdir(path.join(BENCH, 'features')).catch(() => []))
@@ -857,9 +998,13 @@ async function mainFn() {
   const cp = [];
   cp.push({
     id: 'C1', weight: 10, name: '一条命令可重跑',
-    pass: runnerOk && accepted.length > 0,
+    // ★ 显式矛盾（声明 3.47.9 / 实测 3.50.0）必须红：版本都对不上就谈不上可复现。
+    //   两边缺值（consistent=null）不判红，但 evidence 必须写明"无法证明"。
+    pass: runnerOk && accepted.length > 0 && rtCheck.consistent !== false,
     evidence: runnerOk
       ? `run_pipeline.mjs 存在，当前窗口内 accept ${accepted.length} 个（历史归档 ${acceptance.stale.length} 个不计入）`
+        + `；工具链声明 ${yamlRuntime.frameworkVersion ?? '缺失'} / 实测 ${actualRuntime.frameworkVersion ?? '未记录'}`
+        + `（${rtCheck.reason}）`
       : 'run_pipeline.mjs 缺失',
   });
   cp.push({
@@ -943,6 +1088,11 @@ async function mainFn() {
       total: benchmarkIds.length,
       frozen,
       locMeasured,
+      runtime: {
+        declared: yamlRuntime,
+        actual: actualRuntime,
+        check: rtCheck,
+      },
       cached: cachedIds,
       snapshots: snapshotIds,
       featureManifests,

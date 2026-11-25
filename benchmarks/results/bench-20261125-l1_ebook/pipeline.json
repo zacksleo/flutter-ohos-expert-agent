@@ -1,0 +1,300 @@
+{
+  "schema": "flutter-ohos-expert/pipeline@1",
+  "runId": "bench-20261125-l1_ebook",
+  "generatedAt": "2026-11-25T01:36:36.615Z",
+  "project": {
+    "id": "l1_ebook",
+    "root": "benchmarks/_cache/l1_ebook",
+    "stateDir": "benchmarks/_cache/l1_ebook/.flutter-ohos",
+    "evidenceDir": "benchmarks/results/bench-20261125-l1_ebook/l1_ebook"
+  },
+  "env": {
+    "node": "v24.18.1",
+    "flutter": "<flutter-ohos>/bin/flutter",
+    "sdkRoot": "<home>/command-line-tools/sdk",
+    "sdkHitLayer": "PATH 反推（hvigorw 上溯）",
+    "hdc": null,
+    "DEVECO_SDK_HOME": "<home>/command-line-tools/sdk",
+    "commit": "5c6318b2e332b72501132a1e65835681ae28e54a",
+    "dirty": true
+  },
+  "stages": [
+    {
+      "id": "doctor",
+      "label": "阶段 1 环境就绪",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 5.5,
+      "stdoutBytes": 23011,
+      "gate": {
+        "id": "Gate1",
+        "name": "环境就绪",
+        "open": true,
+        "reason": "全部 critical 项通过 —— 可进入阶段 2",
+        "nextAction": "node scripts/scan_project.mjs --project <dir>"
+      },
+      "parsed": {
+        "ok": null,
+        "schema": "flutter-ohos-expert/doctor@1",
+        "gateId": "Gate1",
+        "gateOpen": true,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-25T01:33:50.354Z",
+      "artifacts": [
+        "doctor.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "scan",
+      "label": "阶段 2 形态扫描",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 5.9,
+      "stdoutBytes": 142710,
+      "gate": null,
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/project-graph@1",
+        "gateId": null,
+        "gateOpen": null,
+        "blockers": [
+          {
+            "package": "flutter_ebook_app",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "flutter_inappwebview",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "shared_preferences_android",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "jni",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "jni",
+            "kind": "ffi-dynamic-library",
+            "file": "lib/src/jni.dart",
+            "why": "dart:ffi 动态加载原生库，需 OHOS 交叉编译产物",
+            "severity": "high"
+          },
+          {
+            "package": "share_plus",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "url_launcher_android",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "jni_flutter",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "permission_handler_android",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "fluttertoast",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "flutter_fimber",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "sqflite_android",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          }
+        ],
+        "error": null
+      },
+      "startedAt": "2026-11-25T01:33:55.845Z",
+      "artifacts": [
+        "project-graph.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "triage",
+      "label": "阶段 2 插件分型",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 33.7,
+      "stdoutBytes": 272457,
+      "gate": {
+        "id": "Gate2",
+        "name": "形态判定",
+        "open": true,
+        "emptyScan": false,
+        "reason": "全部 182 个条目均有明确结论（T0=6 T1=144 T2=3 T3=4，平台实现包=20，不适用=3，鸿蒙不可达=2）",
+        "nextAction": "node scripts/patch_ohos.mjs --project <dir> --plan <migration-plan.json>"
+      },
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/triage@1",
+        "gateId": "Gate2",
+        "gateOpen": true,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-25T01:34:01.705Z",
+      "artifacts": [
+        "triage.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "community",
+      "label": "阶段 3 前置 社区适配检索（只读）",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 63.4,
+      "stdoutBytes": 28112,
+      "gate": null,
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/search-ohos-adaptation@1",
+        "gateId": null,
+        "gateOpen": null,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-25T01:34:35.363Z",
+      "artifacts": [
+        "community-adaptation-search.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "patch",
+      "label": "阶段 2′ 脚手架 + T0 依赖注入",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 10.7,
+      "stdoutBytes": 6443,
+      "gate": {
+        "id": "Gate3(scaffold)",
+        "name": "脚手架",
+        "open": true,
+        "reason": "骨架合法 + 版本自洽 + 签名前置就绪",
+        "nextAction": "进入阶段 3：node scripts/build_api_index.mjs 然后 node scripts/gen_bridge.mjs",
+        "note": "har 归集在接线阶段完成（copied）；S2 以它为硬前置，不再留到阶段 4"
+      },
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/patch-ohos@1",
+        "gateId": "Gate3(scaffold)",
+        "gateOpen": true,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-25T01:35:38.786Z",
+      "artifacts": [
+        "scaffold-report.json",
+        "migration-plan-scaffold.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "build",
+      "label": "阶段 4 构建 S1–S8",
+      "status": "fail",
+      "rc": 1,
+      "seconds": 47.1,
+      "stdoutBytes": 18636,
+      "gate": {
+        "id": "Gate4(build)",
+        "name": "构建",
+        "open": false,
+        "reason": "关键步骤失败：S4。下一步：node scripts/parse_errors.mjs --build <本文件>",
+        "nextAction": "node scripts/parse_errors.mjs --build <repo>/benchmarks/_cache/l1_ebook/.flutter-ohos/build.json",
+        "signedArtifacts": 0,
+        "unsignedArtifacts": 0
+      },
+      "parsed": {
+        "ok": null,
+        "schema": "flutter-ohos-expert/build@1",
+        "gateId": "Gate4(build)",
+        "gateOpen": false,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-25T01:35:49.499Z",
+      "artifacts": [
+        "build.json"
+      ],
+      "missingArtifacts": [
+        "build-artifacts.json"
+      ],
+      "stdoutTail": "39m\\nassembleHap error! please check log.\\n\",\n      \"autofix\": null,\n      \"durationMs\": 33638,\n      \"substitutes\": [],\n      \"nextActions\": []\n    }\n  ],\n  \"steps\": [\n    {\n      \"id\": \"S1\",\n      \"name\": \"flutter pub get\",\n      \"status\": \"pass\",\n      \"detail\": \"exit=0，耗时 8.0s\"\n    },\n    {\n      \"id\": \"S2\",\n      \"name\": \"har 归集确认（flutter.har / flutter_embedding.har 可解析）\",\n      \"status\": \"pass\",\n      \"detail\": \"1 个 har：flutter.har(188 项)\"\n    },\n    {\n      \"id\": \"S2b\",\n      \"name\": \"依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）\",\n      \"status\": \"pass\",\n      \"detail\": \"预检通过：本地 *_ohos 包没有 file: 引用的 har 依赖，存在性检查跳过；声明上限 4.0 ≥ 实际 Dart 3.14\"\n    },\n    {\n      \"id\": \"S3\",\n      \"name\": \"ohpm install\",\n      \"status\": \"pass\",\n      \"detail\": \"exit=0，耗时 2.0s\"\n    },\n    {\n      \"id\": \"S4\",\n      \"name\": \"flutter build hap（含 --no-tree-shake-icons）\",\n      \"status\": \"fail\",\n      \"detail\": \"exit=1，耗时 33.6s；后续用 parse_errors.mjs 解析\"\n    },\n    {\n      \"id\": \"STOP\",\n      \"name\": \"(中止)\",\n      \"status\": \"skip\",\n      \"detail\": \"S4 是关键步骤，失败后不再执行后续步骤 —— 从属错误会掩盖首错\"\n    }\n  ],\n  \"hapArtifacts\": [],\n  \"gate\": {\n    \"id\": \"Gate4(build)\",\n    \"name\": \"构建\",\n    \"open\": false,\n    \"reason\": \"关键步骤失败：S4。下一步：node scripts/parse_errors.mjs --build <本文件>\",\n    \"nextAction\": \"node scripts/parse_errors.mjs --build <repo>/benchmarks/_cache/l1_ebook/.flutter-ohos/build.json\",\n    \"signedArtifacts\": 0,\n    \"unsignedArtifacts\": 0\n  }\n}\n",
+      "stderrTail": ""
+    },
+    {
+      "id": "verify",
+      "label": "阶段 4 设备验证 + 外部探针",
+      "status": "skipped",
+      "reason": "前序阶段 build 失败，未执行（--keep-going 可忽略）"
+    },
+    {
+      "id": "eval",
+      "label": "汇总 三个数字",
+      "status": "skipped",
+      "reason": "前序阶段 build 失败，未执行（--keep-going 可忽略）"
+    }
+  ],
+  "summary": {
+    "stagesRun": 6,
+    "failed": [
+      "build"
+    ],
+    "stoppedAt": "build",
+    "gates": {
+      "gate1": true,
+      "gate3": true,
+      "buildGate": false,
+      "deviceGate": null
+    },
+    "metrics": null,
+    "accept": false
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "schema": "flutter-ohos-expert/patch-ohos@1",
+  "ok": true,
+  "generatedAt": "2026-11-25T01:35:49.481Z",
+  "projectDir": "<repo>/benchmarks/_cache/l1_ebook",
+  "projectName": "flutter_ebook_app",
+  "bundleName": "dev.jideguru.flutter_ebook_app",
+  "scaffoldPath": "flutter-create",
+  "dryRun": false,
+  "sdk": {
+    "sdkRoot": "<home>/command-line-tools/sdk",
+    "hitLayer": "PATH 反推（hvigorw 上溯）",
+    "picked": "<home>/command-line-tools/sdk/default/sdk-pkg.json",
+    "pickedRoot": "<home>/command-line-tools/sdk",
+    "harRequiredApi": 24,
+    "harSource": "<flutter-ohos>/bin/cache/artifacts/engine/ohos-arm64-release/flutter.har",
+    "selectionRule": "max(候选 SDK 最低 API, embedding har 要求 API 24)，在满足硬下限的候选里取最低",
+    "compatibleSdkVersion": "26.0.0",
+    "displayName": "HarmonyOS 26.0.0",
+    "candidates": [
+      {
+        "root": "<home>/command-line-tools/sdk",
+        "apiDir": "default",
+        "api": "26",
+        "compatible": "26.0.0",
+        "displayName": "HarmonyOS 26.0.0",
+        "eligible": true
+      },
+      {
+        "root": "<home>/.ark-cli/runtime/sdk",
+        "apiDir": "default",
+        "api": "26",
+        "compatible": "26.0.0",
+        "displayName": "HarmonyOS 26.0.0",
+        "eligible": true
+      }
+    ]
+  },
+  "steps": [
+    {
+      "step": "t0-ohos-deps",
+      "action": "按 triage 追加 T0 适配包依赖（未整合式/非联合）",
+      "ok": true,
+      "detail": "注入 6 个：shared_preferences_ohos: 2.2.0（来自 shared_preferences）；share_plus_ohos: 1.0.0（来自 share_plus）；url_launcher_ohos: 6.3.0（来自 url_launcher）；path_provider_ohos: 2.2.1（来自 path_provider）；permission_handler_ohos: 0.0.8（来自 permission_handler）；fluttertoast_ohos: 9.0.0（来自 fluttertoast）"
+    },
+    {
+      "step": "scaffold",
+      "action": "flutter create . --platforms ohos",
+      "ok": true,
+      "detail": "由 flutter 工具生成，版本自洽"
+    },
+    {
+      "step": "compatibleSdkVersion",
+      "action": "skip",
+      "detail": "已是 26.0.0"
+    },
+    {
+      "step": "har-collection",
+      "action": "copied",
+      "source": "<flutter-ohos>/bin/cache/artifacts/engine/ohos-arm64-release/flutter.har",
+      "target": "<repo>/benchmarks/_cache/l1_ebook/ohos/har/flutter.har",
+      "ok": true
+    },
+    {
+      "step": "bundleName",
+      "action": "ok",
+      "bundleName": "dev.jideguru.flutter_ebook_app"
+    }
+  ],
+  "permissions": {
+    "added": [],
+    "reasonKeys": []
+  },
+  "permissionHints": [],
+  "harCollection": {
+    "checks": [
+      {
+        "id": "H1",
+        "name": "har/ 产物齐全且 debug/release 引擎未混用",
+        "pass": true,
+        "detail": "1 个 har，齐全",
+        "harFiles": [
+          "flutter.har"
+        ]
+      },
+      {
+        "id": "H2",
+        "name": "oh-package.json5 的 overrides 无残留绝对路径",
+        "pass": true,
+        "detail": "无 overrides 段落（首次构建前正常）",
+        "absolutePaths": []
+      },
+      {
+        "id": "H3",
+        "name": "build-profile.json5 的 modules 无重复",
+        "pass": true,
+        "detail": "2 个 module，无重复",
+        "duplicates": []
+      }
+    ],
+    "open": true
+  },
+  "harCollectionStep": {
+    "action": "copied",
+    "source": "<flutter-ohos>/bin/cache/artifacts/engine/ohos-arm64-release/flutter.har",
+    "target": "<repo>/benchmarks/_cache/l1_ebook/ohos/har/flutter.har",
+    "ok": true
+  },
+  "signing": {
+    "checks": [
+      {
+        "id": "S1",
+        "name": "~/.ohos/config 存在",
+        "pass": true,
+        "detail": "<home>/.ohos/config 已存在"
+      },
+      {
+        "id": "S2",
+        "name": "hdc 可执行",
+        "pass": true,
+        "detail": "<home>/command-line-tools/sdk/default/openharmony/toolchains/hdc"
+      },
+      {
+        "id": "S3",
+        "name": "签名材料完整性（无材料时由 SDK 自动生成，不阻断）",
+        "pass": true,
+        "detail": "signingConfigs 为空，将由 ensureOhosSignedInfo 自动补齐（首次构建正常）",
+        "info": true
+      }
+    ],
+    "open": true
+  },
+  "evidence": [
+    "SDK 根：<home>/command-line-tools/sdk（命中层级 PATH 反推（hvigorw 上溯））；跨 3 个候选根找到 2 个可用版本；har 要求 API=24；compatibleSdkVersion=26.0.0",
+    "T0 依赖注入：triage=<repo>/benchmarks/_cache/l1_ebook/.flutter-ohos/triage.json；候选 6，实际注入 6",
+    "$ <flutter-ohos>/bin/flutter create . --platforms ohos\nexit=0\nstdout: Recreating project ....\n  .idea/libraries/Dart_SDK.xml (created)\n  .idea/libraries/KotlinJavaRuntime.xml (created)\n  .idea/modules.xml (created)\n  .idea/runConfigurations/main_dart.xml (created)\n  .idea/workspace.xml (created)\n  ohos/.gitignore (created)\n  ohos/.idea/.name (created)\nstderr: Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\nBecause share_plus >=4.5.1 <6.0.1 depends on share_plus_platform_interface ^3.1.1 and share_plus >=4.0.3 <4.5.1 depends on share_plus_platform_interface ^3.0.2, share_plus >=4.0.3 <6.0.1 requires share_plus_platform_interface ^3.0.2.\nAnd because every version of share_plus_ohos depends on share_plus_platform_interface ^7.0.0, share_plus_ohos is incompatible with share_plus >=4.0.3 <6.0.1.\nSo, because flutter_ebook_app depends on both share_plus_ohos 1.0.0 and share_plus ^4.0.4, version solving failed.\n\n\nYou can try the following suggestion to make the pubspec resolve:\n* Try upgrading your constraint on share_plus: flutter pub add share_plus:^13.3.1",
+    "har 归集：<flutter-ohos>/bin/cache/artifacts/engine/ohos-arm64-release/flutter.har → <repo>/benchmarks/_cache/l1_ebook/ohos/har/flutter.har"
+  ],
+  "gate": {
+    "id": "Gate3(scaffold)",
+    "name": "脚手架",
+    "open": true,
+    "reason": "骨架合法 + 版本自洽 + 签名前置就绪",
+    "nextAction": "进入阶段 3：node scripts/build_api_index.mjs 然后 node scripts/gen_bridge.mjs",
+    "note": "har 归集在接线阶段完成（copied）；S2 以它为硬前置，不再留到阶段 4"
+  },
+  "warnings": []
+}

@@ -1,0 +1,2952 @@
+{
+  "schema": "flutter-ohos-expert/project-graph@1",
+  "ok": true,
+  "generatedAt": "2026-11-25T01:44:42.979Z",
+  "project": {
+    "dir": "<repo>/benchmarks/_cache/l2_mhabit",
+    "appDir": "<repo>/benchmarks/_cache/l2_mhabit",
+    "layout": "plain",
+    "name": "mhabit",
+    "version": "1.27.18+207",
+    "environment": {
+      "sdk": ">=3.12.0 <4.0.0",
+      "flutter": ">=3.44.0"
+    },
+    "workspace": [],
+    "workspaceReason": "workspace 根自身即应用包（有 lib/ 且依赖 flutter sdk）",
+    "workspaceAmbiguous": false,
+    "isPlugin": false,
+    "isFlutterApp": true
+  },
+  "platform": {
+    "platform": "openharmony",
+    "arch": "arm64",
+    "isMac": false,
+    "isWin": false,
+    "isLinux": false,
+    "isOhosHost": true,
+    "nativeDeviceHost": true,
+    "emulatorSupported": false,
+    "emulatorNote": null
+  },
+  "flutter": {
+    "path": "<flutter-ohos>/bin/flutter",
+    "frameworkVersion": "3.50.0+ohos-1.3.2",
+    "dartSdkVersion": "3.14.0",
+    "doctorGateOpen": true
+  },
+  "scale": {
+    "dart_loc": 145343,
+    "dart_files": 581,
+    "packages": 82,
+    "direct": 82,
+    "transitive": 0
+  },
+  "depsResolved": {
+    "ok": false,
+    "reason": "pub-version-solving-failed",
+    "error": "flutter pub deps 未产出 JSON：依赖求解失败（version solving failed，exit=0）",
+    "evidence": "tails.\n\nNote: test_api is pinned to version 0.7.14 by flutter_test from the flutter SDK.\nSee https://dart.dev/go/sdk-version-pinning for details.\n\n\nBecause test >=1.21.0 <1.21.6 depends on analyzer >=2.0.0 <5.0.0 and test >=1.21.6 <1.24.4 depends on analyzer >=2.0.0 <6.0.0, test >=1.21.0 <1.24.4 requires analyzer >=2.0.0 <6.0.0.\nAnd because test >=1.24.3 <1.25.13 depends on matcher >=0.12.16 <0.12.17 and test >=1.25.13 <1.28.0 depends on matcher >=0.12.16 <0.12.18, test >=1.21.0 <1.28.0 requires analyzer >=2.0.0 <6.0.0 or matcher >=0.12.16 <0.12.18.\nAnd because test >=1.28.0 <1.30.0 depends on matcher >=0.12.16 <0.12.19 and test >=1.30.0 <1.31.1 depends on matcher >=0.12.16 <0.12.20, test >=1.21.0 <1.31.1 requires analyzer >=2.0.0 <6.0.0 or matcher >=0.12.16 <0.12.20.\nAnd because test >=1.31.1 <1.31.2 depends on test_api 0.7.12 and flutter_test 0.0.0 from sdk depends on test_api 0.7.14, if test >=1.21.0 <1.31.2 and flutter_test 0.0.0 from sdk then analyzer >=2.0.0 <6.0.0 or matcher >=0.12.16 <0.12.20.\nAnd because flutter_test 0.0.0 from sdk depends on matcher 0.12.20 and no versions of flutter_test from sdk match <0.0.0 or >0.0.0, if test >=1.21.0 <1.31.2 and flutter_test from sdk then analyzer >=2.0.0 <6.0.0.\nAnd because test >=1.31.2 depends on analyzer >=13.0.0 <15.0.0 and mhabit depends on flutter_test from sdk, test >=1.21.0 requires analyzer >=2.0.0 <6.0.0 or >=13.0.0 <15.0.0.\nSo, because mhabit depends on both test ^1.21.4 and analyzer ^12.1.0, version solving failed.\n",
+    "exitCode": 0,
+    "executedCommand": "<flutter-ohos>/bin/flutter pub deps --json",
+    "executedIn": "<repo>/benchmarks/_cache/l2_mhabit",
+    "packageConfigUsed": []
+  },
+  "packages": [
+    {
+      "name": "adaptive_actions",
+      "version": "^0.7.1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^0.7.1）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "flutter_localizations",
+      "version": null,
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=?）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "intl",
+      "version": "^0.20.2",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/intl-0.20.3",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flex_color_picker",
+      "version": "^3.8.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^3.8.0）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "great_list_view",
+      "version": "^0.2.3",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^0.2.3）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "animated_reorderable_list",
+      "version": "^1.3.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^1.3.0）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "fl_chart",
+      "version": "^1.1.1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^1.1.1）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "simple_heatmap_calendar",
+      "version": "^0.4.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^0.4.0）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "dynamic_color",
+      "version": "^1.9.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.flutter-io.cn/dynamic_color-1.9.0",
+      "srcDirSource": "pub-cache:pub.flutter-io.cn(by-name)",
+      "pluginPlatforms": {
+        "android": {
+          "package": "io.material.plugins.dynamic_color",
+          "pluginClass": "DynamicColorPlugin"
+        },
+        "linux": {
+          "package": "io.material.plugins.dynamic_color",
+          "pluginClass": "DynamicColorPlugin"
+        },
+        "macos": {
+          "package": "io.material.plugins.dynamic_color",
+          "pluginClass": "DynamicColorPlugin"
+        },
+        "windows": {
+          "package": "io.material.plugins.dynamic_color",
+          "pluginClass": "DynamicColorPluginCApi"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "linked_scroll_controller",
+      "version": "^0.2.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^0.2.0）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "sliver_tools",
+      "version": "^0.2.9",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^0.2.9）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "share_plus",
+      "version": "^13.1.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.flutter-io.cn/share_plus-13.3.1",
+      "srcDirSource": "pub-cache:pub.flutter-io.cn(by-name)",
+      "pluginPlatforms": {
+        "android": {
+          "package": "dev.fluttercommunity.plus.share",
+          "pluginClass": "SharePlusPlugin"
+        },
+        "ios": {
+          "pluginClass": "FPPSharePlusPlugin"
+        },
+        "linux": {
+          "dartPluginClass": "SharePlusLinuxPlugin"
+        },
+        "macos": {
+          "pluginClass": "SharePlusMacosPlugin"
+        },
+        "web": {
+          "pluginClass": "SharePlusWebPlugin",
+          "fileName": "src/share_plus_web.dart"
+        },
+        "windows": {
+          "dartPluginClass": "SharePlusWindowsPlugin",
+          "pluginClass": "SharePlusWindowsPluginCApi"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "file_selector",
+      "version": "^1.0.3",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/file_selector-1.1.0",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {
+        "android": {
+          "default_package": "file_selector_android"
+        },
+        "ios": {
+          "default_package": "file_selector_ios"
+        },
+        "linux": {
+          "default_package": "file_selector_linux"
+        },
+        "macos": {
+          "default_package": "file_selector_macos"
+        },
+        "web": {
+          "default_package": "file_selector_web"
+        },
+        "windows": {
+          "default_package": "file_selector_windows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "path_provider",
+      "version": "^2.0.14",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/path_provider-2.1.6",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {
+        "android": {
+          "default_package": "path_provider_android"
+        },
+        "ios": {
+          "default_package": "path_provider_foundation"
+        },
+        "linux": {
+          "default_package": "path_provider_linux"
+        },
+        "macos": {
+          "default_package": "path_provider_foundation"
+        },
+        "windows": {
+          "default_package": "path_provider_windows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "device_info_plus",
+      "version": "^13.1.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/device_info_plus-13.3.0",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {
+        "android": {
+          "package": "dev.fluttercommunity.plus.device_info",
+          "pluginClass": "DeviceInfoPlusPlugin"
+        },
+        "ios": {
+          "pluginClass": "FPPDeviceInfoPlusPlugin"
+        },
+        "linux": {
+          "dartPluginClass": "DeviceInfoPlusLinuxPlugin"
+        },
+        "web": {
+          "pluginClass": "DeviceInfoPlusWebPlugin",
+          "fileName": "src/device_info_plus_web.dart"
+        },
+        "macos": {
+          "pluginClass": "DeviceInfoPlusMacosPlugin"
+        },
+        "windows": {
+          "dartPluginClass": "DeviceInfoPlusWindowsPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_local_notifications",
+      "version": "^22.3.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^22.3.0）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "flutter_svg",
+      "version": "^2.0.4",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/flutter_svg-2.5.0",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_timezone",
+      "version": "^5.0.1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.flutter-io.cn/flutter_timezone-5.1.1",
+      "srcDirSource": "pub-cache:pub.flutter-io.cn(by-name)",
+      "pluginPlatforms": {
+        "android": {
+          "package": "net.wolverinebeach.flutter_timezone",
+          "pluginClass": "FlutterTimezonePlugin"
+        },
+        "ios": {
+          "pluginClass": "FlutterTimezonePlugin"
+        },
+        "linux": {
+          "pluginClass": "FlutterTimezonePlugin"
+        },
+        "macos": {
+          "pluginClass": "FlutterTimezonePlugin"
+        },
+        "windows": {
+          "pluginClass": "FlutterTimezonePluginCApi"
+        },
+        "web": {
+          "pluginClass": "FlutterTimezonePlugin",
+          "fileName": "flutter_timezone_web.dart"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "home_widget",
+      "version": "^0.10.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^0.10.0）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "markdown",
+      "version": "^7.3.1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.flutter-io.cn/markdown-7.3.1",
+      "srcDirSource": "pub-cache:pub.flutter-io.cn(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "markdown_widget",
+      "version": "^2.3.2+8",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^2.3.2+8）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "url_launcher",
+      "version": "^6.1.10",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/url_launcher-6.3.3",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {
+        "android": {
+          "default_package": "url_launcher_android"
+        },
+        "ios": {
+          "default_package": "url_launcher_ios"
+        },
+        "linux": {
+          "default_package": "url_launcher_linux"
+        },
+        "macos": {
+          "default_package": "url_launcher_macos"
+        },
+        "web": {
+          "default_package": "url_launcher_web"
+        },
+        "windows": {
+          "default_package": "url_launcher_windows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "package_info_plus",
+      "version": "^10.1.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/package_info_plus-10.2.2",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {
+        "android": {
+          "package": "dev.fluttercommunity.plus.packageinfo",
+          "pluginClass": "PackageInfoPlugin"
+        },
+        "ios": {
+          "pluginClass": "FPPPackageInfoPlusPlugin"
+        },
+        "linux": {
+          "dartPluginClass": "PackageInfoPlusLinuxPlugin"
+        },
+        "macos": {
+          "pluginClass": "FPPPackageInfoPlusPlugin"
+        },
+        "web": {
+          "pluginClass": "PackageInfoPlusWebPlugin",
+          "fileName": "src/package_info_plus_web.dart"
+        },
+        "windows": {
+          "dartPluginClass": "PackageInfoPlusWindowsPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "copy_with_extension",
+      "version": "^17.0.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^17.0.0）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "json_annotation",
+      "version": "^4.12.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/json_annotation-4.12.0",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "win2iana_tz_converter",
+      "version": "^0.1.3",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^0.1.3）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "open_file",
+      "version": "^4.0.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.flutter-io.cn/open_file-4.0.0",
+      "srcDirSource": "pub-cache:pub.flutter-io.cn(by-name)",
+      "pluginPlatforms": {
+        "android": {
+          "default_package": "open_file_android"
+        },
+        "ios": {
+          "default_package": "open_file_ios"
+        },
+        "web": {
+          "default_package": "open_file_web"
+        },
+        "macos": {
+          "default_package": "open_file_mac"
+        },
+        "windows": {
+          "default_package": "open_file_windows"
+        },
+        "linux": {
+          "default_package": "open_file_linux"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "archive",
+      "version": "^4.0.2",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/archive-4.7.1",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "simple_webdav_client",
+      "version": "^0.2.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^0.2.0）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "retry",
+      "version": "^3.1.2",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/retry-3.1.2",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "connectivity_plus",
+      "version": "^7.0.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.flutter-io.cn/connectivity_plus-7.3.2",
+      "srcDirSource": "pub-cache:pub.flutter-io.cn(by-name)",
+      "pluginPlatforms": {
+        "android": {
+          "package": "dev.fluttercommunity.plus.connectivity",
+          "pluginClass": "ConnectivityPlugin"
+        },
+        "ios": {
+          "pluginClass": "ConnectivityPlusPlugin"
+        },
+        "linux": {
+          "dartPluginClass": "ConnectivityPlusLinuxPlugin"
+        },
+        "macos": {
+          "pluginClass": "ConnectivityPlusPlugin"
+        },
+        "web": {
+          "pluginClass": "ConnectivityPlusWebPlugin",
+          "fileName": "src/connectivity_plus_web.dart"
+        },
+        "windows": {
+          "pluginClass": "ConnectivityPlusWindowsPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "data_saver",
+      "version": null,
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=?）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "app_settings",
+      "version": "^9.0.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.flutter-io.cn/app_settings-9.0.1",
+      "srcDirSource": "pub-cache:pub.flutter-io.cn(by-name)",
+      "pluginPlatforms": {
+        "android": {
+          "package": "com.spencerccf.app_settings",
+          "pluginClass": "AppSettingsPlugin"
+        },
+        "ios": {
+          "pluginClass": "AppSettingsPlugin"
+        },
+        "macos": {
+          "pluginClass": "AppSettingsPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "native_natural_sort",
+      "version": "^0.1.4",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^0.1.4）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "named_html_color",
+      "version": "^0.0.3+1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^0.0.3+1）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "cupertino_icons",
+      "version": "^1.0.2",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/cupertino_icons-1.0.9",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_material_design_icons",
+      "version": "^3.1.0+7447",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^3.1.0+7447）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "simple_icons",
+      "version": "^16.23.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.flutter-io.cn/simple_icons-16.23.0",
+      "srcDirSource": "pub-cache:pub.flutter-io.cn(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "provider",
+      "version": "^6.0.5",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/provider-6.1.5+1",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "tuple",
+      "version": "^2.0.1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^2.0.1）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "quiver",
+      "version": "^3.2.1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/quiver-3.2.2",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "uuid",
+      "version": "^4.1.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/uuid-4.6.0",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "collection",
+      "version": "^1.17.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/collection-1.19.1",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "crypto",
+      "version": "^3.0.2",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/crypto-3.0.8",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "timezone",
+      "version": "^0.11.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/timezone-0.11.2",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "nested",
+      "version": "^1.0.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/nested-1.0.0",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "go_router",
+      "version": "^17.0.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^17.0.0）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "async",
+      "version": "^2.11.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/async-2.13.1",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "pool",
+      "version": "^1.5.1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/pool-1.5.3",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "rxdart",
+      "version": "^0.28.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/rxdart-0.28.0",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "shared_preferences",
+      "version": "^2.0.15",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.flutter-io.cn/shared_preferences-2.5.6",
+      "srcDirSource": "pub-cache:pub.flutter-io.cn(by-name)",
+      "pluginPlatforms": {
+        "android": {
+          "default_package": "shared_preferences_android"
+        },
+        "ios": {
+          "default_package": "shared_preferences_foundation"
+        },
+        "linux": {
+          "default_package": "shared_preferences_linux"
+        },
+        "macos": {
+          "default_package": "shared_preferences_foundation"
+        },
+        "web": {
+          "default_package": "shared_preferences_web"
+        },
+        "windows": {
+          "default_package": "shared_preferences_windows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_secure_storage",
+      "version": "^10.2.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.flutter-io.cn/flutter_secure_storage-11.2.0",
+      "srcDirSource": "pub-cache:pub.flutter-io.cn(by-name)",
+      "pluginPlatforms": {
+        "android": {
+          "package": "com.it_nomads.fluttersecurestorage",
+          "pluginClass": "FlutterSecureStoragePlugin"
+        },
+        "ios": {
+          "default_package": "flutter_secure_storage_darwin"
+        },
+        "macos": {
+          "default_package": "flutter_secure_storage_darwin"
+        },
+        "linux": {
+          "default_package": "flutter_secure_storage_linux"
+        },
+        "web": {
+          "default_package": "flutter_secure_storage_web"
+        },
+        "windows": {
+          "default_package": "flutter_secure_storage_windows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "sqflite",
+      "version": "^2.2.2",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/sqflite-2.4.6",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {
+        "android": {
+          "default_package": "sqflite_android"
+        },
+        "ios": {
+          "default_package": "sqflite_darwin"
+        },
+        "macos": {
+          "default_package": "sqflite_darwin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "sqflite_common_ffi",
+      "version": "^2.3.0+4",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/sqflite_common_ffi-2.4.7",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "path",
+      "version": "^1.8.2",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/path-1.9.1",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "animated_check",
+      "version": "^1.0.5",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^1.0.5）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "animations",
+      "version": "^3.0.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/animations-2.2.0",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "logger",
+      "version": "^2.1.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.flutter-io.cn/logger-2.8.0",
+      "srcDirSource": "pub-cache:pub.flutter-io.cn(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "vector_graphics",
+      "version": "^1.2.2",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/vector_graphics-1.3.1",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "csv",
+      "version": "^8.0.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^8.0.0）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "mhabit_color_annotation",
+      "version": "any",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=any）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "mhabit_proxy_annotation",
+      "version": "any",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=any）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "mhabit_adaptive_ui",
+      "version": "any",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=any）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "mhabit_desktop_window_chrome",
+      "version": "any",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=any）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "flutter_lints",
+      "version": "^6.0.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/flutter_lints-6.0.0",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "test",
+      "version": "^1.21.4",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/test-1.32.0",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "test_cov_console",
+      "version": "^0.2.2",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^0.2.2）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "mockito",
+      "version": "^5.4.4",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^5.4.4）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "pigeon",
+      "version": "27.3.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=27.3.0）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "analyzer",
+      "version": "^12.1.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/analyzer-14.3.0",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "build_runner",
+      "version": "^2.3.3",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.flutter-io.cn/build_runner-2.4.13",
+      "srcDirSource": "pub-cache:pub.flutter-io.cn(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "mhabit_color_builder",
+      "version": "any",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=any）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "mhabit_proxy_builder",
+      "version": "any",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=any）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "copy_with_extension_gen",
+      "version": "^17.0.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^17.0.0）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "flutter_gen",
+      "version": "^5.2.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^5.2.0）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "flutter_gen_runner",
+      "version": "^5.2.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^5.2.0）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "json_serializable",
+      "version": "^6.6.1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^6.6.1）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "package_rename",
+      "version": "^1.2.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^1.2.0）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "flutter_launcher_icons",
+      "version": "^0.14.3",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^0.14.3）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "flutter_native_splash",
+      "version": "^2.4.4",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^2.4.4）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "melos",
+      "version": "^7.8.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^7.8.0）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "msix",
+      "version": "^3.16.8",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^3.16.8）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    }
+  ],
+  "platform_branches": [
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/common/app_info.dart",
+      "line": 108,
+      "text": "if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/common/app_info.dart",
+      "line": 147,
+      "text": "return Platform.isAndroid && _androidBuildVersion!.sdkInt >= 29;",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/common/app_info.dart",
+      "line": 152,
+      "text": "return Platform.isAndroid && _androidBuildVersion!.sdkInt >= 34;",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/common/app_info.dart",
+      "line": 111,
+      "text": "} else if (Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/common/app_info.dart",
+      "line": 155,
+      "text": "bool shouldHideDonate() => appFlavor == appFlaborStore && Platform.isIOS;",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/common/app_info.dart",
+      "line": 115,
+      "text": "} else if (Platform.isMacOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "lib/common/app_info.dart",
+      "line": 128,
+      "text": "} else if (Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "lib/common/app_info.dart",
+      "line": 232,
+      "text": "\"release=$kReleaseMode | isWeb=$kIsWeb\",",
+      "inLocalDep": false,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "lib/common/flavor.dart",
+      "line": 20,
+      "text": "if (Platform.isWindows) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/entries/app/entry.dart",
+      "line": 589,
+      "text": "TargetPlatform.linux ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/entries/app/entry.dart",
+      "line": 590,
+      "text": "TargetPlatform.macOS ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/entries/app/entry.dart",
+      "line": 591,
+      "text": "TargetPlatform.windows => true,",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "defaultTargetPlatform ==",
+      "file": "lib/entries/app/providers.dart",
+      "line": 108,
+      "text": "if (defaultTargetPlatform == TargetPlatform.iOS)",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/entries/app/providers.dart",
+      "line": 108,
+      "text": "if (defaultTargetPlatform == TargetPlatform.iOS)",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/entries/app_error/entry.dart",
+      "line": 50,
+      "text": "TargetPlatform.android => true,",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/entries/common/app_root_view.dart",
+      "line": 40,
+      "text": "TargetPlatform.iOS =>",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/entries/common/app_root_view.dart",
+      "line": 304,
+      "text": "TargetPlatform.macOS => AppDesktopBarMode.fused,",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/entries/common/app_root_view.dart",
+      "line": 305,
+      "text": "TargetPlatform.windows ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/entries/common/app_root_view.dart",
+      "line": 306,
+      "text": "TargetPlatform.linux => AppDesktopBarMode.separate,",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "lib/entries/common/app_root_view.dart",
+      "line": 301,
+      "text": "AppDesktopBarMode? get _desktopBarMode => kIsWeb",
+      "inLocalDep": false,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "defaultTargetPlatform ==",
+      "file": "lib/extensions/app_info_extensions.dart",
+      "line": 22,
+      "text": "!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS && isIPhoneDuo;",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/extensions/app_info_extensions.dart",
+      "line": 22,
+      "text": "!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS && isIPhoneDuo;",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "lib/extensions/app_info_extensions.dart",
+      "line": 22,
+      "text": "!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS && isIPhoneDuo;",
+      "inLocalDep": false,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/extensions/target_platform_extensions.dart",
+      "line": 23,
+      "text": "TargetPlatform.android || TargetPlatform.iOS => true,",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/main.dart",
+      "line": 44,
+      "text": "if (Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/main.dart",
+      "line": 63,
+      "text": "if (Platform.isMacOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "lib/main.dart",
+      "line": 65,
+      "text": "} else if (Platform.isWindows || Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "lib/main.dart",
+      "line": 65,
+      "text": "} else if (Platform.isWindows || Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/pages/app_debugger/_widgets/debugger_info_card.dart",
+      "line": 32,
+      "text": "TargetPlatform.android ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/pages/app_debugger/_widgets/debugger_info_card.dart",
+      "line": 33,
+      "text": "TargetPlatform.iOS ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/pages/app_debugger/_widgets/debugger_info_card.dart",
+      "line": 34,
+      "text": "TargetPlatform.windows ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/pages/app_debugger/_widgets/debugger_info_card.dart",
+      "line": 35,
+      "text": "TargetPlatform.linux ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/pages/app_debugger/_widgets/debugger_info_card.dart",
+      "line": 36,
+      "text": "TargetPlatform.macOS => true,",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/pages/app_settings/_widgets/app_setting_notify_tile.dart",
+      "line": 29,
+      "text": "if (Platform.isAndroid) return const _AndroidAppSettingNotifyTile();",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/pages/app_settings/_widgets/app_setting_open_system_language_tile.dart",
+      "line": 42,
+      "text": "if (Platform.isMacOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/pages/app_settings/_widgets/app_setting_theme_color.dart",
+      "line": 137,
+      "text": "if (!Platform.isIOS)",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/pages/app_settings/_widgets/app_setting_theme_color.dart",
+      "line": 239,
+      "text": "case TargetPlatform.android || TargetPlatform.fuchsia:",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/pages/app_settings/_widgets/app_setting_theme_color.dart",
+      "line": 243,
+      "text": "case TargetPlatform.macOS:",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/pages/app_settings/_widgets/app_setting_theme_color.dart",
+      "line": 245,
+      "text": "case TargetPlatform.windows:",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/pages/app_settings/_widgets/app_setting_theme_color.dart",
+      "line": 247,
+      "text": "case TargetPlatform.linux:",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/pages/app_settings/page.dart",
+      "line": 122,
+      "text": "Platform.isAndroid || Platform.isIOS || Platform.isMacOS;",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/pages/app_settings/page.dart",
+      "line": 122,
+      "text": "Platform.isAndroid || Platform.isIOS || Platform.isMacOS;",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/pages/app_settings/page.dart",
+      "line": 122,
+      "text": "Platform.isAndroid || Platform.isIOS || Platform.isMacOS;",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/pages/common/_widgets/notification_activated.dart",
+      "line": 54,
+      "text": "if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/pages/common/_widgets/notification_activated.dart",
+      "line": 66,
+      "text": "if (Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/pages/habits_display/_widgets/actions/habit_display_search_actions.dart",
+      "line": 259,
+      "text": "DeviceContext.of(context).platform != TargetPlatform.android;",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/pages/habits_display/_widgets/actions/habit_display_view_actions.dart",
+      "line": 187,
+      "text": "DeviceContext.of(context).platform != TargetPlatform.android;",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/providers/app_ui/app_theme.dart",
+      "line": 83,
+      "text": "TargetPlatform.iOS => const SystemAppThemeColor(),",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/providers/app_ui/group_expand_timer_config.dart",
+      "line": 54,
+      "text": "TargetPlatform.android || TargetPlatform.iOS => 400,",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/providers/support/animation_scale_sync.dart",
+      "line": 52,
+      "text": "TargetPlatform.android => AndroidAnimationScaleSync(),",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/providers/workflow/app_notify_config.dart",
+      "line": 69,
+      "text": "if (Platform.isAndroid) return AppNotifyConfigAndroidOwner();",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/reminders/notification_service.dart",
+      "line": 227,
+      "text": "} else if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/reminders/notification_service.dart",
+      "line": 235,
+      "text": "if (!Platform.isAndroid) return false;",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/reminders/notification_service.dart",
+      "line": 215,
+      "text": "if (Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/reminders/notification_service.dart",
+      "line": 221,
+      "text": "} else if (Platform.isMacOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "lib/reminders/notification_service.dart",
+      "line": 97,
+      "text": "if (Platform.isWindows) return _instance = WindowsNotificationService();",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "lib/reminders/notification_service.dart",
+      "line": 98,
+      "text": "if (Platform.isLinux) return _instance = LinuxNotificationService();",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/reminders/providers/noti_app_sync_provider.dart",
+      "line": 48,
+      "text": "TargetPlatform.android => AndroidNotiAppSyncProvider(",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/reminders/providers/noti_app_sync_provider.dart",
+      "line": 56,
+      "text": "TargetPlatform.iOS || TargetPlatform.macOS => DrawinNotiAppSyncProvider(",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/reminders/providers/noti_app_sync_provider.dart",
+      "line": 65,
+      "text": "TargetPlatform.windows => WindowsNotiAppSyncProvider(",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/reminders/providers/noti_app_sync_provider.dart",
+      "line": 73,
+      "text": "TargetPlatform.linux => LinuxNotiAppSyncProvider(",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/reminders/providers/noti_app_sync_provider.dart",
+      "line": 94,
+      "text": "TargetPlatform.android => AndroidNotiAppSyncProvider.generate(",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/reminders/providers/noti_app_sync_provider.dart",
+      "line": 99,
+      "text": "TargetPlatform.iOS ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/reminders/providers/noti_app_sync_provider.dart",
+      "line": 100,
+      "text": "TargetPlatform.macOS => DrawinNotiAppSyncProvider.generate(",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/reminders/providers/noti_app_sync_provider.dart",
+      "line": 106,
+      "text": "TargetPlatform.windows => WindowsNotiAppSyncProvider.generate(",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/reminders/providers/noti_app_sync_provider.dart",
+      "line": 111,
+      "text": "TargetPlatform.linux => LinuxNotiAppSyncProvider.generate(",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/reminders/providers/noti_app_sync_provider.dart",
+      "line": 475,
+      "text": "TargetPlatform.iOS => _Helper.buildSyncingBody(null, _l10n),",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/storage/db/db_helper.dart",
+      "line": 64,
+      "text": "TargetPlatform.linux,",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/storage/db/db_helper.dart",
+      "line": 65,
+      "text": "TargetPlatform.windows,",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/theme/app_theme_builder.dart",
+      "line": 157,
+      "text": "(null, TargetPlatform.iOS) => _iOSDarkElevatedSystemBackgroundColor,",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/theme/app_theme_builder.dart",
+      "line": 185,
+      "text": "TargetPlatform.android:",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/theme/app_theme_builder.dart",
+      "line": 225,
+      "text": "TargetPlatform.macOS => _macOSSystemListSurface,",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/theme/app_theme_builder.dart",
+      "line": 274,
+      "text": "TargetPlatform.linux => linuxBundledFontFamily,",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/theme/app_theme_builder.dart",
+      "line": 281,
+      "text": "TargetPlatform.linux => _linuxFontFamilyFallbacks,",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/theme/app_theme_builder.dart",
+      "line": 289,
+      "text": "if (defaultTargetPlatform != TargetPlatform.linux) return null;",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/theme/app_theme_builder.dart",
+      "line": 311,
+      "text": "TargetPlatform.iOS || TargetPlatform.android => const MenuThemeData(",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/theme/app_theme_builder.dart",
+      "line": 346,
+      "text": "TargetPlatform.android ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/theme/app_theme_builder.dart",
+      "line": 347,
+      "text": "TargetPlatform.iOS ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/theme/app_theme_builder.dart",
+      "line": 348,
+      "text": "TargetPlatform.macOS => ColorScheme.fromSeed(",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/theme/app_theme_builder.dart",
+      "line": 357,
+      "text": "TargetPlatform.android => ColorScheme.fromSeed(",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/theme/app_theme_builder.dart",
+      "line": 362,
+      "text": "TargetPlatform.iOS => ColorScheme.fromSeed(",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/theme/app_theme_builder.dart",
+      "line": 367,
+      "text": "TargetPlatform.macOS => ColorScheme.fromSeed(",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/theme/linux_bundled_font.dart",
+      "line": 39,
+      "text": "if ((platform ?? defaultTargetPlatform) != TargetPlatform.linux) return false;",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/utils/app_path_provider.dart",
+      "line": 114,
+      "text": "TargetPlatform.android => getDatabasesPath(),",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/utils/local_timezone.dart",
+      "line": 93,
+      "text": "TargetPlatform get platform => TargetPlatform.windows;",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/utils/local_timezone.dart",
+      "line": 108,
+      "text": "TargetPlatform get platform => TargetPlatform.iOS;",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/utils/local_timezone.dart",
+      "line": 115,
+      "text": "TargetPlatform get platform => TargetPlatform.android;",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/utils/local_timezone.dart",
+      "line": 122,
+      "text": "TargetPlatform get platform => TargetPlatform.macOS;",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/utils/local_timezone.dart",
+      "line": 129,
+      "text": "TargetPlatform get platform => TargetPlatform.linux;",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/utils/xshare.dart",
+      "line": 34,
+      "text": "if (Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/utils/xshare.dart",
+      "line": 80,
+      "text": "TargetPlatform.android || TargetPlatform.iOS => shareXFiles(",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/utils/xshare.dart",
+      "line": 87,
+      "text": "TargetPlatform.windows ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/utils/xshare.dart",
+      "line": 88,
+      "text": "TargetPlatform.macOS ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "lib/utils/xshare.dart",
+      "line": 89,
+      "text": "TargetPlatform.linux => Future(() async {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/flutter_svg-2.5.0/lib/src/utilities/compute.dart",
+      "line": 32,
+      "text": "return ((foundation.kDebugMode && debugRunComputeInline) || foundation.kIsWeb)",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "defaultTargetPlatform ==",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/url_launcher-6.3.3/lib/src/legacy_api.dart",
+      "line": 92,
+      "text": "statusBarBrightness != null && defaultTargetPlatform == TargetPlatform.iOS",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/url_launcher-6.3.3/lib/src/legacy_api.dart",
+      "line": 92,
+      "text": "statusBarBrightness != null && defaultTargetPlatform == TargetPlatform.iOS",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/archive-4.7.1/lib/src/io/_entry_writer.dart",
+      "line": 197,
+      "text": "return Platform.isWindows ? text.replaceAll('/', r'\\') : text;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/archive-4.7.1/lib/src/io/posix_io.dart",
+      "line": 7,
+      "text": "return (Platform.isMacOS || Platform.isLinux || Platform.isAndroid) &&",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/archive-4.7.1/lib/src/io/posix_io.dart",
+      "line": 7,
+      "text": "return (Platform.isMacOS || Platform.isLinux || Platform.isAndroid) &&",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/archive-4.7.1/lib/src/io/posix_io.dart",
+      "line": 7,
+      "text": "return (Platform.isMacOS || Platform.isLinux || Platform.isAndroid) &&",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/sqflite_common_ffi-2.4.7/lib/src/sqflite_ffi_io.dart",
+      "line": 64,
+      "text": "if (Platform.isWindows) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/logger-2.8.0/lib/src/outputs/advanced_file_output.dart",
+      "line": 191,
+      "text": "_sink?.writeAll(event.lines, Platform.isWindows ? '\\r\\n' : '\\n');",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/vector_graphics-1.3.1/lib/src/render_object_selection.dart",
+      "line": 36,
+      "text": "if (!kIsWeb && debugToImageSyncOverride == null) {",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/test-1.32.0/lib/src/runner/executable_settings.dart",
+      "line": 51,
+      "text": "if (Platform.isMacOS) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/test-1.32.0/lib/src/runner/executable_settings.dart",
+      "line": 70,
+      "text": "if (!Platform.isWindows) return _linuxExecutable!;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/test-1.32.0/lib/src/runner/executable_settings.dart",
+      "line": 133,
+      "text": "if (!Platform.isWindows) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/test-1.32.0/lib/src/runner/node/platform.dart",
+      "line": 460,
+      "text": "if (Platform.isMacOS) return 48;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/test-1.32.0/lib/src/runner/node/platform.dart",
+      "line": 459,
+      "text": "if (Platform.isWindows) return 10048;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/test-1.32.0/lib/src/runner/node/platform.dart",
+      "line": 461,
+      "text": "assert(Platform.isLinux);",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/analyzer-14.3.0/lib/file_system/physical_file_system.dart",
+      "line": 400,
+      "text": "Context get pathContext => io.Platform.isWindows ? windows : posix;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/analyzer-14.3.0/lib/file_system/physical_file_system.dart",
+      "line": 433,
+      "text": "if (io.Platform.isWindows) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/analyzer-14.3.0/lib/src/util/platform_info_io.dart",
+      "line": 19,
+      "text": "bool get isAndroid => Platform.isAndroid;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/analyzer-14.3.0/lib/src/util/platform_info_io.dart",
+      "line": 25,
+      "text": "bool get isIOS => Platform.isIOS;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/analyzer-14.3.0/lib/src/util/platform_info_io.dart",
+      "line": 31,
+      "text": "bool get isMacOS => Platform.isMacOS;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/analyzer-14.3.0/lib/src/util/platform_info_io.dart",
+      "line": 34,
+      "text": "bool get isWindows => Platform.isWindows;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/analyzer-14.3.0/lib/src/util/platform_info_io.dart",
+      "line": 28,
+      "text": "bool get isLinux => Platform.isLinux;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isFuchsia",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/analyzer-14.3.0/lib/src/util/platform_info_io.dart",
+      "line": 22,
+      "text": "bool get isFuchsia => Platform.isFuchsia;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.operatingSystem",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/analyzer-14.3.0/lib/src/util/platform_info_io.dart",
+      "line": 40,
+      "text": "String get operatingSystem => Platform.operatingSystem;",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/build_runner-2.4.13/lib/src/entrypoint/test.dart",
+      "line": 28,
+      "text": "_packageTestSupportsSymlinks(packageGraph) && !Platform.isWindows,",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/build_runner-2.4.13/lib/src/entrypoint/test.dart",
+      "line": 181,
+      "text": "Stream<ProcessSignal> get _exitProcessSignals => Platform.isWindows",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    }
+  ],
+  "channels": [
+    {
+      "kind": "BasicMessageChannel",
+      "channel": "dev.flutter.pigeon.mhabit.HabitWidgetBackgroundApi.perform$messageChannelSuffix",
+      "file": "lib/entries/habit_widget/habit_widget_api.g.dart",
+      "line": 431,
+      "inLocalDep": false,
+      "multiline": true
+    },
+    {
+      "kind": "BasicMessageChannel",
+      "channel": "dev.flutter.pigeon.mhabit.HabitWidgetForegroundApi.changed$messageChannelSuffix",
+      "file": "lib/entries/habit_widget/habit_widget_api.g.dart",
+      "line": 474,
+      "inLocalDep": false,
+      "multiline": true
+    },
+    {
+      "kind": "EventChannel",
+      "channel": "global.app.animation/scale_stream",
+      "file": "lib/providers/support/_animation_scale_sync/android_animation_scale_sync.dart",
+      "line": 39,
+      "inLocalDep": false,
+      "resolvedFrom": "_channelName"
+    }
+  ],
+  "invoke_sites": [],
+  "routes": [],
+  "ffi_sites": [],
+  "dependency_overrides": {},
+  "blockers": [
+    {
+      "package": "dynamic_color",
+      "kind": "android-only-native",
+      "file": "android/build.gradle.kts",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "share_plus",
+      "kind": "android-only-native",
+      "file": "android/build.gradle.kts",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "share_plus",
+      "kind": "ffi-dynamic-library",
+      "file": "lib/src/windows_version_helper.dart",
+      "why": "dart:ffi 动态加载原生库，需 OHOS 交叉编译产物",
+      "severity": "high"
+    },
+    {
+      "package": "device_info_plus",
+      "kind": "android-only-native",
+      "file": "android/build.gradle.kts",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "device_info_plus",
+      "kind": "ffi-dynamic-library",
+      "file": "lib/src/device_info_plus_windows.dart",
+      "why": "dart:ffi 动态加载原生库，需 OHOS 交叉编译产物",
+      "severity": "high"
+    },
+    {
+      "package": "flutter_timezone",
+      "kind": "android-only-native",
+      "file": "android/build.gradle",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "package_info_plus",
+      "kind": "android-only-native",
+      "file": "android/build.gradle.kts",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "connectivity_plus",
+      "kind": "android-only-native",
+      "file": "android/build.gradle",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "app_settings",
+      "kind": "android-only-native",
+      "file": "android/build.gradle",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    }
+  ],
+  "facts": {
+    "has_android_dir": true,
+    "has_ios_dir": true,
+    "has_ohos_dir": false,
+    "packages_with_native": 8,
+    "packages_with_ohos": 0,
+    "platform_branch_count": 121,
+    "pure_dart_branch_packages": 9,
+    "channel_count": 3,
+    "invoke_site_count": 0
+  },
+  "gatePreview": {
+    "readyForTriage": false,
+    "emptyScan": false,
+    "reason": "依赖未解析（pub-version-solving-failed）：flutter pub deps 未产出 JSON：依赖求解失败（version solving failed，exit=0） —— triage 将降级为仅按 pubspec 声明判定"
+  }
+}

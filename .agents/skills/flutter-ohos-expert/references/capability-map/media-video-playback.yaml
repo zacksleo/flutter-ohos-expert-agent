@@ -1,0 +1,23 @@
+schema: flutter-ohos-expert/capability-family@1
+family: media.video-playback
+canonical: media
+aliases:
+  - video-player
+flutter_packages:
+  - video_player
+flutter_need: "video_player —— 本地 / 网络视频播放、暂停、进度与首帧缩略图"
+ohos:
+  - module: multimedia.media
+    kit: MediaKit
+    syscap: SystemCapability.Multimedia.Media.AVPlayer
+    symbols: 119
+    note: "createAVPlayer / prepare / play / pause / seek；AVMetadataExtractor + AVImageGenerator 取首帧"
+evidence:
+  kind: code
+  detail:
+    - "video_player_ohos-1.0.0/ohos/src/main/ets/components/videoplayer/VideoPlayerApiImpl.ets:27 → import media"
+    - "同文件 :107 → createAVMetadataExtractor；:111 → createAVImageGenerator；:185 → media.PlaybackSpeed"
+    - "api-index/by-module.json: multimedia.media syscap=Multimedia.Media.AVPlayer"
+confidence: high
+gaps:
+  - "视频纹理输出走 XComponent / Surface，不是普通 PixelMap；Flutter 侧纹理注册必须单独验证"

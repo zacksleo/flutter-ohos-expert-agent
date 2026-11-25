@@ -1,0 +1,24 @@
+schema: flutter-ohos-expert/capability-family@1
+family: device.vibration
+canonical: device
+aliases:
+  - haptic-feedback
+flutter_packages:
+  - vibration
+flutter_need: "vibration —— 短振动 / 自定义振动效果"
+ohos:
+  - module: vibrator
+    kit: SensorServiceKit
+    syscap: SystemCapability.Sensors.MiscDevice
+    symbols: 44
+    note: "startVibration(effect, attribute) / stopVibration；effect 支持 preset 与自定义时间"
+permission:
+  - ohos.permission.VIBRATE
+evidence:
+  kind: code
+  detail:
+    - "vibration_ohos-0.0.3/ohos/src/main/ets/components/plugin/VibrationOhosPlugin.ets:9 → import vibrator"
+    - "同文件 :84 → vibrator.startVibration(...)；:102 → stopVibration"
+confidence: high
+gaps:
+  - "无马达设备会抛错误码，必须 try/catch 并回报 unsupported，不能静默成功"

@@ -1,0 +1,275 @@
+{
+  "schema": "flutter-ohos-expert/project-graph@1",
+  "ok": true,
+  "generatedAt": "2026-11-25T01:46:26.716Z",
+  "project": {
+    "dir": "<repo>/benchmarks/_cache/l1_osc",
+    "appDir": "<repo>/benchmarks/_cache/l1_osc",
+    "layout": "plain",
+    "name": "flutter_osc",
+    "version": "1.0.0+1",
+    "environment": {
+      "sdk": ">=2.0.0-dev.68.0 <3.0.0"
+    },
+    "workspace": [],
+    "workspaceReason": "根 pubspec 未声明 workspace",
+    "workspaceAmbiguous": false,
+    "isPlugin": false,
+    "isFlutterApp": true
+  },
+  "platform": {
+    "platform": "openharmony",
+    "arch": "arm64",
+    "isMac": false,
+    "isWin": false,
+    "isLinux": false,
+    "isOhosHost": true,
+    "nativeDeviceHost": true,
+    "emulatorSupported": false,
+    "emulatorNote": null
+  },
+  "flutter": {
+    "path": "<flutter-ohos>/bin/flutter",
+    "frameworkVersion": "3.50.0+ohos-1.3.2",
+    "dartSdkVersion": "3.14.0",
+    "doctorGateOpen": true
+  },
+  "scale": {
+    "dart_loc": 4259,
+    "dart_files": 34,
+    "packages": 8,
+    "direct": 8,
+    "transitive": 0
+  },
+  "depsResolved": {
+    "ok": false,
+    "reason": "no-json",
+    "error": "flutter pub deps 退出码 0 但输出中没有 JSON",
+    "evidence": "Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\nThe lower bound of \"sdk: '>=2.0.0-dev.68.0 <3.0.0'\" must be 2.12.0'\nor higher to enable null safety.\n\nThe current Dart SDK (3.14.0) only supports null safety.\n\nFor details, see https://dart.dev/null-safety\n",
+    "exitCode": 0,
+    "executedCommand": "<flutter-ohos>/bin/flutter pub deps --json",
+    "executedIn": "<repo>/benchmarks/_cache/l1_osc",
+    "packageConfigUsed": []
+  },
+  "packages": [
+    {
+      "name": "shared_preferences_ohos",
+      "version": "2.2.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_ohos-2.2.0",
+      "srcDirSource": "pub-cache:pub.flutter-io.cn",
+      "pluginPlatforms": {
+        "ohos": {
+          "package": "io.flutter.plugins.sharedpreferences",
+          "pluginClass": "SharedPreferencesPlugin",
+          "dartPluginClass": "SharedPreferencesOhos"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "shared_preferences",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": true
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "cupertino_icons",
+      "version": "^0.1.2",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/cupertino_icons-1.0.9",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "http",
+      "version": "^0.12.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/http-1.6.0",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_webview_plugin",
+      "version": "0.3.3",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=0.3.3）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "image_picker",
+      "version": "^0.4.10",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/image_picker-1.2.4",
+      "srcDirSource": "pub-cache:pub.dev(by-name)",
+      "pluginPlatforms": {
+        "android": {
+          "default_package": "image_picker_android"
+        },
+        "ios": {
+          "default_package": "image_picker_ios"
+        },
+        "linux": {
+          "default_package": "image_picker_linux"
+        },
+        "macos": {
+          "default_package": "image_picker_macos"
+        },
+        "web": {
+          "default_package": "image_picker_for_web"
+        },
+        "windows": {
+          "default_package": "image_picker_windows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "shared_preferences",
+      "version": "^0.4.3",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.flutter-io.cn/shared_preferences-2.5.6",
+      "srcDirSource": "pub-cache:pub.flutter-io.cn(by-name)",
+      "pluginPlatforms": {
+        "android": {
+          "default_package": "shared_preferences_android"
+        },
+        "ios": {
+          "default_package": "shared_preferences_foundation"
+        },
+        "linux": {
+          "default_package": "shared_preferences_linux"
+        },
+        "macos": {
+          "default_package": "shared_preferences_foundation"
+        },
+        "web": {
+          "default_package": "shared_preferences_web"
+        },
+        "windows": {
+          "default_package": "shared_preferences_windows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "event_bus",
+      "version": "^1.0.1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^1.0.1）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    },
+    {
+      "name": "barcode_scan",
+      "version": "^0.0.4",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": null,
+      "srcDirSource": null,
+      "pluginPlatforms": null,
+      "isPluginAnyPlatform": null,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": true,
+      "evidenceNote": "源码目录未定位（pubspec 约束=^0.0.4）。按纪律，看不到源码不得判 T1——必须标记为待定"
+    }
+  ],
+  "platform_branches": [],
+  "channels": [],
+  "invoke_sites": [],
+  "routes": [],
+  "ffi_sites": [],
+  "dependency_overrides": {},
+  "blockers": [],
+  "facts": {
+    "has_android_dir": true,
+    "has_ios_dir": true,
+    "has_ohos_dir": true,
+    "packages_with_native": 0,
+    "packages_with_ohos": 1,
+    "platform_branch_count": 0,
+    "pure_dart_branch_packages": 0,
+    "channel_count": 0,
+    "invoke_site_count": 0
+  },
+  "gatePreview": {
+    "readyForTriage": false,
+    "emptyScan": false,
+    "reason": "依赖未解析（no-json）：flutter pub deps 退出码 0 但输出中没有 JSON —— triage 将降级为仅按 pubspec 声明判定"
+  }
+}

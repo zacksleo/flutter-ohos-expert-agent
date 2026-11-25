@@ -30,20 +30,21 @@
 | `node "$SKILL_DIR"/scripts/doctor.mjs --self-test` | 20 | 九类全覆盖、★ 恰好 6 项、evidence 齐全、id 唯一、gate 与 critical 一致；**D7–D13**：`devecocli` 必须是独立检查项、缺了不得阻塞 Gate 1（build hap 不依赖它）、`inferChannel` 分 stable/latest/prerelease/unknown、**全局目录不可写时拒绝自动安装且绝不 sudo 提权**（`_forceUnwritable` 注入）、已安装时版本走 `package.json` 而非 `--version`（后者固定 4.8s，启动即联网）、**自动安装默认超时 ≥240s**（实测冷装 138s / 252 个包，180s 会撞线）、**任何检查项不得以"抛出异常"收场**（`isCrashedCheck` 正负例 + 合成崩溃项；实测抓出 `walk` 未导入导致 ★ 判据恒失败）；**D14–D17 缺环境指引**：引用的文档与 §9 章节必须真实存在 / nextActions 穿过 `ProbeReport.guarded` 与 `add` 两层白名单 / 明确本 Skill 不自动装 SDK / `--fix` 可安装白名单只含 devecocli；**D18–D20 HarmonyOS 主机判据**：主机形态三分法（native-ohos/emulator/unsupported，7 例含 Linux 与 macOS-x86 负例）/ df 只有表头时必须回退 `statfsSync` / E2 只认 `flutter_tools/pubspec.yaml` 里的 SSH 依赖，SSH remote + 干净 pubspec 不得阻塞 Gate 1） |
 | `node "$SKILL_DIR"/scripts/build.mjs --self-test` | 20 | 产物判定、签名状态、`nextAction` 必须与证据一致、S2b 预检（SDK 版本折算/冲突/har 存在性/隐式 flutter_ohos 依赖/lib 相对 import 目标存在性/未知方法伪装/交互式授权无兜底/根工程 SDK 上界） |
 | `node "$SKILL_DIR"/scripts/audit_ohos_plugins.mjs --self-test` | 15 | Pigeon 通道差集审计：死代码命中、反向差集、clean、非构造调用不算注册、非 Pigeon 排除、跨行匹配、platforms.ohos 声明解析、插值后缀、动态注册、跨包 Pigeon 声明归类 |
-| `node "$SKILL_DIR"/scripts/benchmark_audit.mjs --self-test` | 48 | YAML 子集解析、commit 必须是 40 位 SHA、许可白名单、配额 3/4/2/1、分母不许为 0、估算值不许冒充实测；**F14**：`--yaml` 不带值时不得把布尔 `true` 传给 `path.resolve`（按仓库默认清单解析） |
-| `node "$SKILL_DIR"/scripts/acceptance_scorecard.mjs --self-test` | 17 | 零分母返回 null、未完成检查点计 0、同项目取最新；**S6：Skill 根只取 scripts/ 父目录**（换任一宿主布局都成立，不许硬编码 `.deveco/skills`）；**S13–S14（P-179）**：skipped 的 build 阶段不算已跑；构建前受阻单列且五类之和等于分母；**S15–S17（P-181）**：人工修复区分「测了 0 处」与「没测」、归档补读取同项目最新数值、补读不得污染严格口径 |
+| `node "$SKILL_DIR"/scripts/capability_map_audit.mjs --self-test` | 19 | 结构 + 质量下限：20 个能力族可解析、6/6 canonical 覆盖、每条映射必须有 module/syscap/kit/evidence、high 置信度不得低于 8；**CM15–CM18**：`--api-index` 对照真实 SDK 的负向用例（module/syscap/kit 拼错必须点名）；**CM19**：high 置信度下限断言。未提供 `--api-index` 时显式告警「尚未与真实 SDK 对照」，不静默通过 |
+| `node "$SKILL_DIR"/scripts/benchmark_audit.mjs --self-test` | 49 | YAML 子集解析、commit 必须是 40 位 SHA、许可白名单、配额 3/4/2/1、分母不许为 0、估算值不许冒充实测；**F14**：`--yaml` 不带值时不得把布尔 `true` 传给 `path.resolve`（按仓库默认清单解析） |
+| `node "$SKILL_DIR"/scripts/acceptance_scorecard.mjs --self-test` | 19 | 零分母返回 null、未完成检查点计 0、同项目取最新；**S6：Skill 根只取 scripts/ 父目录**（换任一宿主布局都成立，不许硬编码 `.deveco/skills`）；**S13–S14（P-179）**：skipped 的 build 阶段不算已跑；构建前受阻单列且五类之和等于分母；**S15–S17（P-181）**：人工修复区分「测了 0 处」与「没测」、归档补读取同项目最新数值、补读不得污染严格口径；**S18–S19（P-181/P-185）**：逐项目矩阵首个阻塞阶段优先级固定；构建覆盖 2 尝试 0 成功必须是 0%（字段拼错不得变 NaN） |
 | `node "$SKILL_DIR"/scripts/search_ohos_adaptation.mjs --self-test` | 20 | 候选名生成、atomgit 名字匹配（fluttertpc_ 前缀）、N1 核实负向、git 依赖 HTTPS/SHA、排序（优先组织+可 git 换源优先）、决策必须问用户、★ triage 包名字段回归（`package` 非 `name`）、T-PLAT 平台实现包不纳入检索 |
 | `node "$SKILL_DIR"/scripts/apply_community_override.mjs --self-test` | 20 | git override 幂等/原地更新/段边界、未核实候选拒绝、无确认不放行（含 decision-file 负向）、hosted 无 git 拒绝、插入顺序回归 |
 | `node "$SKILL_DIR"/scripts/run_pipeline.mjs --self-test` | 8 | ★ 退出码双向：eval 未跑时全过必须 0（分段集成测试不假红）、有失败必须 1、failed 非数组按失败处理 |
 | `node "$SKILL_DIR"/scripts/run_evals.mjs --self-test` | 6 | ★ 未知 expect 键必须判失败（曾静默通过）、ok/断言数/断言 id/字段/检查点各自的正负例 |
 | `node "$SKILL_DIR"/scripts/selftest_all.mjs --self-test` | 8 | 清单文件存在性、三字段归一化、失败不洗白（含 ok=false 缺 fail 字段反证）、utils 真实输出带 fail 字段实跑核验；**SA6 踩坑编号连续无洞无重复**、**SA7 P-59 起条目必须标【真机】/【自检审计】且历史条目不许事后补标**（变异验证：去掉一条标记 → SA7 点名该条；删掉中间一条 → SA6 报 `缺=60`）、**SA8 文档数字治理**（FILES.md 逐行条数 / 合计、README 两处合计、踩坑条数与最大编号必须与实跑一致） |
 
-**合计 645 条断言，全绿才算可提交。**
+**合计 667 条断言，全绿才算可提交。**
 
 > 另有 `scripts/export_templates.mjs`：无 `--self-test`，只做 `assets/templates` 的 `--write` / `--check`；
-> 不进入 `SCRIPT_LIST`，也不计入 645 条断言。
+> 不进入 `SCRIPT_LIST`，也不计入 667 条断言。
 
-@note **上表逐行相加是 653，不是 645 —— 差的 8 条就是 `selftest_all` 自己那行。** runner 报告的 `scripts=19 / totalAssertions=645` 只统计它 spawn 的 19 个脚本，不含自身；而上表把它也列了一行（它确实有自检要跑）。两个数都对，口径不同：正文一律引用 **645**（与实跑输出对齐），看到表格加出 653 时不要以为哪里抄错了。
+@note **上表逐行相加是 675，不是 667 —— 差的 8 条就是 `selftest_all` 自己那行。** runner 报告的 `scripts=20 / totalAssertions=667` 只统计它 spawn 的 20 个脚本，不含自身；而上表把它也列了一行（它确实有自检要跑）。两个数都对，口径不同：正文一律引用 **667**（与实跑输出对齐），看到表格加出 675 时不要以为哪里抄错了。
 
 > 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值，并由 `selftest_all.mjs` 统一汇总，杜绝手抄漂移。
 > 上表数字也会漂移（本轮就因新增协议断言从 320 涨到 380）。**以 `selftest_all.mjs` 输出为唯一准绳**，本表仅作参考分布。
@@ -65,7 +66,7 @@
 
 ### 阶段 0 · 基准集冻结（验收分母从 0 变 N）
 
-- `scripts/benchmark_audit.mjs` — 基准集审计。三种模式：`--yaml` 离线校验清单结构（配额 / SHA / 许可 / 分母口径 / 非实测 loc）、`--project` 审计已 clone 工程（真实行数 / 真实依赖 / 真实 commit）、`--remote` 联网核验上游元数据。**存在的理由是「清单里的数字哪来的」这个问题必须有可执行答案** —— 所以 `projects.yaml` 不许手写，只许审计产出。含 47 条断言，其中 M6/M7 是状态机反证（`frozen=false` 允许估算、`frozen=true` 必须实测）。
+- `scripts/benchmark_audit.mjs` — 基准集审计。三种模式：`--yaml` 离线校验清单结构（配额 / SHA / 许可 / 分母口径 / 非实测 loc）、`--project` 审计已 clone 工程（真实行数 / 真实依赖 / 真实 commit）、`--remote` 联网核验上游元数据。**存在的理由是「清单里的数字哪来的」这个问题必须有可执行答案** —— 所以 `projects.yaml` 不许手写，只许审计产出。含 49 条断言，其中 M6/M7 是状态机反证（`frozen=false` 允许估算、`frozen=true` 必须实测）。
 
 ### 阶段 1 · 环境就绪
 
@@ -117,17 +118,18 @@
 
 ### references/capability-map/
 
-@note **api-index（5 文件 9 MB）+ 6 个能力族 yaml 已落盘**；但 `_schema.md` 与 `_index.md`
-仍缺，且现有 6 族（app-launch / file-paths / file-picker / permission-acl / storage-preferences /
-text-to-speech）**与设计文档点名的六族（storage / path / device / network / media / permission）
-只有 3 个概念重叠**。所以：查单个能力族可以读，**不要假设六族齐备**；找不到的族如实说"未落盘"。
+@note **当前 20 个能力族 + `_index.md` + `_schema.md` 已落盘，6/6 canonical family 全覆盖。**
+18 high / 2 medium / 0 low，映射 22 个 Flutter 包、26 个 syscap、27 条已知缺口；29/29 条映射已与本机
+真实 SDK 索引对照（module / syscap / kit 全命中）。改完 yaml 必跑 `capability_map_audit.mjs`，
+结构或质量下限掉线会直接判红。
 
-- `references/capability-map/app-launch.yaml` — 拉起外部应用 / 打开链接（url_launcher）。
-- `references/capability-map/file-paths.yaml` — 沙箱路径（path_provider）。
-- `references/capability-map/file-picker.yaml` — 文件选择器。
-- `references/capability-map/permission-acl.yaml` — 权限申请与 ACL。
-- `references/capability-map/storage-preferences.yaml` — 键值存储（shared_preferences）。
-- `references/capability-map/text-to-speech.yaml` — 语音合成。
+- `_schema.md` — 能力族字段契约；`_index.md` — 按 canonical 族的索引与当前指标。
+- storage：`storage-preferences` / `storage-secure` / `storage-database` / `file-picker`
+- path：`file-paths`
+- device：`device-identity` / `app-launch` / `device-battery` / `device-sensors` / `device-vibration` / `device-package-info` / `device-share`
+- network：`network-connectivity` / `network-wifi-info`
+- media：`text-to-speech` / `media-video-playback` / `media-audio-recording` / `media-image-compress`
+- permission：`permission-acl` / `permission-biometric`
 - `references/capability-map/api-index/by-capability.json` — syscap → 模块列表（约 300 个能力域）。
 - `references/capability-map/api-index/by-module.json` — 模块 → kit / syscap / permission / since / 导出符号。
 - `references/capability-map/api-index/symbols.jsonl` — 每个导出符号一行，含签名、since、permission、throws。

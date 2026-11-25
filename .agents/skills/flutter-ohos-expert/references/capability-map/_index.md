@@ -1,0 +1,48 @@
+# capability-map 索引
+
+共 20 个能力族文件，覆盖 6/6 canonical family；映射 22 个 Flutter 包、26 个 syscap。
+
+## 按 canonical 族
+
+| canonical | 能力族文件 | Flutter 入口包 | 主要 syscap | 置信度 |
+|---|---|---|---|---|
+| `storage` | `storage-preferences.yaml` / `storage-secure.yaml` / `storage-database.yaml` / `file-picker.yaml` | shared_preferences / flutter_secure_storage / sqflite / file_selector / file_picker | Preferences.Core / CryptoFramework.Cipher / RelationalStore.Core / UserFileService | high / high / medium / high |
+| `path` | `file-paths.yaml` | path_provider | AbilityRuntime.Core | high |
+| `device` | `device-identity.yaml` / `app-launch.yaml` / `device-battery.yaml` / `device-sensors.yaml` / `device-vibration.yaml` / `device-package-info.yaml` / `device-share.yaml` | device_identity_plus / device_info_plus / url_launcher / battery_plus / sensors_plus / vibration / package_info_plus / share_plus | Advertising.OAID / AbilityRuntime.FAModel / PowerManager.BatteryManager.Core / Sensors.Sensor / Sensors.MiscDevice / BundleManager.BundleFramework.Core / Collaboration.SystemShare | high |
+| `network` | `network-connectivity.yaml` / `network-wifi-info.yaml` | connectivity_plus / network_info_plus | NetManager.Core / WiFi.STA | high / high |
+| `media` | `text-to-speech.yaml` / `media-video-playback.yaml` / `media-audio-recording.yaml` / `media-image-compress.yaml` | flutter_tts / video_player / record / flutter_image_compress | AI.TextToSpeech / Multimedia.Media.AVPlayer / Multimedia.Media.AVRecorder / Multimedia.Image.ImagePacker | medium / high / high / high |
+| `permission` | `permission-acl.yaml` / `permission-biometric.yaml` | permission_handler / local_auth | Security.AccessToken / UserIAM.UserAuth.Core | high / high |
+
+## 置信度与缺口
+
+| 指标 | 当前值 | 口径 |
+|---|---|---|
+| 能力族文件 | 20 | `*.yaml`，不含 `_index.md` / `_schema.md` |
+| canonical 覆盖 | 6/6 | 设计固定六族，不新增第七族 |
+| high 置信度 | 18 | 有适配包源码行号，或文档 + API 索引两处独立证据 |
+| medium 置信度 | 2 | 只有 SDK 索引，未做代码级核对 |
+| 低置信度 | 0 | — |
+| 未覆盖 high 的 canonical | 无 | 六族均至少有一个 high |
+| 已知缺口 | 27 条 | 见各文件 `gaps`，每条写明下一步核实方式 |
+| SDK 索引对照 | 29/29 | module / syscap / kit 全部命中真实 API 索引 |
+
+## 复核
+
+```bash
+# 结构 + 质量下限（不需要联网或 SDK）
+node "$SKILL_DIR"/scripts/capability_map_audit.mjs --self-test
+node "$SKILL_DIR"/scripts/capability_map_audit.mjs
+
+# 映射对照（先用本机 SDK 生成索引）
+node "$SKILL_DIR"/scripts/build_api_index.mjs --sdk "$DEVECO_SDK_HOME" --out /tmp/ohos-api-index
+node "$SKILL_DIR"/scripts/capability_map_audit.mjs --api-index /tmp/ohos-api-index
+```
+
+判定线：
+
+- `problems` 必须为空，`stats.covered` 必须为 `6/6`；
+- `stats.byConfidence.high` 不得低于 8；
+- 每个 `ohos[].module` 必须存在于 `by-module.json`；
+- 每个 `ohos[].syscap` 必须存在于 `by-capability.json`，且该 module 的 `syscap` 数组必须包含它；
+- 每个 `ohos[].kit` 若填写，必须与 SDK 索引一致；
+- `confidence=high` 不得只靠 `api-index-only` 证据（CM13）。

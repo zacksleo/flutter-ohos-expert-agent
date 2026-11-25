@@ -1,0 +1,250 @@
+{
+  "schema": "flutter-ohos-expert/verify-device@1",
+  "generatedAt": "2026-11-25T01:28:45.744Z",
+  "platform": {
+    "platform": "openharmony",
+    "arch": "arm64",
+    "isMac": false,
+    "isWin": false,
+    "isLinux": false,
+    "isOhosHost": true,
+    "nativeDeviceHost": true,
+    "emulatorSupported": false,
+    "emulatorNote": null
+  },
+  "project": "<repo>/benchmarks/_cache/l1_osc",
+  "bundleName": "com.yubo.flutter_osc",
+  "tools": {
+    "hdc": "<home>/command-line-tools/sdk/default/openharmony/toolchains/hdc",
+    "uitest": "hdc shell uitest",
+    "hilog": "hdc shell hilog"
+  },
+  "sdk": {
+    "root": "<home>/command-line-tools/sdk",
+    "hitLayer": "PATH 反推（hvigorw 上溯）"
+  },
+  "treeScope": {
+    "matched": false,
+    "reason": "控件树里没有 bundleName=com.yubo.flutter_osc 的窗口",
+    "windows": [
+      {
+        "hostWindowId": "233",
+        "bundles": [
+          "com.huawei.hmos.settings"
+        ],
+        "nodes": 292
+      },
+      {
+        "hostWindowId": "11",
+        "bundles": [
+          "com.ohos.sceneboard"
+        ],
+        "nodes": 220
+      },
+      {
+        "hostWindowId": "27",
+        "bundles": [
+          "com.ohos.sceneboard"
+        ],
+        "nodes": 94
+      },
+      {
+        "hostWindowId": "26",
+        "bundles": [
+          "com.ohos.sceneboard"
+        ],
+        "nodes": 34
+      },
+      {
+        "hostWindowId": "412",
+        "bundles": [
+          "com.freakurl.apps.ollama_app"
+        ],
+        "nodes": 31
+      },
+      {
+        "hostWindowId": "",
+        "bundles": [],
+        "nodes": 1
+      }
+    ]
+  },
+  "summary": {
+    "total": 11,
+    "pass": 3,
+    "warn": 0,
+    "fail": 2,
+    "skip": 6,
+    "criticalFailed": [
+      "V3",
+      "V7"
+    ],
+    "criticalSkipped": [
+      "V2",
+      "V2b",
+      "V2c",
+      "V5"
+    ],
+    "substitutedSkips": [],
+    "gateOpen": false
+  },
+  "checks": [
+    {
+      "id": "V1",
+      "cls": "device",
+      "title": "设备连接（hdc list targets）",
+      "status": "pass",
+      "critical": true,
+      "detail": "1 个目标：127.0.0.1:38381",
+      "evidence": "$ <home>/command-line-tools/sdk/default/openharmony/toolchains/hdc list targets\nexit=0\nstdout: 127.0.0.1:38381",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V2",
+      "cls": "device",
+      "title": "签名材料 SPKI 一致性",
+      "status": "skip",
+      "critical": true,
+      "detail": "无法导出 p12 公钥，SPKI 比对跳过（不判通过）。证书侧：default_MyApplicationI2N-ov7ZD3FZxit__mTtQuOR7WC0uSY36PWyeShdmRI.cer=9c7731c3/07e36073/8f8965ec、default_ohos_4x8GRAtdVUCUp5KIAXv4bp30z_cWfLuhFvIxaE533BQ=.cer=9c7731c3/07e36073/831fcd87、default_ohos_8OnfGDCByy0UIXZj7VOzgtcKD0mYyQViSiqewJf4o3U=.cer=9c7731c3/07e36073/72e564a6、default_ohos_FVrcpblQP0TtgvDQGi0ZzA87X0JyRx-ulXwfH-NrZxg=.cer=9c7731c3/07e36073/b9b9bb8c、default_ohos_KuzamnoVrMAJI5jcLh6mvh25J3VdqtBmQT7wUGMrlNU=.cer=9c7731c3/07e36073/ebcdc160、default_ohos_MRv47aWx1uOVLO4RMyeagt8B8Kwxq024Gbp8LOfF0J8=.cer=9c7731c3/07e36073/3ce0636f、default_ohos_PO5b6FKFLSGNeNpLI9MH5Z8NFvnb_dcJZ5U5UIQKLZQ=.cer=9c7731c3/07e36073/f874319f、default_ohos_To-swNU0bfrZVyBH43hqnsv11NHCtnyyr63l5PBpTcI=.cer=9c7731c3/07e36073/39adf87a、default_ohos__8VMdQ96H62KffxOhBF4bwI8XpBnSdHqz8JF_h8BKTo=.cer=9c7731c3/07e36073/b73239f2、default_ohos_c4Wi_TlPmHYosXM-EZ1BV3aSem5BGIcarRNgae_qqeY=.cer=9c7731c3/07e36073/847cbb64、default_ohos_ktv_42_OAmspkq8rdtEQ-bOsI0IAhF0fJ8F2JYch0Jc=.cer=9c7731c3/07e36073/27919fa5、default_ohos_lt5fBAW4zew8g1o0V_LSeheAne8PYbOmOFQK-P4zmFw=.cer=9c7731c3/07e36073/3e2b2b9f、default_ohos_nNHt4p__AlHtG2JsaxUtoPFN_8rISWZU6K6L7-25aMU=.cer=9c7731c3/07e36073/1adcd018、default_ohos_vmeRZq1x2sYFuO6ftl7dDK3KmCePRNsq_rcUJAoRdzs=.cer=9c7731c3/07e36073/54d583e0、default_ohos_w66m1eMgcBtATbn74KBl0TPez-MGxREhhLxOBCbr4oQ=.cer=9c7731c3/07e36073/fce6628d、default_ohos_yaUZuZXQd7lDNCIIPp6_ZtHGZATSAuBmJejxoMSj-FM=.cer=9c7731c3/07e36073/9873825b、default_ohos_zAINUw3kncT9NlbnNwMZNhylnzH3GJ0GaTf3FbAL-8E=.cer=9c7731c3/07e36073/be5840a9。设 $OHOS_P12_PASSWORD 后可完成比对。",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": 2959,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V2b",
+      "cls": "device",
+      "title": "签名产物自洽（verify-app + profile bundleName）",
+      "status": "skip",
+      "critical": true,
+      "detail": "找不到 .hap，未验证签名产物（不等于通过）",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": 29,
+      "substitutes": [
+        "V2"
+      ],
+      "nextActions": []
+    },
+    {
+      "id": "V3",
+      "cls": "device",
+      "title": "安装 hap",
+      "status": "fail",
+      "critical": true,
+      "detail": "找不到 .hap。先跑 node scripts/build.mjs，或用 --hap 指定路径。",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V2c",
+      "cls": "device",
+      "title": "签名证据替代（构建产物 signed + 安装成功）",
+      "status": "skip",
+      "critical": true,
+      "detail": "构建产物未标记已签名（0 个）或安装未成功，无法替代 V2/V2b",
+      "evidence": "来源：<repo>/benchmarks/_cache/l1_osc/.flutter-ohos/build.json\nhapArtifacts=0，signed=0",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [
+        "V2",
+        "V2b"
+      ],
+      "nextActions": []
+    },
+    {
+      "id": "V4",
+      "cls": "device",
+      "title": "冷启动",
+      "status": "skip",
+      "critical": false,
+      "detail": "未安装或无 bundleName",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V5",
+      "cls": "device",
+      "title": "冷启 5s 后进程存活",
+      "status": "skip",
+      "critical": true,
+      "detail": "未安装，未进行存活检查 —— 本项未验证，不等于通过",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V6",
+      "cls": "device",
+      "title": "日志免疫检查（hilog 模式匹配）",
+      "status": "pass",
+      "critical": true,
+      "detail": "无致命模式命中（0 条 warn）",
+      "evidence": "$ <home>/command-line-tools/sdk/default/openharmony/toolchains/hdc shell hilog -x\nexit=0\nstdout: 11-21 22:30:52.376     0     0 I I00000/HiLog: ========Zeroth log of type: init\n11-21 22:30:52.293   628   628 I I02C01/hmos_cust_carrier_mount/CustCarrierMount: MountCarrierToShared start\n11-21 22:30:52.293   628   628 I I02C01/hmos_cust_carrier_mount/CustCarrierMount: success to mount carrier to shared\n11-21 22:30:52.293   628   628 I I02C01/hmos_cust_carrier_mount/CustCarrierMount: MountCarrierToShared start\n11-21 22:30:52.293   628   628 I I02C01/hmos_cust_carrier_mount/CustCarrierMount: success to mount ANCO_APP_DATA to shared\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LIGHT_SENSOR: AlsGetDetailInfo: readBytes fail, readBytes 12\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LIGHT_SENSOR: AlsGetDetailInfo: readBytes fail, readBytes 13\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/fc_params.xml\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/gru_params.xml\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/rotate_conv1.xml\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/rotate_mobile1.xml\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/rotate_mobile2_depthwise.xml\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/rotate_mobile3.xml\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/fc_params_unlevel.xml\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/gru_params_unlevel.xml",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V7",
+      "cls": "device",
+      "title": "控件树可达性（uitest dumpLayout）",
+      "status": "fail",
+      "critical": true,
+      "detail": "控件树里找不到被测应用 com.yubo.flutter_osc 的窗口（控件树里没有 bundleName=com.yubo.flutter_osc 的窗口）—— 桌面其它窗口的节点不能拿来充数。窗口清单：win=233(com.huawei.hmos.settings,292节点)；win=11(com.ohos.sceneboard,220节点)；win=27(com.ohos.sceneboard,94节点)；win=26(com.ohos.sceneboard,34节点)；win=412(com.freakurl.apps.ollama_app,31节点)；win=-(?,1节点)",
+      "evidence": "{\"attributes\":{\"accessibilityId\":\"\",\"backgroundColor\":\"\",\"backgroundImage\":\"\",\"blur\":\"\",\"bounds\":\"[0,0][2880,1920]\",\"checkable\":\"\",\"checked\":\"\",\"clickable\":\"\",\"clip\":\"\",\"description\":\"\",\"displayId\":\"\",\"enabled\":\"\",\"focused\":\"\",\"hitTestBehavior\":\"\",\"hostWindowId\":\"\",\"id\":\"\",\"key\":\"\",\"longClickable\":\"\",\"opacity\":\"\",\"origBounds\":\"\",\"originalText\":\"\",\"scrollable\":\"\",\"selected\":\"\",\"text\":\"\",\"type\":\"\",\"zIndex\":\"\"},\"children\":[{\"attributes\":{\"abilityName\":\"EntryAbility\",\"accessibilityId\":\"0\",\"backgroundColor\":\"#00000000\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[475,292][2405,1579]\",\"bundleName\":\"com.freakurl.apps.ollama_app\",\"checkable\":\"false\",\"checked\":\"false\",\"clickable\":\"false\",\"clip\":\"false\",\"description\":\"\",\"displayId\":\"0\",\"enabled\":\"true\",\"focused\":\"true\",\"hashcode\":\"412:0\",\"hierarchy\":\"ROOT412\",\"hint\":\"\",\"hitTestBehavior\":\"HitTestMode.Default\",\"hostWindowId\":\"412\",\"id\":\"\",\"key\":\"\",\"longClickable\":\"false\",\"opacity\":\"1.000000\",\"origBounds\":\"[475,292][2405,1579]\",\"originalText\":\"\",\"pagePath\":\"pages/Index\",\"scrollable\":\"false\",\"selected\":\"false\",\"text\":\"\",\"type\":\"root\",\"visible\":\"true\",\"zIndex\":\"0\"},\"children\":[{\"attributes\":{\"accessibilityId\":\"2\",\"backgroundColor\":\"#FFE5E5EA\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[475,292][2405,1579]\",\"checkable\":\"false\",\"checked\":\"false\",\"clickable\":\"false\",\"clip\":\"false\",\"description\":\"\",\"displayId\":\"0\",\"enabled\":\"true\",\"focused\":\"false\",\"hashcode\":\"412:2\",\"hierarchy\":\"ROOT412,0\",\"hint\":\"\",\"hitTestBehavior\":\"HitTes\n窗口清单：win=233(com.huawei.hmos.settings,292节点)；win=11(com.ohos.sceneboard,220节点)；win=27(com.ohos.sceneboard,94节点)；win=26(com.ohos.sceneboard,34节点)；win=412(com.freakurl.apps.ollama_app,31节点)；win=-(?,1节点)",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V8",
+      "cls": "device",
+      "title": "截图留证（snapshot_display）",
+      "status": "pass",
+      "critical": false,
+      "detail": "已截图到设备 /data/local/tmp/verify.jpeg；拉回：hdc file recv /data/local/tmp/verify.jpeg ./verify.jpeg",
+      "evidence": "$ <home>/command-line-tools/sdk/default/openharmony/toolchains/hdc shell snapshot_display -f /data/local/tmp/verify.jpeg\nexit=0\nstdout: fileType: \nprocess: display 0, file type: jpeg, width: 2880, height: 1920\nfileType: jpeg\nsnapshot: pixel format is: 3\nsnapshot: convert rgba8888 to rgb888 successfully.\n",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V9",
+      "cls": "device",
+      "title": "用例级结果（[E2E] 协议）",
+      "status": "skip",
+      "critical": false,
+      "detail": "hilog 中没有 [E2E] 行 —— 应用未按协议打印用例结果，功能完备度无法计算",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    }
+  ],
+  "conclusion": "failed",
+  "gate": {
+    "id": "Gate4(device)",
+    "name": "设备验证",
+    "open": false,
+    "reason": "关键检查失败：V3、V7；关键检查未验证：V2、V2b、V2c、V5（skip 不等于通过）。注意：日志命中即失败，即使 UI 看起来正常",
+    "substitutions": [],
+    "nextAction": "按失败项归因：编译期漏检 → 回阶段 3；权限缺失 → 补 module.json5；能力不支持 → 转 T3 降级"
+  }
+}

@@ -1,0 +1,22 @@
+schema: flutter-ohos-expert/capability-family@1
+family: media.image-compress
+canonical: media
+aliases:
+  - image-processing
+flutter_packages:
+  - flutter_image_compress
+flutter_need: "flutter_image_compress —— 图片压缩、缩放、格式转换（JPEG / PNG / WebP）"
+ohos:
+  - module: multimedia.image
+    kit: ImageKit
+    syscap: SystemCapability.Multimedia.Image.ImagePacker
+    symbols: 140
+    note: "createImageSource / createPixelMap / ImagePacker.packing；压缩质量与目标格式在 PackingOption 指定"
+evidence:
+  kind: code
+  detail:
+    - "flutter_image_compress_ohos-0.0.3+1/ohos/src/main/ets/components/plugin/FlutterImageCompressOhosPlugin.ets:10 → import image"
+    - "同文件 :49 → image.createImageSource(buf)；:59 → createImageSource(filePath)"
+confidence: high
+gaps:
+  - "鸿蒙 ImagePacker 对 WebP 的支持随 API 版本变化，打包前必须按 API 版本判断，不能假定全格式可用"

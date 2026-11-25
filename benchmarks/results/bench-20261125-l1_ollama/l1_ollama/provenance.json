@@ -1,0 +1,21 @@
+{
+  "schema": "flutter-ohos-expert/provenance@1",
+  "written": [
+    {
+      "path": "pubspec.yaml",
+      "by": "patch_ohos/t0-ohos-deps",
+      "reason": "注入 7 个 T0 ohos 依赖",
+      "at": "2026-11-25T00:59:23.292Z",
+      "lastSeenAt": "2026-11-25T01:19:09.772Z",
+      "allowedAdds": [
+        "  permission_handler_ohos: 0.0.8",
+        "  flutter_tts_ohos: 4.2.5",
+        "  package_info_plus_ohos: 0.0.7",
+        "  file_selector_ohos: 0.5.0+2",
+        "  file_picker_ohos: 1.0.1",
+        "  url_launcher_ohos: 6.3.0",
+        "  shared_preferences_ohos: 2.2.0"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,220 @@
+{
+  "schema": "flutter-ohos-expert/pipeline@1",
+  "runId": "bench-20261125-l2_mhabit",
+  "generatedAt": "2026-11-25T01:45:16.576Z",
+  "project": {
+    "id": "l2_mhabit",
+    "root": "benchmarks/_cache/l2_mhabit",
+    "stateDir": "benchmarks/_cache/l2_mhabit/.flutter-ohos",
+    "evidenceDir": "benchmarks/results/bench-20261125-l2_mhabit/l2_mhabit"
+  },
+  "env": {
+    "node": "v24.18.1",
+    "flutter": "<flutter-ohos>/bin/flutter",
+    "sdkRoot": "<home>/command-line-tools/sdk",
+    "sdkHitLayer": "PATH 反推（hvigorw 上溯）",
+    "hdc": null,
+    "DEVECO_SDK_HOME": "<home>/command-line-tools/sdk",
+    "commit": "5c6318b2e332b72501132a1e65835681ae28e54a",
+    "dirty": true
+  },
+  "stages": [
+    {
+      "id": "doctor",
+      "label": "阶段 1 环境就绪",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 5.5,
+      "stdoutBytes": 23385,
+      "gate": {
+        "id": "Gate1",
+        "name": "环境就绪",
+        "open": true,
+        "reason": "全部 critical 项通过 —— 可进入阶段 2",
+        "nextAction": "node scripts/scan_project.mjs --project <dir>"
+      },
+      "parsed": {
+        "ok": null,
+        "schema": "flutter-ohos-expert/doctor@1",
+        "gateId": "Gate1",
+        "gateOpen": true,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-25T01:44:31.238Z",
+      "artifacts": [
+        "doctor.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "scan",
+      "label": "阶段 2 形态扫描",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 6.3,
+      "stdoutBytes": 90135,
+      "gate": null,
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/project-graph@1",
+        "gateId": null,
+        "gateOpen": null,
+        "blockers": [
+          {
+            "package": "dynamic_color",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "share_plus",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "share_plus",
+            "kind": "ffi-dynamic-library",
+            "file": "lib/src/windows_version_helper.dart",
+            "why": "dart:ffi 动态加载原生库，需 OHOS 交叉编译产物",
+            "severity": "high"
+          },
+          {
+            "package": "device_info_plus",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "device_info_plus",
+            "kind": "ffi-dynamic-library",
+            "file": "lib/src/device_info_plus_windows.dart",
+            "why": "dart:ffi 动态加载原生库，需 OHOS 交叉编译产物",
+            "severity": "high"
+          },
+          {
+            "package": "flutter_timezone",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "package_info_plus",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "connectivity_plus",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "app_settings",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          }
+        ],
+        "error": null
+      },
+      "startedAt": "2026-11-25T01:44:36.743Z",
+      "artifacts": [
+        "project-graph.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "triage",
+      "label": "阶段 2 插件分型",
+      "status": "fail",
+      "rc": 1,
+      "seconds": 33.6,
+      "stdoutBytes": 109832,
+      "gate": {
+        "id": "Gate2",
+        "name": "形态判定",
+        "open": false,
+        "emptyScan": false,
+        "reason": "依赖求解失败（version solving failed）：工程声明的依赖约束与当前 Flutter/Dart SDK 冲突，失败发生在鸿蒙适配之前；42 个依赖未判定：adaptive_actions, flutter_localizations, flex_color_picker, great_list_view, animated_reorderable_list, fl_chart, simple_heatmap_calendar, linked_scroll_controller, sliver_tools, flutter_local_notifications, home_widget, markdown_widget, copy_with_extension, win2iana_tz_converter, simple_webdav_client, data_saver, native_natural_sort, named_html_color, flutter_material_design_icons, tuple, go_router, sqflite, animated_check, csv, mhabit_color_annotation, mhabit_proxy_annotation, mhabit_adaptive_ui, mhabit_desktop_window_chrome, test_cov_console, mockito, pigeon, mhabit_color_builder, mhabit_proxy_builder, copy_with_extension_gen, flutter_gen, flutter_gen_runner, json_serializable, package_rename, flutter_launcher_icons, flutter_native_splash, melos, msix",
+        "nextAction": "按上游不兼容记档（不计适配失败）；要真正构建需换用工程声明的 Flutter 版本或由人调整 pubspec —— 阶段 2 只读，不自动改依赖",
+        "dependencyResolution": {
+          "kind": "version-solving",
+          "upstream": true,
+          "reason": "依赖求解失败（version solving failed）：工程声明的依赖约束与当前 Flutter/Dart SDK 冲突，失败发生在鸿蒙适配之前",
+          "evidenceLine": "So, because mhabit depends on both test ^1.21.4 and analyzer ^12.1.0, version solving failed.",
+          "nextAction": "按上游不兼容记档（不计适配失败）；要真正构建需换用工程声明的 Flutter 版本或由人调整 pubspec —— 阶段 2 只读，不自动改依赖"
+        }
+      },
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/triage@1",
+        "gateId": "Gate2",
+        "gateOpen": false,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-25T01:44:43.015Z",
+      "artifacts": [
+        "triage.json"
+      ],
+      "missingArtifacts": [],
+      "stdoutTail": "  \"源码目录未定位（pubspec 约束=^7.8.0）。按纪律，看不到源码不得判 T1——必须标记为待定\",\n            \"三处并查（pubspec.platforms / android|ios 目录 / Dart 侧通道）全部无法执行\",\n            \"结论：看不到源码 ≠ 没有原生实现。不得判 T1。\"\n          ]\n        }\n      ],\n      \"actions\": [\n        {\n          \"op\": \"locate-source\",\n          \"note\": \"先跑一次 flutter pub get 让包落到 pub cache，或确认 PUB_CACHE 环境变量指向正确的缓存目录\"\n        }\n      ],\n      \"gap\": {\n        \"kind\": \"evidence-incomplete\",\n        \"note\": \"看不到源码时不得判 T1（假 T1 是运行期崩溃的头号来源）\"\n      },\n      \"blockers\": [],\n      \"unresolved\": true,\n      \"summary\": \"T? 待定：源码目录未定位，无法执行三处并查（不得判 T1）\"\n    },\n    {\n      \"package\": \"msix\",\n      \"version\": \"^3.16.8\",\n      \"type\": \"T?\",\n      \"typeLabel\": \"待定（源码不可见）\",\n      \"confidence\": \"none\",\n      \"decidedBy\": \"evidence-incomplete\",\n      \"chain\": [\n        {\n          \"step\": \"PRE\",\n          \"question\": \"能否看到该包的源码？\",\n          \"answer\": \"不能\",\n          \"reasons\": [\n            \"源码目录未定位（pubspec 约束=^3.16.8）。按纪律，看不到源码不得判 T1——必须标记为待定\",\n            \"三处并查（pubspec.platforms / android|ios 目录 / Dart 侧通道）全部无法执行\",\n            \"结论：看不到源码 ≠ 没有原生实现。不得判 T1。\"\n          ]\n        }\n      ],\n      \"actions\": [\n        {\n          \"op\": \"locate-source\",\n          \"note\": \"先跑一次 flutter pub get 让包落到 pub cache，或确认 PUB_CACHE 环境变量指向正确的缓存目录\"\n        }\n      ],\n      \"gap\": {\n        \"kind\": \"evidence-incomplete\",\n        \"note\": \"看不到源码时不得判 T1（假 T1 是运行期崩溃的头号来源）\"\n      },\n      \"blockers\": [],\n      \"unresolved\": true,\n      \"summary\": \"T? 待定：源码目录未定位，无法执行三处并查（不得判 T1）\"\n    }\n  ]\n}\n",
+      "stderrTail": ""
+    },
+    {
+      "id": "community",
+      "label": "阶段 3 前置 社区适配检索（只读）",
+      "status": "skipped",
+      "reason": "前序阶段 triage 失败，未执行（--keep-going 可忽略）"
+    },
+    {
+      "id": "patch",
+      "label": "阶段 2′ 脚手架 + T0 依赖注入",
+      "status": "skipped",
+      "reason": "前序阶段 triage 失败，未执行（--keep-going 可忽略）"
+    },
+    {
+      "id": "build",
+      "label": "阶段 4 构建 S1–S8",
+      "status": "skipped",
+      "reason": "前序阶段 triage 失败，未执行（--keep-going 可忽略）"
+    },
+    {
+      "id": "verify",
+      "label": "阶段 4 设备验证 + 外部探针",
+      "status": "skipped",
+      "reason": "前序阶段 triage 失败，未执行（--keep-going 可忽略）"
+    },
+    {
+      "id": "eval",
+      "label": "汇总 三个数字",
+      "status": "skipped",
+      "reason": "前序阶段 triage 失败，未执行（--keep-going 可忽略）"
+    }
+  ],
+  "summary": {
+    "stagesRun": 3,
+    "failed": [
+      "triage"
+    ],
+    "stoppedAt": "triage",
+    "gates": {
+      "gate1": true,
+      "gate3": null,
+      "buildGate": null,
+      "deviceGate": null
+    },
+    "metrics": null,
+    "accept": false
+  }
+}

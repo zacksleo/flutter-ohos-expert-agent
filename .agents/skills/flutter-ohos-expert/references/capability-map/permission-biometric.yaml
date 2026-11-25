@@ -1,0 +1,24 @@
+schema: flutter-ohos-expert/capability-family@1
+family: permission.biometric
+canonical: permission
+aliases:
+  - biometric-auth
+flutter_packages:
+  - local_auth
+flutter_need: "local_auth —— 指纹 / 人脸认证，以及设备是否支持生物识别"
+ohos:
+  - module: userIAM.userAuth
+    kit: UserAuthenticationKit
+    syscap: SystemCapability.UserIAM.UserAuth.Core
+    symbols: 39
+    note: "getAvailableStatus / UserAuthInstance.start；认证结果通过 on('result') 回调"
+permission:
+  - ohos.permission.ACCESS_BIOMETRIC
+evidence:
+  kind: code
+  detail:
+    - "local_auth_ohos-1.0.0/ohos/src/main/ets/plugins/LocalAuthOhosPlugin.ets:26 → import userAuth from '@ohos.userIAM.userAuth'"
+    - "api-index/by-module.json: userIAM.userAuth syscap=UserIAM.UserAuth.Core"
+confidence: high
+gaps:
+  - "认证结果回调可能多次触发，必须在首次成功 / 失败后解绑监听，否则会重复 reply"

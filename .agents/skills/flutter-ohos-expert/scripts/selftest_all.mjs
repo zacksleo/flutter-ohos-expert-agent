@@ -35,6 +35,7 @@ export const SCRIPT_LIST = [
   'doctor.mjs',
   'build.mjs',
   'audit_ohos_plugins.mjs',
+  'capability_map_audit.mjs',
   'benchmark_audit.mjs',
   'acceptance_scorecard.mjs',
   'search_ohos_adaptation.mjs',

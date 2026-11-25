@@ -1,0 +1,32 @@
+schema: flutter-ohos-expert/capability-family@1
+family: device.battery
+canonical: device
+aliases:
+  - battery-status
+flutter_packages:
+  - battery_plus
+flutter_need: "battery_plus —— 电量百分比、充电状态与省电模式"
+ohos:
+  - module: batteryInfo
+    kit: BasicServicesKit
+    syscap: SystemCapability.PowerManager.BatteryManager.Core
+    symbols: 15
+    note: "batterySOC 取电量百分比（0–100）"
+  - module: power
+    kit: BasicServicesKit
+    syscap: SystemCapability.PowerManager.PowerManager.Core
+    symbols: 8
+    note: "getPowerMode() 判断省电 / 性能 / 均衡模式"
+  - module: commonEventManager
+    kit: BasicServicesKit
+    syscap: SystemCapability.Notification.CommonEvent
+    symbols: 1
+    note: "订阅 COMMON_EVENT_BATTERY_CHANGED / POWER_SAVE_MODE_CHANGED 推送状态变化"
+evidence:
+  kind: code
+  detail:
+    - "battery_plus_ohos-0.0.3/ohos/src/main/ets/components/plugin/BatteryPlusOhosPlugin.ets:12-15 → batteryInfo / power / commonEventManager"
+    - "同文件 :51 → batteryInfo.batterySOC；:54 → power.getPowerMode()"
+confidence: high
+gaps:
+  - "batterySOC 是整数百分比，battery_plus 的 level 期望 0–100，不能按 0–1 归一化"

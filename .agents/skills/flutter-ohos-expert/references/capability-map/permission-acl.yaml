@@ -1,5 +1,10 @@
 schema: flutter-ohos-expert/capability-family@1
 family: permission.acl
+canonical: permission
+aliases:
+  - permission-acl
+flutter_packages:
+  - permission_handler
 flutter_need: "permission_handler —— 运行时权限申请与状态查询"
 ohos:
   - module: abilityAccessCtrl

@@ -1,5 +1,11 @@
 schema: flutter-ohos-expert/capability-family@1
 family: device.identity
+canonical: device
+aliases:
+  - device-identity
+flutter_packages:
+  - device_identity_plus
+  - device_info_plus
 flutter_need: "设备标识类插件（device_identity_plus / device_info_plus 等）：Android Settings.Secure.ANDROID_ID、iOS identifierForVendor 的鸿蒙对应能力"
 ohos:
   - module: identifier.oaid

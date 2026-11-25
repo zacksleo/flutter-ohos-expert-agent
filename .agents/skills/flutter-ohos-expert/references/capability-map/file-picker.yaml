@@ -1,5 +1,11 @@
 schema: flutter-ohos-expert/capability-family@1
 family: file.picker
+canonical: storage
+aliases:
+  - file-picker
+flutter_packages:
+  - file_selector
+  - file_picker
 flutter_need: "file_selector —— 选择文件/保存文件（openFile / getSaveLocation）"
 ohos:
   - module: file.picker
@@ -7,7 +13,8 @@ ohos:
     symbols: 14
     note: "PhotoViewPicker / DocumentViewPicker / DocumentSaveOptions"
   - module: app.ability.common
-    syscap: SystemCapability.Ability.AbilityBase
+    kit: AbilityKit
+    syscap: SystemCapability.Ability.AbilityRuntime.Core
     note: "UIAbilityContext，picker 构造需要"
 evidence:
   kind: code

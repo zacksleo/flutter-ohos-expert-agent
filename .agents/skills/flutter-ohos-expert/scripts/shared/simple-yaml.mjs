@@ -1,0 +1,141 @@
+/**
+ * 极简 YAML 子集解析（map / list / 标量 / 注释）。
+ *
+ * 只服务本仓库的清单与能力族文件：不支持多行字符串、锚点、流式 map。
+ * 单独放在 shared/ 是为了让 benchmark_audit 与 capability_map_audit 共用同一份实现，
+ * 避免两边各抄一份后在缩进 / 注释处理上分叉。
+ */
+
+/**
+ * 把 YAML 剥成 `{indent, text, line}` 的行序列。
+ * 只处理行内注释（` #` 且在引号外）。
+ */
+export function tokenizeYaml(text) {
+  const out = [];
+  const lines = String(text).split(/\r?\n/);
+  for (let i = 0; i < lines.length; i += 1) {
+    const raw = lines[i];
+    const trimmedEnd = raw.replace(/\s+$/, '');
+    if (!trimmedEnd.trim()) continue;
+    if (trimmedEnd.trimStart().startsWith('#')) continue;
+
+    let inSingle = false;
+    let inDouble = false;
+    let cut = trimmedEnd.length;
+    for (let k = 0; k < trimmedEnd.length; k += 1) {
+      const ch = trimmedEnd[k];
+      if (ch === "'" && !inDouble) inSingle = !inSingle;
+      else if (ch === '"' && !inSingle) inDouble = !inDouble;
+      else if (ch === '#' && !inSingle && !inDouble && (k === 0 || /\s/.test(trimmedEnd[k - 1]))) {
+        cut = k;
+        break;
+      }
+    }
+    const body = trimmedEnd.slice(0, cut).replace(/\s+$/, '');
+    if (!body.trim()) continue;
+    const indent = body.length - body.trimStart().length;
+    out.push({ indent, text: body.trim(), line: i + 1 });
+  }
+  return out;
+}
+
+/** 标量：引号 / bool / null / 数字 / 内联数组 / 裸字符串。 */
+export function parseYamlScalar(raw) {
+  const s = String(raw).trim();
+  if (!s) return '';
+  if (s.length >= 2 && ((s[0] === '"' && s.endsWith('"')) || (s[0] === "'" && s.endsWith("'")))) {
+    return s.slice(1, -1);
+  }
+  if (s === 'true') return true;
+  if (s === 'false') return false;
+  if (s === 'null' || s === '~') return null;
+  if (/^-?\d+$/.test(s)) return Number(s);
+  if (/^-?\d+\.\d+$/.test(s)) return Number(s);
+  if (s.startsWith('[') && s.endsWith(']')) {
+    const inner = s.slice(1, -1).trim();
+    if (!inner) return [];
+    return inner.split(',').map((x) => parseYamlScalar(x));
+  }
+  return s;
+}
+
+const KV_RE = /^([A-Za-z_][\w.-]*)\s*:(?:\s+(.*))?$/;
+
+function parseYamlNode(tokens, state) {
+  const t = tokens[state.i];
+  if (!t) return null;
+  if (t.text === '-' || t.text.startsWith('- ')) return parseYamlList(tokens, state, t.indent);
+  return parseYamlMap(tokens, state, t.indent);
+}
+
+function parseYamlMap(tokens, state, indent) {
+  const obj = {};
+  while (state.i < tokens.length) {
+    const t = tokens[state.i];
+    if (t.indent !== indent) break;
+    if (t.text === '-' || t.text.startsWith('- ')) break;
+    const m = t.text.match(KV_RE);
+    if (!m) break;
+    state.i += 1;
+    const key = m[1];
+    const rest = (m[2] ?? '').trim();
+    if (rest) obj[key] = parseYamlScalar(rest);
+    else {
+      const next = tokens[state.i];
+      obj[key] = next && next.indent > indent ? parseYamlNode(tokens, state) : null;
+    }
+  }
+  return obj;
+}
+
+function parseYamlList(tokens, state, indent) {
+  const arr = [];
+  while (state.i < tokens.length) {
+    const t = tokens[state.i];
+    if (t.indent !== indent) break;
+    if (!(t.text === '-' || t.text.startsWith('- '))) break;
+    const rest = t.text.slice(1).trim();
+    state.i += 1;
+    if (!rest) {
+      arr.push(parseYamlNode(tokens, state));
+      continue;
+    }
+    const inlineKv = rest.match(KV_RE);
+    if (inlineKv) {
+      // `- key: v` 之后，同层字段的缩进 = `- ` 之后内容的列位
+      const itemIndent = indent + 2;
+      const item = {};
+      const key = inlineKv[1];
+      const val = (inlineKv[2] ?? '').trim();
+      if (val) item[key] = parseYamlScalar(val);
+      else {
+        const next = tokens[state.i];
+        item[key] = next && next.indent > itemIndent ? parseYamlNode(tokens, state) : null;
+      }
+      while (state.i < tokens.length && tokens[state.i].indent === itemIndent) {
+        const tk = tokens[state.i];
+        const m = tk.text.match(KV_RE);
+        if (!m) break;
+        state.i += 1;
+        const k2 = m[1];
+        const v2 = (m[2] ?? '').trim();
+        if (v2) item[k2] = parseYamlScalar(v2);
+        else {
+          const nx = tokens[state.i];
+          item[k2] = nx && nx.indent > itemIndent ? parseYamlNode(tokens, state) : null;
+        }
+      }
+      arr.push(item);
+    } else {
+      arr.push(parseYamlScalar(rest));
+    }
+  }
+  return arr;
+}
+
+/** 解析整份文档；空文档返回 `{}`。 */
+export function parseSimpleYaml(text) {
+  const tokens = tokenizeYaml(text);
+  if (!tokens.length) return {};
+  return parseYamlNode(tokens, { i: 0 }) ?? {};
+}

@@ -16,6 +16,7 @@ import { parseArgs, emit, readJson, main,
   isCliEntry,
 } from './shared/utils.mjs';
 import { classifyAdmission } from './parse_errors.mjs';
+import { auditCapabilityMap } from './capability_map_audit.mjs';
 
 /**
  * Skill 根 = scripts/ 的父目录。
@@ -206,6 +207,113 @@ export function acceptanceNumbers({ runs, ids, nowMs = Date.now(), freshDays = 7
     current: current.map(runId),
     stale: stale.map((r) => ({ id: runId(r), generatedAt: r.pipeline?.generatedAt ?? null, accept: r.pipeline?.summary?.accept ?? null })),
   };
+}
+
+/**
+ * 构建覆盖口径（纯函数，便于负向锁定）。
+ *
+ * 分母必须严格按"已跑构建"与"基准集全量"分开：
+ *   buildCoverage   = 编译成功 / 已跑构建（已尝试构建的项目里成功率）
+ *   buildSuccess    = 编译成功 / 基准集全量（严格验收口径）
+ * 零尝试时两者都是 null，不得出现 0/0=NaN 或把"没跑"记成成功。
+ */
+export function buildCoverageOf(acceptance, denominator) {
+  const succeeded = acceptance.compileOk;
+  const attempted = acceptance.attempted;
+  return {
+    buildAttempted: attempted,
+    buildSucceeded: succeeded,
+    buildCoverage: attempted ? succeeded / attempted : null,
+    buildSuccess: denominator ? succeeded / denominator : null,
+  };
+}
+
+/**
+ * 单项目的"首个阻塞阶段"。
+ *
+ * 只回答一个问题：这个项目现在卡在哪，下一刀切哪里。
+ * 顺序必须固定，否则同一份结果会给出不同归因：
+ *   快照 → 依赖/分型 → 构建 → 功能 → 人工 → 真机 → accepted
+ *
+ * 纯函数，便于用负向用例锁住优先级（S18）。
+ */
+export function firstBlockerOf({ run, triage, cached, snapshot, nowMs, freshDays }) {
+  if (!cached) return { stage: 'cache', code: 'not-cached' };
+  if (!snapshot) return { stage: 'snapshot', code: 'not-snapshotted' };
+  if (run && isStaleRun(run, nowMs, freshDays)) {
+    return { stage: 'run', code: 'stale-run', detail: run.pipeline?.generatedAt ?? null };
+  }
+  if (run?.pipeline?.summary?.accept === true) return { stage: 'accepted', code: 'accepted' };
+  // 依赖解析已在 build 之前被判定为上游不兼容时，它比"还有几个依赖没判定"更根本。
+  if (run?.preBuildBlock) {
+    return {
+      stage: 'prebuild',
+      code: `prebuild-${run.preBuildBlock.kind ?? 'blocked'}`,
+      upstream: run.preBuildBlock.upstream === true,
+      detail: run.preBuildBlock.reason ?? null,
+    };
+  }
+  // triage 产物存在就先报分型结论：它比"有没有 run 目录"更能解释为什么没到 build。
+  if (typeof triage?.unresolved === 'number' && triage.unresolved > 0) {
+    return { stage: 'triage', code: 'triage-unresolved', unresolved: triage.unresolved, total: triage.total ?? null };
+  }
+  if (!run) return { stage: 'run', code: 'not-run' };
+
+  if (!wasBuilt(run)) {
+    const block = run.preBuildBlock;
+    if (block) {
+      return {
+        stage: 'prebuild',
+        code: `prebuild-${block.kind ?? 'blocked'}`,
+        upstream: block.upstream === true,
+        detail: block.reason ?? null,
+      };
+    }
+    if (!triage) return { stage: 'triage', code: 'triage-missing' };
+    return { stage: 'build', code: 'build-not-run' };
+  }
+
+  const m = run.pipeline?.summary?.metrics ?? {};
+  if (m.compileSuccess !== true) return { stage: 'build', code: 'build-failed', detail: m.blockers?.[0] ?? null };
+  if (m.featureRatio == null) return { stage: 'eval', code: 'feature-unmeasured', detail: m.featureCompleteness ?? null };
+  if (m.featureRatio < 0.8) return { stage: 'eval', code: 'feature-incomplete', value: m.featureRatio };
+  if (typeof m.manualEdits !== 'number') return { stage: 'eval', code: 'manual-edits-unmeasured' };
+  if (m.manualEdits > 0) return { stage: 'eval', code: 'manual-edits', value: m.manualEdits };
+  if (run.pipeline?.summary?.gates?.deviceGate !== true) return { stage: 'verify', code: 'device-unverified' };
+  return { stage: 'eval', code: 'not-accepted' };
+}
+
+/** 逐项目状态矩阵：每个数字都能落到具体项目和首个阻塞阶段。 */
+export function buildProjectMatrix({ ids, tiers = {}, runs, triageById = new Map(), cachedIds = [], snapshotIds = [], featureManifests = [], nowMs, freshDays }) {
+  const featureSet = new Set(featureManifests.map((f) => f.replace(/\.json$/, '')));
+  return ids.map((id) => {
+    const run = runs.get(id) ?? null;
+    const triage = triageById.get(id) ?? null;
+    const blocker = firstBlockerOf({
+      run,
+      triage,
+      cached: cachedIds.includes(id),
+      snapshot: snapshotIds.includes(id),
+      nowMs,
+      freshDays,
+    });
+    return {
+      id,
+      tier: tiers[id] ?? null,
+      cached: cachedIds.includes(id),
+      snapshot: snapshotIds.includes(id),
+      featureManifest: featureSet.has(id),
+      triaged: Boolean(triage && triage.unresolved === 0),
+      unresolved: triage?.unresolved ?? null,
+      run: run?.dir ?? null,
+      buildAttempted: run ? wasBuilt(run) : false,
+      compileSuccess: run?.pipeline?.summary?.metrics?.compileSuccess ?? null,
+      featureRatio: run?.pipeline?.summary?.metrics?.featureRatio ?? null,
+      manualEdits: run?.pipeline?.summary?.metrics?.manualEdits ?? null,
+      accepted: run?.pipeline?.summary?.accept === true,
+      firstBlocker: blocker,
+    };
+  });
 }
 
 /**
@@ -500,6 +608,51 @@ async function mainFn() {
         JSON.stringify({ strict: a.manualEditsTotal, audit: audit.total }));
     }
 
+    // S18 逐项目矩阵：首个阻塞阶段必须有稳定优先级，不能同一份结果两种归因
+    {
+      const now = Date.parse('2026-11-25T00:00:00Z');
+      const run = {
+        dir: 'r', preBuildBlock: null,
+        pipeline: {
+          generatedAt: '2026-11-25T00:00:00Z', project: { id: 'a' },
+          stages: [{ id: 'build', status: 'fail' }],
+          summary: { accept: false, metrics: { compileSuccess: true, featureRatio: null, manualEdits: 1 } },
+        },
+      };
+      const matrix = buildProjectMatrix({
+        ids: ['a', 'b', 'c'], tiers: { a: 'L1', b: 'L1', c: 'L1' },
+        runs: new Map([['a', run]]),
+        triageById: new Map([['a', { unresolved: 0 }], ['b', { unresolved: 42 }]]),
+        cachedIds: ['a', 'b'], snapshotIds: ['a', 'b', 'c'], featureManifests: [], nowMs: now, freshDays: 7,
+      });
+      const byId = Object.fromEntries(matrix.map((r) => [r.id, r.firstBlocker.code]));
+      push('S18', '逐项目矩阵：未缓存→未快照→分型未决→构建→功能，优先级固定',
+        byId.a === 'feature-unmeasured' && byId.b === 'triage-unresolved' && byId.c === 'not-cached',
+        JSON.stringify(byId));
+    }
+
+    // S19 ★ 构建覆盖字段契约：acceptanceNumbers 返回 compileOk（不是 ok）；
+    //       2 次尝试 0 成功必须是 0%，拼错字段会变 NaN，这里把它钉死。
+    {
+      const now = Date.parse("2026-11-25T00:00:00Z");
+      const mk = (id, ok2) => [id, {
+        dir: id,
+        pipeline: { generatedAt: "2026-11-25T00:00:00Z", project: { id },
+          stages: [{ id: "build", status: "pass" }],
+          summary: { accept: false, metrics: { compileSuccess: ok2 } } },
+      }];
+      const a = acceptanceNumbers({
+        runs: new Map([mk("a", false), mk("b", false)]),
+        ids: ["a", "b", "c", "d", "e"], nowMs: now, freshDays: 7,
+      });
+      const cov = buildCoverageOf(a, 5);
+      const zero = buildCoverageOf({ compileOk: 0, attempted: 0 }, 5);
+      push("S19", "构建覆盖：2 次尝试 0 成功 → 0%（不是 null/NaN）；0 次尝试 → null；不得用不存在的 .ok 字段",
+        cov.buildSucceeded === 0 && cov.buildCoverage === 0 && cov.buildSuccess === 0
+        && zero.buildCoverage === null,
+        JSON.stringify({ hasOkField: "ok" in a, cov, zero }));
+    }
+
     const failed = results.filter((r) => !r.pass);
     await emit({
       schema: 'flutter-ohos-expert/scorecard-selftest@1',
@@ -519,6 +672,8 @@ async function mainFn() {
   const frozen = /^frozen: true/m.test(yamlText);
   const locMeasured = [...yamlText.matchAll(/^\s*locSource: measured/gm)].length;
   const benchmarkIds = idMatches.filter((i) => /^l\d/.test(i));
+  const tiers = {};
+  for (const m of yamlText.matchAll(/^\s*- id: (\S+)\n\s+tier: (\S+)/gm)) tiers[m[1]] = m[2];
 
   // ── 结果目录 ──
   const resDirs = (await readdir(path.join(BENCH, 'results'), { withFileTypes: true }))
@@ -614,24 +769,52 @@ async function mainFn() {
   const evalsJson = await readJson(path.join(SKILL, 'evals/evals.json'));
   const evalCases = (evalsJson.value?.cases ?? []).length;
   const evalsOk = Boolean(evalsJson.value) && evalCases >= 10;
-  const capMap = await readdir(path.join(SKILL, 'references/capability-map')).catch(() => []);
-  const capYaml = capMap.filter((f) => f.endsWith('.yaml') || f.endsWith('.yml')).length;
+  const capAudit = await auditCapabilityMap(path.join(SKILL, 'references/capability-map'));
   // 分型"已判定"必须 Gate 2 过：triage 阶段 pass **且** 该项目的 triage.json 里 unresolved=0。
   // 只算"跑过 triage"会把「有结论但留着未判定」也算进分子 —— 那正是 SKILL.md 说的"待定不是结论"。
   const triaged = [...runs.values()].filter((r) => !isStaleRun(r, nowMs, freshDays)
     && r.pipeline?.stages?.some((s) => s.id === 'triage' && s.status === 'pass'));
   const triagedIds = new Set();
   const triageBlocked = [];
+  const triageById = new Map();
+  // 读所有跑过的项目的 triage.json，而不仅是 stage=pass 的：
+  // 失败项目也要在矩阵里显示 unresolved，否则"卡在分型"会被误读成"没跑"。
+  for (const r of runs.values()) {
+    const id = runId(r);
+    if (!id) continue;
+    const tj = await readJson(path.join(BENCH, 'results', r.dir, id, 'triage.json'));
+    triageById.set(id, {
+      unresolved: tj.value?.summary?.unresolved ?? tj.value?.unresolved?.length ?? null,
+      total: tj.value?.summary?.total ?? null,
+      gateReason: tj.value?.gate?.reason ?? null,
+    });
+  }
   for (const r of triaged) {
     const id = runId(r);
-    const dir = path.join(BENCH, 'results', r.dir, id);
-    const tj = await readJson(path.join(dir, 'triage.json'));
-    const unresolved = tj.value?.summary?.unresolved ?? tj.value?.unresolved?.length ?? null;
+    const unresolved = triageById.get(id)?.unresolved ?? null;
     if (unresolved === 0) triagedIds.add(id);
     else triageBlocked.push(`${id}(unresolved=${unresolved ?? '?'})`);
   }
   const cached = (await readdir(path.join(BENCH, '_cache'), { withFileTypes: true }).catch(() => []))
     .filter((d) => d.isDirectory()).map((d) => d.name);
+  const featureManifests = (await readdir(path.join(BENCH, 'features')).catch(() => []))
+    .filter((f) => f.endsWith('.json')).sort();
+  const snapshotIds = (await readdir(path.join(BENCH, 'snapshots')).catch(() => []))
+    .filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, ''))
+    .filter((id) => benchmarkIds.includes(id)).sort();
+  const cachedIds = cached.filter((id) => benchmarkIds.includes(id)).sort();
+
+  const projectMatrix = buildProjectMatrix({
+    ids: benchmarkIds,
+    tiers,
+    runs,
+    triageById,
+    cachedIds,
+    snapshotIds,
+    featureManifests,
+    nowMs,
+    freshDays,
+  });
 
   // ── 检查点 ──
   const cp = [];
@@ -706,12 +889,14 @@ async function mainFn() {
       : `缺失或用例不足（现有 ${evalCases} 条，要求 ≥10）—— 判据只有内建自检，没有对外可核对的用例集`,
   });
   cp.push({
-    id: 'C11', weight: 4, name: 'capability-map 能力族清单齐备',
-    pass: capYaml >= 6,
-    evidence: `references/capability-map 下 yaml ${capYaml} 个（要求 ≥6）`,
+    id: 'C11', weight: 4, name: 'capability-map 六族覆盖与证据齐备',
+    pass: capAudit.ok && capAudit.stats.covered === capAudit.stats.canonicalFamilies,
+    evidence: `六族覆盖 ${capAudit.stats.covered}/${capAudit.stats.canonicalFamilies}，能力族文件 ${capAudit.stats.files} 个，`
+      + `缺族 [${capAudit.stats.missing.join(',') || '无'}]，结构问题 ${capAudit.problems.length} 条（capability_map_audit.mjs）`,
   });
 
   const s = score(cp);
+  const coverage = buildCoverageOf(acceptance, benchmarkIds.length);
 
   await emit({
     schema: 'flutter-ohos-expert/scorecard@1',
@@ -721,8 +906,33 @@ async function mainFn() {
       total: benchmarkIds.length,
       frozen,
       locMeasured,
-      cached,
+      cached: cachedIds,
+      snapshots: snapshotIds,
+      featureManifests,
       triaged: [...triagedIds],
+      coverage: {
+        denominator: benchmarkIds.length,
+        frozen,
+        locMeasured,
+        snapshots: snapshotIds.length,
+        cached: cachedIds.length,
+        buildAttempted: coverage.buildAttempted,
+        buildSucceeded: coverage.buildSucceeded,
+        buildCoverage: coverage.buildCoverage,
+        triageComplete: triagedIds.size,
+        featureManifests: featureManifests.length,
+        accepted: accepted.length,
+        rates: {
+          locMeasured: benchmarkIds.length ? locMeasured / benchmarkIds.length : null,
+          snapshots: benchmarkIds.length ? snapshotIds.length / benchmarkIds.length : null,
+          buildAttempted: benchmarkIds.length ? acceptance.attempted / benchmarkIds.length : null,
+          buildSuccess: coverage.buildSuccess,
+          triage: benchmarkIds.length ? triagedIds.size / benchmarkIds.length : null,
+          featureManifests: benchmarkIds.length ? featureManifests.length / benchmarkIds.length : null,
+          accepted: benchmarkIds.length ? accepted.length / benchmarkIds.length : null,
+        },
+      },
+      projectMatrix,
     },
     runs: [...runs.values()].map((r) => ({
       id: runId(r),

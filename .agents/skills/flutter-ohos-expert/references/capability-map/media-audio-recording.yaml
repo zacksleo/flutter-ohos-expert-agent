@@ -1,0 +1,29 @@
+schema: flutter-ohos-expert/capability-family@1
+family: media.audio-recording
+canonical: media
+aliases:
+  - audio-recorder
+flutter_packages:
+  - record
+flutter_need: "record —— 麦克风录音、编码格式与实时振幅"
+ohos:
+  - module: multimedia.media
+    kit: MediaKit
+    syscap: SystemCapability.Multimedia.Media.AVRecorder
+    symbols: 119
+    note: "createAVRecorder / prepare / start / stop；AudioSourceType.AUDIO_SOURCE_TYPE_MIC"
+  - module: multimedia.audio
+    kit: AudioKit
+    syscap: SystemCapability.Multimedia.Audio.Capturer
+    symbols: 102
+    note: "AudioCapturer 用于需要 PCM 流的低延迟场景"
+permission:
+  - ohos.permission.MICROPHONE
+evidence:
+  kind: code
+  detail:
+    - "record_ohos-1.0.0/ohos/src/main/ets/components/plugin/MediaRecorder.ets:58 → media.createAVRecorder"
+    - "同文件 :87-88 → AVRecorderConfig { audioSourceType: AUDIO_SOURCE_TYPE_MIC }"
+confidence: high
+gaps:
+  - "录音前必须动态申请 ohos.permission.MICROPHONE；权限被拒时不能创建 AVRecorder"

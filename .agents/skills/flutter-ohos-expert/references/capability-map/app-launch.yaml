@@ -1,5 +1,10 @@
 schema: flutter-ohos-expert/capability-family@1
 family: app.launch
+canonical: device
+aliases:
+  - app-launch
+flutter_packages:
+  - url_launcher
 flutter_need: "url_launcher —— 拉起外部应用 / 打开链接"
 ohos:
   - module: ability.ability
@@ -18,6 +23,7 @@ evidence:
   kind: code
   detail:
     - "…/entry/oh_modules/url_launcher_ohos/src/main/ets/components/plugin/UrlLauncher.ets:18-20 → Want / wantConstant / fileuri"
+    - "api-index/by-module.json: ability.ability syscap=FAModel；ability.wantConstant=AbilityBase；file.fileuri=AppFileService"
 confidence: high
 gaps:
   - "未声明目标 ability 时 startAbility 抛 16000001，需按 errorCode 分类，不能统一报'打不开'"

@@ -1,0 +1,25 @@
+schema: flutter-ohos-expert/capability-family@1
+family: network.wifi-info
+canonical: network
+aliases:
+  - wifi-information
+flutter_packages:
+  - network_info_plus
+flutter_need: "network_info_plus —— 当前 Wi-Fi 名称、BSSID、IP 与是否连接"
+ohos:
+  - module: wifiManager
+    kit: ConnectivityKit
+    syscap: SystemCapability.Communication.WiFi.STA
+    symbols: 102
+    note: "isWifiActive / getLinkedInfo / getIpInfo / getIpv6Info"
+permission:
+  - ohos.permission.GET_WIFI_INFO
+  - ohos.permission.GET_WIFI_PEERS_MAC
+evidence:
+  kind: code
+  detail:
+    - "network_info_plus_ohos-0.0.4/ohos/src/main/ets/components/plugin/NetworkInfoPlusOhosPlugin.ets:10 → import wifiManager"
+    - "同文件 :36 → isWifiActive；:40 → getLinkedInfo；:53 → getIpInfo"
+confidence: high
+gaps:
+  - "SSID / BSSID 在未授予定位权限时可能返回空或占位值，必须按不可用处理"

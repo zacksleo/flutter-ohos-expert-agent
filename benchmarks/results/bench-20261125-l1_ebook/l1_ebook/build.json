@@ -1,0 +1,167 @@
+{
+  "schema": "flutter-ohos-expert/build@1",
+  "generatedAt": "2026-11-25T01:35:49.705Z",
+  "platform": {
+    "platform": "openharmony",
+    "arch": "arm64",
+    "isMac": false,
+    "isWin": false,
+    "isLinux": false,
+    "isOhosHost": true,
+    "nativeDeviceHost": true,
+    "emulatorSupported": false,
+    "emulatorNote": null
+  },
+  "project": "<repo>/benchmarks/_cache/l1_ebook",
+  "mode": "release",
+  "targetPlatform": null,
+  "dryRun": false,
+  "tools": {
+    "flutter": {
+      "command": "<flutter-ohos>/bin/flutter",
+      "resolved": true,
+      "source": "PATH"
+    },
+    "ohpm": {
+      "command": "<home>/command-line-tools/ohpm/bin/ohpm",
+      "resolved": true
+    }
+  },
+  "buildSdkHome": {
+    "path": "<home>/command-line-tools/sdk",
+    "source": "env:DEVECO_SDK_HOME"
+  },
+  "flutterVersion": "Flutter 3.50.0+ohos-1.3.2 • channel [user-branch] • <flutter-fork>\nFramework • revision efa62dbe3b (6 days ago) • 2026-11-19 08:01:58 +0800\nEngine • hash bf601093ad255aaf5c6d0fc5c4f9acfa60943b2a (revision 371f77202a) (15 days ago) • 2026-11-09 15:57:36.000Z\nTools • Dart 3.14.0 • DevTools 2.61.0",
+  "sdk": {
+    "root": "<home>/command-line-tools/sdk",
+    "hitLayer": "PATH 反推（hvigorw 上溯）"
+  },
+  "summary": {
+    "total": 5,
+    "pass": 4,
+    "warn": 0,
+    "fail": 1,
+    "skip": 0,
+    "criticalFailed": [
+      "S4"
+    ],
+    "criticalSkipped": [],
+    "substitutedSkips": [],
+    "gateOpen": false
+  },
+  "checks": [
+    {
+      "id": "S1",
+      "cls": "build",
+      "title": "flutter pub get",
+      "status": "pass",
+      "critical": true,
+      "detail": "exit=0，耗时 8.0s",
+      "evidence": "$ <flutter-ohos>/bin/flutter pub get\nexit=0\nstdout: Resolving dependencies...\nstderr: Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\nBecause share_plus >=4.5.1 <6.0.1 depends on share_plus_platform_interface ^3.1.1 and share_plus >=4.0.3 <4.5.1 depends on share_plus_platform_interface ^3.0.2, share_plus >=4.0.3 <6.0.1 requires share_plus_platform_interface ^3.0.2.\nAnd because every version of share_plus_ohos depends on share_plus_platform_interface ^7.0.0, share_plus_ohos is incompatible with share_plus >=4.0.3 <6.0.1.\nSo, because flutter_ebook_app depends on both share_plus_ohos 1.0.0 and share_plus ^4.0.4, version solving failed.\n\n\nYou can try the following suggestion to make the pubspec resolve:\n* Try upgrading your constraint on share_plus: flutter pub add share_plus:^13.3.1\n--- 完整输出尾部 ---\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\nBecause share_plus >=4.5.1 <6.0.1 depends on share_plus_platform_interface ^3.1.1 and share_plus >=4.0.3 <4.5.1 depends on share_plus_platform_interface ^3.0.2, share_plus >=4.0.3 <6.0.1 requires share_plus_platform_interface ^3.0.2.\nAnd because every version of share_plus_ohos depends on share_plus_platform_interface ^7.0.0, share_plus_ohos is incompatible with share_plus >=4.0.3 <6.0.1.\nSo, because flutter_ebook_app depends on both share_plus_ohos 1.0.0 and share_plus ^4.0.4, version solving failed.\n\n\nYou can try the following suggestion to make the pubspec resolve:\n* Try upgrading your constraint on share_plus: flutter pub add share_plus:^13.3.1\n",
+      "autofix": null,
+      "durationMs": 7985,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S2",
+      "cls": "build",
+      "title": "har 归集确认（flutter.har / flutter_embedding.har 可解析）",
+      "status": "pass",
+      "critical": true,
+      "detail": "1 个 har：flutter.har(188 项)",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": 180,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S2b",
+      "cls": "build",
+      "title": "依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）",
+      "status": "pass",
+      "critical": true,
+      "detail": "预检通过：本地 *_ohos 包没有 file: 引用的 har 依赖，存在性检查跳过；声明上限 4.0 ≥ 实际 Dart 3.14",
+      "evidence": "本地 *_ohos 包没有 file: 引用的 har 依赖，存在性检查跳过\n声明上限 4.0 ≥ 实际 Dart 3.14",
+      "autofix": null,
+      "durationMs": 166,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S3",
+      "cls": "build",
+      "title": "ohpm install",
+      "status": "pass",
+      "critical": false,
+      "detail": "exit=0，耗时 2.0s",
+      "evidence": "$ <home>/command-line-tools/ohpm/bin/ohpm install --all\nexit=0\nstdout: ohpm INFO: MetaDataFetcher fetching meta info of package '@ohos/hypium' from https://ohpm.openharmony.cn/ohpm/\nohpm INFO: fetch meta info of package '@ohos/hypium' success https://ohpm.openharmony.cn/ohpm/@ohos/hypium\n\u001b[32minstall completed in 0s 387ms\u001b[39m\n--- 完整输出尾部 ---\nohpm INFO: MetaDataFetcher fetching meta info of package '@ohos/hypium' from https://ohpm.openharmony.cn/ohpm/\nohpm INFO: fetch meta info of package '@ohos/hypium' success https://ohpm.openharmony.cn/ohpm/@ohos/hypium\n\u001b[32minstall completed in 0s 387ms\u001b[39m\n",
+      "autofix": null,
+      "durationMs": 2034,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S4",
+      "cls": "build",
+      "title": "flutter build hap（含 --no-tree-shake-icons）",
+      "status": "fail",
+      "critical": true,
+      "detail": "exit=1，耗时 33.6s；后续用 parse_errors.mjs 解析",
+      "evidence": "$ <flutter-ohos>/bin/flutter build hap --release --no-tree-shake-icons\nexit=1\nstdout: start hap build...\nRunning Hvigor task assembleHap...                              \nAuto-signing: removing old AGC certificate \"auto_debug_10086000824461168.cer\"...\nGenerating P12 keystore for auto-signing...\nGenerating CSR for auto-signing...\nAuto-signing: requesting debug certificate from AGC...\nAuto-signing: requesting debug provisioning profile from AGC...\nWrote auto-signing config \"default\" into <repo>/benchmarks/_cache/l1_ebook/ohos/build-profile.json5\nAuto-signing: done. Signing material is in ../../../../../../../.ohos/config.\n> hvigor \u001b[32mstart to execute ohpm install\u001b[39m\nohpm INFO: remove useless folder succeed: \"<repo>/benchmarks/_cache/l1_ebook/ohos/oh_modules/.tmp\"\n\u001b[32minstall completed in 0s 951ms\u001b[39m\n> hvigor \u001b[32mFinished :entry:clean... after 4 ms \u001b[39m\n\n1 tasks in total: 1 executed, 0 up-to-date\nRunning Hvigor task assembleHap...                                 29.3s\nstderr: Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n../../../../../../../.pub-cache/git/flutter-icons-08896106a8486e8e29ac0904dc47bf79e762fc5a/lib/src/flutter_icon_data.dart:4:31: Error: The class 'IconData' can't be extended outside of its library because it's a final class.\nclass FlutterIconData extends IconData {\n                              ^\npackages/iridium/components/navigator/lib/src/epub/selection/selection_listener_factory.dart:2:1: Error: 'SelectionListener' is imported from both 'package:flutter/src/widgets/selectable_region.dart' and 'package:mno_navigator/src/epub/selection/selection_listener.dart'.\nimport 'package:mno_navigator/epub.dart';\n^^^^^^^^^^^^^^^^^\npackages/iridium/components/navigator/lib/src/epub/selection/simple_selection_listener.dart:3:1: Error: 'SelectionListener' is imported from both 'package:flutter/src/widgets/selectable_region.dart' and 'package:mno_navigator/src/epub/selection/selection_listener.dart'.\nimport 'package:mno_navigator/epub.dart';\n^^^^^^^^^^^^^^^^^\npackages/iridium/components/navigator/lib/src/epub/selection/annotation_popup.dart:2:1: Error: 'SelectionListener' is imported from both 'package:flutter/src/widgets/selectable_region.dart' and 'package:mno_navigator/src/epub/selection/selection_listener.dart'.\nimport 'package:mno_navigator/epub.dart';\n^^^^^^^^^^^^^^^^^\npackages/iridium/components/navigator/lib/src/epub/widget/webview_screen_state.dart:15:1: Error: 'SelectionListener' is imported from both 'package:flutter/src/widgets/selectable_region.dart' and 'package:mno_navigator/src/epub/selection/selection_listener.dart'.\nimport 'package:mno_navigator/epub.dart';\n^^^^^^^^^^^^^^^^^\nlib/src/common/presentation/theme/theme_config.dart:22:22: Error: The argument type 'TabBarTheme' can't be assigned to the parameter type 'TabBarThemeData?'.\n - 'TabBarTheme' is from 'package:flutter/src/material/tab_bar_theme.dart' ('../../../../../oh-flutter/flutter_flutter/packages/flutter/lib/src/material/tab_bar_theme.dart').\n - 'TabBarThemeData' is from 'package:flutter/src/material/tab_bar_theme.dart' ('../../../../../oh-flutter/flutter_flutter/packages/flutter/lib/src/material/tab_bar_theme.dart').\n  tabBarTheme: const TabBarTheme(\n                     ^\nlib/src/common/presentation/theme/theme_config.dart:56:22: Error: The argument type 'TabBarTheme' can't be assigned to the parameter type 'TabBarThemeData?'.\n - 'TabBarTheme' is from 'package:flutter/src/material/tab_bar_theme.dart' ('../../../../../oh-flutter/flutter_flutter/packages/flutter/lib/src/material/tab_bar_theme.dart').\n - 'TabBarThemeData' is from 'package:flutter/src/material/tab_bar_theme.dart' ('../../../../../oh-flutter/flutter_flutter/packages/flutter/lib/src/material/tab_bar_theme.dart').\n  tabBarTheme: const TabBarTheme(\n                     ^\npackages/iridium/components/navigator/lib/src/epub/selection/simple_selection_listener.dart:21:47: Error: The getter 'context' isn't defined for the type 'SimpleSelectionListener'.\n - 'SimpleSelectionListener' is from 'package:mno_navigator/src/epub/selection/simple_selection_listener.dart' ('packages/iridium/components/navigator/lib/src/epub/selection/simple_selection_listener.dart').\nTry correcting the name to the name of an existing getter, or defining a getter or field named 'context'.\n    _newSelectionPopup!.displaySelectionPopup(context, selection);\n                                              ^^^^^^^\npackages/iridium/components/navigator/lib/src/epub/selection/simple_selection_listener.dart:46:29: Error: The getter 'context' isn't defined for the type 'SimpleSelectionListener'.\n - 'SimpleSelectionListener' is from 'package:mno_navigator/src/epub/selection/simple_selection_listener.dart' ('packages/iridium/components/navigator/lib/src/epub/selection/simple_selection_listener.dart').\nTry correcting the name to the name of an existing getter, or defining a getter or field named 'context'.\n        .showHighlightPopup(context, selection, style, tint, highlightId);\n                            ^^^^^^^\npackages/iridium/components/navigator/lib/src/epub/selection/simple_selection_listener.dart:53:5: Error: The getter 'jsApi' isn't defined for the type 'SimpleSelectionListener'.\n - 'SimpleSelectionListener' is from 'package:mno_navigator/src/epub/selection/simple_selection_listener.dart' ('packages/iridium/components/navigator/lib/src/epub/selection/simple_selection_listener.dart').\nTry correcting the name to the name of an existing getter, or defining a getter or field named 'jsApi'.\n--- 完整输出尾部 ---\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n../../../../../../../.pub-cache/git/flutter-icons-08896106a8486e8e29ac0904dc47bf79e762fc5a/lib/src/flutter_icon_data.dart:4:31: Error: The class 'IconData' can't be extended outside of its library because it's a final class.\nclass FlutterIconData extends IconData {\n                              ^\npackages/iridium/components/navigator/lib/src/epub/selection/selection_listener_factory.dart:2:1: Error: 'SelectionListener' is imported from both 'package:flutter/src/widgets/selectable_region.dart' and 'package:mno_navigator/src/epub/selection/selection_listener.dart'.\nimport 'package:mno_navigator/epub.dart';\n^^^^^^^^^^^^^^^^^\npackages/iridium/components/navigator/lib/src/epub/selection/simple_selection_listener.dart:3:1: Error: 'SelectionListener' is imported from both 'package:flutter/src/widgets/selectable_region.dart' and 'package:mno_navigator/src/epub/selection/selection_listener.dart'.\nimport 'package:mno_navigator/epub.dart';\n^^^^^^^^^^^^^^^^^\npackages/iridium/components/navigator/lib/src/epub/selection/annotation_popup.dart:2:1: Error: 'SelectionListener' is imported from both 'package:flutter/src/widgets/selectable_region.dart' and 'package:mno_navigator/src/epub/selection/selection_listener.dart'.\nimport 'package:mno_navigator/epub.dart';\n^^^^^^^^^^^^^^^^^\npackages/iridium/components/navigator/lib/src/epub/widget/webview_screen_state.dart:15:1: Error: 'SelectionListener' is imported from both 'package:flutter/src/widgets/selectable_region.dart' and 'package:mno_navigator/src/epub/selection/selection_listener.dart'.\nimport 'package:mno_navigator/epub.dart';\n^^^^^^^^^^^^^^^^^\nlib/src/common/presentation/theme/theme_config.dart:22:22: Error: The argument type 'TabBarTheme' can't be assigned to the parameter type 'TabBarThemeData?'.\n - 'TabBarTheme' is from 'package:flutter/src/material/tab_bar_theme.dart' ('../../../../../oh-flutter/flutter_flutter/packages/flutter/lib/src/material/tab_bar_theme.dart').\n - 'TabBarThemeData' is from 'package:flutter/src/material/tab_bar_theme.dart' ('../../../../../oh-flutter/flutter_flutter/packages/flutter/lib/src/material/tab_bar_theme.dart').\n  tabBarTheme: const TabBarTheme(\n                     ^\nlib/src/common/presentation/theme/theme_config.dart:56:22: Error: The argument type 'TabBarTheme' can't be assigned to the parameter type 'TabBarThemeData?'.\n - 'TabBarTheme' is from 'package:flutter/src/material/tab_bar_theme.dart' ('../../../../../oh-flutter/flutter_flutter/packages/flutter/lib/src/material/tab_bar_theme.dart').\n - 'TabBarThemeData' is from 'package:flutter/src/material/tab_bar_theme.dart' ('../../../../../oh-flutter/flutter_flutter/packages/flutter/lib/src/material/tab_bar_theme.dart').\n  tabBarTheme: const TabBarTheme(\n                     ^\npackages/iridium/components/navigator/lib/src/epub/selection/simple_selection_listener.dart:21:47: Error: The getter 'context' isn't defined for the type 'SimpleSelectionListener'.\n - 'SimpleSelectionListener' is from 'package:mno_navigator/src/epub/selection/simple_selection_listener.dart' ('packages/iridium/components/navigator/lib/src/epub/selection/simple_selection_listener.dart').\nTry correcting the name to the name of an existing getter, or defining a getter or field named 'context'.\n    _newSelectionPopup!.displaySelectionPopup(context, selection);\n                                              ^^^^^^^\npackages/iridium/components/navigator/lib/src/epub/selection/simple_selection_listener.dart:46:29: Error: The getter 'context' isn't defined for the type 'SimpleSelectionListener'.\n - 'SimpleSelectionListener' is from 'package:mno_navigator/src/epub/selection/simple_selection_listener.dart' ('packages/iridium/components/navigator/lib/src/epub/selection/simple_selection_listener.dart').\nTry correcting the name to the name of an existing getter, or defining a getter or field named 'context'.\n        .showHighlightPopup(context, selection, style, tint, highlightId);\n                            ^^^^^^^\npackages/iridium/components/navigator/lib/src/epub/selection/simple_selection_listener.dart:53:5: Error: The getter 'jsApi' isn't defined for the type 'SimpleSelectionListener'.\n - 'SimpleSelectionListener' is from 'package:mno_navigator/src/epub/selection/simple_selection_listener.dart' ('packages/iridium/components/navigator/lib/src/epub/selection/simple_selection_listener.dart').\nTry correcting the name to the name of an existing getter, or defining a getter or field named 'jsApi'.\n... (省略 142 行) ...\n  FontWeight.w100: 'Thin',\n             ^\n../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/google_fonts-4.0.4/lib/src/google_fonts_variant.dart:150:7: Context: While analyzing:\nconst _fontWeightToFilenameWeightParts = {\n      ^\n../../../../../../../.pub-cache/git/flutter-icons-08896106a8486e8e29ac0904dc47bf79e762fc5a/lib/src/flutter_icon_data.dart:4:7: Error: Class 'IconData' is marked with '@RecordUse' and cannot be used as a supertype.\nTry removing the supertype or removing the '@RecordUse' annotation from 'IconData'.\nclass FlutterIconData extends IconData {\n      ^^^^^^^^^^^^^^^\nTarget kernel_snapshot_program failed: Exception\n\n\n\n\u001b[31m* Try:\n> Run with --stacktrace option to get the stack trace.\n> Run with --debug option to get more log output.\n\u001b[39m\n> hvigor \u001b[91mERROR: BUILD FAILED in 24 s 518 ms \u001b[39m\nassembleHap error! please check log.\n",
+      "autofix": null,
+      "durationMs": 33638,
+      "substitutes": [],
+      "nextActions": []
+    }
+  ],
+  "steps": [
+    {
+      "id": "S1",
+      "name": "flutter pub get",
+      "status": "pass",
+      "detail": "exit=0，耗时 8.0s"
+    },
+    {
+      "id": "S2",
+      "name": "har 归集确认（flutter.har / flutter_embedding.har 可解析）",
+      "status": "pass",
+      "detail": "1 个 har：flutter.har(188 项)"
+    },
+    {
+      "id": "S2b",
+      "name": "依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）",
+      "status": "pass",
+      "detail": "预检通过：本地 *_ohos 包没有 file: 引用的 har 依赖，存在性检查跳过；声明上限 4.0 ≥ 实际 Dart 3.14"
+    },
+    {
+      "id": "S3",
+      "name": "ohpm install",
+      "status": "pass",
+      "detail": "exit=0，耗时 2.0s"
+    },
+    {
+      "id": "S4",
+      "name": "flutter build hap（含 --no-tree-shake-icons）",
+      "status": "fail",
+      "detail": "exit=1，耗时 33.6s；后续用 parse_errors.mjs 解析"
+    },
+    {
+      "id": "STOP",
+      "name": "(中止)",
+      "status": "skip",
+      "detail": "S4 是关键步骤，失败后不再执行后续步骤 —— 从属错误会掩盖首错"
+    }
+  ],
+  "hapArtifacts": [],
+  "gate": {
+    "id": "Gate4(build)",
+    "name": "构建",
+    "open": false,
+    "reason": "关键步骤失败：S4。下一步：node scripts/parse_errors.mjs --build <本文件>",
+    "nextAction": "node scripts/parse_errors.mjs --build <repo>/benchmarks/_cache/l1_ebook/.flutter-ohos/build.json",
+    "signedArtifacts": 0,
+    "unsignedArtifacts": 0
+  }
+}

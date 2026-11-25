@@ -32,6 +32,7 @@ import { readFile, stat, writeFile } from 'node:fs/promises';
 import {
   isDir, isFile, readText, walk, emit, parseArgs, main, run, ensureDir,
 } from './shared/utils.mjs';
+import { parseSimpleYaml } from './shared/simple-yaml.mjs';
 
 // ─────────────────────────────────────────────────────────────
 // 冻结口径（改这里等于改验收口径，必须同步改 README 与设计方案 §7.1）
@@ -66,138 +67,8 @@ export const TARGET_DART_LOC = 10_000;
 // 极简 YAML 子集解析（map / list / 标量 / 注释）
 // ─────────────────────────────────────────────────────────────
 
-/**
- * 把 YAML 剥成 `{indent, text, line}` 的行序列。
- * 只处理行内注释（` #` 且在引号外），不做多行字符串 / 锚点 / 流式 map。
- */
-export function tokenizeYaml(text) {
-  const out = [];
-  const lines = text.split(/\r?\n/);
-  for (let i = 0; i < lines.length; i += 1) {
-    const raw = lines[i];
-    const trimmedEnd = raw.replace(/\s+$/, '');
-    if (!trimmedEnd.trim()) continue;
-    if (trimmedEnd.trimStart().startsWith('#')) continue;
-
-    let inSingle = false;
-    let inDouble = false;
-    let cut = trimmedEnd.length;
-    for (let k = 0; k < trimmedEnd.length; k += 1) {
-      const ch = trimmedEnd[k];
-      if (ch === "'" && !inDouble) inSingle = !inSingle;
-      else if (ch === '"' && !inSingle) inDouble = !inDouble;
-      else if (ch === '#' && !inSingle && !inDouble && (k === 0 || /\s/.test(trimmedEnd[k - 1]))) {
-        cut = k;
-        break;
-      }
-    }
-    const body = trimmedEnd.slice(0, cut).replace(/\s+$/, '');
-    if (!body.trim()) continue;
-    const indent = body.length - body.trimStart().length;
-    out.push({ indent, text: body.trim(), line: i + 1 });
-  }
-  return out;
-}
-
-/** 标量：引号 / bool / null / 数字 / 内联数组 / 裸字符串。 */
-export function parseYamlScalar(raw) {
-  const s = String(raw).trim();
-  if (!s) return '';
-  if (s.length >= 2 && ((s[0] === '"' && s.endsWith('"')) || (s[0] === "'" && s.endsWith("'")))) {
-    return s.slice(1, -1);
-  }
-  if (s === 'true') return true;
-  if (s === 'false') return false;
-  if (s === 'null' || s === '~') return null;
-  if (/^-?\d+$/.test(s)) return Number(s);
-  if (/^-?\d+\.\d+$/.test(s)) return Number(s);
-  if (s.startsWith('[') && s.endsWith(']')) {
-    const inner = s.slice(1, -1).trim();
-    if (!inner) return [];
-    return inner.split(',').map((x) => parseYamlScalar(x));
-  }
-  return s;
-}
-
-const KV_RE = /^([A-Za-z_][\w.-]*)\s*:(?:\s+(.*))?$/;
-
-function parseYamlNode(tokens, state) {
-  const t = tokens[state.i];
-  if (!t) return null;
-  if (t.text === '-' || t.text.startsWith('- ')) return parseYamlList(tokens, state, t.indent);
-  return parseYamlMap(tokens, state, t.indent);
-}
-
-function parseYamlMap(tokens, state, indent) {
-  const obj = {};
-  while (state.i < tokens.length) {
-    const t = tokens[state.i];
-    if (t.indent !== indent) break;
-    if (t.text === '-' || t.text.startsWith('- ')) break;
-    const m = t.text.match(KV_RE);
-    if (!m) break;
-    state.i += 1;
-    const key = m[1];
-    const rest = (m[2] ?? '').trim();
-    if (rest) obj[key] = parseYamlScalar(rest);
-    else {
-      const next = tokens[state.i];
-      obj[key] = next && next.indent > indent ? parseYamlNode(tokens, state) : null;
-    }
-  }
-  return obj;
-}
-
-function parseYamlList(tokens, state, indent) {
-  const arr = [];
-  while (state.i < tokens.length) {
-    const t = tokens[state.i];
-    if (t.indent !== indent) break;
-    if (!(t.text === '-' || t.text.startsWith('- '))) break;
-    const rest = t.text.slice(1).trim();
-    state.i += 1;
-    if (!rest) {
-      arr.push(parseYamlNode(tokens, state));
-      continue;
-    }
-    const inlineKv = rest.match(KV_RE);
-    if (inlineKv) {
-      // `- key: v` 之后，同层字段的缩进 = `- ` 之后内容的列位
-      const itemIndent = indent + 2;
-      const item = {};
-      const key = inlineKv[1];
-      const val = (inlineKv[2] ?? '').trim();
-      if (val) item[key] = parseYamlScalar(val);
-      else {
-        const next = tokens[state.i];
-        item[key] = next && next.indent > itemIndent ? parseYamlNode(tokens, state) : null;
-      }
-      while (state.i < tokens.length && tokens[state.i].indent === itemIndent) {
-        const tk = tokens[state.i];
-        const m = tk.text.match(KV_RE);
-        if (!m) break;
-        state.i += 1;
-        const k2 = m[1];
-        const v2 = (m[2] ?? '').trim();
-        if (v2) item[k2] = parseYamlScalar(v2);
-        else {
-          const nx = tokens[state.i];
-          item[k2] = nx && nx.indent > itemIndent ? parseYamlNode(tokens, state) : null;
-        }
-      }
-      arr.push(item);
-    } else {
-      arr.push(parseYamlScalar(rest));
-    }
-  }
-  return arr;
-}
-
-export function parseProjectsYaml(text) {
-  const tokens = tokenizeYaml(text);
-  if (!tokens.length) return {};
-  return parseYamlNode(tokens, { i: 0 }) ?? {};
-}
+/** 与 capability_map_audit 共用同一份 YAML 子集解析实现。 */
+export const parseProjectsYaml = parseSimpleYaml;
 
 // ─────────────────────────────────────────────────────────────
 // 结构校验（纯函数，自检的主体）
@@ -374,6 +245,36 @@ export function validateManifest(manifest) {
     }
   }
 
+  // 逐层明细：只有总数看不出"哪一层没有实测 / 哪一层规模偏小"。
+  // 这些是原始计数，不加权、不合成总分，避免又出现一个说不清来历的百分比。
+  const byTierDetail = {};
+  for (const tier of Object.keys(TIER_QUOTA)) {
+    const group = projects.filter((p) => p?.tier === tier);
+    const locsInTier = group
+      .filter((p) => p?.locSource !== 'target' && typeof p?.loc === 'number')
+      .map((p) => p.loc)
+      .sort((a, b) => a - b);
+    const pluginsInTier = group.reduce((n, p) => n + (Array.isArray(p?.plugins) ? p.plugins.length : 0), 0);
+    byTierDetail[tier] = {
+      quota: TIER_QUOTA[tier],
+      count: group.length,
+      denominator: group.filter((p) => p?.countedInDenominator === true).length,
+      measured: group.filter((p) => p?.locSource === 'measured').length,
+      estimated: group.filter((p) => p?.locSource === 'estimated').length,
+      target: group.filter((p) => p?.locSource === 'target').length,
+      locMedian: locsInTier.length ? locsInTier[Math.floor(locsInTier.length / 2)] : null,
+      pluginTotal: pluginsInTier,
+      ids: group.map((p) => p?.id).filter(Boolean),
+    };
+  }
+
+  const measuredProjects = projects.filter((p) => p.locSource === 'measured');
+  const pluginNames = projects.flatMap((p) => Array.isArray(p?.plugins) ? p.plugins : []);
+  const locsAll = projects
+    .filter((p) => p?.locSource !== 'target' && typeof p?.loc === 'number')
+    .map((p) => p.loc)
+    .sort((a, b) => a - b);
+
   return {
     problems,
     warns,
@@ -381,8 +282,14 @@ export function validateManifest(manifest) {
       total,
       countedInDenominator: counted.length,
       byTier,
+      byTierDetail,
       medianLoc: median,
-      measuredLoc: projects.filter((p) => p.locSource === 'measured').length,
+      minLoc: locsAll.length ? locsAll[0] : null,
+      maxLoc: locsAll.length ? locsAll[locsAll.length - 1] : null,
+      measuredLoc: measuredProjects.length,
+      measuredRate: projects.length ? Number((measuredProjects.length / projects.length).toFixed(3)) : null,
+      pluginTotal: pluginNames.length,
+      pluginUnique: new Set(pluginNames).size,
       // 显式暴露"谁被排除出规模统计"。中位数本身抗单个异常值，
       // 光看 median 看不出 target 有没有被排除，所以把名单摆出来。
       excludedFromLocStats,
@@ -813,6 +720,11 @@ export function runSelfTest() {
     push('M1', '样例清单：配额不符必须报出（只有 1 个 L2）',
       good.problems.some((x) => x.includes('配额不符')), good.problems.join(' | ').slice(0, 120));
     push('M2', '样例清单：统计里能看出分母', good.stats?.countedInDenominator === 1, JSON.stringify(good.stats));
+    push('M4', '逐层明细必须报出配额、实测数与插件数',
+      good.stats?.byTierDetail?.L2?.count === 1
+      && good.stats.byTierDetail.L2.measured === 1
+      && good.stats.byTierDetail.L2.pluginTotal === 2,
+      JSON.stringify(good.stats?.byTierDetail));
   }
   {
     // 全 custom + 不计分母 → 分母为 0，必须判错而不是"通过"

@@ -1,0 +1,26 @@
+schema: flutter-ohos-expert/capability-family@1
+family: device.sensors
+canonical: device
+aliases:
+  - motion-sensors
+flutter_packages:
+  - sensors_plus
+flutter_need: "sensors_plus —— 加速度计 / 陀螺仪 / 磁力计事件流"
+ohos:
+  - module: sensor
+    kit: SensorServiceKit
+    syscap: SystemCapability.Sensors.Sensor
+    symbols: 230
+    note: "sensor.on(sensorId, callback, { interval }) / sensor.off；采样间隔单位纳秒"
+permission:
+  - ohos.permission.ACCELEROMETER
+  - ohos.permission.GYROSCOPE
+evidence:
+  kind: code
+  detail:
+    - "sensors_plus_ohos-0.1.2/ohos/src/main/ets/components/plugin/StreamHandlerPlus.ets:2 → import sensor"
+    - "同文件 :38 → sensor.on(sensorId, callback, { interval })；:42 → sensor.off"
+confidence: high
+gaps:
+  - "传感器采样间隔单位是纳秒，Dart 侧是微秒，换算错误会导致高频采样耗电"
+  - "部分设备无陀螺仪 / 磁力计，必须按 sensorId 是否存在降级，不能默认全部可用"

@@ -1,0 +1,22 @@
+schema: flutter-ohos-expert/capability-family@1
+family: device.package-info
+canonical: device
+aliases:
+  - app-metadata
+flutter_packages:
+  - package_info_plus
+flutter_need: "package_info_plus —— 应用包名、版本号、构建号与安装来源"
+ohos:
+  - module: bundle.bundleManager
+    kit: AbilityKit
+    syscap: SystemCapability.BundleManager.BundleFramework.Core
+    symbols: 61
+    note: "getBundleInfoForSelf(GET_BUNDLE_INFO_WITH_APPLICATION) 一次取回 versionName / versionCode / appInfo"
+evidence:
+  kind: code
+  detail:
+    - "package_info_plus_ohos-0.0.7/ohos/src/main/ets/components/plugin/PackageInfoPlusOhosPlugin.ets:11 → import bundleManager"
+    - "同文件 :54 → getBundleInfoForSelf(BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION)"
+confidence: high
+gaps:
+  - "鸿蒙没有 buildNumber 概念；versionCode 被映射为 buildNumber 时必须在文档里标明语义差异"

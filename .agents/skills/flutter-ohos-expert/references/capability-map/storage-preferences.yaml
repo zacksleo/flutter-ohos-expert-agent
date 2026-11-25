@@ -1,15 +1,16 @@
 schema: flutter-ohos-expert/capability-family@1
 family: storage.preferences
+canonical: storage
+aliases:
+  - storage-preferences
+flutter_packages:
+  - shared_preferences
 flutter_need: "shared_preferences —— key/value 持久化（get/set/remove/clear/keys）"
 ohos:
   - module: data.preferences
     syscap: SystemCapability.DistributedDataManager.Preferences.Core
     symbols: 22
     note: "getPreferences / put / get / delete / flush"
-  - module: data.storage
-    syscap: ""
-    symbols: 14
-    note: "ArkTS 侧的 Storage 轻量存储（非 Flutter 路线，仅备选）"
 evidence:
   kind: code
   detail:

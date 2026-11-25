@@ -1,0 +1,29 @@
+schema: flutter-ohos-expert/capability-family@1
+family: storage.secure
+canonical: storage
+aliases:
+  - secure-storage
+flutter_packages:
+  - flutter_secure_storage
+flutter_need: "flutter_secure_storage —— 加密存储密钥 / 令牌，要求落盘后不可明文读取"
+ohos:
+  - module: data.preferences
+    kit: ArkData
+    syscap: SystemCapability.DistributedDataManager.Preferences.Core
+    symbols: 22
+    note: "getPreferences / put / getSync；只负责持久化介质，本身不提供加密"
+  - module: security.cryptoFramework
+    kit: CryptoArchitectureKit
+    syscap: SystemCapability.Security.CryptoFramework.Cipher
+    symbols: 85
+    note: "对称加解密（AES-GCM 等）由 cryptoFramework 提供，适配包在写盘前完成加密"
+evidence:
+  kind: code
+  detail:
+    - "flutter_secure_storage_ohos-1.0.0/ohos/src/main/ets/components/plugin/FlutterSecureStorage.ets:16-17 → cryptoFramework + preferences"
+    - "同文件 :68 → getSync(key) 读取；:158 → 创建 preferences 实例"
+    - "api-index/by-module.json: data.preferences syscap=Preferences.Core；security.cryptoFramework syscap=CryptoFramework.Cipher"
+confidence: high
+gaps:
+  - "密钥派生参数（迭代次数 / salt）必须固定在适配包内，不能每次启动随机，否则历史数据无法解密"
+  - "卸载重装后 preferences 被清空，不能把 secure storage 当跨安装唯一标识"

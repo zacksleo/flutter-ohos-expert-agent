@@ -1,0 +1,30 @@
+schema: flutter-ohos-expert/capability-family@1
+family: network.connectivity
+canonical: network
+aliases:
+  - network-connectivity
+flutter_packages:
+  - connectivity_plus
+flutter_need: "connectivity_plus —— 当前网络类型探测与网络变化事件流"
+ohos:
+  - module: net.connection
+    kit: NetworkKit
+    syscap: SystemCapability.Communication.NetManager.Core
+    symbols: 90
+    note: "getDefaultNetSync / getNetCapabilitiesSync 探测；createNetConnection + on('netAvailable'/'netLost') 订阅变化"
+permission:
+  - ohos.permission.GET_NETWORK_INFO
+semantics:
+  android: "ConnectivityManager.getActiveNetwork + NetworkCallback"
+  ios: "NWPathMonitor"
+  ohos: "connection.getDefaultNetSync + getNetCapabilitiesSync；变化订阅用 NetConnection.on('netAvailable'/'netLost')"
+evidence:
+  kind: code
+  detail:
+    - "connectivity_plus_ohos-0.0.3/ohos/src/main/ets/components/plugin/ConnectivityPlusOhosPlugin.ets:10 → import connection from '@ohos.net.connection'"
+    - "同文件 :47-48 → check 调 getDefaultNetSync + getNetCapabilitiesSync；:93-101 → createNetConnection + register + on('netAvailable')"
+    - "api-index/by-module.json: net.connection（kit=NetworkKit，syscap=NetManager.Core）"
+confidence: high
+gaps:
+  - "onListen 只 register 订阅、不主动推送当前状态；网络稳定时首事件永远不触发，适配层必须先补一次 check 快照"
+  - "仅映射 cellular / wifi / ethernet，其余 bearer 类型回落 'none'；蓝牙/ VPN 场景需扩展映射"

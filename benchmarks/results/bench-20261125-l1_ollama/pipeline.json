@@ -1,0 +1,359 @@
+{
+  "schema": "flutter-ohos-expert/pipeline@1",
+  "runId": "bench-20261125-l1_ollama",
+  "generatedAt": "2026-11-25T01:31:43.964Z",
+  "project": {
+    "id": "l1_ollama",
+    "root": "benchmarks/_cache/l1_ollama",
+    "stateDir": "benchmarks/_cache/l1_ollama/.flutter-ohos",
+    "evidenceDir": "benchmarks/results/bench-20261125-l1_ollama/l1_ollama"
+  },
+  "env": {
+    "node": "v24.18.1",
+    "flutter": "<flutter-ohos>/bin/flutter",
+    "sdkRoot": "<home>/command-line-tools/sdk",
+    "sdkHitLayer": "PATH 反推（hvigorw 上溯）",
+    "hdc": null,
+    "DEVECO_SDK_HOME": "<home>/command-line-tools/sdk",
+    "commit": "5c6318b2e332b72501132a1e65835681ae28e54a",
+    "dirty": true
+  },
+  "stages": [
+    {
+      "id": "doctor",
+      "label": "阶段 1 环境就绪",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 5.9,
+      "stdoutBytes": 23133,
+      "gate": {
+        "id": "Gate1",
+        "name": "环境就绪",
+        "open": true,
+        "reason": "全部 critical 项通过 —— 可进入阶段 2",
+        "nextAction": "node scripts/scan_project.mjs --project <dir>"
+      },
+      "parsed": {
+        "ok": null,
+        "schema": "flutter-ohos-expert/doctor@1",
+        "gateId": "Gate1",
+        "gateOpen": true,
+        "blockers": null,
+        "error": null
+      },
+      "artifacts": [
+        "doctor.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "scan",
+      "label": "阶段 2 形态扫描",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 5.5,
+      "stdoutBytes": 125304,
+      "gate": null,
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/project-graph@1",
+        "gateId": null,
+        "gateOpen": null,
+        "blockers": [
+          {
+            "package": "ollama_app",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "volume_controller",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "dynamic_color",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "permission_handler_android",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "flutter_tts",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "speech_to_text",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "flutter_displaymode",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "package_info_plus",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "flutter_install_referrer",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "file_selector_android",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "file_picker",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "file_picker",
+            "kind": "ffi-dynamic-library",
+            "file": "lib/src/windows/file_picker_windows.dart",
+            "why": "dart:ffi 动态加载原生库，需 OHOS 交叉编译产物",
+            "severity": "high"
+          },
+          {
+            "package": "flutter_plugin_android_lifecycle",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "url_launcher_android",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "image_picker_android",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "shared_preferences_android",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "jni",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "jni",
+            "kind": "ffi-dynamic-library",
+            "file": "lib/src/jni.dart",
+            "why": "dart:ffi 动态加载原生库，需 OHOS 交叉编译产物",
+            "severity": "high"
+          }
+        ],
+        "error": null
+      },
+      "artifacts": [
+        "project-graph.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "triage",
+      "label": "阶段 2 插件分型",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 44,
+      "stdoutBytes": 186685,
+      "gate": {
+        "id": "Gate2",
+        "name": "形态判定",
+        "open": true,
+        "emptyScan": false,
+        "reason": "全部 151 个条目均有明确结论（T0=14 T1=91 T2=5 T3=2，平台实现包=31，不适用=4，鸿蒙不可达=4）",
+        "nextAction": "node scripts/patch_ohos.mjs --project <dir> --plan <migration-plan.json>"
+      },
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/triage@1",
+        "gateId": "Gate2",
+        "gateOpen": true,
+        "blockers": null,
+        "error": null
+      },
+      "artifacts": [
+        "triage.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "patch",
+      "label": "阶段 2′ 脚手架 + T0 依赖注入",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 1.9,
+      "stdoutBytes": 4281,
+      "gate": {
+        "id": "Gate3(scaffold)",
+        "name": "脚手架",
+        "open": true,
+        "reason": "骨架合法 + 版本自洽 + 签名前置就绪",
+        "nextAction": "进入阶段 3：node scripts/build_api_index.mjs 然后 node scripts/gen_bridge.mjs",
+        "note": "har 归集在接线阶段完成（already-present）；S2 以它为硬前置，不再留到阶段 4"
+      },
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/patch-ohos@1",
+        "gateId": "Gate3(scaffold)",
+        "gateOpen": true,
+        "blockers": null,
+        "error": null
+      },
+      "artifacts": [
+        "scaffold-report.json",
+        "migration-plan-scaffold.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "build",
+      "label": "阶段 4 构建 S1–S8",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 36.8,
+      "stdoutBytes": 18752,
+      "gate": {
+        "id": "Gate4(build)",
+        "name": "构建",
+        "open": true,
+        "reason": "关键步骤全部通过且产物已签名",
+        "nextAction": "node scripts/verify_device.mjs --project <repo>/benchmarks/_cache/l1_ollama",
+        "signedArtifacts": 1,
+        "unsignedArtifacts": 0
+      },
+      "parsed": {
+        "ok": null,
+        "schema": "flutter-ohos-expert/build@1",
+        "gateId": "Gate4(build)",
+        "gateOpen": true,
+        "blockers": null,
+        "error": null
+      },
+      "artifacts": [
+        "build.json",
+        "build-artifacts.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "verify",
+      "label": "阶段 4 设备验证 + 外部探针",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 43.5,
+      "stdoutBytes": 12527,
+      "gate": {
+        "id": "Gate4(device)",
+        "name": "设备验证",
+        "open": true,
+        "reason": "安装 / 冷启 / 日志免疫 / 控件树 四项关键检查全部通过；等价替代：V2←V2c、V2b←V2c（被替代项未执行，由后者提供证据）",
+        "substitutions": [
+          "V2←V2c",
+          "V2b←V2c"
+        ],
+        "nextAction": "生成评测报告：node scripts/eval_report.mjs --dir <repo>/benchmarks/_cache/l1_ollama/.flutter-ohos --project <repo>/benchmarks/_cache/l1_ollama"
+      },
+      "parsed": {
+        "ok": null,
+        "schema": "flutter-ohos-expert/verify-device@1",
+        "gateId": "Gate4(device)",
+        "gateOpen": true,
+        "blockers": null,
+        "error": null
+      },
+      "artifacts": [
+        "verification-report.json",
+        "features.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "eval",
+      "label": "汇总 三个数字",
+      "status": "fail",
+      "rc": 1,
+      "seconds": 0.4,
+      "stdoutBytes": 4479,
+      "gate": null,
+      "parsed": {
+        "ok": false,
+        "schema": "flutter-ohos-expert/eval-report@1",
+        "gateId": null,
+        "gateOpen": null,
+        "blockers": [
+          "功能完备度无法计算（缺探针结果 features.json）—— 不判通过",
+          "人工修复 1 处（要求 0）"
+        ],
+        "error": null
+      },
+      "artifacts": [
+        "eval-report.json",
+        "provenance.json"
+      ],
+      "missingArtifacts": [],
+      "stdoutTail": "pert-agent/benchmarks/_cache/l1_ollama\",\n    \"node scripts/scan_project.mjs --project <repo>/benchmarks/_cache/l1_ollama\",\n    \"node scripts/triage_plugins.mjs --project <repo>/benchmarks/_cache/l1_ollama\",\n    \"node scripts/patch_ohos.mjs --project <repo>/benchmarks/_cache/l1_ollama --write\",\n    \"node scripts/build_api_index.mjs\",\n    \"node scripts/gen_bridge.mjs --triage <repo>/benchmarks/_cache/l1_ollama/.flutter-ohos/triage.json --write\",\n    \"node scripts/build.mjs --project <repo>/benchmarks/_cache/l1_ollama\",\n    \"node scripts/parse_errors.mjs --build <repo>/benchmarks/_cache/l1_ollama/.flutter-ohos/build.json\",\n    \"node scripts/verify_device.mjs --project <repo>/benchmarks/_cache/l1_ollama\",\n    \"node scripts/eval_report.mjs --dir <repo>/benchmarks/_cache/l1_ollama/.flutter-ohos --project <repo>/benchmarks/_cache/l1_ollama\"\n  ]\n}\n",
+      "stderrTail": ""
+    }
+  ],
+  "summary": {
+    "stagesRun": 7,
+    "failed": [
+      "eval"
+    ],
+    "stoppedAt": null,
+    "gates": {
+      "gate1": true,
+      "gate3": true,
+      "buildGate": true,
+      "deviceGate": true
+    },
+    "metrics": null,
+    "accept": false
+  }
+}

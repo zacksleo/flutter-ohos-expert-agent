@@ -1,0 +1,122 @@
+{
+  "schema": "flutter-ohos-expert/eval-report@1",
+  "ok": false,
+  "generatedAt": "2026-11-25T01:31:43.940Z",
+  "project": "<repo>/benchmarks/_cache/l1_ollama",
+  "artifactsDir": "<repo>/benchmarks/_cache/l1_ollama/.flutter-ohos",
+  "metrics": {
+    "compileSuccess": {
+      "value": true,
+      "display": "通过（五步全链走完）",
+      "steps": [
+        {
+          "id": "C1",
+          "name": "build hap 成功",
+          "ok": true,
+          "detail": "关键步骤全部通过且产物已签名"
+        },
+        {
+          "id": "C2",
+          "name": "hap 产物存在",
+          "ok": true,
+          "detail": "1 个：build/ohos/hap/entry-default-signed.hap（证据：build.json:hapArtifacts）"
+        },
+        {
+          "id": "C3",
+          "name": "产物已签名",
+          "ok": true,
+          "detail": "build/ohos/hap/entry-default-signed.hap（证据：build.json:hapArtifacts）"
+        },
+        {
+          "id": "C4",
+          "name": "安装成功",
+          "ok": true,
+          "detail": "已安装 entry-default-signed.hap"
+        },
+        {
+          "id": "C5",
+          "name": "冷启不崩溃",
+          "ok": true,
+          "detail": "pid=8511"
+        }
+      ],
+      "source": {
+        "file": "build.json + verification-report.json",
+        "field": "gate.open / checks[id].status"
+      }
+    },
+    "featureCompleteness": {
+      "value": null,
+      "display": "无法计算",
+      "total": 0,
+      "reached": 0,
+      "unsupported": 0,
+      "failed": 0,
+      "skipped": 15,
+      "note": "15 项 SKIP 未计入分母",
+      "source": {
+        "file": "features.json + verification-report.json",
+        "field": "features[].status/logClean + checks[id=V6,V7,V10]"
+      }
+    },
+    "manualEdits": {
+      "value": 1,
+      "display": "1 处",
+      "detail": {
+        "count": 1,
+        "tracked": true,
+        "totalChanged": 17,
+        "attributedToAgent": 16,
+        "ignoredGenerated": 14,
+        "manualFiles": [
+          "pubspec.yaml"
+        ],
+        "pubGetAnalysisExcludeAttributed": true,
+        "note": "provenance.json 记录 1 个 agent 写盘路径；已排除 14 个工具生成物；有 allowedAdds/sha256 的按行/哈希核验，未记录或核验不符的改动判为人工修复"
+      },
+      "source": {
+        "file": "git status --porcelain + provenance.json",
+        "field": "未被 provenance 记录且被改动的文件"
+      }
+    },
+    "admission": {
+      "verdict": "admitted",
+      "reason": "构建无失败检测项"
+    }
+  },
+  "gates": {
+    "buildGate": true,
+    "deviceGate": true,
+    "completeChain": true
+  },
+  "triage": {
+    "total": 151,
+    "byType": {
+      "T-NA": 4,
+      "T1": 91,
+      "T2": 5,
+      "T0": 14,
+      "T-PLAT": 31,
+      "T3": 2,
+      "T-UNREACH": 4
+    },
+    "undetermined": 0
+  },
+  "blockers": [
+    "功能完备度无法计算（缺探针结果 features.json）—— 不判通过",
+    "人工修复 1 处（要求 0）"
+  ],
+  "conclusion": "reject",
+  "reproduce": [
+    "node scripts/doctor.mjs --project <repo>/benchmarks/_cache/l1_ollama",
+    "node scripts/scan_project.mjs --project <repo>/benchmarks/_cache/l1_ollama",
+    "node scripts/triage_plugins.mjs --project <repo>/benchmarks/_cache/l1_ollama",
+    "node scripts/patch_ohos.mjs --project <repo>/benchmarks/_cache/l1_ollama --write",
+    "node scripts/build_api_index.mjs",
+    "node scripts/gen_bridge.mjs --triage <repo>/benchmarks/_cache/l1_ollama/.flutter-ohos/triage.json --write",
+    "node scripts/build.mjs --project <repo>/benchmarks/_cache/l1_ollama",
+    "node scripts/parse_errors.mjs --build <repo>/benchmarks/_cache/l1_ollama/.flutter-ohos/build.json",
+    "node scripts/verify_device.mjs --project <repo>/benchmarks/_cache/l1_ollama",
+    "node scripts/eval_report.mjs --dir <repo>/benchmarks/_cache/l1_ollama/.flutter-ohos --project <repo>/benchmarks/_cache/l1_ollama"
+  ]
+}

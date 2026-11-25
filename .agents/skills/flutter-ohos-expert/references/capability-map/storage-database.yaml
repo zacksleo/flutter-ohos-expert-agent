@@ -1,0 +1,24 @@
+schema: flutter-ohos-expert/capability-family@1
+family: storage.database
+canonical: storage
+aliases:
+  - relational-database
+flutter_packages:
+  - sqflite
+flutter_need: "sqflite —— 本地 SQLite 关系库，支持事务、批量写入与版本迁移"
+ohos:
+  - module: data.relationalStore
+    kit: ArkData
+    syscap: SystemCapability.DistributedDataManager.RelationalStore.Core
+    symbols: 63
+    note: "getRdbStore / executeSql / querySql / beginTransaction / commit；RDB 是 SQLite 之上的关系库封装"
+evidence:
+  kind: api-index-only
+  detail:
+    - "api-index/by-module.json: data.relationalStore（kit=ArkData，63 个符号，syscap=RelationalStore.Core）"
+    - "api-index/symbols.jsonl: data.relationalStore.getRdbStore / executeSql / querySql"
+confidence: medium
+gaps:
+  - "本仓库尚未对 sqflite 适配包做代码级核对；表结构 / 事务 / 迁移语句的逐项映射未验证"
+  - "sqflite 的 raw SQL 与 RDB 的谓词 API 不是一一对应，复杂查询需要改写而不是直接透传"
+  - "l2_mhabit 的依赖求解失败（flutter_test/test/analyzer 冲突），当前无真机结论"

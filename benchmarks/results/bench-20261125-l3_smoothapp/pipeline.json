@@ -1,0 +1,183 @@
+{
+  "schema": "flutter-ohos-expert/pipeline@1",
+  "runId": "bench-20261125-l3_smoothapp",
+  "generatedAt": "2026-11-25T14:01:26.655Z",
+  "project": {
+    "id": "l3_smoothapp",
+    "root": "benchmarks/_cache/l3_smoothapp/packages/smooth_app",
+    "stateDir": "benchmarks/_cache/l3_smoothapp/packages/smooth_app/.flutter-ohos",
+    "evidenceDir": "benchmarks/results/bench-20261125-l3_smoothapp/l3_smoothapp"
+  },
+  "env": {
+    "node": "v24.18.1",
+    "flutter": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter",
+    "toolchain": {
+      "frameworkVersion": "3.50.0+ohos-1.3.2",
+      "dartSdkVersion": "3.14.0",
+      "frameworkRevision": "efa62dbe3b8b8d577774b89720da3c108dbc2763",
+      "channel": "[user-branch]"
+    },
+    "sdkRoot": "/storage/Users/currentUser/command-line-tools/sdk",
+    "sdkHitLayer": "PATH 反推（hvigorw 上溯）",
+    "hdc": null,
+    "DEVECO_SDK_HOME": null,
+    "commit": "f8d3211524e4a9f45872571eb3a90a6f81716e45",
+    "dirty": true
+  },
+  "stages": [
+    {
+      "id": "scan",
+      "label": "阶段 2 形态扫描",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 25.7,
+      "stdoutBytes": 160794,
+      "gate": null,
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/project-graph@1",
+        "gateId": null,
+        "gateOpen": null,
+        "blockers": [
+          {
+            "package": "package_info_plus",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "device_info_plus",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "device_info_plus",
+            "kind": "ffi-dynamic-library",
+            "file": "lib/src/device_info_plus_windows.dart",
+            "why": "dart:ffi 动态加载原生库，需 OHOS 交叉编译产物",
+            "severity": "high"
+          },
+          {
+            "package": "sentry_flutter",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "abiFilters 指定 Android ABI，鸿蒙无对应概念",
+            "severity": "high"
+          },
+          {
+            "package": "sentry_flutter",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "sentry_flutter",
+            "kind": "ffi-dynamic-library",
+            "file": "lib/src/native/c/sentry_native.dart",
+            "why": "dart:ffi 动态加载原生库，需 OHOS 交叉编译产物",
+            "severity": "high"
+          },
+          {
+            "package": "app_settings",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "share_plus",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "share_plus",
+            "kind": "ffi-dynamic-library",
+            "file": "lib/src/windows_version_helper.dart",
+            "why": "dart:ffi 动态加载原生库，需 OHOS 交叉编译产物",
+            "severity": "high"
+          },
+          {
+            "package": "connectivity_plus",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "integration_test",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          }
+        ],
+        "error": null
+      },
+      "startedAt": "2026-11-25T13:59:00.590Z",
+      "artifacts": [
+        "project-graph.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "triage",
+      "label": "阶段 2 插件分型",
+      "status": "fail",
+      "rc": 1,
+      "seconds": 120.3,
+      "stdoutBytes": 191272,
+      "gate": {
+        "id": "Gate2",
+        "name": "形态判定",
+        "open": false,
+        "emptyScan": false,
+        "reason": "依赖求解失败（version solving failed）：工程声明的依赖约束与当前 Flutter/Dart SDK 冲突，失败发生在鸿蒙适配之前；5 个依赖未判定：flutter_native_splash_ohos, sqflite, audioplayers, flutter_email_sender, flutter_custom_tabs",
+        "nextAction": "按上游不兼容记档（不计适配失败）；要真正构建需换用工程声明的 Flutter 版本或由人调整 pubspec —— 阶段 2 只读，不自动改依赖",
+        "dependencyResolution": {
+          "kind": "version-solving",
+          "upstream": true,
+          "reason": "依赖求解失败（version solving failed）：工程声明的依赖约束与当前 Flutter/Dart SDK 冲突，失败发生在鸿蒙适配之前",
+          "evidenceLine": "So, because smooth_app depends on both file_picker_ohos 1.0.1 and package_info_plus 10.2.2, version solving failed.",
+          "nextAction": "按上游不兼容记档（不计适配失败）；要真正构建需换用工程声明的 Flutter 版本或由人调整 pubspec —— 阶段 2 只读，不自动改依赖"
+        }
+      },
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/triage@1",
+        "gateId": "Gate2",
+        "gateOpen": false,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-25T13:59:26.305Z",
+      "artifacts": [
+        "triage.json"
+      ],
+      "missingArtifacts": [],
+      "stdoutTail": "→T1\",\n          \"question\": \"（T1 必查例外）包内有没有 Platform.isXxx 裸分支？\",\n          \"answer\": \"无\",\n          \"reasons\": []\n        }\n      ],\n      \"actions\": [],\n      \"gap\": null,\n      \"blockers\": [],\n      \"summary\": \"T1 纯 Dart，已检查平台分支（未发现裸分支）\"\n    },\n    {\n      \"package\": \"flutter_lints\",\n      \"version\": \"6.0.0\",\n      \"type\": \"T1\",\n      \"typeLabel\": \"纯 Dart · 不需鸿蒙化\",\n      \"confidence\": \"high\",\n      \"decidedBy\": \"three-site-check\",\n      \"chain\": [\n        {\n          \"step\": \"A\",\n          \"question\": \"有没有原生实现？（三处并查）\",\n          \"answer\": \"无\",\n          \"reasons\": []\n        },\n        {\n          \"step\": \"A→T1\",\n          \"question\": \"（T1 必查例外）包内有没有 Platform.isXxx 裸分支？\",\n          \"answer\": \"无\",\n          \"reasons\": []\n        }\n      ],\n      \"actions\": [],\n      \"gap\": null,\n      \"blockers\": [],\n      \"summary\": \"T1 纯 Dart，已检查平台分支（未发现裸分支）\"\n    },\n    {\n      \"package\": \"openfoodfacts_flutter_lints\",\n      \"version\": null,\n      \"type\": \"T1\",\n      \"typeLabel\": \"纯 Dart · 不需鸿蒙化\",\n      \"confidence\": \"high\",\n      \"decidedBy\": \"three-site-check\",\n      \"chain\": [\n        {\n          \"step\": \"A\",\n          \"question\": \"有没有原生实现？（三处并查）\",\n          \"answer\": \"无\",\n          \"reasons\": []\n        },\n        {\n          \"step\": \"A→T1\",\n          \"question\": \"（T1 必查例外）包内有没有 Platform.isXxx 裸分支？\",\n          \"answer\": \"无\",\n          \"reasons\": []\n        }\n      ],\n      \"actions\": [],\n      \"gap\": null,\n      \"blockers\": [],\n      \"summary\": \"T1 纯 Dart，已检查平台分支（未发现裸分支）\"\n    }\n  ]\n}\n",
+      "stderrTail": ""
+    }
+  ],
+  "summary": {
+    "stagesRun": 2,
+    "failed": [
+      "triage"
+    ],
+    "stoppedAt": "triage",
+    "gates": {
+      "gate1": null,
+      "gate3": null,
+      "buildGate": null,
+      "deviceGate": null,
+      "e2eGate": null
+    },
+    "metrics": null,
+    "accept": false
+  }
+}

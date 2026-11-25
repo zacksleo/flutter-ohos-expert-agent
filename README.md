@@ -24,7 +24,7 @@
 | 能力族 | **21 个**，6/6 canonical，19 high / 2 medium / 0 low | `capability_map_audit.mjs` |
 | 能力映射 SDK 对照 | **33/33**（module / syscap / kit 全命中） | `capability_map_audit.mjs --api-index` |
 | 基准集 | **10 个**（L1/L2/L3/L4 = 3/4/2/1），中位 31,858 行 | `benchmark_audit.mjs` |
-| 缓存 / 快照 / 实测 loc | **8/10 · 7/10 · 8/10** | `acceptance_scorecard.mjs` |
+| 缓存 / 快照 / 实测 loc | **9/10 · 7/10 · 9/10** | `acceptance_scorecard.mjs` |
 | 已 triage / 有功能清单 / accept | **4/10 · 1/10 · 1/10** | 同上 |
 
 > 记分卡测的是**工程准备度**，不是验收达成率。分母固定为基准集 10 个项目；
@@ -121,37 +121,47 @@ CM15–CM19 锁真实 SDK 对照与 high 置信度下限（≥8）。未提供 `
 
 | 项目 | 层 | 首个阻塞 | 说明 |
 |---|---|---|---|
-| `l1_osc` | L1 | `prebuild-dart-sdk-null-safety-floor` | 工程 SDK 下界 <2.12，未启用空安全；失败发生在鸿蒙适配之前 |
-| `l1_ebook` | L1 | `prebuild-upstream-incompatible` | S4 失败指纹为上游源码在当前 Dart/Flutter 上不成立（`flutter_icons` 继承 `IconData`、`share_plus` 版本冲突、`iridium` 符号冲突），不算鸿蒙适配失败 |
-| `l1_ollama` | L1 | `accepted` | 构建、签名、安装、冷启全过；应用内 E2E 14 PASS / 0 FAIL / 1 SKIP；功能完备度 100%；人工改 0 处 |
-| `l2_mhabit` | L2 | `prebuild-version-solving` | 依赖约束与当前 Flutter/Dart SDK 冲突；失败发生在鸿蒙适配之前 |
-| `l2_folio` | L2 | `not-cached` | 尚未 clone / 分型 |
-| `l2_pikapika` | L2 | `prebuild-upstream-incompatible` | 已冻结并完成 doctor/scan/triage（103 包，unresolved=0）；S2b 判出 pubspec SDK 上限 3.0，上游源码与 Dart 3.14 不兼容 |
-| `l2_gsy` | L2 | `not-cached` | 尚未 clone / 分型 |
-| `l3_anxreader` | L3 | `not-cached` | loc 仍为估算，未实测 |
-| `l3_localsend` | L3 | `not-cached` | 尚未 clone / 分型 |
-| `l4_hybrid` | L4 | `not-cached` | 混合栈样本，loc 仍为 target |
+| `l1_osc` | L1 | `prebuild-dart-sdk-null-safety-floor` | 工程 SDK 下界 <2.12，未启用空安全 —— 鸿蒙适配之前就不过（上游） |
+| `l1_ebook` | L1 | `build-failed-upstream` | S4 指纹判上游源码在当前 Dart/Flutter 上不成立（上游） |
+| `l1_ollama` | L1 | **accepted** | 构建、签名、安装、冷启全过；应用内 E2E 14 PASS / 0 FAIL / 1 SKIP；完备度 100%；人工 0 处 |
+| `l2_folio` | L2 | `prebuild-dart-sdk-null-safety-floor` | `git://` 镜像已修，暴露真因：空安全下界（上游） |
+| `l2_pikapika` | L2 | `build-failed-upstream` | 103 包 unresolved=0；S2b 判 pubspec SDK 上限 3.0（上游） |
+| `l2_mhabit` | L2 | `prebuild-version-solving` | test/analyzer 约束互斥（上游） |
+| `l2_gsy` | L2 | `triaged-not-built` | 227 包 unresolved=0，分型已过，可直接进 build |
+| `l3_smoothapp` | L3 | `prebuild-adapter-version-conflict` | 5 包未判定；`file_picker_ohos 1.0.1`/`connectivity_plus_ohos 0.0.3` 落后主包两代 —— **适配侧**（P-199） |
+| `l3_localsend` | L3 | `prebuild-version-solving` | `dart_mappable_builder 4.8.0` 要 analyzer <13（上游） |
+| `l4_hybrid` | L4 | `not-built` | 自建 `.har` 样板未落地，loc 仍是 target |
 
-**归因口径**：`l1_osc`、`l2_mhabit` 是构建前上游不兼容；`l1_ebook`、`l2_pikapika` 是构建前/S4 指纹判定的上游不兼容——四者都不算鸿蒙适配失败；
+**归因口径**：`l1_osc`、`l2_folio`、`l2_mhabit`、`l3_localsend` 是构建前上游不兼容；`l1_ebook`、`l2_pikapika` 是 S4 指纹判定的上游不兼容 —— 六者都不算鸿蒙适配失败；`l3_smoothapp` 是**适配侧**（注入的适配包落后于主包），必须计入适配问题，不得记成上游（P-200）。
 `l1_ollama` 的外部 `uitest dumpLayout` 只见 `XComponent`、拿不到 Flutter 语义树，这不是能力缺失；
 应用内 `e2e_probe`（integration_test 进程内）已补齐该盲区，产出 14 PASS / 0 FAIL / 1 SKIP 的真实测量。严格编译成功率仍按 10 个分母算 1/10，不因归因解释而上调。
 
 **benchmark 审计的硬约束**：commit 必须 40 位 SHA；许可必须在白名单；配额固定 3/4/2/1；
 `frozen: true` 时拒绝任何非 `measured` 的 loc；估算值不许冒充实测。
 
-### 提分方案（按真实阻塞顺序）
+### 分数为什么是这个数（结论）
 
-当前剩余未过的检查点只有 `C4`（分母未冻结）、`C6/C6b`（编译覆盖率）、`C7`（分型覆盖率）。
+1. **编译成功率 1/10 不是适配能力的极限，是基准集的成员构成问题。** 10 个成员里有 6 个在**鸿蒙适配之前**就失败
+   （空安全下界 2 + 版本求解 2 + 上游源码与 Dart 3.14 不兼容 2）。C6 要求 80%（8/10），
+   而这类成员无论适配做多好都不会变成"编译成功"，所以**当前分母的天花板是 4/10 = 40%**。
+   `denominatorViability` 会直接给出这个数并写明"分母不可达，必须先替换基准集成员"。
+2. **构建覆盖率 3/10 同理。** C6b 要 8/10 实际跑到 build；`l4_hybrid` 未落地，另 5 个项目卡在依赖解析
+   （按"没跑"计，不按"跑失败"计）。只有先让依赖解析过关，C6b 才可能动。
+3. **因此本轮总分上限 = 104 − 16（C6/C6b）= 88/104 = 84.6%。** 要越过这条线，
+   必须先做 Q3 决策（替换不可准入成员，或由验收方书面确认它们不进 80% 分母），这不是改代码能解决的。
 
-1. **冻结分母（C4）**：10 个项目 loc 全部实测后置 `frozen: true`。这是所有比率的前提。
-2. **补齐 5 个 `not-cached` 项目**：按 40 位 SHA clone + 快照 + triage，先把 cached / snapshot / triage 做到 10/10。
-3. **提升编译覆盖率（C6/C6b）**：已跑 3/10、成功 1/10；先跑通可缓存的同层项目，再固定上游不兼容证据。
-4. **复制功能清单与 E2E 模板**：`l1_ollama` 已证明应用内探针可在 HarmonyOS PC 拿到真实完备度；
-   其余项目的 feature manifest 从 1/10 补到 10/10。
-5. **`l2_mhabit` 版本求解**：做测试夹具，不改上游源码；确认是上游约束就归入"构建前受阻"。
-6. **benchmark 审计告警**：`l1_osc` loc 低于 L1 下界；`l2_pikapika` 插件数低于 L2 参考区间；
-   `l3_anxreader` / `l4_hybrid` 的 loc 从估算转实测。
-7. **HarmonyOS 6.0 专项验证**：API 26 基线冻结后再做；6.0 不计入本轮结论。
+### 提分路线（按"能不能改变结论"排序）
+
+未过的检查点：`C4`（分母未冻结）、`C6`（编译成功率）、`C6b`（构建覆盖率）、`C7`（分型覆盖率）。
+
+1. **Q3 决策 —— 分母准入（唯一能解锁 C6/C6b 的动作）**：6 个上游不可准入成员里，
+   要么替换为能在当前 SDK 上 `pub get` + 构建 Android/iOS 的项目，要么由验收方确认
+   "它们不进 80% 分母"。已跑出的归因证据可直接作为决策输入。
+2. **`l4_hybrid` 落地**：loc 目前是 `target`，C4 的 `frozen` 校验会拒绝；不落地就永远冻结不了分母。
+3. **C7 4/10 → 6/10**：`l2_gsy` 已 `unresolved=0`，只差跑 build；
+   `l3_smoothapp` 按 P-199 的归因把主包固定到适配包同代版本（改 pubspec 要按"人工修复"记账，不能藏）。
+4. **冻结分母（C4）**：1–3 完成后再置 `frozen: true`，先冻再跑会让比率失去意义。
+5. **HarmonyOS 6.0 专项**：API 26 结论冻结后再做；6.0 不计入本轮结论。
 
 ---
 

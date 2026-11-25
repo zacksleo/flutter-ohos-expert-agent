@@ -280,50 +280,50 @@ projects:
       - "48507 行触及 L2 上限，若实测偏低会与 l3 分层重叠"
 
   # ── L3 重量（>50K 行）：权限映射 + Ability 上下文 + EventChannel ──
-  - id: l3_anxreader
+  - id: l3_smoothapp
     tier: L3
     source: upstream
-    repo: Anxcye/anx-reader
-    branch: develop
-    commit: "0c7fc1ad4551f7dbbeba6a6468f69d830957fa2a"
-    commitDate: "2026-10-17"
-    license: MIT
-    loc: 63676
-    locSource: estimated
-    dartFiles: 404
-    depCount: 93
+    repo: openfoodfacts/smooth-app
+    branch: main
+    commit: "f1ea62f460b8337f91dba0798b3b5d9b94a95d67"
+    commitDate: "2026-11-21"
+    license: Apache-2.0
+    loc: 110491
+    locSource: measured
+    locNote: "2026-11-25 在 _cache 副本的 packages/smooth_app 上实测（benchmark_audit --project，codeLines 口径，排除平台目录）；仓库内 app_store / scanner 子包不计入"
+    dartFiles: 756
+    depCount: 79
     pluginCount: 20
     plugins:
-      - file_picker
-      - path_provider
-      - sqflite
-      - permission_handler
+      - image_picker
       - url_launcher
-      - battery_plus
-      - flutter_tts
-      - saver_gallery
-      - share_plus
-      - device_info_plus
-      - audio_service
-      - audioplayers
-      - in_app_purchase
-      - vibration
-      - share_handler
-      - flutter_inappwebview
-      - wakelock_plus
+      - file_picker
+      - sqflite
+      - path_provider
       - connectivity_plus
-      - file_selector
-      - open_file
+      - flutter_image_compress
+      - flutter_custom_tabs
+      - webview_flutter
+      - share_plus
+      - shared_preferences
+      - flutter_native_splash
+      - flutter_email_sender
+      - audioplayers
+      - app_settings
+      - sentry_flutter
+      - package_info_plus
+      - permission_handler
+      - device_info_plus
+      - flutter_secure_storage
     countedInDenominator: true
     triageExpect: T0
     precheck: pending
-    selectionNote: "93 个直接依赖，是候选池里依赖面最宽的；文件 + 音频 + 内购 + WebDAV 四类同时在场"
+    selectionNote: "替换原 l3_anxreader（上游已自带 ohos/，按 F15 不得作迁移前基准）。pubspec 声明 sdk ^3.14.0 / flutter ^3.50.0，与本机验收运行时同代；数据库 + 相机 + 文件 + 音频 + 安全存储 + WebView 六类原生面同时在场"
     risks:
-      - "冻结在 develop 分支：分支随时可能 rebase，冻结前应改用 tag 或确认该 commit 长期可达"
-      - "in_app_purchase 涉及支付通道，鸿蒙侧是 IAP Kit，属高难度语义映射"
-      - "audio_service 需要前台服务与通知栏控制，Ability 上下文要求最高"
-      - "93 个依赖意味着 pub 解析失败的概率显著高于其他项目"
-
+      - "仓库是 monorepo，应用在 packages/smooth_app；迁移必须指定子目录，整仓扫描会混入 app_store / scanner 子包"
+      - "sentry_flutter / matomo_tracker 属可观测性 SDK，鸿蒙侧无对应实现，预计 T3"
+      - "sqflite + sqflite_common_ffi 同时声明，桌面 FFI 路径在鸿蒙上不可用，需换 sqflite_ohos"
+      - "20 个直接插件是 L3 里依赖面最宽的之一，build 阶段暴露的适配缺口会比较多"
   - id: l3_localsend
     tier: L3
     source: upstream

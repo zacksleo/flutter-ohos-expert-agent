@@ -236,12 +236,12 @@ node scripts/acceptance_scorecard.mjs
 ## 断言分布
 
 <details>
-<summary>725 条断言的分布</summary>
+<summary>727 条断言的分布</summary>
 
 | 脚本 | 条数 | 覆盖重点 |
 |---|---|---|
 | `shared/utils` | 86 | 超时、指纹、SDK 探测、协议判定、FFI/Pigeon 生成 |
-| `triage_plugins` | 82 | T0–T3 判定、`_ohos`/`_harmonyos` 候选、可达性、传递依赖 |
+| `triage_plugins` | 83 | T0–T3 判定、`_ohos`/`_harmonyos` 候选、可达性、传递依赖 |
 | `gen_bridge` | 102 | 锚表、绑定、通道提取、platform-exclusive 豁免、provenance |
 | `patch_ohos` | 34 | 路径、版本、模块声明、bundleName |
 | `parse_errors` | 14 | 错误指纹稳定性 |
@@ -249,7 +249,7 @@ node scripts/acceptance_scorecard.mjs
 | `eval_report` | 26 | 评测报告口径 |
 | `e2e_probe` | 12 | 应用内探针、[E2E] 协议、SKIP 口径、设备名回退 |
 | `build_api_index` | 10 | SDK `.d.ts` 索引 |
-| `scan_project` | 25 | 工程扫描、workspace 布局 |
+| `scan_project` | 26 | 工程扫描、workspace 布局 |
 | `audit_adapter_surface` | 89 | 接口面、通道差集、运行期安全 |
 | `doctor` | 20 | 九类探针、HarmonyOS 主机判据 |
 | `build` | 20 | 产物、签名、预检 |
@@ -262,9 +262,9 @@ node scripts/acceptance_scorecard.mjs
 | `apply_adapter_asset` | 9 | 版本/哈希校验、幂等、不改 pub-cache |
 | `run_pipeline` | 15 | 退出码双向、adapters/e2e 夹点、闸门账本、V10 降级条件、工具链版本账本 |
 | `run_evals` | 6 | 未知 expect 键必须失败 |
-| **合计** | **725** | 以 `node scripts/selftest_all.mjs` 实跑为唯一事实源 |
+| **合计** | **727** | 以 `node scripts/selftest_all.mjs` 实跑为唯一事实源 |
 
-`selftest_all` 自身另有 8 条 SA 断言（编号连续性、来源标注、文档数字治理），不计入 725。
+`selftest_all` 自身另有 8 条 SA 断言（编号连续性、来源标注、文档数字治理），不计入 727。
 
 </details>
 

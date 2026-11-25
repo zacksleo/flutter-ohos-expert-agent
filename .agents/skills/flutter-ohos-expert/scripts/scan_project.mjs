@@ -540,6 +540,17 @@ export function classifyPubDepsFailure({ code = null, stdout = '', stderr = '' }
       evidence: err.slice(-1500),
     };
   }
+  // ★ 实测 l2_folio：pubspec 里 `git: {url: git://github.com/...}`，git:// 协议在受限网络
+  //   直接超时，pub 打 `Git error. Command: git clone --mirror ...` + `exit code: 128`，
+  //   退出码仍可能是 0。旧分类落到 no-json，把"网络拉不到 git 依赖"说成"工具没拿到 JSON"，
+  //   让人去查 PUB_CACHE —— 而真正要做的是给 git 配镜像（insteadOf）或改用 https。
+  if (/Git error|git clone|unable to connect to (?:github|gitlab)\.com|Could not resolve host/i.test(err)) {
+    return {
+      reason: 'pub-git-source-failed',
+      error: `flutter pub deps 未产出 JSON：git 依赖拉取失败（exit=${code}）`,
+      evidence: err.slice(-1500),
+    };
+  }
   return {
     reason: 'no-json',
     error: `flutter pub deps 退出码 ${code} 但输出中没有 JSON`,
@@ -1120,6 +1131,18 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
       push('S25', '归类必须保留 stderr 原文（否则无法复核是版本冲突还是空安全下界）',
         /version solving failed/.test(solving?.evidence ?? '') && /null safety/.test(nullSafe?.evidence ?? ''),
         'evidence kept');
+      // ★ 实测 l2_folio：git:// 依赖拉不到时 pub 退出码 0、stderr 是 Git error。
+      //   必须单独归类，否则会被说成"工具没拿到 JSON"，误导操作员去查 PUB_CACHE。
+      const gitFail = classifyPubDepsFailure({
+        code: 0, stdout: '',
+        stderr: 'Resolving dependencies...\nGit error. Command: `git clone --mirror -- git://github.com/gskinnerTeam/auto_size_text.git /tmp/x`\n'
+          + "stderr: fatal: unable to connect to github.com:\ngithub.com[0: 57.155.223.240]: errno=Operation timed out\n\nexit code: 128",
+      });
+      push('S26', 'git 依赖拉取失败必须单独归类（负向：普通 no-json 不被误判为 git 失败）',
+        gitFail?.reason === 'pub-git-source-failed'
+        && /Git error/.test(gitFail?.evidence ?? '')
+        && classifyPubDepsFailure({ code: 0, stdout: '', stderr: 'some other output' })?.reason === 'no-json',
+        JSON.stringify([gitFail?.reason, classifyPubDepsFailure({ code: 0, stdout: '', stderr: 'x' })?.reason]));
     }
 
     const failed = results.filter((r) => !r.pass);

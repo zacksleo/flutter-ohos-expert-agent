@@ -2175,6 +2175,20 @@ export function runSelfTest() {
       want: [false, 'toolchain', true],
     },
     {
+      // 实测 l2_folio：git:// 依赖拉取失败 → 环境归因（git-source），不是"上游不兼容"
+      name: 'git 依赖拉取失败：归为环境（git-source），不得算上游不兼容',
+      got: (() => {
+        const g = applyDependencyGate(
+          computeGate2({ results: [{ type: 'T1' }], byType: { T1: 1 }, unresolved: [] }),
+          { ok: false, reason: 'no-json',
+            evidence: 'Git error. Command: `git clone --mirror -- git://github.com/gskinnerTeam/auto_size_text.git /tmp/x`\n'
+              + 'fatal: unable to connect to github.com: errno=Operation timed out\nexit code: 128' },
+        );
+        return [g.open, g.dependencyResolution.kind, g.dependencyResolution.upstream, /镜像/.test(g.nextAction)];
+      })(),
+      want: [false, 'git-source', false, true],
+    },
+    {
       // 负向：依赖解析正常时，闸门结论一个字都不许改
       name: '（负向）depsResolved.ok=true → Gate2 原样返回，不注入 dependencyResolution',
       got: (() => {
@@ -2435,6 +2449,17 @@ export function explainDependencyBlock(deps) {
       reason: '依赖解析失败：工程 SDK 下界低于 2.12（未启用空安全），当前 Dart 只支持空安全 —— 失败发生在鸿蒙适配之前',
       evidenceLine: ev.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(-3).join(' ').slice(0, 300),
       nextAction: '按上游不兼容记档（不计适配失败）；要构建需上游把 SDK 下界提到 >=2.12 并完成空安全迁移',
+    };
+  }
+  // ★ 实测 l2_folio：依赖声明了 git:// 协议，受限网络下 clone 超时 —— 这是环境/网络问题，
+  //   不是上游源码不兼容，也不能让人去"恢复 PUB_CACHE"。
+  if (deps.reason === 'pub-git-source-failed' || /Git error\. Command: `git clone/i.test(ev)) {
+    return {
+      kind: 'git-source',
+      upstream: false,
+      reason: '依赖树未解析：工程含 git 协议依赖且拉取失败（网络不可达），失败发生在鸿蒙适配之前，但归因是环境而非上游代码',
+      evidenceLine: ev.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(-4).join(' ').slice(0, 300),
+      nextAction: '给 git 配置镜像（url.<镜像>.insteadOf 覆盖 git://github.com 与 https://github.com）后重跑；不要把结论记成上游不兼容',
     };
   }
   if (deps.reason === 'spawn-error') {

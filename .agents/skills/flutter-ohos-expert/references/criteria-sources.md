@@ -2058,3 +2058,15 @@
   `[...runs.values()]`，`ids` 仅用于 `denominator`；`accepted` 与 `triaged` 也在主流程里
   从全量 runs 取。修后 `ignoredNonMembers` 显式列出被排除的 id。
 - **结论**：分子必须与分母同源；非成员结果只能作能力证据，不得进入任何验收比值。
+
+## P-195 git 协议依赖失败必须单独归类
+
+- **一手依据**（工具链行为）：`benchmarks/_cache/l2_folio` 执行 `flutter pub get` 的真实输出为
+  `Git error. Command: \`git clone --mirror -- git://github.com/gskinnerTeam/auto_size_text.git ...\`` +
+  `fatal: unable to connect to github.com: errno=Operation timed out` + `exit code: 128`；
+  同一目录下 `triage.json` 的 `dependencyResolution` 为 `kind: no-json`，
+  `evidenceLine: "exit code: 128"` —— 归类与证据自相矛盾。
+  复跑：`node scripts/scan_project.mjs --self-test`（S26）、`node scripts/triage_plugins.mjs --self-test`。
+- **第二处证据**（代码级契约）：`classifyPubDepsFailure` 的分支只有 version-solving / null-safety-floor
+  两条 stderr 规则，其余一律 `no-json`；`explainDependencyBlock` 的上游归类同样只覆盖这两类。
+- **结论**：git 拉取失败是环境问题，必须与「上游源码不兼容」分开，nextAction 指向 git 镜像配置。

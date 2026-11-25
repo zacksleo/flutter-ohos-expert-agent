@@ -4634,3 +4634,23 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   （stage pass 且 unresolved=0）；主流程 `accepted` 复用过滤后的 `acceptedRuns`；
   S22 负向锁定「非成员全绿也进不了任何分子」。
 - **可自动化**：是（acceptance_scorecard 的 S22）。
+
+### P-195 【自检/审计】git:// 依赖拉取失败被报成「pub deps 没产出 JSON」
+
+- **现象**：`l2_folio` 的 `pubspec.yaml` 有一个 `git:` 依赖指向 `git://github.com/gskinnerTeam/auto_size_text.git`。
+  受限网络下 pub 打印 `Git error. Command: git clone --mirror -- git://github.com/...`，
+  `stderr: fatal: unable to connect to github.com ... errno=Operation timed out`，随后 `exit code: 128`，
+  而 `flutter pub deps` 退出码仍为 0。triage 的 `dependencyResolution` 因此落成
+  `kind: no-json`、`reason: 依赖树未解析（flutter pub deps 退出码 0 但输出中没有 JSON）`，
+  26 个依赖全部 `T?`，闸门给出的 nextAction 是"确认网络 / PUB_CACHE" —— 与真实原因（git 协议不可达）错位。
+- **复现条件**：工程依赖里有 `git://`（或直连 GitHub 被墙的 `https://`）git 依赖，且本机未配 git 镜像。
+- **根因**：`classifyPubDepsFailure` 只识别 `version solving failed` 与空安全下界两类 stderr，
+  git 拉取失败落到兜底 `no-json`，把环境问题写成工具问题。
+- **判别**：`triage.json` 的 `dependencyResolution.kind === 'no-json'` 且
+  `evidenceLine` 里出现 `Git error` / `git clone` / `unable to connect to github.com`。
+- **修法**：`classifyPubDepsFailure` 新增 `pub-git-source-failed` 分支（stderr 命中 Git error / git clone /
+  unable to connect / Could not resolve host）；triage 的 `explainDependencyBlock` 把它归为
+  `kind: git-source`、`upstream: false`（环境归因，不是上游源码不兼容），nextAction 指向
+  `url.<镜像>.insteadOf` 覆盖 `git://github.com` 与 `https://github.com`。
+  负向：普通空输出仍必须是 `no-json`，不许被误判成 git 失败。
+- **可自动化**：是（scan_project 的 S26、triage_plugins 的 GATE/git-source 用例）。

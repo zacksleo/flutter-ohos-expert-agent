@@ -236,7 +236,7 @@ node scripts/acceptance_scorecard.mjs
 ## 断言分布
 
 <details>
-<summary>727 条断言的分布</summary>
+<summary>728 条断言的分布</summary>
 
 | 脚本 | 条数 | 覆盖重点 |
 |---|---|---|
@@ -256,15 +256,15 @@ node scripts/acceptance_scorecard.mjs
 | `audit_ohos_plugins` | 15 | Pigeon 通道差集 |
 | `capability_map_audit` | 19 | 能力族结构、质量下限、真实 SDK 对照 |
 | `benchmark_audit` | 50 | YAML 解析、SHA、许可、配额、loc 口径、上游 ohos 拒绝 |
-| `acceptance_scorecard` | 22 | 验收口径、项目矩阵、构建覆盖、运行时一致性、基准集成员口径 |
+| `acceptance_scorecard` | 23 | 验收口径、项目矩阵、构建覆盖、运行时一致性、基准集成员口径、分母可达性 |
 | `search_ohos_adaptation` | 20 | 候选检索、名字匹配、排序 |
 | `apply_community_override` | 20 | git 换源幂等、确认闸门 |
 | `apply_adapter_asset` | 9 | 版本/哈希校验、幂等、不改 pub-cache |
 | `run_pipeline` | 15 | 退出码双向、adapters/e2e 夹点、闸门账本、V10 降级条件、工具链版本账本 |
 | `run_evals` | 6 | 未知 expect 键必须失败 |
-| **合计** | **727** | 以 `node scripts/selftest_all.mjs` 实跑为唯一事实源 |
+| **合计** | **728** | 以 `node scripts/selftest_all.mjs` 实跑为唯一事实源 |
 
-`selftest_all` 自身另有 8 条 SA 断言（编号连续性、来源标注、文档数字治理），不计入 727。
+`selftest_all` 自身另有 8 条 SA 断言（编号连续性、来源标注、文档数字治理），不计入 728。
 
 </details>
 

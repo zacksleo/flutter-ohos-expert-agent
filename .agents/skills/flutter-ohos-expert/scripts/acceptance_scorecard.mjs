@@ -255,6 +255,27 @@ export function acceptanceNumbers({ runs, ids, nowMs = Date.now(), freshDays = 7
 }
 
 /**
+ * 分母可达性（纯函数）。
+ *
+ * 为什么需要：C6 要求「编译成功率 ≥ 80%（分母 = 基准集全部项目）」。
+ * 若基准集里有 N 个项目在**鸿蒙适配之前**就解析不了依赖（空安全下界、version solving），
+ * 那它们永远不可能变成「编译成功」—— 此时上限 (分母-受阻)/分母 就是这道题的天花板。
+ * 旧实现只报一个 fail，读者会以为是"适配还不够努力"，而真相是**分母凑不出 80%**。
+ *
+ * 只做算术，不放宽口径：pass 判定仍按严格 compileRate ≥ required。
+ */
+export function denominatorViability({ denominator, upstreamBlocked, required = 0.8 } = {}) {
+  const d = Number(denominator);
+  if (!Number.isFinite(d) || d <= 0) {
+    return { denominator: 0, blocked: 0, attainable: 0, max: null, required, reachable: null };
+  }
+  const blocked = Math.max(0, Math.min(Number(upstreamBlocked) || 0, d));
+  const attainable = d - blocked;
+  const max = attainable / d;
+  return { denominator: d, blocked, attainable, max, required, reachable: max >= required };
+}
+
+/**
  * 分型覆盖率分子（纯函数）。
  *
  * 两个条件同时满足才算"已判定"：① triage 阶段 pass；② 该项目 triage.json 的 unresolved=0。
@@ -809,6 +830,20 @@ async function mainFn() {
           featureMeasured: a.featureMeasured, ignored: a.ignoredNonMembers, triaged: tt.triaged }));
     }
 
+    // S23 ★ 分母可达性：上游不兼容占比过大时，C6 的失败不是"适配不够"，是"分母凑不出 80%"。
+    {
+      const blocked3 = denominatorViability({ denominator: 10, upstreamBlocked: 3, required: 0.8 });
+      const blocked1 = denominatorViability({ denominator: 10, upstreamBlocked: 1, required: 0.8 });
+      const zero = denominatorViability({ denominator: 0, upstreamBlocked: 0, required: 0.8 });
+      const over = denominatorViability({ denominator: 5, upstreamBlocked: 9, required: 0.8 });
+      push('S23', '分母可达性：7/10=70%<80% 判不可达；9/10 可达；分母 0 → null；阻塞数超分母按分母截断',
+        blocked3.reachable === false && blocked3.attainable === 7
+        && blocked1.reachable === true
+        && zero.max === null && zero.reachable === null
+        && over.attainable === 0 && over.max === 0,
+        JSON.stringify({ blocked3, blocked1: blocked1.reachable, zero: zero.max, over: over.attainable }));
+    }
+
     const failed = results.filter((r) => !r.pass);
     await emit({
       schema: 'flutter-ohos-expert/scorecard-selftest@1',
@@ -1029,6 +1064,11 @@ async function mainFn() {
     pass: benchmarkIds.length > 0 && locMeasured / benchmarkIds.length >= 0.8,
     evidence: `measured=${locMeasured}/${benchmarkIds.length}`,
   });
+  const viability = denominatorViability({
+    denominator: acceptance.denominator,
+    upstreamBlocked: acceptance.upstreamRejected + acceptance.preBuildBlockedUpstream,
+    required: 0.8,
+  });
   cp.push({
     id: 'C6', weight: 8, name: '编译成功率 ≥ 80%（分母=基准集全部项目）',
     pass: acceptance.compileRate != null && acceptance.compileRate >= 0.8,
@@ -1037,7 +1077,13 @@ async function mainFn() {
       + `（已跑 ${acceptance.upstreamRejected} + 构建前受阻 ${acceptance.preBuildBlockedUpstream}）`
       + `、适配失败 ${acceptance.adaptationFailed}、构建前受阻合计 ${acceptance.preBuildBlocked}`
       + `、未跑 ${acceptance.denominator - acceptance.attempted - acceptance.preBuildBlocked}`
-      + `（另：已跑项目内成功率 ${modes.ok}/${modes.ran}，此数只供定位，不作验收）`,
+      + `（另：已跑项目内成功率 ${modes.ok}/${modes.ran}，此数只供定位，不作验收）`
+      + (viability.reachable === false
+        ? `；★ 分母不可达：上游不兼容 ${viability.blocked}/${viability.denominator}，`
+          + `即使其余全部成功也只有 ${viability.attainable}/${viability.denominator} = `
+          + `${(viability.max * 100).toFixed(1)}% < ${(viability.required * 100).toFixed(0)}%，`
+          + `必须先替换基准集成员，而不是继续修适配`
+        : ''),
   });
   cp.push({
     id: 'C6b', weight: 8, name: '基准集构建覆盖率 ≥ 80%（已跑/应跑）',
@@ -1140,6 +1186,8 @@ async function mainFn() {
         attempted: acceptance.attempted,
         required: 0.8,
         pass: acceptance.compileRate != null && acceptance.compileRate >= 0.8,
+        // 分母可达性：上游不兼容的成员再多也修不成"编译成功"，上限写清楚。
+        viability,
         // 第二个数字：适配归因口径（严格口径见上面 value）
         admissionNormalized: {
           value: acceptance.rateAmongAdmitted,

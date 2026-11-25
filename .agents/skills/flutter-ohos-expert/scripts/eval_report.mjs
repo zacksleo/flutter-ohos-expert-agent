@@ -223,6 +223,10 @@ export function isGeneratedArtifact(file) {
     /(^|\/)build\//,
     /(^|\/)\.dart_tool\//,
     /(^|\/)\.flutter-ohos\//,
+    // ★ ephemeral：flutter 每次启动会重写这层（例如 flutter_native_integration.env），
+    //   人不会手写。实测 l1_patterns 的 ios/Flutter/ephemeral/flutter_native_integration.env
+    //   被算成 1 处人工修复，导致 manualEdits=3 而非 0。
+    /(^|\/)(android|ios|macos|linux|windows)\/Flutter\/ephemeral\//,
     /(^|\/)pubspec\.lock$/,
     /(^|\/)oh-package-lock\.json5$/,
     /(^|\/)\.metadata$/,
@@ -716,8 +720,13 @@ async function mainFn() {
         'linux/flutter/generated_plugin_registrant.cc',
         'windows/flutter/generated_plugins.cmake',
         'ios/Runner/GeneratedPluginRegistrant.m',
+        'ios/Flutter/ephemeral/flutter_native_integration.env',
+        'macos/Flutter/ephemeral/Flutter-Generated.xcconfig',
       ];
-      const kept = ['analysis_options.yaml', 'pubspec.yaml', 'lib/main.dart', 'lib/l10n/app_en.arb'];
+      const kept = [
+        'analysis_options.yaml', 'pubspec.yaml', 'lib/main.dart', 'lib/l10n/app_en.arb',
+        'ios/Runner/Info.plist', 'android/app/build.gradle', 'ios/Runner/AppDelegate.swift',
+      ];
       const pass = generated.every(isGeneratedArtifact) && kept.every((f) => !isGeneratedArtifact(f));
       push('E17', 'flutter 工具生成物排除，人工可改文件不误排除', pass,
         JSON.stringify({ generated, kept }));
@@ -758,16 +767,6 @@ async function mainFn() {
         || Array.isArray(e.allowedAdds) || Array.isArray(e.allowedReplacements));
       push('E20', 'legacy provenance 只有路径时标记为未按行核验（不冒充强证据）', !hasRich,
         JSON.stringify(entries));
-    }
-
-    // E17 审计对象：toplevel 必须等于工程目录；外层仓库/无仓库都不算（负向）
-    {
-      const ok = isOwnRepo('/work/proj', '/work/proj');
-      const outer = isOwnRepo('/work', '/work/proj');
-      const none = isOwnRepo(null, '/work/proj');
-      const pass = ok === true && outer === false && none === false;
-      push('E17', '审计对象：toplevel==工程目录才算可审计；外层仓库或非仓库必须拒绝（负向）',
-        pass, `ok=${ok} outer=${outer} none=${none}`);
     }
 
     // E21 flutter pub get 的平台目录 exclude 只算工具改动（正向）
@@ -865,6 +864,16 @@ async function mainFn() {
       const pass = ok.attributed === true && bad.attributed === false;
       push('E25', '负向：allowedReplacements 可归因版本替换；未登记新增行仍判人工',
         pass, `ok=${ok.attributed}/${ok.reason} bad=${bad.attributed}/${bad.reason}`);
+    }
+
+    // E26 审计对象：toplevel 必须等于工程目录；外层仓库/无仓库都不算（负向）
+    {
+      const ok = isOwnRepo('/work/proj', '/work/proj');
+      const outer = isOwnRepo('/work', '/work/proj');
+      const none = isOwnRepo(null, '/work/proj');
+      const pass = ok === true && outer === false && none === false;
+      push('E26', '审计对象：toplevel==工程目录才算可审计；外层仓库或非仓库必须拒绝（负向）',
+        pass, `ok=${ok} outer=${outer} none=${none}`);
     }
 
     const failed = results.filter((r) => !r.pass);

@@ -1,0 +1,162 @@
+{
+  "schema": "flutter-ohos-expert/features@2",
+  "generatedAt": "2026-11-25T19:53:37.223Z",
+  "source": "应用内 integration_test 探针（WidgetTester；非系统无障碍树）",
+  "total": 8,
+  "passed": 8,
+  "failed": 0,
+  "unsupported": 0,
+  "skipped": 0,
+  "ratio": 1,
+  "probe": {
+    "device": "ohos-local",
+    "ok": true,
+    "attempts": 1,
+    "unmeasured": [],
+    "manifest": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/features/l1_patterns.json",
+    "generatedSourceSha256": "4b1cde604ccbcc381e423b4da8a9951c179be31d382e289ec93de198fbf145bb",
+    "applied": [
+      "integration_test/flutter_ohos_e2e_test.dart"
+    ],
+    "preflight": {
+      "status": "applied",
+      "target": "127.0.0.1:38381",
+      "failed": [],
+      "evidence": [
+        {
+          "id": "P1",
+          "why": "跑测期间禁止息屏",
+          "command": "hdc -t 127.0.0.1:38381 shell power-shell timeout -o 3600000",
+          "code": 0,
+          "output": "Override screen off time to 3600000"
+        },
+        {
+          "id": "P2",
+          "why": "唤醒屏幕并保持可见",
+          "command": "hdc -t 127.0.0.1:38381 shell power-shell wakeup",
+          "code": 0,
+          "output": "WakeupDevice is called"
+        },
+        {
+          "id": "P3",
+          "why": "检测锁屏：锁屏下 App 起不到前台，VM Service 连不上，会被误判成“启动即崩溃”",
+          "command": "hdc -t 127.0.0.1:38381 shell hidumper -s WindowManagerService -a '-a'",
+          "code": 0,
+          "output": "-------------------------------[ability]-------------------------------\n\n\n----------------------------------WindowManagerService----------------------------------\n-------------------------------------"
+        }
+      ],
+      "steps": [
+        {
+          "id": "P1",
+          "why": "跑测期间禁止息屏"
+        },
+        {
+          "id": "P2",
+          "why": "唤醒屏幕并保持可见"
+        },
+        {
+          "id": "P3",
+          "why": "检测锁屏：锁屏下 App 起不到前台，VM Service 连不上，会被误判成“启动即崩溃”"
+        }
+      ]
+    }
+  },
+  "features": [
+    {
+      "id": "F01",
+      "name": "冷启动主界面渲染（标题与三列分类卡片同时在场）",
+      "status": "PASS",
+      "ms": 1895,
+      "plugin": "ui",
+      "api": "launch",
+      "reason": "",
+      "detail": "assert:textExists+nodeCountMin",
+      "logClean": true,
+      "category": "launch"
+    },
+    {
+      "id": "F02",
+      "name": "主界面非白屏（控件树规模达到阈值）",
+      "status": "PASS",
+      "ms": 1850,
+      "plugin": "ui",
+      "api": "launch",
+      "reason": "",
+      "detail": "assert:nodeCountMin",
+      "logClean": true,
+      "category": "launch"
+    },
+    {
+      "id": "F03",
+      "name": "分类卡片显示模式数量",
+      "status": "PASS",
+      "ms": 1796,
+      "plugin": "ui",
+      "api": "content",
+      "reason": "",
+      "detail": "assert:textContains",
+      "logClean": true,
+      "category": "content"
+    },
+    {
+      "id": "F04",
+      "name": "打开 Abstract Factory 详情页（AppBar 标题 + 博客入口）",
+      "status": "PASS",
+      "ms": 4603,
+      "plugin": "ui",
+      "api": "navigation",
+      "reason": "",
+      "detail": "click:Abstract Factory ; assert:textContains+textExists+nodeCountMin",
+      "logClean": true,
+      "category": "navigation"
+    },
+    {
+      "id": "F05",
+      "name": "详情页左右分栏：左侧 Markdown 说明与右侧示例同时渲染",
+      "status": "PASS",
+      "ms": 3871,
+      "plugin": "ui",
+      "api": "content",
+      "reason": "",
+      "detail": "click:Abstract Factory ; assert:textExists+nodeCountMin",
+      "logClean": true,
+      "category": "content"
+    },
+    {
+      "id": "F06",
+      "name": "详情页返回主菜单后分类卡片仍在",
+      "status": "PASS",
+      "ms": 8581,
+      "plugin": "ui",
+      "api": "navigation",
+      "reason": "",
+      "detail": "click:Abstract Factory ; assert:textContains ; back ; assert:textExists",
+      "logClean": true,
+      "category": "navigation"
+    },
+    {
+      "id": "F07",
+      "name": "打开 Builder 详情页（第二个模式，验证列表点击）",
+      "status": "PASS",
+      "ms": 3974,
+      "plugin": "ui",
+      "api": "navigation",
+      "reason": "",
+      "detail": "click:Builder ; assert:textContains+textExists",
+      "logClean": true,
+      "category": "navigation"
+    },
+    {
+      "id": "F08",
+      "name": "二次进入详情页再返回主菜单",
+      "status": "PASS",
+      "ms": 8546,
+      "plugin": "ui",
+      "api": "navigation",
+      "reason": "",
+      "detail": "click:Builder ; assert:textContains ; back ; assert:textExists",
+      "logClean": true,
+      "category": "navigation"
+    }
+  ]
+}

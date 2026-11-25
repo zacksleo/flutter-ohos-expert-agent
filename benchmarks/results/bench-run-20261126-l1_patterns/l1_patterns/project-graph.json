@@ -1,0 +1,3891 @@
+{
+  "schema": "flutter-ohos-expert/project-graph@1",
+  "ok": true,
+  "generatedAt": "2026-11-25T17:59:08.319Z",
+  "project": {
+    "dir": "/tmp/cand/p3/app",
+    "appDir": "/tmp/cand/p3/app",
+    "layout": "plain",
+    "name": "flutter_design_patterns",
+    "version": "1.0.0+1",
+    "environment": {
+      "sdk": ">=3.11.1 <4.0.0",
+      "flutter": ">=3.41.5"
+    },
+    "workspace": [],
+    "workspaceReason": "根 pubspec 未声明 workspace",
+    "workspaceAmbiguous": false,
+    "isPlugin": false,
+    "isFlutterApp": true
+  },
+  "platform": {
+    "platform": "openharmony",
+    "arch": "arm64",
+    "isMac": false,
+    "isWin": false,
+    "isLinux": false,
+    "isOhosHost": true,
+    "nativeDeviceHost": true,
+    "emulatorSupported": false,
+    "emulatorNote": null
+  },
+  "flutter": {
+    "path": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter",
+    "frameworkVersion": "3.50.0+ohos-1.3.2",
+    "dartSdkVersion": "3.14.0",
+    "doctorGateOpen": true
+  },
+  "scale": {
+    "dart_loc": 8779,
+    "dart_files": 318,
+    "packages": 98,
+    "direct": 17,
+    "transitive": 81
+  },
+  "depsResolved": {
+    "ok": true,
+    "reason": null,
+    "error": null,
+    "evidence": "解析到 98 个包",
+    "exitCode": null,
+    "executedCommand": null,
+    "executedIn": "/tmp/cand/p3/app",
+    "packageConfigUsed": [
+      "/tmp/cand/p3/app/.dart_tool/package_config.json"
+    ]
+  },
+  "packages": [
+    {
+      "name": "flutter_design_patterns",
+      "version": "1.0.0+1",
+      "source": "root",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/tmp/cand/p3/app",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "riverpod_generator",
+      "version": "4.0.10",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/riverpod_generator-4.0.10",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "source_gen",
+      "version": "4.3.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/source_gen-4.3.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "yaml",
+      "version": "3.1.4",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/yaml-3.1.4",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "string_scanner",
+      "version": "1.4.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/string_scanner-1.4.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "source_span",
+      "version": "1.10.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/source_span-1.10.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "term_glyph",
+      "version": "1.2.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/term_glyph-1.2.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "path",
+      "version": "1.9.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/path-1.9.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "collection",
+      "version": "1.19.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/collection-1.19.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "pub_semver",
+      "version": "2.2.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/pub_semver-2.2.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "glob",
+      "version": "2.2.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/glob-2.2.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "file",
+      "version": "7.0.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/file-7.0.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "meta",
+      "version": "1.19.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/meta-1.19.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "async",
+      "version": "2.13.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/async-2.13.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "dart_style",
+      "version": "3.1.14",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/dart_style-3.1.14",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "package_config",
+      "version": "3.0.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/package_config-3.0.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "args",
+      "version": "2.7.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/args-2.7.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "analyzer",
+      "version": "14.7.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/analyzer-14.7.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "watcher",
+      "version": "1.2.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/watcher-1.2.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "crypto",
+      "version": "3.0.8",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/crypto-3.0.8",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "convert",
+      "version": "3.1.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/convert-3.1.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "typed_data",
+      "version": "1.4.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/typed_data-1.4.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "_fe_analyzer_shared",
+      "version": "111.0.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/_fe_analyzer_shared-111.0.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "build",
+      "version": "5.0.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/build-5.0.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "logging",
+      "version": "1.3.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/logging-1.3.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "riverpod_annotation",
+      "version": "4.0.8",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/riverpod_annotation-4.0.8",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "riverpod",
+      "version": "3.5.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/riverpod-3.5.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "uuid",
+      "version": "4.6.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/uuid-4.6.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "fixnum",
+      "version": "1.1.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/fixnum-1.1.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "test_api",
+      "version": "0.7.14",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/test_api-0.7.14",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "stream_channel",
+      "version": "2.1.4",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/stream_channel-2.1.4",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "stack_trace",
+      "version": "1.12.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/stack_trace-1.12.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "boolean_selector",
+      "version": "2.1.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/boolean_selector-2.1.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "state_notifier",
+      "version": "1.0.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/state_notifier-1.0.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "listen",
+      "version": "1.0.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/listen-1.0.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "clock",
+      "version": "1.1.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/clock-1.1.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "riverpod_analyzer_utils",
+      "version": "1.0.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/riverpod_analyzer_utils-1.0.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "freezed_annotation",
+      "version": "3.1.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/freezed_annotation-3.1.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "json_annotation",
+      "version": "4.12.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/json_annotation-4.12.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "analyzer_buffer",
+      "version": "0.3.4",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/analyzer_buffer-0.3.4",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "build_config",
+      "version": "1.4.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/build_config-1.4.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "pubspec_parse",
+      "version": "1.7.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/pubspec_parse-1.7.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "checked_yaml",
+      "version": "2.0.4",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/checked_yaml-2.0.4",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "lint",
+      "version": "2.14.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/lint-2.14.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "go_router_builder",
+      "version": "4.5.3",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/go_router_builder-4.5.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "source_helper",
+      "version": "1.4.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/source_helper-1.4.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_test",
+      "version": "0.0.0",
+      "source": "sdk",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/packages/flutter_test",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "leak_tracker_flutter_testing",
+      "version": "3.0.10",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/leak_tracker_flutter_testing-3.0.10",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "matcher",
+      "version": "0.12.20",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/matcher-0.12.20",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "leak_tracker_testing",
+      "version": "3.0.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/leak_tracker_testing-3.0.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "leak_tracker",
+      "version": "11.0.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/leak_tracker-11.0.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "vm_service",
+      "version": "15.4.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/vm_service-15.4.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter",
+      "version": "0.0.0",
+      "source": "sdk",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/packages/flutter",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "sky_engine",
+      "version": "0.0.0",
+      "source": "sdk",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/pkg/sky_engine",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "vector_math",
+      "version": "2.4.4",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/vector_math-2.4.4",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "material_color_utilities",
+      "version": "0.13.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_color_utilities-0.13.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "characters",
+      "version": "1.4.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/characters-1.4.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "fake_async",
+      "version": "1.3.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/fake_async-1.3.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "build_runner",
+      "version": "2.17.1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/build_runner-2.17.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "web_socket_channel",
+      "version": "3.0.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/web_socket_channel-3.0.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "web_socket",
+      "version": "1.0.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/web_socket-1.0.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "web",
+      "version": "1.1.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/web-1.1.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "stream_transform",
+      "version": "2.1.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/stream_transform-2.1.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "shelf_web_socket",
+      "version": "3.0.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/shelf_web_socket-3.0.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "shelf",
+      "version": "1.4.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/shelf-1.4.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "http_parser",
+      "version": "4.1.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/http_parser-4.1.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "pool",
+      "version": "1.5.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/pool-1.5.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "mime",
+      "version": "2.1.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/mime-2.1.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "io",
+      "version": "1.1.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/io-1.1.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "http_multi_server",
+      "version": "3.2.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/http_multi_server-3.2.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "graphs",
+      "version": "2.3.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/graphs-2.3.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "built_value",
+      "version": "8.13.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/built_value-8.13.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "built_collection",
+      "version": "5.1.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/built_collection-5.1.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "build_daemon",
+      "version": "4.1.7",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/build_daemon-4.1.7",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "xml",
+      "version": "6.6.1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/xml-6.6.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "petitparser",
+      "version": "7.1.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/petitparser-7.1.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher",
+      "version": "6.3.3",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/url_launcher-6.3.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "default_package": "url_launcher_android"
+        },
+        "ios": {
+          "default_package": "url_launcher_ios"
+        },
+        "linux": {
+          "default_package": "url_launcher_linux"
+        },
+        "macos": {
+          "default_package": "url_launcher_macos"
+        },
+        "web": {
+          "default_package": "url_launcher_web"
+        },
+        "windows": {
+          "default_package": "url_launcher_windows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher_windows",
+      "version": "3.1.6",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/url_launcher_windows-3.1.6",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "windows": {
+          "pluginClass": "UrlLauncherWindows",
+          "dartPluginClass": "UrlLauncherWindows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "url_launcher",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher_platform_interface",
+      "version": "2.3.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/url_launcher_platform_interface-2.3.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "plugin_platform_interface",
+      "version": "2.1.8",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/plugin_platform_interface-2.1.8",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher_web",
+      "version": "2.4.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/url_launcher_web-2.4.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "web": {
+          "pluginClass": "UrlLauncherPlugin",
+          "fileName": "url_launcher_web.dart"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "url_launcher",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_web_plugins",
+      "version": "0.0.0",
+      "source": "sdk",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/packages/flutter_web_plugins",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher_macos",
+      "version": "3.2.6",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/url_launcher_macos-3.2.6",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "macos": {
+          "pluginClass": "UrlLauncherPlugin",
+          "fileName": "url_launcher_macos.dart",
+          "dartPluginClass": "UrlLauncherMacOS"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "url_launcher",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher_linux",
+      "version": "3.2.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/url_launcher_linux-3.2.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "linux": {
+          "pluginClass": "UrlLauncherPlugin",
+          "dartPluginClass": "UrlLauncherLinux"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "url_launcher",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher_ios",
+      "version": "6.4.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/url_launcher_ios-6.4.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "ios": {
+          "pluginClass": "URLLauncherPlugin",
+          "dartPluginClass": "UrlLauncherIOS"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "url_launcher",
+      "dirs": {
+        "android": false,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher_android",
+      "version": "6.3.35",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/url_launcher_android-6.3.35",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "package": "io.flutter.plugins.urllauncher",
+          "pluginClass": "UrlLauncherPlugin",
+          "dartPluginClass": "UrlLauncherAndroid"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "url_launcher",
+      "dirs": {
+        "android": true,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "highlight",
+      "version": "0.7.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/highlight-0.7.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "go_router",
+      "version": "17.5.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/go_router-17.5.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "font_awesome_flutter",
+      "version": "11.0.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/font_awesome_flutter-11.0.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_riverpod",
+      "version": "3.5.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_riverpod-3.5.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "material_ui",
+      "version": "1.11.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "intl",
+      "version": "0.20.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/intl-0.20.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_localizations",
+      "version": "0.0.0",
+      "source": "sdk",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/packages/flutter_localizations",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "cupertino_ui",
+      "version": "1.1.7",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_markdown_plus",
+      "version": "1.0.12",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_markdown_plus-1.0.12",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "markdown",
+      "version": "7.3.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/markdown-7.3.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "faker",
+      "version": "2.2.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/faker-2.2.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "cupertino_icons",
+      "version": "1.0.9",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_icons-1.0.9",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    }
+  ],
+  "platform_branches": [
+    {
+      "kind": "kIsWeb",
+      "file": "lib/modules/design_pattern_details/widgets/details_app_bar.dart",
+      "line": 32,
+      "text": "leading: !kIsWeb ? const PlatformBackButton(color: color) : null,",
+      "inLocalDep": false,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "lib/navigation/router.dart",
+      "line": 52,
+      "text": "if (kIsWeb) {",
+      "inLocalDep": false,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/widgets/design_patterns/strategy/order/order_buttons/order_button.dart",
+      "line": 29,
+      "text": "child: kIsWeb || Platform.isAndroid",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "lib/widgets/design_patterns/strategy/order/order_buttons/order_button.dart",
+      "line": 29,
+      "text": "child: kIsWeb || Platform.isAndroid",
+      "inLocalDep": false,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/widgets/platform_specific/platform_back_button.dart",
+      "line": 15,
+      "text": "final icon = Platform.isAndroid ? Icons.arrow_back : Icons.arrow_back_ios_new;",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/widgets/platform_specific/platform_button.dart",
+      "line": 24,
+      "text": "child: kIsWeb || Platform.isAndroid",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "lib/widgets/platform_specific/platform_button.dart",
+      "line": 24,
+      "text": "child: kIsWeb || Platform.isAndroid",
+      "inLocalDep": false,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "Platform.operatingSystem",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/file-7.0.1/lib/src/interface/error_codes_dart_io.dart",
+      "line": 10,
+      "text": "final String operatingSystem = Platform.operatingSystem;",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "Platform.operatingSystem",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/dart_style-3.1.14/lib/src/io.dart",
+      "line": 185,
+      "text": "Platform.operatingSystem != 'windows' &&",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/analyzer-14.7.0/lib/src/util/platform_info_io.dart",
+      "line": 19,
+      "text": "bool get isAndroid => Platform.isAndroid;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/analyzer-14.7.0/lib/src/util/platform_info_io.dart",
+      "line": 25,
+      "text": "bool get isIOS => Platform.isIOS;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/analyzer-14.7.0/lib/src/util/platform_info_io.dart",
+      "line": 31,
+      "text": "bool get isMacOS => Platform.isMacOS;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/analyzer-14.7.0/lib/src/util/platform_info_io.dart",
+      "line": 34,
+      "text": "bool get isWindows => Platform.isWindows;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/analyzer-14.7.0/lib/src/util/platform_info_io.dart",
+      "line": 28,
+      "text": "bool get isLinux => Platform.isLinux;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isFuchsia",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/analyzer-14.7.0/lib/src/util/platform_info_io.dart",
+      "line": 22,
+      "text": "bool get isFuchsia => Platform.isFuchsia;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.operatingSystem",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/analyzer-14.7.0/lib/src/util/platform_info_io.dart",
+      "line": 40,
+      "text": "String get operatingSystem => Platform.operatingSystem;",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/watcher-1.2.1/lib/src/directory_watcher/polling/directory_list.dart",
+      "line": 166,
+      "text": "if (Platform.isWindows) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.operatingSystem",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/watcher-1.2.1/lib/src/directory_watcher/polling/polling_directory_watcher.dart",
+      "line": 206,
+      "text": "var notFoundCode = Platform.operatingSystem == 'windows' ? 3 : 2;",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/watcher-1.2.1/lib/src/directory_watcher/recursive/recursive_native_watch.dart",
+      "line": 59,
+      "text": "if (Platform.isWindows) _watchParent();",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/watcher-1.2.1/lib/src/directory_watcher/recursive/recursive_native_watch.dart",
+      "line": 212,
+      "text": "return Platform.isWindows",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/watcher-1.2.1/lib/src/directory_watcher.dart",
+      "line": 54,
+      "text": "if (Platform.isMacOS) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/watcher-1.2.1/lib/src/directory_watcher.dart",
+      "line": 57,
+      "text": "if (Platform.isWindows) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/watcher-1.2.1/lib/src/directory_watcher.dart",
+      "line": 53,
+      "text": "if (Platform.isLinux) return LinuxDirectoryWatcher(directory);",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/watcher-1.2.1/lib/src/event.dart",
+      "line": 27,
+      "text": "if (Platform.isMacOS && result.type.isNeverReceivedOnMacOS) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/watcher-1.2.1/lib/src/file_watcher/native.dart",
+      "line": 56,
+      "text": "if (Platform.isMacOS) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/watcher-1.2.1/lib/src/file_watcher/native.dart",
+      "line": 76,
+      "text": "if (Platform.isMacOS) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/watcher-1.2.1/lib/src/file_watcher.dart",
+      "line": 44,
+      "text": "if (FileSystemEntity.isWatchSupported && !Platform.isWindows) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/_fe_analyzer_shared-111.0.0/lib/src/util/colors.dart",
+      "line": 141,
+      "text": "if (Platform.isWindows) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/bootstrap/high_resolution_mtime.dart",
+      "line": 118,
+      "text": "if (Platform.isMacOS) mtime = _macHighResMtime(filePath);",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/bootstrap/high_resolution_mtime.dart",
+      "line": 119,
+      "text": "if (Platform.isWindows) mtime = _windowsHighResMtime(filePath);",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/bootstrap/high_resolution_mtime.dart",
+      "line": 117,
+      "text": "if (Platform.isLinux) mtime = _linuxHighResMtime(filePath);",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/bootstrap/processes.dart",
+      "line": 186,
+      "text": "if (Platform.isWindows) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/build_runner_command_line.dart",
+      "line": 540,
+      "text": "symlinksDefault: !Platform.isWindows,",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/build_runner_command_line.dart",
+      "line": 341,
+      "text": "if (Platform.isLinux) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/commands/test_command.dart",
+      "line": 128,
+      "text": "Stream<ProcessSignal> get _exitProcessSignals => Platform.isWindows",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/commands/watch/build_packages_watcher.dart",
+      "line": 170,
+      "text": "Platform.isWindows ? path.replaceAll('/', r'\\') : path;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/io-1.1.0/lib/src/permissions.dart",
+      "line": 58,
+      "text": "if (isWindows ?? Platform.isWindows) return true;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/io-1.1.0/lib/src/process_manager.dart",
+      "line": 49,
+      "text": "isWindows ??= io.Platform.isWindows;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/build_daemon-4.1.7/lib/src/file_permissions.dart",
+      "line": 15,
+      "text": "if (Platform.isWindows) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "defaultTargetPlatform ==",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/url_launcher-6.3.3/lib/src/legacy_api.dart",
+      "line": 92,
+      "text": "statusBarBrightness != null && defaultTargetPlatform == TargetPlatform.iOS",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/about.dart",
+      "line": 504,
+      "text": "switch (themeData.platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/action_buttons.dart",
+      "line": 134,
+      "text": "if (kIsWeb) {",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/action_buttons.dart",
+      "line": 95,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/action_buttons.dart",
+      "line": 138,
+      "text": "switch (Theme.of(context).platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/adaptive_text_selection_toolbar.dart",
+      "line": 208,
+      "text": "switch (Theme.of(context).platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/adaptive_text_selection_toolbar.dart",
+      "line": 262,
+      "text": "switch (Theme.of(context).platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/adaptive_text_selection_toolbar.dart",
+      "line": 312,
+      "text": "switch (Theme.of(context).platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app.dart",
+      "line": 808,
+      "text": "case TargetPlatform.linux:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app.dart",
+      "line": 809,
+      "text": "case TargetPlatform.macOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app.dart",
+      "line": 810,
+      "text": "case TargetPlatform.windows:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app.dart",
+      "line": 813,
+      "text": "case TargetPlatform.android:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app.dart",
+      "line": 814,
+      "text": "case TargetPlatform.fuchsia:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app.dart",
+      "line": 815,
+      "text": "case TargetPlatform.iOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app.dart",
+      "line": 828,
+      "text": "switch (getPlatform(context)) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app_bar.dart",
+      "line": 809,
+      "text": "return switch (theme.platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app_bar.dart",
+      "line": 1074,
+      "text": "namesRoute: switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/bottom_sheet.dart",
+      "line": 726,
+      "text": "String _getRouteLabel(MaterialLocalizations localizations) => switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/calendar_date_picker.dart",
+      "line": 332,
+      "text": "switch (Theme.of(context).platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/calendar_date_picker.dart",
+      "line": 397,
+      "text": "switch (Theme.of(context).platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/checkbox.dart",
+      "line": 514,
+      "text": "case TargetPlatform.android:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/checkbox.dart",
+      "line": 515,
+      "text": "case TargetPlatform.fuchsia:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/checkbox.dart",
+      "line": 516,
+      "text": "case TargetPlatform.linux:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/checkbox.dart",
+      "line": 517,
+      "text": "case TargetPlatform.windows:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/checkbox.dart",
+      "line": 519,
+      "text": "case TargetPlatform.iOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/checkbox.dart",
+      "line": 520,
+      "text": "case TargetPlatform.macOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/chip.dart",
+      "line": 16,
+      "text": "import 'package:flutter/foundation.dart' show clampDouble, kIsWeb;",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/chip.dart",
+      "line": 1549,
+      "text": "selected: kIsWeb ? null : widget.selected,",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/chip.dart",
+      "line": 1550,
+      "text": "checked: kIsWeb ? widget.selected : null,",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/date_picker.dart",
+      "line": 2128,
+      "text": "switch (Theme.of(context).platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dialog.dart",
+      "line": 901,
+      "text": "namesRoute: label == null && defaultTargetPlatform != TargetPlatform.iOS,",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dialog.dart",
+      "line": 1386,
+      "text": "namesRoute: label == null && defaultTargetPlatform != TargetPlatform.iOS,",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dialog.dart",
+      "line": 827,
+      "text": "final String? label = switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dialog.dart",
+      "line": 1056,
+      "text": "switch (theme.platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dialog.dart",
+      "line": 1347,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dialog.dart",
+      "line": 1799,
+      "text": "switch (theme.platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/drawer.dart",
+      "line": 267,
+      "text": "final String? label = switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/drawer.dart",
+      "line": 693,
+      "text": "final bool isDesktop = switch (Theme.of(context).platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/drawer.dart",
+      "line": 729,
+      "text": "final bool platformHasBackButton = switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dropdown.dart",
+      "line": 242,
+      "text": "if (kIsWeb && dropdownMenuItem.enabled) {",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dropdown_menu.dart",
+      "line": 1351,
+      "text": "hint: Theme.of(context).platform == TargetPlatform.iOS",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dropdown_menu.dart",
+      "line": 1371,
+      "text": "excluding: isButton && kIsWeb,",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dropdown_menu.dart",
+      "line": 909,
+      "text": "switch (Theme.of(context).platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/elevated_button.dart",
+      "line": 533,
+      "text": "enabledMouseCursor: kIsWeb ? SystemMouseCursors.click : SystemMouseCursors.basic,",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "defaultTargetPlatform ==",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/expansion_tile.dart",
+      "line": 582,
+      "text": "if (defaultTargetPlatform == TargetPlatform.iOS) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "defaultTargetPlatform ==",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/expansion_tile.dart",
+      "line": 695,
+      "text": "if (defaultTargetPlatform == TargetPlatform.android) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/expansion_tile.dart",
+      "line": 606,
+      "text": "else if (defaultTargetPlatform != TargetPlatform.android) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/flexible_space_bar.dart",
+      "line": 199,
+      "text": "switch (theme.platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/flexible_space_bar.dart",
+      "line": 303,
+      "text": "switch (theme.platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/icons.dart",
+      "line": 21,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "defaultTargetPlatform ==",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/magnifier.dart",
+      "line": 40,
+      "text": "shouldDisplayHandlesInMagnifier: defaultTargetPlatform == TargetPlatform.iOS,",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/magnifier.dart",
+      "line": 47,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/menu_anchor.dart",
+      "line": 1317,
+      "text": "isSemanticButton: kIsWeb ? true : null,",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/menu_anchor.dart",
+      "line": 2293,
+      "text": "isSemanticButton: kIsWeb ? true : null,",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/menu_anchor.dart",
+      "line": 2736,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/menu_anchor.dart",
+      "line": 2751,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/menu_anchor.dart",
+      "line": 2770,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/menu_anchor.dart",
+      "line": 2784,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/menu_anchor.dart",
+      "line": 4075,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/navigation_bar.dart",
+      "line": 1042,
+      "text": "child: kIsWeb",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/navigation_rail.dart",
+      "line": 13,
+      "text": "import 'package:flutter/foundation.dart' show kIsWeb;",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/navigation_rail.dart",
+      "line": 998,
+      "text": "if (!kIsWeb) Semantics(label: widget.indexLabel),",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/outlined_button.dart",
+      "line": 376,
+      "text": "enabledMouseCursor: kIsWeb ? SystemMouseCursors.click : SystemMouseCursors.basic,",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page.dart",
+      "line": 121,
+      "text": "switch (platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page_transitions_theme.dart",
+      "line": 952,
+      "text": "TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page_transitions_theme.dart",
+      "line": 953,
+      "text": "TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page_transitions_theme.dart",
+      "line": 954,
+      "text": "TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page_transitions_theme.dart",
+      "line": 955,
+      "text": "TargetPlatform.windows: ZoomPageTransitionsBuilder(),",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page_transitions_theme.dart",
+      "line": 956,
+      "text": "TargetPlatform.linux: ZoomPageTransitionsBuilder(),",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page_transitions_theme.dart",
+      "line": 172,
+      "text": "bool get useSnapshot => !kIsWeb && widget.allowSnapshotting;",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page_transitions_theme.dart",
+      "line": 284,
+      "text": "bool get useSnapshot => !kIsWeb && widget.allowSnapshotting;",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page_transitions_theme.dart",
+      "line": 490,
+      "text": "bool get _useSnapshot => !kIsWeb && widget.allowSnapshotting;",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page_transitions_theme.dart",
+      "line": 1069,
+      "text": "switch (platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/popup_menu.dart",
+      "line": 1207,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/progress_indicator.dart",
+      "line": 1250,
+      "text": "case TargetPlatform.iOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/progress_indicator.dart",
+      "line": 1251,
+      "text": "case TargetPlatform.macOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/progress_indicator.dart",
+      "line": 1253,
+      "text": "case TargetPlatform.android:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/progress_indicator.dart",
+      "line": 1254,
+      "text": "case TargetPlatform.fuchsia:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/progress_indicator.dart",
+      "line": 1255,
+      "text": "case TargetPlatform.linux:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/progress_indicator.dart",
+      "line": 1256,
+      "text": "case TargetPlatform.windows:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/radio.dart",
+      "line": 494,
+      "text": "case TargetPlatform.android:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/radio.dart",
+      "line": 495,
+      "text": "case TargetPlatform.fuchsia:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/radio.dart",
+      "line": 496,
+      "text": "case TargetPlatform.linux:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/radio.dart",
+      "line": 497,
+      "text": "case TargetPlatform.windows:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/radio.dart",
+      "line": 499,
+      "text": "case TargetPlatform.iOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/radio.dart",
+      "line": 500,
+      "text": "case TargetPlatform.macOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/range_slider.dart",
+      "line": 1448,
+      "text": "switch (_platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/refresh_indicator.dart",
+      "line": 742,
+      "text": "case TargetPlatform.android:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/refresh_indicator.dart",
+      "line": 743,
+      "text": "case TargetPlatform.fuchsia:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/refresh_indicator.dart",
+      "line": 744,
+      "text": "case TargetPlatform.linux:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/refresh_indicator.dart",
+      "line": 745,
+      "text": "case TargetPlatform.windows:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/refresh_indicator.dart",
+      "line": 747,
+      "text": "case TargetPlatform.iOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/refresh_indicator.dart",
+      "line": 748,
+      "text": "case TargetPlatform.macOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/reorderable_list.dart",
+      "line": 418,
+      "text": "switch (Theme.of(context).platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/scaffold.dart",
+      "line": 3377,
+      "text": "final Widget? statusBar = switch (themeData.platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/scrollbar.dart",
+      "line": 180,
+      "text": "if (Theme.of(context).platform == TargetPlatform.iOS) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/scrollbar.dart",
+      "line": 357,
+      "text": "switch (theme.platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/search.dart",
+      "line": 620,
+      "text": "switch (theme.platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/search_anchor.dart",
+      "line": 662,
+      "text": "switch (Theme.of(context).platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/selectable_text.dart",
+      "line": 629,
+      "text": "switch (Theme.of(context).platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/selectable_text.dart",
+      "line": 705,
+      "text": "switch (theme.platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/selection_area.dart",
+      "line": 140,
+      "text": "switch (Theme.of(context).platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart",
+      "line": 857,
+      "text": "case TargetPlatform.android:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart",
+      "line": 858,
+      "text": "case TargetPlatform.fuchsia:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart",
+      "line": 859,
+      "text": "case TargetPlatform.linux:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart",
+      "line": 860,
+      "text": "case TargetPlatform.windows:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart",
+      "line": 862,
+      "text": "case TargetPlatform.iOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart",
+      "line": 863,
+      "text": "case TargetPlatform.macOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart",
+      "line": 985,
+      "text": "switch (theme.platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart",
+      "line": 1545,
+      "text": "switch (_platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 603,
+      "text": "case TargetPlatform.android:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 604,
+      "text": "case TargetPlatform.fuchsia:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 605,
+      "text": "case TargetPlatform.linux:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 606,
+      "text": "case TargetPlatform.windows:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 608,
+      "text": "case TargetPlatform.iOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 609,
+      "text": "case TargetPlatform.macOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 737,
+      "text": "case TargetPlatform.android:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 738,
+      "text": "case TargetPlatform.fuchsia:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 739,
+      "text": "case TargetPlatform.linux:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 740,
+      "text": "case TargetPlatform.windows:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 742,
+      "text": "case TargetPlatform.iOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 743,
+      "text": "case TargetPlatform.macOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 811,
+      "text": "case TargetPlatform.android:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 812,
+      "text": "case TargetPlatform.fuchsia:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 813,
+      "text": "case TargetPlatform.linux:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 814,
+      "text": "case TargetPlatform.windows:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 822,
+      "text": "case TargetPlatform.iOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 823,
+      "text": "case TargetPlatform.macOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 911,
+      "text": "case TargetPlatform.android:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 912,
+      "text": "case TargetPlatform.fuchsia:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 913,
+      "text": "case TargetPlatform.linux:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 914,
+      "text": "case TargetPlatform.windows:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 917,
+      "text": "case TargetPlatform.iOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 918,
+      "text": "case TargetPlatform.macOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 1920,
+      "text": "return kIsWeb ? SystemMouseCursors.click : SystemMouseCursors.basic;",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+      "line": 1877,
+      "text": "switch (theme.platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/tabs.dart",
+      "line": 2193,
+      "text": "label: kIsWeb",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/text_button.dart",
+      "line": 411,
+      "text": "enabledMouseCursor: kIsWeb ? SystemMouseCursors.click : SystemMouseCursors.basic,",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/text_field.dart",
+      "line": 974,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/text_field.dart",
+      "line": 1466,
+      "text": "switch (Theme.of(context).platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/text_field.dart",
+      "line": 1478,
+      "text": "switch (Theme.of(context).platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/text_field.dart",
+      "line": 1603,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/text_field.dart",
+      "line": 1629,
+      "text": "switch (theme.platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/theme_data.dart",
+      "line": 508,
+      "text": "final bool useInkSparkle = platform == TargetPlatform.android && !kIsWeb;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/theme_data.dart",
+      "line": 508,
+      "text": "final bool useInkSparkle = platform == TargetPlatform.android && !kIsWeb;",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/theme_data.dart",
+      "line": 479,
+      "text": "switch (platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/theme_data.dart",
+      "line": 3375,
+      "text": "return switch (platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "defaultTargetPlatform ==",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/time_picker.dart",
+      "line": 799,
+      "text": "selected: defaultTargetPlatform == TargetPlatform.iOS ? selected : null,",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "defaultTargetPlatform ==",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/time_picker.dart",
+      "line": 800,
+      "text": "checked: defaultTargetPlatform == TargetPlatform.iOS ? null : selected,",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/time_picker.dart",
+      "line": 2184,
+      "text": "if (kIsWeb && focusNode.hasFocus && primaryFocus?.context != null) {",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/time_picker.dart",
+      "line": 2964,
+      "text": "switch (Theme.of(context).platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/tooltip.dart",
+      "line": 451,
+      "text": "return switch (Theme.of(context).platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/tooltip.dart",
+      "line": 458,
+      "text": "return switch (Theme.of(context).platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/tooltip.dart",
+      "line": 469,
+      "text": "return switch (platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/typography.dart",
+      "line": 118,
+      "text": "TargetPlatform? platform = TargetPlatform.android,",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/typography.dart",
+      "line": 147,
+      "text": "TargetPlatform? platform = TargetPlatform.android,",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/typography.dart",
+      "line": 200,
+      "text": "TargetPlatform? platform = TargetPlatform.android,",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/typography.dart",
+      "line": 252,
+      "text": "final (TextTheme blackResolved, TextTheme whiteResolved) = switch (platform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/adaptive_text_selection_toolbar.dart",
+      "line": 197,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/adaptive_text_selection_toolbar.dart",
+      "line": 223,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/app.dart",
+      "line": 530,
+      "text": "if (getPlatform(context) == TargetPlatform.macOS) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/app.dart",
+      "line": 505,
+      "text": "switch (getPlatform(context)) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/bottom_tab_bar.dart",
+      "line": 231,
+      "text": "cursor: kIsWeb ? SystemMouseCursors.click : MouseCursor.defer,",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/button.dart",
+      "line": 345,
+      "text": "return !states.contains(WidgetState.disabled) && kIsWeb",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/button.dart",
+      "line": 314,
+      "text": "return switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/checkbox.dart",
+      "line": 434,
+      "text": "(kIsWeb && !states.contains(WidgetState.disabled)",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/checkbox.dart",
+      "line": 441,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/context_menu.dart",
+      "line": 639,
+      "text": "cursor: kIsWeb ? SystemMouseCursors.click : MouseCursor.defer,",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/context_menu_action.dart",
+      "line": 105,
+      "text": "cursor: widget.onPressed != null && kIsWeb ? SystemMouseCursors.click : MouseCursor.defer,",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/dialog.dart",
+      "line": 1522,
+      "text": "cursor: widget.mouseCursor ?? (kIsWeb ? SystemMouseCursors.click : MouseCursor.defer),",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/dialog.dart",
+      "line": 2404,
+      "text": "widget.mouseCursor ?? (enabled && kIsWeb ? SystemMouseCursors.click : MouseCursor.defer),",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/dialog.dart",
+      "line": 1670,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/dialog.dart",
+      "line": 2179,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/expansion_tile.dart",
+      "line": 184,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/menu_anchor.dart",
+      "line": 1441,
+      "text": "if (_isCupertino && !kIsWeb) {",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/menu_anchor.dart",
+      "line": 1467,
+      "text": "if (_isCupertino && !kIsWeb) {",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/menu_anchor.dart",
+      "line": 1643,
+      "text": "if (!kIsWeb) {",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/menu_anchor.dart",
+      "line": 1915,
+      "text": "return !states.contains(WidgetState.disabled) && kIsWeb",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/menu_anchor.dart",
+      "line": 2570,
+      "text": "backgroundBlendMode: kIsWeb || !hasBackground || decoration.backgroundBlendMode != null",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/menu_anchor.dart",
+      "line": 35,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/menu_anchor.dart",
+      "line": 2532,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/picker.dart",
+      "line": 278,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/radio.dart",
+      "line": 325,
+      "text": "(!states.contains(WidgetState.disabled) && kIsWeb",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/scrollbar.dart",
+      "line": 238,
+      "text": "if (ScrollConfiguration.of(context).getPlatform(context) != TargetPlatform.iOS) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/segmented_control.dart",
+      "line": 497,
+      "text": "cursor: kIsWeb ? SystemMouseCursors.click : MouseCursor.defer,",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/slider.dart",
+      "line": 352,
+      "text": "cursor: kIsWeb ? SystemMouseCursors.click : MouseCursor.defer,",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/slider.dart",
+      "line": 279,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/sliding_segmented_control.dart",
+      "line": 935,
+      "text": "cursor: kIsWeb ? SystemMouseCursors.click : MouseCursor.defer,",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "kIsWeb",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/switch.dart",
+      "line": 598,
+      "text": "return kIsWeb ? SystemMouseCursors.click : MouseCursor.defer;",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/switch.dart",
+      "line": 702,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/text_field.dart",
+      "line": 1142,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/text_field.dart",
+      "line": 1320,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/text_field.dart",
+      "line": 1332,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "switch (TargetPlatform)",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7/lib/src/text_field.dart",
+      "line": 1540,
+      "text": "switch (defaultTargetPlatform) {",
+      "inLocalDep": true,
+      "risk": "TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败（必须补 case TargetPlatform.ohos 或 default/_ 分支）"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_markdown_plus-1.0.12/lib/src/_functions_io.dart",
+      "line": 90,
+      "text": "result = (Platform.isIOS || Platform.isMacOS)",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "../../../../storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_markdown_plus-1.0.12/lib/src/_functions_io.dart",
+      "line": 90,
+      "text": "result = (Platform.isIOS || Platform.isMacOS)",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    }
+  ],
+  "channels": [],
+  "invoke_sites": [],
+  "routes": [],
+  "ffi_sites": [],
+  "dependency_overrides": {},
+  "blockers": [
+    {
+      "package": "flutter_design_patterns",
+      "kind": "android-only-native",
+      "file": "android/build.gradle",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "url_launcher_android",
+      "kind": "android-only-native",
+      "file": "android/build.gradle.kts",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    }
+  ],
+  "facts": {
+    "has_android_dir": true,
+    "has_ios_dir": true,
+    "has_ohos_dir": false,
+    "packages_with_native": 3,
+    "packages_with_ohos": 0,
+    "platform_branch_count": 235,
+    "pure_dart_branch_packages": 12,
+    "channel_count": 0,
+    "invoke_site_count": 0
+  },
+  "gatePreview": {
+    "readyForTriage": true,
+    "emptyScan": false,
+    "reason": "依赖已解析（98 个包），源码 318 个 .dart / 8779 行"
+  }
+}

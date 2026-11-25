@@ -1,0 +1,184 @@
+{
+  "schema": "flutter-ohos-expert/feature-manifest@1",
+  "project": "l1_patterns",
+  "description": "l1_patterns 应用内 [E2E] 功能清单：WidgetTester 在 HarmonyOS PC / API 26 上执行。桌面布局（宽度 > screenDesktop）下主菜单是三列分类卡片，详情页是左右分栏的 SinglePageLayout（左侧 Markdown 说明、右侧示例），不存在移动端的 Description/Example 底部标签，因此只断言桌面实际渲染的文本。",
+  "features": [
+    {
+      "id": "F01",
+      "name": "冷启动主界面渲染（标题与三列分类卡片同时在场）",
+      "category": "launch",
+      "steps": [
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "Flutter Design Patterns",
+              "Creational",
+              "Structural",
+              "Behavioral"
+            ],
+            "nodeCountMin": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "F02",
+      "name": "主界面非白屏（控件树规模达到阈值）",
+      "category": "launch",
+      "steps": [
+        {
+          "action": "assert",
+          "expect": {
+            "nodeCountMin": 40
+          }
+        }
+      ]
+    },
+    {
+      "id": "F03",
+      "name": "分类卡片显示模式数量",
+      "category": "content",
+      "steps": [
+        {
+          "action": "assert",
+          "expect": {
+            "textContains": "patterns"
+          }
+        }
+      ]
+    },
+    {
+      "id": "F04",
+      "name": "打开 Abstract Factory 详情页（AppBar 标题 + 博客入口）",
+      "category": "navigation",
+      "steps": [
+        {
+          "action": "click",
+          "locator": {
+            "text": "Abstract Factory"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textContains": "Abstract Factory",
+            "textExists": [
+              "Read blog post"
+            ],
+            "nodeCountMin": 30
+          }
+        }
+      ]
+    },
+    {
+      "id": "F05",
+      "name": "详情页左右分栏：左侧 Markdown 说明与右侧示例同时渲染",
+      "category": "content",
+      "steps": [
+        {
+          "action": "click",
+          "locator": {
+            "text": "Abstract Factory"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "Class diagram",
+              "Widgets showcase"
+            ],
+            "nodeCountMin": 40
+          }
+        }
+      ]
+    },
+    {
+      "id": "F06",
+      "name": "详情页返回主菜单后分类卡片仍在",
+      "category": "navigation",
+      "steps": [
+        {
+          "action": "click",
+          "locator": {
+            "text": "Abstract Factory"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textContains": "Abstract Factory"
+          }
+        },
+        {
+          "action": "back"
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "Creational",
+              "Structural",
+              "Behavioral"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F07",
+      "name": "打开 Builder 详情页（第二个模式，验证列表点击）",
+      "category": "navigation",
+      "steps": [
+        {
+          "action": "click",
+          "locator": {
+            "text": "Builder"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textContains": "Builder",
+            "textExists": [
+              "Read blog post"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F08",
+      "name": "二次进入详情页再返回主菜单",
+      "category": "navigation",
+      "steps": [
+        {
+          "action": "click",
+          "locator": {
+            "text": "Builder"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textContains": "Builder"
+          }
+        },
+        {
+          "action": "back"
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "Creational",
+              "Structural",
+              "Behavioral"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

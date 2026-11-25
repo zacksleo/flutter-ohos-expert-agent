@@ -24,7 +24,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import {
-  emit, isCliEntry, main, parseArgs, readJson, run,
+  emit, exists, isCliEntry, main, parseArgs, readJson, run,
 } from './shared/utils.mjs';
 import { recordProvenance } from './patch_ohos.mjs';
 
@@ -68,6 +68,163 @@ export function deviceResolutionHint(text) {
       ? `flutter test -d 只认 flutter devices 的名字；当前可选：${candidates.join(', ')}`
       : 'flutter test 没有可用设备；先确认 hdc 已连接且 flutter doctor 能列出设备',
   };
+}
+
+/** `hdc list targets` 的空态与多设备都显式表达；`[Empty]` 不是设备名，不许当目标用。 */
+export function parseHdcTargets(text) {
+  return String(text ?? '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l && !/^\[?empty\]?$/i.test(l) && !/^(?:error|fail|unknown)/i.test(l));
+}
+
+/**
+ * 设备前置动作计划（纯函数，便于负向单测）。
+ *
+ * ★ 为什么必须有（HarmonyOS PC 实测）：跑测约 14 秒后，窗口转后台/息屏会让
+ *   FlutterAbility 收到 onBackground，AppDfr 报 THREAD_BLOCK_6S，E2E 卡死在第 4 条
+ *   （F04 等 6 秒超时）。手工执行 `power-shell timeout -o` + `power-shell wakeup`
+ *   之后同一条用例从 FAIL 变 PASS。这个前置是真实的平台适配能力，不能靠人肉记。
+ *
+ * 拿不到 hdc 或没有设备时返回 skipped —— 绝不把“没做”写成“已保持前台”。
+ */
+export function planPreflight({ hdc, targets }) {
+  const list = (Array.isArray(targets) ? targets : []).filter(Boolean);
+  if (!hdc) {
+    return {
+      status: 'skipped',
+      reason: 'hdc-not-found',
+      steps: [],
+      note: '未提供 hdc，无法覆盖息屏时间；长时跑测可能被系统挂起（表现为 E_TEST_ABORT 卡在中途）',
+    };
+  }
+  if (!list.length) {
+    return {
+      status: 'skipped',
+      reason: 'no-device',
+      steps: [],
+      note: 'hdc list targets 为空，跳过设备前置；不冒充已保持前台',
+    };
+  }
+  return {
+    status: 'planned',
+    target: list[0],
+    steps: [
+      { id: 'P1', args: ['shell', 'power-shell timeout -o 3600000'], confirm: /Override screen off time/i, why: '跑测期间禁止息屏' },
+      { id: 'P2', args: ['shell', 'power-shell wakeup'], confirm: /WakeupDevice/i, why: '唤醒屏幕并保持可见' },
+      {
+        id: 'P3',
+        args: ['shell', "hidumper -s WindowManagerService -a '-a'"],
+        confirm: /ScreenGroup|WindowName/i,
+        // ★ 不能按『出现 SCBScreenLock 即锁屏』判：PC 解锁态也会列出预分配的隐藏锁屏窗口（ZOrd=-1）。
+        judge: detectScreenLockDump,
+        judgeReason: 'screen-locked',
+        why: '检测锁屏：锁屏下 App 起不到前台，VM Service 连不上，会被误判成“启动即崩溃”',
+      },
+    ],
+    restore: { id: 'P9', args: ['shell', 'power-shell timeout -r'] },
+  };
+}
+
+/**
+ * 锁屏判定：只看窗口名出现与否是不够的。
+ *
+ * 【真机】HarmonyOS PC（API 26）**解锁态**下执行
+ *   hdc shell "hidumper -s WindowManagerService -a '-a'"
+ * 仍会列出两行锁屏窗口：
+ *   SCBScreenLock13      0  4490  18  2110 1 0  -1  0  ...
+ *   SCBScreenLockWifiPan 0  4490  19  2127 1 0  -1  0  ...
+ * 它们是预分配的**隐藏**窗口（ZOrd = -1）。旧实现「出现 SCBScreenLock 即锁屏」
+ * 在这台机器上一律误判锁屏，把正常设备挡在 E2E 门外。
+ *
+ * 判据：只有 ZOrd >= 0（真正可见/参与合成）的锁屏窗口才算锁屏。
+ * 表头列序：WindowName DisplayId Pid WinId Type Mode Flag ZOrd Orientation，ZOrd 为第 8 列。
+ *
+ * @param {string} output hidumper 原始输出
+ * @returns {{locked:boolean, found:number, visible:string[], hidden:string[]}}
+ */
+export function detectScreenLockDump(output) {
+  const rows = [];
+  for (const line of String(output ?? "").split(/\r?\n/)) {
+    const cells = line.trim().split(/\s+/);
+    if (cells.length < 9) continue;
+    if (!/screenlock/i.test(cells[0])) continue;
+    const zord = Number(cells[7]);
+    if (!Number.isFinite(zord)) continue;
+    rows.push({ name: cells[0], zord, visible: zord >= 0 });
+  }
+  const visible = rows.filter((r) => r.visible);
+  return {
+    locked: visible.length > 0,
+    found: rows.length,
+    visible: visible.map((r) => r.name + ":zord=" + r.zord),
+    hidden: rows.filter((r) => !r.visible).map((r) => r.name + ":zord=" + r.zord),
+  };
+}
+/**
+ * 收敛前置执行结果：rc=0 不够，必须出现确认串才算生效。
+ * 负向：rc=0 但输出没有确认串 → 记 no-confirm-output，不许算 applied。
+ */
+export function judgePreflight(plan, ran) {
+  const steps = plan?.steps ?? [];
+  const results = Array.isArray(ran) ? ran : [];
+  const failed = [];
+  const evidence = [];
+  for (const st of steps) {
+    const r = results.find((x) => x.id === st.id);
+    if (!r) { failed.push({ id: st.id, reason: 'not-run' }); continue; }
+    evidence.push({
+      id: st.id,
+      why: st.why,
+      command: 'hdc' + (plan.target ? ' -t ' + plan.target : '') + ' ' + st.args.join(' '),
+      code: r.code ?? null,
+      output: String(r.output ?? '').trim().slice(0, 200),
+    });
+    if (!r.ok) { failed.push({ id: st.id, reason: 'exit-' + (r.code ?? 'null') }); continue; }
+    if (st.confirm && !st.confirm.test(String(r.output ?? ''))) {
+      failed.push({ id: st.id, reason: 'no-confirm-output' });
+      continue;
+    }
+    // 负向条件：命中即拦。锁屏下 power-shell wakeup 只点亮锁屏界面，App 无法到前台，
+    // flutter test 只会报“应用已启动但立即退出”，把设备状态误归因成应用崩溃。
+    if (st.forbid && st.forbid.test(String(r.output ?? ''))) {
+      failed.push({ id: st.id, reason: st.forbidReason ?? 'forbidden-output' });
+      continue;
+    }
+    // 结构化判据：把『窗口名出现』升级成『窗口可见』，避免 PC 预分配隐藏窗口造成误判。
+    if (typeof st.judge === 'function') {
+      const v = st.judge(String(r.output ?? ''));
+      if (v && v.locked) {
+        failed.push({ id: st.id, reason: st.judgeReason ?? 'judge-failed', evidence: v });
+      }
+    }
+  }
+  return { status: failed.length ? 'partial' : 'applied', failed, evidence };
+}
+
+/** 真正执行前置动作；单步失败不抛异常，交给 judgePreflight 归因。 */
+async function runPreflight(hdc, plan) {
+  if (plan.status !== 'planned') return { ...plan, steps: plan.steps.map((st) => ({ id: st.id, why: st.why })) };
+  const ran = [];
+  for (const st of plan.steps) {
+    const r = await run(hdc, ['-t', plan.target, ...st.args], { timeoutMs: 30_000 });
+    ran.push({ id: st.id, ok: r.ok, code: r.code ?? null, output: (r.stdout || '') + (r.stderr || '') });
+  }
+  const judged = judgePreflight(plan, ran);
+  return {
+    status: judged.status,
+    target: plan.target,
+    failed: judged.failed,
+    evidence: judged.evidence,
+    steps: plan.steps.map((st) => ({ id: st.id, why: st.why })),
+  };
+}
+
+/** 测试结束后把息屏时间还原；失败只记证据，不改整轮结论。 */
+async function restorePreflight(hdc, plan) {
+  if (plan.status !== 'planned' || !plan.restore) return null;
+  const r = await run(hdc, ['-t', plan.target, ...plan.restore.args], { timeoutMs: 30_000 });
+  return { command: 'hdc -t ' + plan.target + ' ' + plan.restore.args.join(' '), code: r.code ?? null, output: ((r.stdout || '') + (r.stderr || '')).trim().slice(0, 200) };
 }
 
 /** 解析 hilog/测试 stdout 里的 [E2E] 行。未知状态不静默丢弃，单独计数。 */
@@ -289,39 +446,100 @@ Future<void> _ensureHome(WidgetTester t) async {
     final fab = find.byType(FloatingActionButton);
     if (fab.evaluate().isEmpty) break;
     await t.tap(fab.first);
-    await t.pump(const Duration(milliseconds: 350));
-    await t.pump(const Duration(milliseconds: 350));
+    await _pumpSafe(t, const Duration(milliseconds: 350));
+    await _pumpSafe(t, const Duration(milliseconds: 350));
   }
   await _settle(t);
 }
 
+/// 是否已回到主菜单：三列分类标题同时在场才算（详情页只有模式名）。
+bool _atHome() {
+  var cards = 0;
+  for (final s0 in const ['Creational', 'Structural', 'Behavioral']) {
+    if (find.text(s0).evaluate().isNotEmpty) cards += 1;
+  }
+  return cards >= 3;
+}
+
+/// 找应用内的返回控件（真实用户路径）。
+/// 优先用它而不是平台返回键：App 自己的返回按钮走 go_router 的 context.pop()，
+/// 而 handlePopRoute 在根路由会落到 SystemNavigator.pop()，把 Ability 收到后台。
+Finder? _backAffordance() {
+  final direct = find.byType(BackButton);
+  if (direct.evaluate().isNotEmpty) return direct;
+  final icon = find.byWidgetPredicate((w) {
+    if (w is! IconButton) return false;
+    final i = w.icon;
+    if (i is! Icon) return false;
+    return i.icon == Icons.arrow_back || i.icon == Icons.arrow_back_ios || i.icon == Icons.arrow_back_ios_new;
+  });
+  return icon.evaluate().isNotEmpty ? icon : null;
+}
+
+/// pump 的硬护栏：App 被系统切到后台后引擎不再出帧，裸 pump 会永久挂起 ——
+/// 实测 l1_patterns：SystemNavigator.pop 把 Ability 收到后台后整轮静默卡死
+/// 10 分钟以上（无 FAIL、无超时、Dart 侧只有 3 个线程在 FUTEX 上休眠）。
+Future<void> _pumpSafe(WidgetTester t, [Duration d = const Duration(milliseconds: 150)]) async {
+  try {
+    await t.pump(d).timeout(const Duration(seconds: 8));
+  } on TimeoutException {
+    throw StateError('E_FRAME_STALL: 应用可能已退到后台，引擎不再出帧（检查是否触发了 SystemNavigator.pop / 锁屏）');
+  }
+}
+
+/// 返回上一页：优先点应用内返回按钮；只有找不到时才用平台返回通道，
+/// 且**禁止 await t.binding.handlePopRoute()** —— 它的 Future 只在退场动画
+/// 走完后 complete，动画又要等 pump，await 即死锁。
+Future<void> _popRoute(WidgetTester t) async {
+  // 已在根页时绝不能按返回：handlePopRoute 兜底会落到 SystemNavigator.pop()，
+  // OHOS 把 Ability 收到后台（实测 l1_patterns F06：应用直接最小化、整轮卡死）。
+  if (_atHome()) return;
+  final btn = _backAffordance();
+  if (btn != null) {
+    await t.tap(btn.first);
+  } else {
+    try {
+      t.binding.handlePopRoute().ignore();
+    } catch (_) {
+      return;
+    }
+  }
+  for (var i = 0; i < 8; i += 1) {
+    await _pumpSafe(t, const Duration(milliseconds: 120));
+    _drainAsync(t);
+  }
+}
+
 Future<void> _reset(WidgetTester t) async {
-  // 关抽屉：Drawer 不是 Navigator 路由，popUntil 管不到。
+  // 关抽屉：Drawer 不是 Navigator 路由，返回键管不到。
   try {
     final scaf = find.byType(Scaffold);
     if (scaf.evaluate().isNotEmpty) {
       t.state<ScaffoldState>(scaf.first).closeDrawer();
     }
   } catch (_) {}
-  // 退回根路由（首页）：把设置页之类被 push 的页面弹掉。
+
+  // ★ 禁止 NavigatorState.popUntil —— go_router / Router 的页面是声明式的：
+  //   pop() 要等 delegate 重建后 _history 才变化，popUntil 的 while 条件
+  //   下一轮立刻又看到同一页 → 无限循环 → 主线程 100% 阻塞。
+  //   实测 l1_patterns：F04 PASS 之后卡死 4 分钟，界面停在详情页，
+  //   AppDfr 连续报 THREAD_BLOCK_3S/6S，进程存活但一帧都不出。
+  //   改走平台返回键路径（GoRouterDelegate.popRoute），次数有界，且不 await（见 _popRoute）。
+  for (var i = 0; i < 4; i += 1) {
+    if (_atHome()) break;
+    await _popRoute(t);
+  }
   try {
-    final nav = find.byType(Navigator);
-    if (nav.evaluate().isNotEmpty) {
-      t.state<NavigatorState>(nav.first).popUntil((r) => r.isFirst);
-    }
-  } catch (_) {}
-  try {
-    await t.pump(const Duration(milliseconds: 100));
     await _settle(t);
   } catch (_) {}
 }
 
 Future<void> _settle(WidgetTester t) async {
   // 固定步进：该 App 主界面有 indeterminate LinearProgressIndicator，pumpAndSettle 永远等不到静止。
-  await t.pump();
+  await _pumpSafe(t);
   _drainAsync(t);
   for (var i = 0; i < 10; i += 1) {
-    await t.pump(const Duration(milliseconds: 150));
+    await _pumpSafe(t);
     _drainAsync(t);
   }
   if (t.allWidgets.length <= 3) throw StateError('控件树为空：应用没有渲染');
@@ -444,7 +662,7 @@ Future<String> _step(WidgetTester t, Map<String, dynamic> st) async {
     return 'click:' + (loc['text'] ?? loc['textContains'] ?? loc['type'] ?? '?').toString();
   }
   if (a == 'back') {
-    await t.binding.handlePopRoute();
+    await _popRoute(t);
     await _settle(t);
     return 'back';
   }
@@ -589,6 +807,130 @@ async function runSelfTest() {
       JSON.stringify({ candidates: h?.candidates, machine }));
   }
 
+  // T13 设备列表解析：空态 "[Empty]" 不是设备；多设备取第一个且去空行
+  {
+    const empty = parseHdcTargets('[Empty]\n');
+    const two = parseHdcTargets('\n127.0.0.1:38381\n127.0.0.1:38382\n');
+    push('T13', 'hdc 设备解析：[Empty] 不算设备；多设备取第一个',
+      empty.length === 0 && two.length === 2 && two[0] === '127.0.0.1:38381',
+      JSON.stringify({ empty, two }));
+  }
+
+  // T14 负向：没有 hdc / 没有设备时必须 skipped，绝不能写成 applied（不许假装已保持前台）
+  {
+    const a = planPreflight({ hdc: null, targets: ['127.0.0.1:38381'] });
+    const b = planPreflight({ hdc: '/bin/hdc', targets: [] });
+    const c = planPreflight({ hdc: '/bin/hdc', targets: ['127.0.0.1:38381'] });
+    push('T14', '前置缺 hdc/设备 → skipped 且带原因；有计划时才 planned 且有息屏+唤醒两步',
+      a.status === 'skipped' && a.reason === 'hdc-not-found'
+      && b.status === 'skipped' && b.reason === 'no-device'
+      && c.status === 'planned' && c.steps.length === 3
+      && c.steps.some((x) => /timeout -o/.test(x.args.join(' ')))
+      && c.steps.some((x) => /wakeup/.test(x.args.join(' ')))
+      && c.steps.some((x) => typeof x.judge === 'function'),
+      JSON.stringify({ a: a.status + '/' + a.reason, b: b.status + '/' + b.reason, c: c.steps.length }));
+  }
+
+  // T15 负向：rc=0 但没有确认串 / 某步没跑 → partial 且点名失败步骤，不许算 applied
+  {
+    const plan = planPreflight({ hdc: '/bin/hdc', targets: ['d1'] });
+    const unlockedWin = 'WindowName DisplayId\nSCBDesktop4 0 4490 9';
+    const ok = judgePreflight(plan, [
+      { id: 'P1', ok: true, code: 0, output: 'Override screen off time to 3600000' },
+      { id: 'P2', ok: true, code: 0, output: 'WakeupDevice is called' },
+      { id: 'P3', ok: true, code: 0, output: unlockedWin },
+    ]);
+    const noConfirm = judgePreflight(plan, [
+      { id: 'P1', ok: true, code: 0, output: '' },
+      { id: 'P2', ok: true, code: 0, output: 'WakeupDevice is called' },
+      { id: 'P3', ok: true, code: 0, output: unlockedWin },
+    ]);
+    const notRun = judgePreflight(plan, [{ id: 'P1', ok: true, code: 0, output: 'Override screen off time to 3600000' }]);
+    push('T15', '前置判定：确认串缺失或步骤未执行 → partial 并点名，不许冒充 applied',
+      ok.status === 'applied'
+      && noConfirm.status === 'partial' && noConfirm.failed[0].reason === 'no-confirm-output'
+      && notRun.status === 'partial' && notRun.failed[0].reason === 'not-run',
+      JSON.stringify({ ok: ok.status, noConfirm: noConfirm.failed, notRun: notRun.failed }));
+  }
+
+  // T16 ★ 负向回归：生成源码里不许出现 popUntil。
+  //    go_router 页面是声明式的，pop() 不会立刻改 _history，popUntil 会死循环
+  //    （实测 l1_patterns F04 之后主线程 100% 阻塞、AppDfr THREAD_BLOCK_3S/6S）。
+  //    必须走 handlePopRoute + 有界次数。
+  {
+    const src = renderProbe({ features: [{ id: 'X', steps: [] }] }, 'package:d/main.dart');
+    push('T16', '生成源码：回到首页不得用 popUntil（go_router 下会死循环），必须 handlePopRoute + 有界',
+      !/\.popUntil\s*\(/.test(src) && src.includes('handlePopRoute()') && /for \(var i = 0; i < \d+;/.test(src),
+      'popUntilCall=' + /\.popUntil\s*\(/.test(src) + ' handlePopRoute=' + src.includes('handlePopRoute()'));
+    // T18 ★ 负向回归：handlePopRoute 的 Future 只在退场动画后 complete，
+    //   动画又要等 pump —— `await t.binding.handlePopRoute()` 必然死锁。
+    //   【真机】l1_patterns F05 PASS 后整轮无输出挂死 10+ 分钟，设备进程存活但不产帧。
+    // 注释里会写反例（"禁止 await handlePopRoute()"），判据只看代码行。
+    const codeOnly = src.split('\n').filter((l) => !l.trim().startsWith('///') && !l.trim().startsWith('//')).join('\n');
+    const awaited = /await\s+[\s\S]{0,40}?handlePopRoute\s*\(\s*\)/.test(codeOnly);
+    const helper = /Future<void> _popRoute\(WidgetTester t\) async \{[\s\S]*?handlePopRoute\(\)\.ignore\(\)/.test(src);
+    const backStep = /if \(a == 'back'\) \{\s*await _popRoute\(t\);/.test(src);
+    push('T18', '生成源码：handlePopRoute 必须丢 Future（.ignore()）后再 pump，禁止 await（必然死锁）',
+      !awaited && helper && backStep,
+      JSON.stringify({ awaited, helper, backStep }));
+    // T19 ★ 负向回归：根路由上 handlePopRoute 会落到 SystemNavigator.pop()，
+    //   OHOS 把 Ability 收到后台 → 引擎不再出帧 → 后续 pump 永久挂起。
+    //   返回必须优先点应用内返回控件，平台通道只做兜底。
+    const prefersInApp = (x) => /Finder\? _backAffordance\(\)/.test(x)
+      && /final btn = _backAffordance\(\);/.test(x)
+      && /if \(btn != null\) \{\s*\n\s*await t\.tap\(btn\.first\);/.test(x);
+    const noInApp = src.replace('final btn = _backAffordance();', 'final btn = null;');
+    // 根页必须直接 return：否则平台通道兜底会 SystemNavigator.pop() 把 Ability 收到后台。
+    const homeGuard = (x) => /_popRoute\(WidgetTester t\) async \{\s*\n(?:\s*\/\/[^\n]*\n)*\s*if \(_atHome\(\)\) return;/.test(x);
+    const noGuard = src.replace('if (_atHome()) return;', '// guard removed');
+    push('T19', '生成源码：返回优先点应用内返回控件、根页直接 no-op，handlePopRoute 只作兜底（根路由会退到后台）',
+      prefersInApp(src) && !prefersInApp(noInApp) && homeGuard(src) && !homeGuard(noGuard),
+      JSON.stringify({ real: prefersInApp(src), mutated: prefersInApp(noInApp), guard: homeGuard(src), guardMutated: homeGuard(noGuard) }));
+    // T20 ★ 负向回归：裸 pump 在 Ability 后台化后永不返回（实测整轮静默挂死）。
+    //   所有 pump 必须经 _pumpSafe（带 timeout 护栏）。用变异测试证明判据会红。
+    const pumpGuarded = (x) => /await t\.pump\(d\)\.timeout\(const Duration\(seconds: 8\)\)/.test(x)
+      && !/await t\.pump\(const Duration/.test(x)
+      && !/await t\.pump\(\);/.test(x)
+      && /await _pumpSafe\(t/.test(x);
+    const naked = src.replace('await _pumpSafe(t);', 'await t.pump();');
+    push('T20', '生成源码：所有 pump 必须走 _pumpSafe（后台化后裸 pump 永不返回）',
+      pumpGuarded(src) && !pumpGuarded(naked),
+      JSON.stringify({ real: pumpGuarded(src), mutated: pumpGuarded(naked) }));
+  }
+
+  // T17 ★ 锁屏判定必须看「窗口是否可见」，不能只看「窗口名出现」
+  //   【真机】HarmonyOS PC(API 26) 解锁态下 hidumper 仍列出 SCBScreenLock13 / SCBScreenLockWifiPan，
+  //   它们是预分配的隐藏窗口（ZOrd=-1）。按名字判会把正常设备一律判成锁屏，E2E 永远跑不起来。
+  {
+    const plan = planPreflight({ hdc: "/bin/hdc", targets: ["d1"] });
+    const lockStep = plan.steps.find((x) => x.id === "P3");
+    const header = "WindowName DisplayId Pid WinId Type Mode Flag ZOrd Orientation";
+    const runP3 = (out) => judgePreflight(plan, [
+      { id: "P1", ok: true, code: 0, output: "Override screen off time to 3600000" },
+      { id: "P2", ok: true, code: 0, output: "WakeupDevice is called" },
+      { id: "P3", ok: true, code: 0, output: out },
+    ]);
+    const lockedVisible = runP3([header, "SCBScreenLock13 0 4490 18 2110 1 0 5 0"].join("\n"));
+    const unlockedPc = runP3([header,
+      "SCBDesktop4 0 4490 9 2001 1 0 2 0",
+      "SCBScreenLock13 0 4490 18 2110 1 0 -1 0",
+      "SCBScreenLockWifiPan 0 4490 19 2127 1 0 -1 0",
+    ].join("\n"));
+    const noLockRow = runP3([header, "SCBDesktop4 0 4490 9 2001 1 0 2 0"].join("\n"));
+    push("T17", "锁屏检测：仅可见锁屏窗口(ZOrd>=0)算锁屏；PC 预分配隐藏窗口(ZOrd=-1)必须放行",
+      lockedVisible.status === "partial" && lockedVisible.failed.some((f) => f.reason === "screen-locked")
+      && unlockedPc.status === "applied" && noLockRow.status === "applied" && !!lockStep,
+      JSON.stringify({ locked: lockedVisible.status, unlockedPc: unlockedPc.failed, noLockRow: noLockRow.status }));
+    const d1 = detectScreenLockDump("SCBScreenLock13 0 4490 18 2110 1 0 -1 0");
+    const d2 = detectScreenLockDump("SCBScreenLock13 0 4490 18 2110 1 0 3 0");
+    const d3 = detectScreenLockDump("SCBDesktop4 0 4490 9 2001 1 0 2 0");
+    push("T17b", "detectScreenLockDump：隐藏 -1 放行 / 可见 3 判锁屏 / 无锁屏行放行（三条负向）",
+      d1.locked === false && d1.hidden.length === 1
+      && d2.locked === true && d2.visible.length === 1
+      && d3.locked === false && d3.found === 0,
+      JSON.stringify({ d1, d2, d3 }));
+  }
+
   const failed = results.filter((r) => !r.pass);
   await emit({
     schema: 'flutter-ohos-expert/e2e-probe-selftest@1',
@@ -635,6 +977,22 @@ export function abortHint(text) {
   return pick || '无输出';
 }
 
+/** 找 hdc：显式参数 > HDC/DEVECO_SDK_HOME > 本机工具链路径 > PATH。找不到就返回 null（前置记 skipped）。 */
+async function resolveHdc(args) {
+  const given = s(args.hdc) || process.env.HDC;
+  if (given) return given;
+  const candidates = [
+    process.env.DEVECO_SDK_HOME
+      ? path.join(process.env.DEVECO_SDK_HOME, 'default', 'openharmony', 'toolchains', 'hdc') : null,
+    '/storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc',
+  ].filter(Boolean);
+  for (const c of candidates) {
+    if (await exists(c)) return c;
+  }
+  const probe = await run('hdc', ['list', 'targets'], { timeoutMs: 15_000 });
+  return probe.spawnError ? null : 'hdc';
+}
+
 async function runProbe(args) {
   const projectDir = path.resolve(s(args.project));
   const featPath = path.resolve(s(args.features));
@@ -676,6 +1034,26 @@ async function runProbe(args) {
   // 依赖解析必须离线优先：本机缓存已具备时，联网解析会卡到超时（实测 >10min）。
   const pub = await run(s(args.flutter) || 'flutter', ['pub', 'get', '--offline'], { cwd: projectDir, timeoutMs: 300_000 });
   if (!pub.ok) throw new Error('flutter pub get --offline 失败: ' + (pub.stderr || pub.stdout || '').slice(0, 400));
+
+  // 设备前置（★ 实测必需）：HarmonyOS PC 跑测约 14s 后窗口转后台/息屏 →
+  // FlutterAbility onBackground → AppDfr THREAD_BLOCK_6S → E2E 卡死在中途，
+  // 进程仍存活所以不会报崩溃。先覆盖息屏时间 + 唤醒，跑完再还原。
+  const hdcPath = await resolveHdc(args);
+  const listedTargets = hdcPath
+    ? await run(hdcPath, ['list', 'targets'], { timeoutMs: 20_000 })
+    : null;
+  const hdcTarget = s(args['hdc-target']);
+  const targets = hdcPath
+    ? (hdcTarget ? [hdcTarget] : parseHdcTargets((listedTargets?.stdout || '') + (listedTargets?.stderr || '')))
+    : [];
+  const preflightPlan = planPreflight({ hdc: hdcPath, targets });
+  const preflight = await runPreflight(hdcPath, preflightPlan);
+  // 锁屏是"设备状态"不是"应用缺陷"：必须在跑 feature 之前拦下，否则
+  // flutter test 的“应用已启动但立即退出”会被记成启动崩溃，归因全错。
+  if ((preflight.failed || []).some((f) => f.reason === 'screen-locked')) {
+    throw new Error('设备处于锁屏状态（窗口列表含 SCBScreenLock）：power-shell wakeup 只点亮锁屏，App 到不了前台，'
+      + 'flutter test 会误报“应用已启动但立即退出”。请先解锁设备再重跑；本轮未产生任何 feature 结果，不占分母。');
+  }
 
   // ── 分段续跑 ────────────────────────────────────────────────────────────
   // App 可能在某个 feature 里被它自己的插件异步错误打死（实测 l1_ollama 的
@@ -753,6 +1131,8 @@ async function runProbe(args) {
     });
     pending = missing.slice(1);
   }
+  const preflightRestore = await restorePreflight(hdcPath, preflightPlan);
+
   // 恢复完整清单源码，保证磁盘上的探针与 provenance 登记的 sha256 一致。
   if (args.apply) await writeFile(probePath, fullSource, 'utf8');
 
@@ -788,6 +1168,7 @@ async function runProbe(args) {
       manifest: featPath,
       generatedSourceSha256: sha256(fullSource),
       applied,
+      preflight,
     },
     features,
   };
@@ -801,6 +1182,8 @@ async function runProbe(args) {
     attempts,
     unmeasured,
     unknownStatus,
+    preflight,
+    preflightRestore,
     summarize: sum,
     stdoutTail: (last?.stdout || '').split('\n').slice(-80),
     stderrTail: (last?.stderr || '').split('\n').slice(-40),
@@ -816,6 +1199,7 @@ async function runProbe(args) {
     features: features.map((f) => ({ id: f.id, status: f.status, reason: f.reason, detail: f.detail.slice(0, 160) })),
     evidence: {
       command: 'flutter test ' + PROBE_REL + ' -d ' + device,
+      preflight,
       attempts,
       unknownStatus,
     },

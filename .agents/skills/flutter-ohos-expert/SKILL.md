@@ -18,6 +18,7 @@ license: MIT
 阶段 1 · 环境就绪        阶段 2 · 形态判定         阶段 2′ · 脚手架        阶段 3 · 桥接生成        阶段 4 · 验证收敛
 doctor.mjs        →    scan_project.mjs      →   patch_ohos.mjs    →   gen_bridge.mjs     →   build → parse → fix
                        triage_plugins.mjs         apply_adapter_asset   （已实测资产优先）     →   verify_device
+                                                  patch_enum_dep（枚举扩展补丁）             →   e2e_probe → eval
      │                        │                        │                      │                →   e2e_probe → eval
    Gate 1                   Gate 2                   Gate 3                 Gate 3                 Gate 4
 空工程能装能跑          零"未判定"              骨架全合法             每条映射带             三个数字可复现
@@ -290,7 +291,7 @@ node "$SKILL_DIR"/scripts/apply_adapter_asset.mjs --project <工程目录> --wri
 
 - 资产在 `assets/adapters/<包>/<版本>/`，manifest 锁定每个文件的 sha256 与验证设备；版本或哈希不符直接拒绝。
 - 只写工程依赖副本的插件 `ohos/` 与 pubspec，**不写 pub-cache**；写盘路径进 provenance，供 `manualEdits` 归因。
-- `run_pipeline` 的顺序是 `patch → adapters → build`。顺序颠倒时各阶段仍返回 0，但产物里没有资产实现——所以用 P10 结构断言拦住。
+- `run_pipeline` 的顺序是 `patch → adapters → enum-dep → build`。顺序颠倒时各阶段仍返回 0，但产物里没有资产实现——所以用 P10 结构断言拦住。enum-dep 阶段（`patch_enum_dep.mjs`）把 `material_ui`/`cupertino_ui` 这类 `TargetPlatform` 穷尽 switch 的纯 Dart 包 fork 出 ohos 分支，否则 build 的 kernel_snapshot 必报 `not exhaustively matched 'TargetPlatform.ohos'`；只写 `.flutter-ohos/forks` 与 `pubspec_overrides.yaml`，无受害者时 ok=true。
 
 ---
 

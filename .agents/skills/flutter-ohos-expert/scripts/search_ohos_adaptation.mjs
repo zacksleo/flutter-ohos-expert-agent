@@ -480,7 +480,7 @@ async function mainFn() {
       note: 'triage 中没有处于 T2/T3/undecided 的包，无需社区适配检索',
       confirmationRequired: false,
     };
-    if (outDir0) await writeJson(join(outDir0, 'community-adaptation-search.json'), empty);
+    if (outDir0) await writeJson(path.join(outDir0, 'community-adaptation-search.json'), empty);
     await emit(empty);
     return;
   }

@@ -3279,6 +3279,7 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   用 `grep -rn "switch (.*platform" ~/.pub-cache/hosted/pub.dev/<pkg>-<ver>/lib` 定位。
 - **修法**：给该 switch 补 `case TargetPlatform.ohos:`（按 Material 处理即可，与 android 同组），或加 `default:`。
   实践上把包 vendor 到 `forks/<pkg>` 打一行补丁最稳；**不要**为了绕这个去改 `ohos/` 或关掉检查。
+  该动作已固化成确定性算子 `scripts/patch_enum_dep.mjs`（从 `package_config.json` 定位实际包→复制到 `.flutter-ohos/forks/<pkg>/`→三类插入→写 `pubspec_overrides.yaml`，幂等、只写 fork）。**降级不是解法**：实测 `material_ui 1.10.0` 同样 66 处报错（1.11.1 也是），只有补 ohos 分支才编得过；1.9.x 之前未复现，故 `brokenFrom` 记 1.10.0。
 - **实测**：`chewie 1.17.4` 未改 → `BUILD FAILED`（`../../.pub-cache/.../adaptive_controls.dart:11:31`，同一行报两次）；
   换 `chewie ^1.18.1`（拉进 `material_ui 1.11.1`）→ `/tmp/lab28_build_fail_material_ui.log`
   170 条 `Error:`、（`build_exit=1`）；
@@ -4745,3 +4746,73 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   `求解冲突命中阶段 2′ 注入的适配包（file_picker_ohos）—— 适配包与主包/传递依赖版本区间不相交。`
   evidence 增加 `--- 注入清单命中 ---\nfile_picker_ohos\nBecause … version solving failed.`
 - **可自动化**：是（B26 正向命中 + B27 负向：冲突文本没提到注入包时必须 `attributed=false`、detail 为空）。
+
+### P-200 【真机】HarmonyOS PC 解锁态也会列出锁屏窗口，ZOrd=-1 是预分配隐藏窗
+
+- **现象**：解锁、正常桌面状态下执行 `hdc shell "hidumper -s WindowManagerService -a '-a'"`，
+  输出里仍有 `SCBScreenLock13` / `SCBScreenLockWifiPan` 两行，旧判据「出现 SCBScreenLock 即锁屏」
+  把设备一律判成锁屏，E2E 前置直接退回 `partial`，正常机器被挡在门外。
+- **复现条件**：HarmonyOS PC / API 26，同一台机器两种状态各 dump 一次：
+  解锁态两行都是 `ZOrd=-1`；锁屏态 `SCBScreenLock13` 变成 `ZOrd=2000`（盖在 `SCBWallpaper3:1999` 之上）。
+- **根因**：这两行是窗口管理器预分配的隐藏窗口，解锁时留在窗口栈里但 `ZOrd=-1` 不参与合成；
+  只有真正可见的锁屏窗口才拿到非负 ZOrd。
+- **判别**：按表头列序取第 8 列 ZOrd，只有 `ZOrd >= 0` 的 `*ScreenLock*` 行才算锁屏。
+  实测样例：`SCBScreenLock13 0 4490 18 2110 1 0 -1 0`（放行）/
+  `SCBScreenLock13 0 4490 18 2110 1 0 2000 0`（判锁屏）。
+- **修法**：`detectScreenLockDump()` 只按可见性判定，返回 `{locked, found, visible, hidden}`，
+  `found>0 && !locked` 正是「预分配窗口存在但屏幕没锁」这一态，仍要放行而不是当异常。
+- **实测**：2026-11-26 `node scripts/e2e_probe.mjs --self-test` T17/T17b 通过；
+  同一台 PC 解锁态跑完 l1_patterns E2E 8/8（`/tmp/e2e9.json`），锁屏态 dump 正确判 locked。
+- **可自动化**：是（T17 三组构造行：可见锁屏 / 解锁 PC 双隐藏窗 / 完全无锁屏行；T17b 纯函数正负例）。
+
+### P-201 【真机】E2E 返回不能直接走根路由平台返回：Ability 收到后台后裸 pump 永久挂起
+
+- **现象**：l1_patterns E2E 前 5 条 PASS，第 6 条起 `FAIL Bad state: _E_FRAME_STALL`，
+  第 7/8 条 `Guarded function conflict`；整轮不再出帧。
+- **复现条件**：在**根路由**调用返回（`await t.binding.handlePopRoute()` 或点系统返回），
+  hilog 依次出现
+  `app received flutter/platform 'SystemNavigator.pop'` →
+  `FlutterAbility --> Ability onBackground` → `windowStage hidden`（03:44:00.857–.875）。
+  之后任何 `await tester.pump()` 都在等一帧永远不来的画面。
+- **根因**：根路由的 pop 会被平台解释为「退出应用」，Ability 转后台；后台引擎不产帧，
+  `pump()` 挂死。而 `await handlePopRoute()` 本身要等退场动画，退场动画又要 pump —— 自锁。
+- **判别**：hilog 里 `SystemNavigator.pop` 与 `Ability onBackground` 相邻出现即成立；
+  测试侧表现为 `_E_FRAME_STALL` 后接 `Guarded function conflict`。
+- **修法**：三条一起做 —— ① 已在首页时返回为 no-op；② 优先点应用内返回控件（找 `BackButton`/
+  `tooltip=Back` 一类 affordance）；③ 只有找不到应用内控件时才 `handlePopRoute().ignore()`，
+  **禁止 await**；所有 pump 走 `_pumpSafe()`（8 秒超时护栏），超时给出可读的失败原因而不是死锁。
+- **实测**：修正 `benchmarks/features/l1_patterns.json`（F06/F08 先进详情页再返回）并改探针后，
+  `/tmp/e2e9.json` 为 `ok=true, 8/8 PASS`；失败对照保留在 `/tmp/e2e8.json`（F06 FAIL + F07/F08 conflict）。
+- **可自动化**：是（T18 禁 await handlePopRoute；T19 返回优先级与根页 no-op；T20 所有 pump 必经 `_pumpSafe`）。
+
+### P-202 【自检/审计】patch_enum_dep 的 provenance 落成嵌套目录，导致它写的 overrides 被算人工修复
+
+- **现象**：l1_patterns 全链跑完后 `manualEdits=3`，其中 `pubspec_overrides.yaml` 明明是
+  `patch_enum_dep --apply` 写的，却没有归因。
+- **复现条件**：`patch_enum_dep --apply` 后检查 `.flutter-ohos/`：
+  存在 `provenance/provenance.json`（嵌套），而 eval_report 只读 `.flutter-ohos/provenance.json`。
+- **根因**：调用方把目录拼成 `<project>/.flutter-ohos/provenance`，`recordProvenance` 内部再补
+  `provenance.json` → 路径多一层。patch_ohos / e2e_probe 用的是 `<project>/.flutter-ohos`，两者不一致。
+- **判别**：`test -f <project>/.flutter-ohos/provenance/provenance.json` 命中即成立；
+  同一工程 `provenance.json` 的 `written[]` 里找不到 `pubspec_overrides.yaml`。
+- **修法**：统一导出 `provenanceDir(projectDir) = <project>/.flutter-ohos`，两处写盘都走它；
+  自检直接断言落点文件存在、嵌套路径不存在。
+- **实测**：修复后对 l1_patterns 重跑 `patch_enum_dep --apply`，`provenance.json` 记录
+  `pubspec_overrides.yaml` 与两个 fork 的 `.enum-patch.json`；重算 eval 得
+  `manualEdits=0 / ok=true`（/tmp/eval_l1p2.json）。
+- **可自动化**：是（patch_enum_dep 自检两条：runApply 落点 + 工程 lib/ 落点，均带「不得嵌套」负向断言）。
+
+### P-203 【自检/审计】`<platform>/Flutter/ephemeral/` 是 flutter 工具物，不是人工修改
+
+- **现象**：`manualEdits` 里出现 `ios/Flutter/ephemeral/flutter_native_integration.env`，
+  该文件没人手写，是 flutter 工具每次启动重写的。
+- **复现条件**：OHOS fork 的 flutter 在含 ios/ 目录的工程上跑任意命令后，
+  `git status` 出现上述文件改动；l1_patterns 因此 `manualEdits=3`。
+- **根因**：`isGeneratedArtifact()` 的窄规则只覆盖 `.metadata`/锁文件/`generated_plugin_registrant`，
+  没有覆盖各平台 `Flutter/ephemeral/` 这一层工具目录。
+- **判别**：路径匹配 `(android|ios|macos|linux|windows)/Flutter/ephemeral/`；
+  对照：`ios/Runner/Info.plist`、`ios/Runner/AppDelegate.swift`、`android/app/build.gradle` 必须**不**被排除。
+- **修法**：加入一条平台限定的窄正则；不按 `ephemeral` 关键字全局匹配，也不碰 Runner 下的真实源码。
+- **实测**：修复后 l1_patterns 重算 eval：`ignoredGenerated=607`、`manualEdits=0`、
+  `conclusion=accept`（/tmp/eval_l1p2.json）。
+- **可自动化**：是（eval_report E17 生成物清单加入两条 ephemeral 路径，`kept` 加入三条平台真实文件负向）。

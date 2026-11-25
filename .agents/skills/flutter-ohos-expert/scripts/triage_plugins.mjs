@@ -36,6 +36,7 @@ import {
   resolveFlutter, run, sha1,
   isCliEntry,
 } from './shared/utils.mjs';
+import { assessPubEnv, readFlutterCacheVersion } from './shared/runtime-match.mjs';
 
 // ─────────────────────────────────────────────────────────────
 // NEVER 断言表（N1–N8）
@@ -507,6 +508,167 @@ export function resolveNativeDirs(pkg, graph) {
     if (node.dirs?.android || node.dirs?.ios) out.push({ dir: node.srcDir, pkg: child });
   }
   return out;
+}
+
+/**
+ * 读取某个包 `lib/` 下的全部 Dart 源码（相对包根路径 + 文本）。
+ *
+ * 只读 `lib/`：原生面审计（FFI / 平台接口默认实现）看的是 Dart 侧契约，
+ * 原生目录已由 extractSurface 处理。返回空数组表示"没读到"，调用方不得据此下结论。
+ */
+async function readPackageDartSources(srcDir) {
+  if (!srcDir) return [];
+  const libDir = path.join(srcDir, 'lib');
+  if (!(await isDir(libDir))) return [];
+  const files = await walkDir(libDir, (p) => p.endsWith('.dart'));
+  const out = [];
+  for (const f of files) out.push({ file: path.relative(srcDir, f), text: await readText(f) });
+  return out;
+}
+
+/**
+ * FFI 原生面识别（纯函数，可直接单测）。
+ *
+ * 判据：源码出现 `import 'dart:ffi'`，或 `DynamicLibrary.open/process(...)`。
+ *
+ * **为什么需要它**：联邦 hub 的系统 API 提取为空有两种完全不同的原因——
+ *   ① 子包真的没有原生实现（N10：未定位，不得判 T3）；
+ *   ② 原生面在 FFI 层（`DynamicLibrary.open('libfoo.so')`），不在 MethodChannel 层。
+ * 把 ② 当成 ① 会永远挂起；把 ② 判成 T3 会漏掉"交叉编译原生库"这条正确路径。
+ *
+ * @param {Array<{file?:string,text?:string,pkg?:string}>} sources
+ * @returns {{hasFfi:boolean, hits:Array<{file:string|null,pkg:string|null,kind:string}>}}
+ */
+export function detectFfiSources(sources) {
+  const hits = [];
+  for (const s of sources ?? []) {
+    // 去掉块注释与整行注释，避免"注释里提了一句 DynamicLibrary"被当成真实 FFI 依赖。
+    const text = String(s?.text ?? '')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .split(/\r?\n/)
+      .filter((line) => !/^\s*\/\//.test(line))
+      .join('\n');
+    const importsFfi = /import\s+['"]dart:ffi['"]/.test(text);
+    const dynamicOpen = /DynamicLibrary\.(open|process)\s*\(/.test(text);
+    if (importsFfi || dynamicOpen) {
+      hits.push({
+        file: s?.file ?? null,
+        pkg: s?.pkg ?? null,
+        kind: dynamicOpen ? 'dynamic-library' : 'dart-ffi-import',
+      });
+    }
+  }
+  return { hasFfi: hits.length > 0, hits };
+}
+
+/**
+ * 平台接口默认实现审计（纯函数，可直接单测）。
+ *
+ * 联邦 hub 在 OHOS 上没有 ohos 平台实现注册时，会落到 platform_interface 的
+ * `static ... _instance = <Default>()` 默认值。默认实现决定"能否零改动跑"：
+ *
+ *   · 默认实现体抛 UnsupportedError / UnimplementedError → 该平台不被支持，
+ *     运行即抛（opus_flutter 的 OpusFlutterPlatformUnsupported）→ 不能判 T1；
+ *   · 默认实现体不抛、直接 return（pointer_interceptor 的 DefaultPointerInterceptor
+ *     返回 child）→ 纯 Dart 可用，且与 Android 同构（Android 也无原生实现）。
+ *
+ * 两条独立证据同时成立才给结论：① 存在静态默认实例赋值；② 默认类的方法体不抛。
+ * 缺任一条（found=false / throws=null）时调用方必须退回"未判定"，不得猜。
+ *
+ * @param {Array<{file?:string,text?:string}>} sources 平台接口包的全部 Dart 源码
+ */
+export function auditPlatformDefault(sources) {
+  const files = (sources ?? []).filter((s) => s?.text);
+  const all = files.map((s) => s.text).join('\n');
+  const assign = all.match(/static\s+[\w<>,?.]+\s+_instance\s*=\s*(?:new\s+)?([A-Z]\w*)\s*\(/);
+  if (!assign) {
+    return { found: false, defaultClass: null, throws: null, evidence: ['platform-interface-no-static-default'] };
+  }
+  const defaultClass = assign[1];
+  const clsIdx = all.search(new RegExp(`class\\s+${defaultClass}\\b`));
+  if (clsIdx < 0) {
+    return {
+      found: true, defaultClass, throws: null,
+      evidence: [`default-class=${defaultClass}`, 'default-class-body-not-found'],
+    };
+  }
+  const braceStart = all.indexOf('{', clsIdx);
+  let depth = 0;
+  let braceEnd = -1;
+  for (let i = braceStart; i < all.length; i += 1) {
+    if (all[i] === '{') depth += 1;
+    else if (all[i] === '}') {
+      depth -= 1;
+      if (depth === 0) { braceEnd = i; break; }
+    }
+  }
+  const body = braceEnd > braceStart ? all.slice(braceStart, braceEnd + 1) : '';
+  const throws = /throw\s+(?:new\s+)?(UnsupportedError|UnimplementedError|StateError)\b/.test(body);
+  return {
+    found: true,
+    defaultClass,
+    throws,
+    evidence: [`default-class=${defaultClass}`, throws ? 'default-body-throws' : 'default-body-returns'],
+  };
+}
+
+/**
+ * 联邦 hub 空 surface 的**唯一判型入口**：把证据映射成结论，四条互斥分支。
+ *
+ * 分支顺序即优先级，且每条都要求证据完备：
+ *   ① 默认实现存在且不抛 → T1（纯 Dart，与 Android 同构）
+ *   ② 存在 FFI 原生库 → T2-FFI（交叉编译 + 新建实现），比 ③ 更具体，故排在前
+ *   ③ 默认实现存在但抛异常 → T2-NOIMPL（默认是占位桩，必须新建实现）
+ *   ④ 其余（found=false / throws=null / 无 FFI）→ UNRESOLVED（证据不全，不得给结论）
+ *
+ * ★ 为什么把 ④ 单列：实测 l1_xiaozhi(opus_flutter) 与 l2_wonderous(pointer_interceptor)
+ *   都是联邦 hub + 空 surface，成因却相反。把「证据不全」与「需要实现」混成同一个 T2?，
+ *   会让 Gate 2 永远关不上，也会把「没做完」伪装成结论。
+ *
+ * @param {{found:boolean,throws:(boolean|null),defaultClass:string|null,evidence:string[]}} def
+ * @param {{hasFfi:boolean}} ffi
+ * @returns {"T1"|"T2-FFI"|"T2-NOIMPL"|"UNRESOLVED"}
+ */
+export function decideHubEmptySurface(def, ffi) {
+  if (def?.found && def.throws === false) return "T1";
+  if (ffi?.hasFfi) return "T2-FFI";
+  if (def?.found && def.throws === true) return "T2-NOIMPL";
+  return "UNRESOLVED";
+}
+/**
+ * 为"联邦 hub + 空 surface"的审计收集证据：平台接口源码 + hub/子包 FFI 源码。
+ *
+ * 平台接口包按 `<hub>_platform_interface` 定位；找不到再退回 hub 的
+ * `*_platform_interface` 直接依赖。两者都拿不到时 piSources 为空，
+ * auditPlatformDefault 会返回 found=false，从而不会误判 T1。
+ */
+async function gatherFederatedAuditSources(pkg, graph, fed, edges) {
+  const packages = graph?.packages ?? [];
+  const depNames = edges?.get?.(pkg.name) ?? [];
+  const piCandidates = [
+    `${pkg.name}_platform_interface`,
+    ...depNames.filter((n) => /_platform_interface$/.test(n)),
+  ];
+  let piPkg = null;
+  for (const name of piCandidates) {
+    piPkg = packages.find((p) => p.name === name) ?? null;
+    if (piPkg) break;
+  }
+  const piSources = piPkg?.srcDir ? await readPackageDartSources(piPkg.srcDir) : [];
+
+  const roots = [{ pkg: pkg.name, dir: pkg.srcDir }];
+  for (const child of fed.childPackages) {
+    const node = packages.find((p) => p.name === child);
+    if (node?.srcDir) roots.push({ pkg: child, dir: node.srcDir });
+  }
+  if (piPkg?.srcDir) roots.push({ pkg: piPkg.name, dir: piPkg.srcDir });
+
+  const ffiSources = [];
+  for (const r of roots) {
+    if (!r.dir) continue;
+    for (const f of await readPackageDartSources(r.dir)) ffiSources.push({ ...f, pkg: r.pkg });
+  }
+  return { piPkg, piSources, ffiSources };
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -1261,7 +1423,137 @@ export async function triagePackage(pkg, ctx) {
   // 护栏仍被显式检查，只是处置从 fail-all 改成 fail-one。
   if (fed.isHub && surface.nativeCalls.length === 0) {
     const never = classifyNeverEvidence({ decidedBy: 'hub-empty-surface' }, 'N10');
-    if (never.violation) return hubSurfaceUnresolvedResult(pkg, chain, surface, never);
+    if (never.violation) {
+      // N10 只禁止"据空 surface 直接判 T3"，不是禁止给结论。
+      // 空 surface 有三种成因，必须先区分再决定：FFI 层原生面 / 纯 Dart 默认实现 / 真的未定位。
+      const audit = await gatherFederatedAuditSources(pkg, graph, fed, packageEdges);
+      const def = auditPlatformDefault(audit.piSources);
+      const ffi = detectFfiSources(audit.ffiSources);
+      const kind = decideHubEmptySurface(def, ffi);
+
+      // ① 平台接口默认实现"不抛异常" → 纯 Dart 默认可用，与 Android 同构 → T1
+      if (kind === "T1") {
+        chain.push({
+          step: 'C→T1',
+          question: '联邦主包空 surface，但平台接口默认实现可用吗？',
+          answer: '可用（默认实现不抛异常）',
+          reasons: [
+            `platform_interface 的静态默认实例指向 ${def.defaultClass}（${def.evidence.join(' / ')}）`,
+            `${def.defaultClass} 的方法体不抛 UnsupportedError/UnimplementedError，直接返回`,
+            'OHOS 无 ohos 平台实现时落到该默认实现 —— 与 Android 同构（Android 亦无原生实现）',
+          ],
+        });
+        return {
+          package: pkg.name,
+          version: pkg.version,
+          type: 'T1',
+          typeLabel: '纯 Dart（平台接口默认实现可用，与 Android 同构）',
+          confidence: 'high',
+          decidedBy: 'platform-interface-default',
+          chain,
+          actions: [{
+            op: 'no-op',
+            note: `无需原生实现：OHOS 落到 ${def.defaultClass}（与 Android 同构）。`
+              + '若工程在 OHOS 上使用 PlatformView，需另评估该默认实现的语义是否足够（可能是 no-op）',
+          }],
+          gap: null,
+          blockers: [],
+          surface,
+          unresolved: false,
+          summary: `T1 纯 Dart 默认实现（${def.defaultClass} 不抛异常），与 Android 同构`,
+        };
+      }
+
+      // ② 存在 FFI 原生库 → T2：交叉编译 + 新建 <name>_ohos 平台实现
+      if (kind === "T2-FFI") {
+        const hitDesc = ffi.hits.slice(0, 6).map((h) => `${h.pkg ?? '?'}:${h.file}(${h.kind})`);
+        chain.push({
+          step: 'C→T2-FFI',
+          question: '联邦主包空 surface，但存在 FFI 原生库吗？',
+          answer: '存在',
+          reasons: [
+            `在 ${ffi.hits.length} 处源码命中 dart:ffi / DynamicLibrary：${hitDesc.join(', ')}`,
+            '原生面在 FFI 层而不是 MethodChannel 层，所以系统 API 提取为空不代表没有原生依赖',
+            '需为 OHOS 交叉编译该原生库，并新建 <name>_ohos 平台实现加载它',
+          ],
+        });
+        return {
+          package: pkg.name,
+          version: pkg.version,
+          type: 'T2',
+          typeLabel: 'FFI 原生库（需 OHOS 交叉编译 + 新建平台实现）',
+          confidence: 'medium',
+          decidedBy: 'ffi-native-library',
+          chain,
+          actions: [
+            {
+              op: 'create-ohos-implementation-package',
+              dependency: `${pkg.name}_ohos`,
+              note: `新建 ${pkg.name}_ohos，并在主包 pubspec 增加 platforms.ohos.default_package；`
+                + "实现里用 DynamicLibrary.open('lib<name>.so') 加载 OHOS 交叉编译产物",
+            },
+            {
+              op: 'cross-compile-native-lib',
+              target: [...new Set(ffi.hits.map((h) => h.pkg).filter(Boolean))].join(', ') || pkg.name,
+              note: '用 OHOS NDK（arm64）交叉编译原生库，产物随 har 打包；不得沿用 Android 预编译 .so',
+            },
+          ],
+          gap: {
+            kind: 'ffi-native-library',
+            capability: `${pkg.name} 的 FFI 原生库`,
+            note: '空 surface 是 FFI 层，不是"无原生能力"；需交叉编译 + 新建 ohos 实现',
+          },
+          blockers: [],
+          surface,
+          ffiEvidence: ffi.hits,
+          unresolved: false,
+          summary: `T2 FFI 原生库：需交叉编译 + 新建 ${pkg.name}_ohos 实现`,
+        };
+      }
+
+      // ③ 平台接口默认实现「抛异常」→ 默认只是占位桩，OHOS 上无可用实现 → T2：新建 <name>_ohos。
+      //    与 ② 的 FFI 不同：缺的是 MethodChannel 层实现，不需要交叉编译原生库。
+      //    throws=null / found=false 仍走未判定 —— 证据不全不得给结论（宁待定不误判）。
+      if (kind === "T2-NOIMPL") {
+        const hubAction = federatedHubAction(pkg);
+        chain.push({
+          step: "C→T2-NOIMPL",
+          question: "联邦主包空 surface，平台接口默认实现可用吗？",
+          answer: "不可用（默认实现直接抛异常）",
+          reasons: [
+            `platform_interface 的静态默认实例指向 ${def.defaultClass}（${def.evidence.join(" / ")}）`,
+            `${def.defaultClass} 的方法体抛 UnsupportedError/UnimplementedError/StateError`,
+            "默认实现只是占位桩：没有 ohos 平台实现时调用即抛，必须新建实现包",
+          ],
+        });
+        return {
+          package: pkg.name,
+          version: pkg.version,
+          type: "T2",
+          typeLabel: "联邦插件：需新建 ohos 实现包（默认实现为抛异常桩）",
+          confidence: "high",
+          decidedBy: "platform-interface-throws",
+          chain,
+          actions: [hubAction?.action ?? {
+            op: "create-ohos-implementation-package",
+            dependency: `${pkg.name}_ohos`,
+            note: `新建 ${pkg.name}_ohos，并在主包 pubspec 增加 platforms.ohos.default_package`,
+          }],
+          gap: {
+            kind: "missing-ohos-implementation",
+            capability: `${pkg.name} 的 ohos 平台实现`,
+            note: `${def.defaultClass} 是抛异常桩，OHOS 上无实现可用`,
+          },
+          blockers: [],
+          surface,
+          platformDefault: { class: def.defaultClass, throws: true, evidence: def.evidence },
+          unresolved: false,
+          summary: `T2 联邦插件：默认实现 ${def.defaultClass} 抛异常，需新建 ${pkg.name}_ohos`,
+        };
+      }
+
+      return hubSurfaceUnresolvedResult(pkg, chain, surface, never);
+    }
   }
 
   // N8 闸门：unknown 不得判 T3
@@ -2254,6 +2546,72 @@ export function runSelfTest() {
       want: [false, 'git-source', false, true],
     },
     {
+      // ★ 实测 l3_localsend（P-201）：工程 sdk ^3.11.0 / flutter ^3.47.0 在 3.50.0 上**是满足的**，
+      //   冲突来自 SDK 钉死 matcher 0.12.20 → analyzer>=13，而 dart_mappable_builder 4.8.0 要 <13。
+      //   此时必须判"换库"，且 upstream=false —— 记成上游不兼容等于把适配问题从分母里摘掉。
+      name: '求解失败但工程约束已被当前运行时满足 → dependency-conflict（换库），upstream=false',
+      got: (() => {
+        const g = applyDependencyGate(
+          computeGate2({ results: [{ type: 'T1' }], byType: { T1: 1 }, unresolved: [] }),
+          { ok: false, reason: 'pub-version-solving-failed',
+            evidence: 'So, because localsend_app depends on dart_mappable_builder 4.8.0 which depends on analyzer >=10.0.0 <13.0.0, version solving failed.' },
+          { env: { sdk: '^3.11.0', flutter: '^3.47.0' },
+            current: { frameworkVersion: '3.50.0+ohos-1.3.2', dartVersion: '3.14.0' },
+            runtimes: [{ ohosTag: '3.47.9-ohos-1.0.0', frameworkVersion: '3.47.9', dartVersion: '3.13.4', flutterTestPins: { testApi: '0.7.12', matcher: '0.12.20' } }] },
+        );
+        return [g.open, g.dependencyResolution.kind, g.dependencyResolution.upstream,
+          /analyzer 13/.test(g.nextAction), /换运行时无法解除/.test(g.dependencyResolution.reason)];
+      })(),
+      want: [false, 'dependency-conflict', false, true, true],
+    },
+    {
+      // ★ 实测 l1_osc：sdk 下界 2.0.0-dev.68 在当前 Dart 3.14 上必然失败，
+      //   但矩阵里有 Dart 2 运行时（3.7.12）—— 这是"版本没对上"，不是"上游写错"。
+      name: '空安全下界失败且矩阵有 Dart2 运行时 → runtime-version-mismatch（须先 probe），upstream=false',
+      got: (() => {
+        const g = applyDependencyGate(
+          computeGate2({ results: [{ type: 'T1' }], byType: { T1: 1 }, unresolved: [] }),
+          { ok: false, reason: 'pub-null-safety-floor',
+            evidence: 'The lower bound of "sdk: \'>=2.0.0-dev.68.0 <3.0.0\'" must be 2.12.0 or higher to enable null safety.\nThe current Dart SDK (3.14.0) only supports null safety.' },
+          { env: { sdk: '>=2.0.0-dev.68.0 <3.0.0' },
+            current: { frameworkVersion: '3.50.0', dartVersion: '3.14.0' },
+            runtimes: [{ ohosTag: '3.7.12-ohos-1.1.7', frameworkVersion: '3.7.12', dartVersion: null, dartMajor: 2, probeCommand: 'bin/flutter --version' }] },
+        );
+        return [g.dependencyResolution.kind, g.dependencyResolution.upstream,
+          /3\.7\.12/.test(g.nextAction), /probe|flutter --version/.test(g.nextAction)];
+      })(),
+      want: ['runtime-version-mismatch', false, true, true],
+    },
+    {
+      // 负向：矩阵里没有任何运行时能满足 → 只能说"运行时救不了"，不许编造候选 tag
+      name: '（负向）矩阵无候选 → runtime-version-unavailable，不得点名任何 tag',
+      got: (() => {
+        const g = applyDependencyGate(
+          computeGate2({ results: [{ type: 'T1' }], byType: { T1: 1 }, unresolved: [] }),
+          { ok: false, reason: 'pub-version-solving-failed', evidence: 'version solving failed.' },
+          { env: { sdk: '>=4.0.0 <5.0.0' },
+            current: { frameworkVersion: '3.50.0', dartVersion: '3.14.0' },
+            runtimes: [{ ohosTag: '3.50.0+ohos-1.3.2', frameworkVersion: '3.50.0', dartVersion: '3.14.0' }] },
+        );
+        return [g.dependencyResolution.kind, g.dependencyResolution.upstream,
+          /3\.50\.0\+ohos/.test(g.nextAction), /换掉该工程/.test(g.nextAction)];
+      })(),
+      want: ['runtime-version-unavailable', false, false, true],
+    },
+    {
+      // 负向：没有 environment 时不得改判（沿用旧结论），否则等于凭空猜运行时
+      name: '（负向）无 environment → 仍是 legacy version-solving（upstream=true）',
+      got: (() => {
+        const g = applyDependencyGate(
+          computeGate2({ results: [{ type: 'T1' }], byType: { T1: 1 }, unresolved: [] }),
+          { ok: false, reason: 'pub-version-solving-failed', evidence: 'version solving failed.' },
+          { env: {}, current: { frameworkVersion: '3.50.0', dartVersion: '3.14.0' }, runtimes: [] },
+        );
+        return [g.dependencyResolution.kind, g.dependencyResolution.upstream];
+      })(),
+      want: ['version-solving', true],
+    },
+    {
       // 负向：依赖解析正常时，闸门结论一个字都不许改
       name: '（负向）depsResolved.ok=true → Gate2 原样返回，不注入 dependencyResolution',
       got: (() => {
@@ -2437,6 +2795,115 @@ export function runSelfTest() {
     };
   });
 
+  // ── 联邦 hub 空 surface 审计（HUB）：纯 Dart 默认 / FFI / 未定位 三分 ──
+  //
+  // ★ 实跑 l1_xiaozhi（opus_flutter）与 l2_wonderous（pointer_interceptor）暴露：
+  //   两者都是联邦 hub 且系统 API 提取为空，但成因完全不同 —— 一个要交叉编译原生库，
+  //   一个纯 Dart 默认实现即可。把两者都挂成 T2? 会让 Gate 2 永远关不上。
+  const HUB_DEFAULT_OK = [
+    'abstract class PointerInterceptorPlatform extends PlatformInterface {',
+    '  static PointerInterceptorPlatform _instance = DefaultPointerInterceptor();',
+    '}',
+    'class DefaultPointerInterceptor extends PointerInterceptorPlatform {',
+    '  Widget buildWidget({required Widget child, bool debug = false, Key? key}) {',
+    '    return child;',
+    '  }',
+    '}',
+  ].join('\n');
+  const HUB_DEFAULT_THROWS = [
+    'abstract class OpusFlutterPlatform extends PlatformInterface {',
+    '  static OpusFlutterPlatform _instance = new OpusFlutterPlatformUnsupported();',
+    '  Future<dynamic> load() { throw UnimplementedError("load() has not been implemented."); }',
+    '}',
+    'class OpusFlutterPlatformUnsupported extends OpusFlutterPlatform {',
+    '  Future<dynamic> load() { throw new UnsupportedError("Automatic loading is not supported!"); }',
+    '}',
+  ].join('\n');
+  const hubAuditCases = [
+    {
+      name: '平台接口默认实现不抛异常 → throws=false（pointer_interceptor 形状）',
+      got: (() => { const d = auditPlatformDefault([{ file: 'pi.dart', text: HUB_DEFAULT_OK }]); return [d.found, d.defaultClass, d.throws]; })(),
+      want: [true, 'DefaultPointerInterceptor', false],
+    },
+    {
+      name: '平台接口默认实现抛 UnsupportedError → throws=true（opus_flutter 形状）',
+      got: (() => { const d = auditPlatformDefault([{ file: 'pi.dart', text: HUB_DEFAULT_THROWS }]); return [d.found, d.defaultClass, d.throws]; })(),
+      want: [true, 'OpusFlutterPlatformUnsupported', true],
+    },
+    {
+      name: '无静态默认实例 → found=false，throws=null（不得据此判 T1，负向）',
+      got: (() => { const d = auditPlatformDefault([{ file: 'pi.dart', text: 'class Foo { void x() {} }' }]); return [d.found, d.throws]; })(),
+      want: [false, null],
+    },
+    {
+      name: '默认类体找不到 → throws=null（证据不全，不得当 false 用，负向）',
+      got: (() => { const d = auditPlatformDefault([{ file: 'pi.dart', text: 'static Foo _instance = new Bar();' }]); return [d.found, d.throws]; })(),
+      want: [true, null],
+    },
+    {
+      name: 'DynamicLibrary.open 命中 FFI（opus_flutter_windows 形状）',
+      got: detectFfiSources([{ file: 'w.dart', text: "return DynamicLibrary.open('libopus.so');" }]).hasFfi,
+      want: true,
+    },
+    {
+      name: "import 'dart:ffi' + DynamicLibrary.process 命中 FFI（opus_flutter_ios 形状）",
+      got: detectFfiSources([{ file: 'i.dart', text: "import 'dart:ffi';\nFuture<dynamic> load() async { return DynamicLibrary.process(); }" }]).hasFfi,
+      want: true,
+    },
+    {
+      name: '普通 Dart 文件无 FFI → hasFfi=false（负向）',
+      got: detectFfiSources([{ file: 'x.dart', text: "import 'package:flutter/widgets.dart';\nclass A {}" }]).hasFfi,
+      want: false,
+    },
+    {
+      name: '注释里的 DynamicLibrary 不算 FFI（负向，防误判 T2）',
+      got: detectFfiSources([{ file: 'c.dart', text: "// 旧实现曾用 DynamicLibrary.open('libx.so')\nclass A {}" }]).hasFfi,
+      want: false,
+    },
+    {
+      // 判型入口必须与 4 个 helper 连起来测：只测 helper 不测分支，等于没测。
+      name: `判型：默认实现可用 + 无 FFI → T1（${decideHubEmptySurface({ found: true, throws: false }, { hasFfi: false })}）`,
+      got: decideHubEmptySurface({ found: true, throws: false, defaultClass: "D", evidence: [] }, { hasFfi: false }),
+      want: "T1",
+    },
+    {
+      name: `判型：默认抛异常但存在 FFI → T2-FFI 优先（${decideHubEmptySurface({ found: true, throws: true }, { hasFfi: true })}）`,
+      got: decideHubEmptySurface({ found: true, throws: true, defaultClass: "D", evidence: [] }, { hasFfi: true }),
+      want: "T2-FFI",
+    },
+    {
+      name: `判型：默认抛异常且无 FFI → T2-NOIMPL（${decideHubEmptySurface({ found: true, throws: true }, { hasFfi: false })}）`,
+      got: decideHubEmptySurface({ found: true, throws: true, defaultClass: "D", evidence: [] }, { hasFfi: false }),
+      want: "T2-NOIMPL",
+    },
+    {
+      name: `判型：found=false 且无 FFI → UNRESOLVED（负向：证据不全不得给结论）`,
+      got: decideHubEmptySurface({ found: false, throws: null, defaultClass: null, evidence: [] }, { hasFfi: false }),
+      want: "UNRESOLVED",
+    },
+    {
+      name: `判型：throws=null 且无 FFI → UNRESOLVED（负向：默认类体找不到不得当 false）`,
+      got: decideHubEmptySurface({ found: true, throws: null, defaultClass: "D", evidence: [] }, { hasFfi: false }),
+      want: "UNRESOLVED",
+    },
+    {
+      name: `判型：缺 def 参数也不得崩、按证据不全处理（负向）`,
+      got: decideHubEmptySurface(undefined, undefined),
+      want: "UNRESOLVED",
+    },
+  ];
+  const hubAuditResults = hubAuditCases.map((c) => {
+    const pass = JSON.stringify(c.got) === JSON.stringify(c.want);
+    return {
+      assertion: 'HUB',
+      desc: c.name,
+      expectThrow: false,
+      didThrow: false,
+      pass,
+      error: pass ? null : `got=${JSON.stringify(c.got)} want=${JSON.stringify(c.want)}`,
+    };
+  });
+
   const results = cases.map((c) => {
     let threw = false;
     let err = null;
@@ -2457,7 +2924,7 @@ export function runSelfTest() {
     };
   });
 
-  const all = [...results, ...structuralResults, ...candidateResults, ...t1BranchResults, ...t1TransResults, ...t1FfiResults, ...desktopResults, ...gateResults, ...unreachResults];
+  const all = [...results, ...structuralResults, ...candidateResults, ...t1BranchResults, ...t1TransResults, ...t1FfiResults, ...desktopResults, ...hubAuditResults, ...gateResults, ...unreachResults];
   return {
     total: all.length,
     pass: all.filter((r) => r.pass).length,
@@ -2490,8 +2957,74 @@ export function runSelfTest() {
  * @param {{results: object[], byType: object, unresolved: object[]}} st
  * @returns {{open:boolean, emptyScan:boolean, coverage:number|null, reason:string, nextAction:string}}
  */
-export function explainDependencyBlock(deps) {
+/**
+ * P-201：把 assessPubEnv 的结论翻成依赖闸门的归因。
+ *
+ * 只有当"工程的 environment 能落到矩阵上"时才返回；判不了（unknown）返回 null，
+ * 让调用方走原有分支 —— 宁可沿用旧结论，也不许凭空说"换某个版本就好了"。
+ */
+export function runtimeVerdict(assessment, evidenceLine = '') {
+  if (!assessment || !assessment.decision || assessment.decision === 'unknown') return null;
+  const ev = String(evidenceLine || '').slice(0, 300);
+  const pins = (assessment.candidates ?? [])
+    .find((c) => c.pins)?.pins ?? null;
+  switch (assessment.decision) {
+    case 'library-swap-required':
+      return {
+        kind: 'dependency-conflict',
+        upstream: false,
+        reason: assessment.reason
+          + (pins ? `；候选运行时同样钉 test_api ${pins.testApi} / matcher ${pins.matcher}，换运行时无法解除 SDK 侧约束` : ''),
+        evidenceLine: ev,
+        nextAction: '把冲突的构建器/分析器包整体升到 analyzer 13 世代（例如 dart_mappable_builder ≥4.9.1、freezed ≥4.0.1），'
+          + '而不是换 Flutter 版本；升级后用 node scripts/runtime_matrix.mjs --match --pubspec <pubspec> 复核',
+        runtimeAssessment: assessment,
+      };
+    case 'runtime-switch-possible':
+      return {
+        kind: 'runtime-version-mismatch',
+        upstream: false,
+        reason: assessment.reason,
+        evidenceLine: ev,
+        nextAction: `切到 ${assessment.candidates[0].ohosTag}（Dart ${assessment.candidates[0].dartVersion}）后重跑 pub get；`
+          + '该运行时在 API 26 上的构建是否验证过见 references/runtimes.json 的 apiLevelsVerified',
+        runtimeAssessment: assessment,
+      };
+    case 'runtime-switch-needs-probe':
+      return {
+        kind: 'runtime-version-mismatch',
+        upstream: false,
+        reason: assessment.reason,
+        evidenceLine: ev,
+        nextAction: `先 probe 候选运行时拿到准确 Dart 版本（${assessment.candidates[0]?.probeCommand ?? 'bin/flutter --version'}），`
+          + `满足约束后再切到 ${assessment.candidates[0].ohosTag}`,
+        runtimeAssessment: assessment,
+      };
+    case 'runtime-unavailable':
+      return {
+        kind: 'runtime-version-unavailable',
+        upstream: false,
+        reason: assessment.reason + ' —— 这是"没有可用运行时"，不是"上游代码写错了"',
+        evidenceLine: ev,
+        nextAction: '换用同能力但约束更宽的库版本，或把上游 SDK 约束收窄到矩阵覆盖范围；'
+          + '若确认无法替换，须在基准集里换掉该工程，不得记成上游不兼容从分母里摘掉',
+        runtimeAssessment: assessment,
+      };
+    default:
+      return null;
+  }
+}
+
+export function explainDependencyBlock(deps, ctx = {}) {
   if (!deps || deps.ok !== false) return null;
+  // ★ P-201：求解失败到底该"换运行时"还是"换库"，由工程自己的 environment 决定。
+  //   实测 l3_localsend：sdk ^3.11.0 / flutter ^3.47.0 在 3.50.0(Dart 3.14.0) 上是满足的，
+  //   冲突来自 SDK 钉死的 matcher 0.12.20 → test>=1.31.2 → analyzer>=13，而
+  //   dart_mappable_builder 4.8.0 要 analyzer<13。此时换 3.47.9 也没用（同样钉 matcher 0.12.20），
+  //   唯一出路是把 codegen 升到 analyzer 13 世代 —— 所以不能一律记"上游不兼容"。
+  const assessment = ctx.env || ctx.runtimes
+    ? assessPubEnv({ env: ctx.env ?? {}, current: ctx.current ?? {}, runtimes: ctx.runtimes ?? [] })
+    : null;
   const ev = String(deps.evidence ?? '');
   const lastLine = ev.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).pop() ?? '';
   // ★ P-200：求解失败原文点名了 *_ohos / *_harmonyos 适配包 —— 冲突发生在适配包与主包之间，
@@ -2514,6 +3047,8 @@ export function explainDependencyBlock(deps) {
     };
   }
   if (deps.reason === 'pub-version-solving-failed' || /version solving failed/i.test(ev)) {
+    const resolved = runtimeVerdict(assessment, lastLine);
+    if (resolved) return resolved;
     return {
       kind: 'version-solving',
       upstream: true,
@@ -2527,6 +3062,8 @@ export function explainDependencyBlock(deps) {
   //   The current Dart SDK (3.14.0) only supports null safety.
   //   这与 version solving 是两类上游问题，但都属于"鸿蒙适配之前就编不过"。
   if (deps.reason === 'pub-null-safety-floor' || /only supports null safety|must be 2\.12\.0/i.test(ev)) {
+    const resolved = runtimeVerdict(assessment, ev.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(-3).join(' '));
+    if (resolved) return resolved;
     return {
       kind: 'dart-sdk-null-safety-floor',
       upstream: true,
@@ -2580,8 +3117,8 @@ export function explainDependencyBlock(deps) {
  *   判型证据天然不足 —— 此时闸门一律不得开，且原因必须指向真正的失败类别，
  *   不能让人去"恢复网络重跑"（实测 l2_mhabit 的网络是好的，失败是版本冲突）。
  */
-export function applyDependencyGate(gate, deps) {
-  const block = explainDependencyBlock(deps);
+export function applyDependencyGate(gate, deps, ctx = {}) {
+  const block = explainDependencyBlock(deps, ctx);
   if (!block) return gate;
   return {
     ...gate,
@@ -3014,7 +3551,36 @@ async function mainFn() {
   for (const r of results) {
     if (byType[r.type] != null) byType[r.type] += 1;
   }
-  const gate2 = applyDependencyGate(computeGate2({ results, byType, unresolved }), graph.depsResolved);
+  // ★ P-201：把工程自己的 environment 与当前运行时交给依赖闸门 —— 只有这两样都在，
+  //   "该换运行时还是该换库"才有依据；缺任何一样就退回旧结论，不许猜。
+  const runtimeDoc = await readJson(path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'references', 'runtimes.json'));
+  // graph 里的 flutter 版本可能因为 doctor 闸门未开而是 null（实测 l3_localsend 的存档就是），
+  // 这时从 Flutter 安装目录已落盘的 bin/cache/flutter.version.json 兜底 —— 仍是只读。
+  let currentDart = graph.flutter?.dartSdkVersion ?? null;
+  let currentFw = graph.flutter?.frameworkVersion ?? null;
+  let versionSource = currentDart ? 'project-graph' : null;
+  if (!currentDart) {
+    let binPath = graph.flutter?.path ?? null;
+    if (!binPath) {
+      const rf = await resolveFlutter({ cwd: graph.project?.dir ?? process.cwd() });
+      binPath = rf?.path ?? null;
+      if (rf?.path) versionSource = 'resolveFlutter';
+    }
+    const cacheVer = await readFlutterCacheVersion(binPath);
+    currentFw = currentFw ?? cacheVer?.frameworkVersion ?? null;
+    currentDart = currentDart ?? cacheVer?.dartVersion ?? null;
+    versionSource = versionSource ?? cacheVer?.source ?? null;
+  }
+  const runtimeCtx = {
+    env: graph.project?.environment ?? {},
+    current: {
+      frameworkVersion: currentFw,
+      dartVersion: currentDart,
+      versionSource,
+    },
+    runtimes: runtimeDoc?.value?.runtimes ?? [],
+  };
+  const gate2 = applyDependencyGate(computeGate2({ results, byType, unresolved }), graph.depsResolved, runtimeCtx);
 
   const payload = {
     schema: 'flutter-ohos-expert/triage@1',

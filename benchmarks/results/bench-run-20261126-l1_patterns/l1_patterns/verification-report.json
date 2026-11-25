@@ -1,0 +1,267 @@
+{
+  "schema": "flutter-ohos-expert/verify-device@1",
+  "generatedAt": "2026-11-25T18:01:00.376Z",
+  "platform": {
+    "platform": "openharmony",
+    "arch": "arm64",
+    "isMac": false,
+    "isWin": false,
+    "isLinux": false,
+    "isOhosHost": true,
+    "nativeDeviceHost": true,
+    "emulatorSupported": false,
+    "emulatorNote": null
+  },
+  "project": "/tmp/cand/p3/app",
+  "bundleName": "com.mangirdaskazlauskas.flutter_design_patterns",
+  "tools": {
+    "hdc": "/storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc",
+    "uitest": "hdc shell uitest",
+    "hilog": "hdc shell hilog"
+  },
+  "sdk": {
+    "root": "/storage/Users/currentUser/command-line-tools/sdk",
+    "hitLayer": "PATH 反推（hvigorw 上溯）"
+  },
+  "treeScope": {
+    "matched": true,
+    "reason": "ok",
+    "windows": [
+      {
+        "hostWindowId": "9",
+        "bundles": [
+          "com.ohos.sceneboard"
+        ],
+        "nodes": 313
+      },
+      {
+        "hostWindowId": "11",
+        "bundles": [
+          "com.ohos.sceneboard"
+        ],
+        "nodes": 182
+      },
+      {
+        "hostWindowId": "27",
+        "bundles": [
+          "com.ohos.sceneboard"
+        ],
+        "nodes": 94
+      },
+      {
+        "hostWindowId": "470",
+        "bundles": [
+          "com.mangirdaskazlauskas.flutter_design_patterns"
+        ],
+        "nodes": 53
+      },
+      {
+        "hostWindowId": "",
+        "bundles": [],
+        "nodes": 1
+      }
+    ]
+  },
+  "summary": {
+    "total": 13,
+    "pass": 9,
+    "warn": 0,
+    "fail": 1,
+    "skip": 3,
+    "criticalFailed": [],
+    "criticalSkipped": [],
+    "substitutedSkips": [
+      "V2←V2c",
+      "V2b←V2c"
+    ],
+    "gateOpen": true
+  },
+  "checks": [
+    {
+      "id": "V1",
+      "cls": "device",
+      "title": "设备连接（hdc list targets）",
+      "status": "pass",
+      "critical": true,
+      "detail": "1 个目标：127.0.0.1:38381",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc list targets\nexit=0\nstdout: 127.0.0.1:38381",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V2",
+      "cls": "device",
+      "title": "签名材料 SPKI 一致性",
+      "status": "skip",
+      "critical": true,
+      "detail": "无法导出 p12 公钥，SPKI 比对跳过（不判通过）。证书侧：default_MyApplicationI2N-ov7ZD3FZxit__mTtQuOR7WC0uSY36PWyeShdmRI.cer=9c7731c3/07e36073/8f8965ec、default_ohos_1JHdaHBzLM-9wiIkgq1W_caerkwYQExsaRSVWJ01V0I=.cer=9c7731c3/07e36073/526cbcf5、default_ohos_4x8GRAtdVUCUp5KIAXv4bp30z_cWfLuhFvIxaE533BQ=.cer=9c7731c3/07e36073/831fcd87、default_ohos_5I-Sd3v3JYcCVtfNtL3MWMJLdCvsNIbT37wEH_wbqWE=.cer=9c7731c3/07e36073/35749cdb、default_ohos_8OnfGDCByy0UIXZj7VOzgtcKD0mYyQViSiqewJf4o3U=.cer=9c7731c3/07e36073/72e564a6、default_ohos_EPev6I9fA6ueEmhqXyQFIcRUlPLPJYt6qo7m0EsO8-8=.cer=9c7731c3/07e36073/24349277、default_ohos_FVrcpblQP0TtgvDQGi0ZzA87X0JyRx-ulXwfH-NrZxg=.cer=9c7731c3/07e36073/b9b9bb8c、default_ohos_KuzamnoVrMAJI5jcLh6mvh25J3VdqtBmQT7wUGMrlNU=.cer=9c7731c3/07e36073/ebcdc160、default_ohos_MEPotgNlMTFgoPohx9C3oCyGX6h7hUjbb4GLNj-QuIs=.cer=9c7731c3/07e36073/84f53b49、default_ohos_MRv47aWx1uOVLO4RMyeagt8B8Kwxq024Gbp8LOfF0J8=.cer=9c7731c3/07e36073/3ce0636f、default_ohos_OU8BRfA6EqpjCu66acUWwlyrfdYG7zw08cLEdO9-KTs=.cer=9c7731c3/07e36073/dde9327b、default_ohos_PO5b6FKFLSGNeNpLI9MH5Z8NFvnb_dcJZ5U5UIQKLZQ=.cer=9c7731c3/07e36073/f874319f、default_ohos_To-swNU0bfrZVyBH43hqnsv11NHCtnyyr63l5PBpTcI=.cer=9c7731c3/07e36073/39adf87a、default_ohos__8VMdQ96H62KffxOhBF4bwI8XpBnSdHqz8JF_h8BKTo=.cer=9c7731c3/07e36073/b73239f2、default_ohos_c4Wi_TlPmHYosXM-EZ1BV3aSem5BGIcarRNgae_qqeY=.cer=9c7731c3/07e36073/847cbb64、default_ohos_ktv_42_OAmspkq8rdtEQ-bOsI0IAhF0fJ8F2JYch0Jc=.cer=9c7731c3/07e36073/27919fa5、default_ohos_lt5fBAW4zew8g1o0V_LSeheAne8PYbOmOFQK-P4zmFw=.cer=9c7731c3/07e36073/3e2b2b9f、default_ohos_nNHt4p__AlHtG2JsaxUtoPFN_8rISWZU6K6L7-25aMU=.cer=9c7731c3/07e36073/1adcd018、default_ohos_vmeRZq1x2sYFuO6ftl7dDK3KmCePRNsq_rcUJAoRdzs=.cer=9c7731c3/07e36073/54d583e0、default_ohos_w66m1eMgcBtATbn74KBl0TPez-MGxREhhLxOBCbr4oQ=.cer=9c7731c3/07e36073/fce6628d、default_ohos_xQyXKpbiDCspuR6iStl7Q4qvVlpz-yljgsxftn91uFg=.cer=9c7731c3/07e36073/ad004d23、default_ohos_yaUZuZXQd7lDNCIIPp6_ZtHGZATSAuBmJejxoMSj-FM=.cer=9c7731c3/07e36073/9873825b、default_ohos_zAINUw3kncT9NlbnNwMZNhylnzH3GJ0GaTf3FbAL-8E=.cer=9c7731c3/07e36073/be5840a9。设 $OHOS_P12_PASSWORD 后可完成比对。",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": 3674,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V2b",
+      "cls": "device",
+      "title": "签名产物自洽（verify-app + profile bundleName）",
+      "status": "skip",
+      "critical": true,
+      "detail": "在 hdc 同级 lib、SDK default 与版本目录下均找不到 hap-sign-tool.jar，无法验证签名产物",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": 1316,
+      "substitutes": [
+        "V2"
+      ],
+      "nextActions": []
+    },
+    {
+      "id": "V3",
+      "cls": "device",
+      "title": "安装 hap（hdc install -r）",
+      "status": "pass",
+      "critical": true,
+      "detail": "已安装 entry-default-signed.hap",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc install -r /tmp/cand/p3/app/build/ohos/hap/entry-default-signed.hap\nexit=0\nstdout: [Info]App install path:/tmp/cand/p3/app/build/ohos/hap/entry-default-signed.hap msg:install bundle successfully. \nAppMod finish",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V2c",
+      "cls": "device",
+      "title": "签名证据替代（构建产物 signed + 安装成功）",
+      "status": "pass",
+      "critical": true,
+      "detail": "build.json 标记 1 个已签名 hap，且 V3 安装成功；不等于独立验签，但足以排除\"签名无效\"这一分支",
+      "evidence": "来源：/tmp/cand/p3/app/.flutter-ohos/build.json\nhapArtifacts=1，signed=1\n  build/ohos/hap/entry-default-signed.hap（? bytes）",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [
+        "V2",
+        "V2b"
+      ],
+      "nextActions": []
+    },
+    {
+      "id": "V4",
+      "cls": "device",
+      "title": "冷启动（aa start）",
+      "status": "pass",
+      "critical": true,
+      "detail": "已启动 com.mangirdaskazlauskas.flutter_design_patterns/EntryAbility",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell aa start -b com.mangirdaskazlauskas.flutter_design_patterns -a EntryAbility\nexit=0\nstdout: start ability successfully.",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V5",
+      "cls": "device",
+      "title": "冷启 5s 后进程存活",
+      "status": "pass",
+      "critical": true,
+      "detail": "pid=25912",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell pidof com.mangirdaskazlauskas.flutter_design_patterns\nexit=0\nstdout: 25912",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V5b",
+      "cls": "device",
+      "title": "应用信息可读（bm dump）",
+      "status": "pass",
+      "critical": false,
+      "detail": "bm dump 成功",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell bm dump -n com.mangirdaskazlauskas.flutter_design_patterns\nexit=0\nstdout: com.mangirdaskazlauskas.flutter_design_patterns:\n{\n    \"appId\": \"com.mangirdaskazlauskas.flutter_design_patterns_BAqkSXFBFR9qjIGcsY3xLrZuIsMrFXgRfCD4g4Z3eYKYqtd5RwBKpVMFyWLlZLz5EcChRRZkpjVZzjUYUcbeNyo=\",\n    \"appIdentifier\": \"6918748681330606997\",\n    \"appIndex\": 0,\n    \"applicationInfo\": {\n        \"GWPAsanEnabled\": false,\n        \"accessTokenId\": 537186930,\n        \"accessTokenIdEx\": 34896925298,\n        \"accessible\": false,\n        \"allowAppRunWhenDeviceFirstLocked\": false,\n        \"allowArkTsLargeHeap\": false,",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V6",
+      "cls": "device",
+      "title": "日志免疫检查（hilog 模式匹配）",
+      "status": "pass",
+      "critical": true,
+      "detail": "无致命模式命中（0 条 warn）",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell hilog -x\nexit=0\nstdout: 11-21 22:30:52.376     0     0 I I00000/HiLog: ========Zeroth log of type: init\n11-21 22:30:52.293   628   628 I I02C01/hmos_cust_carrier_mount/CustCarrierMount: MountCarrierToShared start\n11-21 22:30:52.293   628   628 I I02C01/hmos_cust_carrier_mount/CustCarrierMount: success to mount carrier to shared\n11-21 22:30:52.293   628   628 I I02C01/hmos_cust_carrier_mount/CustCarrierMount: MountCarrierToShared start\n11-21 22:30:52.293   628   628 I I02C01/hmos_cust_carrier_mount/CustCarrierMount: success to mount ANCO_APP_DATA to shared\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LIGHT_SENSOR: AlsGetDetailInfo: readBytes fail, readBytes 12\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LIGHT_SENSOR: AlsGetDetailInfo: readBytes fail, readBytes 13\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/fc_params.xml\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/gru_params.xml\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/rotate_conv1.xml\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/rotate_mobile1.xml\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/rotate_mobile2_depthwise.xml\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/rotate_mobile3.xml\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/fc_params_unlevel.xml\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/gru_params_unlevel.xml",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V7",
+      "cls": "device",
+      "title": "控件树可达性（uitest dumpLayout）",
+      "status": "pass",
+      "critical": true,
+      "detail": "被测窗口 53 个节点，含 XComponent（Flutter 视图已挂载）",
+      "evidence": "{\"attributes\":{\"abilityName\":\"EntryAbility\",\"accessibilityId\":\"0\",\"backgroundColor\":\"#00000000\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[475,292][2405,1579]\",\"bundleName\":\"com.mangirdaskazlauskas.flutter_design_patterns\",\"checkable\":\"false\",\"checked\":\"false\",\"clickable\":\"false\",\"clip\":\"false\",\"description\":\"\",\"displayId\":\"0\",\"enabled\":\"true\",\"focused\":\"true\",\"hashcode\":\"470:0\",\"hierarchy\":\"ROOT470\",\"hint\":\"\",\"hitTestBehavior\":\"HitTestMode.Default\",\"hostWindowId\":\"470\",\"id\":\"\",\"key\":\"\",\"longClickable\":\"false\",\"opacity\":\"1.000000\",\"origBounds\":\"[475,292][2405,1579]\",\"originalText\":\"\",\"pagePath\":\"pages/Index\",\"scrollable\":\"false\",\"selected\":\"false\",\"text\":\"\",\"type\":\"root\",\"visible\":\"true\",\"zIndex\":\"0\"},\"children\":[{\"attributes\":{\"accessibilityId\":\"2\",\"backgroundColor\":\"#FFE5E5EA\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[475,292][2405,1579]\",\"checkable\":\"false\",\"checked\":\"false\",\"clickable\":\"false\",\"clip\":\"false\",\"description\":\"\",\"displayId\":\"0\",\"enabled\":\"true\",\"focused\":\"false\",\"hashcode\":\"470:2\",\"hierarchy\":\"ROOT470,0\",\"hint\":\"\",\"hitTestBehavior\":\"HitTestMode.Default\",\"hostWindowId\":\"470\",\"id\":\"\",\"key\":\"\",\"longClickable\":\"false\",\"opacity\":\"1.000000\",\"origBounds\":\"[475,292][2405,1579]\",\"originalText\":\"\",\"scrollable\":\"false\",\"selected\":\"false\",\"text\":\"\",\"type\":\"ContainerModal\",\"visible\":\"true\",\"zIndex\":\"0\"},\"children\":[{\"attributes\":{\"accessibilityId\":\"4\",\"backgroundColor\":\"#00000000\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[475,292][2405,1\n窗口清单：win=9(com.ohos.sceneboard,313节点)；win=11(com.ohos.sceneboard,182节点)；win=27(com.ohos.sceneboard,94节点)；win=470(com.mangirdaskazlauskas.flutter_design_patterns,53节点)；win=-(?,1节点)",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V8",
+      "cls": "device",
+      "title": "截图留证（snapshot_display）",
+      "status": "pass",
+      "critical": false,
+      "detail": "已截图到设备 /data/local/tmp/verify.jpeg；拉回：hdc file recv /data/local/tmp/verify.jpeg ./verify.jpeg",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell snapshot_display -f /data/local/tmp/verify.jpeg\nexit=0\nstdout: fileType: \nprocess: display 0, file type: jpeg, width: 2880, height: 1920\nfileType: jpeg\nsnapshot: pixel format is: 3\nsnapshot: convert rgba8888 to rgb888 successfully.\n",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V9",
+      "cls": "device",
+      "title": "用例级结果（[E2E] 协议）",
+      "status": "skip",
+      "critical": false,
+      "detail": "hilog 中没有 [E2E] 行 —— 应用未按协议打印用例结果，功能完备度无法计算",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V10",
+      "cls": "device",
+      "title": "外部探针功能验证（feature-manifest）",
+      "status": "fail",
+      "critical": false,
+      "detail": "8 个功能点：PASS 4 / FAIL 4；失败：F04、F06、F07、F08；已交由 e2e-probe 复核",
+      "evidence": "F01 PASS 2558ms :: ok\nF02 PASS 2591ms :: ok\nF03 PASS 2606ms :: ok\nF04 FAIL 2582ms :: 点击定位失败：{\"text\":\"Abstract Factory\"}\nF05 PASS 2589ms :: ok\nF06 FAIL 5075ms :: 控件树里找不到被测应用窗口（控件树里没有 bundleName=com.mangirdaskazlauskas.flutter_design_patterns 的窗口）—— 拒绝在别家窗口上执行点击\nF07 FAIL 2590ms :: 控件树里找不到被测应用窗口（控件树里没有 bundleName=com.mangirdaskazlauskas.flutter_design_patterns 的窗口）—— 拒绝在别家窗口上执行点击\nF08 FAIL 2487ms :: 控件树里找不到被测应用窗口（控件树里没有 bundleName=com.mangirdaskazlauskas.flutter_design_patterns 的窗口）—— 拒绝在别家窗口上执行点击",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    }
+  ],
+  "conclusion": "verified",
+  "gate": {
+    "id": "Gate4(device)",
+    "name": "设备验证",
+    "open": true,
+    "reason": "安装 / 冷启 / 日志免疫 / 控件树 四项关键检查全部通过；等价替代：V2←V2c、V2b←V2c（被替代项未执行，由后者提供证据）",
+    "substitutions": [
+      "V2←V2c",
+      "V2b←V2c"
+    ],
+    "nextAction": "生成评测报告：node scripts/eval_report.mjs --dir /tmp/cand/p3/app/.flutter-ohos --project /tmp/cand/p3/app"
+  }
+}

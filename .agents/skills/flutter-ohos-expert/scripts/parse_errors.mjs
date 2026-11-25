@@ -148,6 +148,14 @@ const PATTERNS = [
     fix: '把主包回退到与适配包同期版本，并用 dependency_overrides 钉住 platform_interface；例如 geolocator 14.1.2 → 12.0.0 + geolocator_platform_interface: 4.1.1。或 fork 适配包按新接口改。见 P-121。',
   },
   {
+    id: 'target-platform-ohos-exhaustive-switch',
+    stage: 'dart',
+    re: /(?:not exhaustively matched[\s\S]{0,240}?TargetPlatform\.ohos|doesn't match 'TargetPlatform\.ohos'|(?:missing|no)[^\n]{0,40}(?:case|match)[^\n]{0,40}TargetPlatform\.ohos)/i,
+    filePattern: '.dart',
+    cause: 'OHOS 版 Flutter 给 TargetPlatform 枚举加了 ohos 值。三方包（实测 material_ui 1.11.1，37 个文件）里的穷尽 switch 没有 ohos 分支，于是同一个包在 Android/iOS 能编、在鸿蒙编不过。这是依赖未适配鸿蒙枚举扩展，不是业务代码写错。',
+    fix: '三条路按代价排序：① 换用不再穷尽 switch 的依赖版本（先查 pub 是否已发新版）；② 用 dependency_overrides 指向修好 TargetPlatform.ohos 的 fork；③ 在阶段 4 用确定性补丁给依赖补 case。三种都要在 pubspec 里留 provenance，不许改完不记录。',
+  },
+  {
     id: 'dart-compile',
     stage: 'dart',
     re: /(?:Error: [^.]*?(?:isn't defined|not found|is not a subtype)|Compiler message:)/i,
@@ -302,6 +310,45 @@ function classify(blockText, loc) {
 }
 
 /**
+ * 指纹库两级索引。
+ *
+ * ★ 为什么需要两级：库里的种子条目由 PATTERNS 导出，只有 id/pattern 没有 fp
+ *   （fp 由 stage|code|归一化消息|filePattern 计算，种子没有消息原文，算不出来）。
+ *   只按 fp 建索引，已知模式的命中率恒为 0 —— 指针"越用越快"就永远不成立。
+ *   所以 fp 精确命中优先，patternId|filePattern|code 兜底。
+ */
+export function indexFingerprintLib(entries = []) {
+  const byFp = new Map();
+  const byPattern = new Map();
+  for (const e of entries) {
+    if (!e || typeof e !== 'object') continue;
+    if (e.fp) byFp.set(e.fp, e);
+    const pid = e.patternId ?? e.id;
+    if (pid) byPattern.set(`${pid}|${e.filePattern ?? ''}|${e.code ?? ''}`, e);
+  }
+  return { byFp, byPattern };
+}
+
+/** jsonl 文本 → 条目数组。坏行只丢那一行，不许整库失效。 */
+export function parseFingerprintLibText(text = '') {
+  const entries = [];
+  const bad = [];
+  const lines = String(text ?? '').split('\n');
+  for (let i = 0; i < lines.length; i += 1) {
+    const t = lines[i].trim();
+    if (!t || t.startsWith('#')) continue;
+    try {
+      const v = JSON.parse(t);
+      if (v && typeof v === 'object') entries.push(v);
+      else bad.push({ line: i + 1, reason: '不是对象' });
+    } catch (e) {
+      bad.push({ line: i + 1, reason: e?.message ?? 'JSON 解析失败' });
+    }
+  }
+  return { entries, bad };
+}
+
+/**
  * 载入指纹库（jsonl，一行一条）。
  *
  * ★ 为什么用 jsonl 而不是 json 数组：
@@ -311,17 +358,9 @@ function classify(blockText, loc) {
 async function loadFingerprintLib(libPath) {
   if (!(await isFile(libPath))) return { entries: [], path: libPath, loaded: false };
   const text = await readText(libPath);
-  const entries = [];
-  for (const line of (text ?? '').split('\n')) {
-    const t = line.trim();
-    if (!t || t.startsWith('#')) continue;
-    try {
-      entries.push(JSON.parse(t));
-    } catch {
-      // 坏行跳过：库是长期资产，不能因为一行手抖就整个不可用
-    }
-  }
-  return { entries, path: libPath, loaded: true };
+  // 坏行跳过：库是长期资产，不能因为一行手抖就整个不可用（丢行数要报出来）
+  const { entries, bad } = parseFingerprintLibText(text);
+  return { entries, bad, path: libPath, loaded: true };
 }
 
 /**
@@ -445,7 +484,7 @@ async function mainFn() {
   }
 
   const lib = await loadFingerprintLib(libPath);
-  const libIndex = new Map(lib.entries.map((e) => [e.fp, e]));
+  const { byFp: libIndex, byPattern: libPatternIndex } = indexFingerprintLib(lib.entries);
 
   const errors = [];
   const seen = new Set();
@@ -467,7 +506,11 @@ async function mainFn() {
       if (seen.has(fp)) continue;
       seen.add(fp);
 
-      const known = libIndex.get(fp);
+      const fpPatternKey = pattern
+        ? `${pattern.id}|${filePatternOf(loc?.file ?? '')}|${code ?? ''}`
+        : null;
+      const knownByFp = libIndex.get(fp) ?? null;
+      const known = knownByFp ?? (fpPatternKey ? libPatternIndex.get(fpPatternKey) ?? null : null);
       errors.push({
         fp,
         stage,
@@ -484,7 +527,14 @@ async function mainFn() {
         fix: pattern?.fix ?? null,
         stepId: chunk.stepId,
         library: known
-          ? { known: true, resolvedAt: known.resolvedAt ?? null, verified: known.verified ?? false, fix: known.fix ?? null, hits: known.hits ?? 1 }
+          ? {
+            known: true,
+            source: knownByFp ? 'fingerprint' : 'pattern-seed',
+            resolvedAt: known.resolvedAt ?? null,
+            verified: known.verified ?? false,
+            fix: known.fix ?? null,
+            hits: known.hits ?? 1,
+          }
           : { known: false },
       });
     }
@@ -818,6 +868,61 @@ export function runSelfTest() {
       name: 'classifyAdmission（负向）：声明 SDK 上限过旧（S2b）判 rejected-upstream，不得算适配失败',
       pass: r.verdict === 'rejected-upstream' && (r.fingerprints ?? []).includes('dart-sdk-upper-bound-outdated'),
       got: `${r.verdict} fps=${(r.fingerprints ?? []).join(',')}`,
+    });
+  }
+
+  // P15 ★ 实测 l1_patterns：material_ui 1.11.1 的 TargetPlatform 穷尽 switch
+  //      必须归到专用模式（此前 6 条真实 Dart 错误全落 unknown）；普通 Dart 错不得被抢走。
+  {
+    const real = "Error: The type 'TargetPlatform' is not exhaustively matched by the switch cases since it doesn't match 'TargetPlatform.ohos'.";
+    const real2 = 'lib/app.dart:52:5: Error: The type \'TargetPlatform\' is not exhaustively matched by the switch cases\n  since it doesn\'t match \'TargetPlatform.ohos\'.';
+    const { pattern } = classify(real, { file: 'lib/app.dart' });
+    const { pattern: p2 } = classify(real2, { file: 'lib/app.dart' });
+    const { pattern: generic } = classify("Error: Undefined name 'foo'", { file: 'lib/main.dart' });
+    cases.push({
+      id: 'P15',
+      name: 'TargetPlatform.ohos 穷尽 switch 命中专用模式（单行 + 折行两种排版），普通 Dart 错不被抢',
+      pass: pattern?.id === 'target-platform-ohos-exhaustive-switch'
+        && p2?.id === 'target-platform-ohos-exhaustive-switch'
+        && generic?.id !== 'target-platform-ohos-exhaustive-switch',
+      got: `${pattern?.id ?? '(未分类)'} / ${p2?.id ?? '(未分类)'} / ${generic?.id ?? '(未分类)'}`,
+    });
+  }
+
+  // P16 ★ 指纹库命中：没有 fp 的种子条目必须能按 patternId|filePattern|code 命中
+  //      （负向）未知模式不得命中 —— 否则 known 恒为 0 或恒为全部，两个都是假数字。
+  {
+    const entries = [
+      { id: 'target-platform-ohos-exhaustive-switch', filePattern: '.dart', fix: 'F' },
+      { fp: 'deadbeef', stage: 'dart', code: '', patternId: 'dart-compile', filePattern: '.dart', fix: 'G' },
+    ];
+    const { byFp, byPattern } = indexFingerprintLib(entries);
+    const seeded = byPattern.get('target-platform-ohos-exhaustive-switch|.dart|');
+    const byFpHit = byFp.get('deadbeef');
+    const unknown = byPattern.get('no-such-pattern|.dart|');
+    cases.push({
+      id: 'P16',
+      name: '指纹库两级索引：无 fp 的种子条目可按 pattern 命中，未知模式不命中',
+      pass: seeded?.fix === 'F' && byFpHit?.fix === 'G' && unknown == null,
+      got: `seed=${seeded?.fix ?? 'miss'} fp=${byFpHit?.fix ?? 'miss'} unknown=${unknown == null ? 'miss(正确)' : 'hit(错误)'}`,
+    });
+  }
+
+  // P17 ★ 负向：坏行只丢那一行，好行必须留下（库是长期资产，一行手抖不能整库失效）
+  {
+    const text = [
+      '# comment',
+      '{"id":"a","filePattern":".dart"}',
+      '{"id":"b",,,}',
+      '',
+      '{"id":"c","filePattern":".ets"}',
+    ].join('\n');
+    const { entries, bad } = parseFingerprintLibText(text);
+    cases.push({
+      id: 'P17',
+      name: '指纹库坏行容错：坏行计数并跳过，好行全部保留',
+      pass: entries.length === 2 && bad.length === 1 && entries.map((e) => e.id).join(',') === 'a,c',
+      got: `entries=${entries.map((e) => e.id).join(',')} bad=${bad.length}`,
     });
   }
 

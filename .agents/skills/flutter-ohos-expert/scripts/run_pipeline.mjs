@@ -128,6 +128,21 @@ const STAGES = [
     gateOf: (j) => (j && typeof j.ok === 'boolean' ? { id: 'adapter-assets', open: j.ok } : null),
   },
   {
+    id: 'enum-dep',
+    label: '阶段 4 修复算子 枚举扩展补丁',
+    script: 'patch_enum_dep.mjs',
+    timeoutMs: 120_000,
+    // ★ 必须在 build 之前、patch/adapters 之后：它要把 material_ui / cupertino_ui 这类
+    //   做 TargetPlatform 穷尽 switch 的纯 Dart 包 fork 出 ohos 分支，否则 build 的
+    //   kernel_snapshot 阶段必然报 not exhaustively matched 'TargetPlatform.ohos'。
+    //   默认 dry-run，流水线里必须 --apply 才落盘；无受害者时 ok=true（幂等，不阻塞）。
+    //   写 .flutter-ohos/forks + pubspec_overrides.yaml；--include-project 额外补工程 lib/
+    //   自己的 TargetPlatform 穷尽 switch（实测 deer 3 处 / proxypin 1 处），只插入 ohos 分支。
+    artifacts: [],
+    argv: (ctx) => ['--project', ctx.projectDir, '--apply', '--include-project'],
+    gateOf: (j) => (j && typeof j.ok === 'boolean' ? { id: 'enum-dep', open: j.ok } : null),
+  },
+  {
     id: 'build',
     label: '阶段 4 构建 S1–S8',
     script: 'build.mjs',
@@ -573,7 +588,10 @@ async function mainFn() {
         manualEdits: evalJson.metrics?.manualEdits?.value ?? null,
         blockers: evalJson.blockers ?? [],
       } : null,
-      accept: Boolean(evalJson?.ok) && failed.length === 0,
+      ...(() => {
+        const a = acceptOf({ evalOk: evalJson?.ok, failed, stages });
+        return { accept: a.accept, missingStages: a.missingStages };
+      })(),
     },
   };
 
@@ -587,7 +605,7 @@ async function mainFn() {
  * 流水线退出码（纯函数，P5/P6/P7 锁定）。
  *
  * ★ 曾经一律 `accept ? 0 : 1`，把"部分跑通"判成失败：
- *   accept 的定义是「八阶段全过 且 eval.ok」，只在 eval 阶段真跑过时才有意义。
+ *   accept 的定义是「全阶段全过 且 eval.ok」，只在 eval 阶段真跑过时才有意义。
  *   用 `--only doctor,scan,triage,community` 做分段集成测试时 eval 根本没跑，
  *   accept 恒 false → 4 个阶段全 pass、failed=[] 却 exit=1。
  *   集成测试/CI 会把"完全正常"读成"失败"，比不报错更坏（假红比漏报更误导人）。
@@ -596,6 +614,24 @@ async function mainFn() {
  * ★ 这不放宽标准：全量跑（不给 --only）时 eval 必在其中，走的仍是 accept 分支；
  *   而"没跑 eval"的分支依然要求 failed 为空，任何一个阶段失败照样非 0。
  */
+/**
+ * accept 的完整判据：eval 通过 + 无失败阶段 + **必需的六个阶段都真跑过**。
+ *
+ * ★ 为什么必须查"跑过"：`--only eval` 也能让 evalJson 有值、failed 为空，
+ *   旧式 `eval.ok && failed.length===0` 会给出 accept=true —— 一份只有 eval 一行的
+ *   账本却声称整条链路通过。这正是记分卡 C2/C3 最容易被误读的地方。
+ *   分段跑（--only）仍然合法，但它只能证明"这几个阶段没问题"，不能证明项目 accept。
+ */
+export const REQUIRED_ACCEPT_STAGES = ['doctor', 'scan', 'triage', 'build', 'verify', 'eval'];
+
+export function acceptOf({ evalOk, failed, stages } = {}) {
+  const passIds = new Set((Array.isArray(stages) ? stages : [])
+    .filter((s) => s && s.status === 'pass').map((s) => s.id));
+  const missingStages = REQUIRED_ACCEPT_STAGES.filter((id) => !passIds.has(id));
+  const ok = Boolean(evalOk) && Array.isArray(failed) && failed.length === 0 && missingStages.length === 0;
+  return { accept: ok, missingStages };
+}
+
 export function decideExitCode({ evalRan, accept, failed }) {
   if (evalRan) return accept ? 0 : 1;
   return Array.isArray(failed) && failed.length === 0 ? 0 : 1;
@@ -705,6 +741,27 @@ export async function runPipelineSelfTest() {
     decideExitCode({ evalRan: false, accept: false, failed: null }) === 1
     && decideExitCode({ evalRan: false, accept: false, failed: undefined }) === 1,
     'null/undefined → 1');
+
+  // P16 ★ 负向：--only eval 的账本不得 accept（阶段没跑 ≠ 通过）
+  {
+    const onlyEval = acceptOf({
+      evalOk: true, failed: [],
+      stages: [{ id: 'eval', status: 'pass' }],
+    });
+    const full = acceptOf({
+      evalOk: true, failed: [],
+      stages: REQUIRED_ACCEPT_STAGES.map((id) => ({ id, status: 'pass' })),
+    });
+    const evalBad = acceptOf({
+      evalOk: false, failed: [],
+      stages: REQUIRED_ACCEPT_STAGES.map((id) => ({ id, status: 'pass' })),
+    });
+    push('P16', 'accept 需要六个必需阶段都真跑过（负向：--only eval / eval 不 ok 都不得 accept）',
+      onlyEval.accept === false && onlyEval.missingStages.join(',') === 'doctor,scan,triage,build,verify'
+      && full.accept === true && full.missingStages.length === 0
+      && evalBad.accept === false,
+      `onlyEval=${onlyEval.accept} missing=${onlyEval.missingStages.join(',')} full=${full.accept} evalBad=${evalBad.accept}`);
+  }
 
   // P6 ★ 负向：同一结果目录的第二个 run_pipeline 必须被锁拒绝
   //    实测事故：两个进程写同一 --results，后结束者用旧快照覆盖了 pipeline.json，

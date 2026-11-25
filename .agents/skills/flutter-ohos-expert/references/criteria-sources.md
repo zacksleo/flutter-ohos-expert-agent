@@ -2127,3 +2127,47 @@
   注入清单可机器提取；build.mjs 的 B26/B27 断言"命中注入包要点名、未命中不得乱归因"。
 - **结论**：版本求解失败时必须拿 solver 原文与注入清单求交集 —— 命中即在 detail 点名并给出
   修法方向，未命中才允许归为上游不兼容。归因不得改动任何版本，只输出证据与可选项。
+
+## P-200 PC 解锁态仍列出 ZOrd=-1 的锁屏窗口
+
+- **一手依据**（运行时行为）：HarmonyOS PC / API 26，2026-11-26 两次窗口 dump：
+  解锁态 `SCBScreenLock13 … 1 0 -1 0` 与 `SCBScreenLockWifiPan … 1 0 -1 0`（`ZOrd=-1`，隐藏）；
+  锁屏态 `SCBScreenLock13 … 1 0 2000 0`，而 `SCBWallpaper3` 为 `1999`，锁屏确实盖在壁纸上。
+  复现：`hdc -t 127.0.0.1:38381 shell "hidumper -s WindowManagerService -a '-a'" | grep -i screenlock`。
+- **第二处证据**（自检 + 对照实验）：e2e_probe T17 构造三组行（可见锁屏 / 解锁态双隐藏窗 / 无锁屏行），
+  T17b 直接对 `detectScreenLockDump` 做正负例；解锁态实跑 l1_patterns E2E 8/8 通过（`/tmp/e2e9.json`），
+  证明「隐藏窗放行」不是把锁屏也一并放过。
+- **结论**：锁屏判定必须读 ZOrd 列（第 8 列）而不是看窗口名；`ZOrd >= 0` 才算可见锁屏。
+
+## P-201 E2E 返回走根路由平台返回会把 Ability 送进后台
+
+- **一手依据**（运行时行为）：l1_patterns E2E，2026-11-26。
+  失败轮：`/tmp/e2e8.json` 中 F01–F05 PASS、F06 `Bad state: _E_FRAME_STALL`、
+  F07/F08 `Guarded function conflict`；同刻 hilog：
+  `03:44:00.857 app received flutter/platform 'SystemNavigator.pop'`、
+  `03:44:00.871 FlutterAbility --> Ability onBackground`、`03:44:00.875 windowStage hidden`。
+- **第二处证据**（自检 + 对照实验）：同一工程、同一设备，改成「首页 no-op + 优先点应用内返回 +
+  `handlePopRoute().ignore()` + `_pumpSafe` 超时护栏」后 `/tmp/e2e9.json` 为 `ok=true, 8/8 PASS`；
+  T18/T19/T20 分别锁定禁 await、返回优先级、pump 必经护栏。
+- **结论**：根路由返回在 OHOS 上等价于退出应用（Ability 转后台→引擎不出帧）；
+  E2E 必须点应用内控件，且任何 pump 都要有超时护栏，否则失败会表现成死锁而不是断言。
+
+## P-202 patch_enum_dep provenance 落成嵌套目录
+
+- **一手依据**（自检/审计）：l1_patterns 工程 `.flutter-ohos/` 下同时存在
+  `provenance.json` 与 `provenance/provenance.json`；后者由 `recordProvenance` 二次补名产生。
+- **第二处证据**（工程事实）：同工程 eval 报告 `manualEdits.manualFiles` 含 `pubspec_overrides.yaml`，
+  而该文件确实由 `patch_enum_dep --apply` 写入（overrides 内容为 `path: .flutter-ohos/forks/...`）。
+  复现：`node scripts/patch_enum_dep.mjs --project <p> --apply; ls <p>/.flutter-ohos/provenance*`。
+- **结论**：写盘留痕只允许一个落点 `<project>/.flutter-ohos/provenance.json`；
+  路径拼接由 `provenanceDir()` 统一，自检带「不得嵌套」负向断言。
+
+## P-203 平台 ephemeral 目录必须按工具生成物排除
+
+- **一手依据**（工具链行为）：l1_patterns 工程跑完 OHOS fork 的 flutter 命令后 `git status` 出现
+  `M ios/Flutter/ephemeral/flutter_native_integration.env`；该文件每次启动被重写。
+- **第二处证据**（自检）：eval_report E17 生成物清单加入 `ios/Flutter/ephemeral/*` 与
+  `macos/Flutter/ephemeral/*`，同时把 `ios/Runner/Info.plist`、`ios/Runner/AppDelegate.swift`、
+  `android/app/build.gradle` 放进 `kept` 负向集，防止规则放宽后把真实源码也放走。
+- **结论**：只排除 `<android|ios|macos|linux|windows>/Flutter/ephemeral/` 这一层；
+  重算 l1_patterns 得 `manualEdits=0 / accept`（/tmp/eval_l1p2.json）。

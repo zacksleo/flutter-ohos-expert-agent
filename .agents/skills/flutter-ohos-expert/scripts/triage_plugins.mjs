@@ -257,10 +257,14 @@ export function degradePackageFailure(pkg, err) {
  *
  * 漏检方向最危险：结论写的是"已检查"，读的人不会再查。
  */
-export const RISKY_BRANCH_RE = /Platform\.is|TargetPlatform\.|defaultTargetPlatform|operatingSystem/;
+export const RISKY_BRANCH_RE = /Platform\.is|TargetPlatform|defaultTargetPlatform|operatingSystem/;
 
 /** switch 形态是硬失败（整包不可用），要与"落到 else"区分开 */
-export const PACKAGE_BREAKING_BRANCH_KINDS = new Set(['switch (Platform.operatingSystem)']);
+export const PACKAGE_BREAKING_BRANCH_KINDS = new Set([
+  'switch (Platform.operatingSystem)',
+  // P-196：TargetPlatform 是枚举，OHOS SDK 多一个 ohos 值 → 没有 default 的 switch 编译失败
+  'switch (TargetPlatform)',
+]);
 
 export function selectRiskyPlatformBranches(branches) {
   return (branches ?? []).filter((b) => RISKY_BRANCH_RE.test(String(b?.kind ?? '')));
@@ -992,10 +996,14 @@ export async function triagePackage(pkg, ctx) {
     }
 
     let typeLabel;
+    const tpSwitchCount = breaking.filter((b) => b.kind === 'switch (TargetPlatform)').length;
+    const osSwitchCount = breaking.length - tpSwitchCount;
     if (trans.desktopFfi.length) typeLabel = '纯 Dart · 桌面 FFI 不兼容（需换 sqflite_ohos）';
     else if (ffiCore.length) typeLabel = '纯 Dart · 自带预编译 core 无 ohos_arm64（需自编或换库）';
-    else if (breaking.length) typeLabel = '纯 Dart · 需 fork（平台 switch 缺 ohos）';
+    else if (tpSwitchCount) typeLabel = '纯 Dart · 需 fork（TargetPlatform.ohos 未覆盖，编译失败）';
+    else if (osSwitchCount) typeLabel = '纯 Dart · 需 fork（平台 switch 缺 ohos）';
     else if (trans.missingNative.length) typeLabel = '纯 Dart · 需补齐传递依赖（缺 ohos 实现）';
+    else if (risky.length) typeLabel = '纯 Dart · 需补 ohos 分支（编译通过但行为可能错误）';
     else typeLabel = '纯 Dart · 不需鸿蒙化';
 
     const actions = [];
@@ -1009,8 +1017,15 @@ export async function triagePackage(pkg, ctx) {
         sites: risky.map((b) => ({ file: b.file, line: b.line, kind: b.kind })),
         // 关键：结论必须带"已检查平台分支"这句话，不能只写"纯 Dart"
         note: breaking.length
-          ? `纯 Dart，已检查平台分支：${breaking.length} 处 switch(Platform.operatingSystem) 缺 ohos case，`
-            + 'ohos 落 default（常见 throw UnsupportedError）→ 必须 fork，把 ohos 映射到 linux 分支'
+          ? '纯 Dart，已检查平台分支：'
+            + (tpSwitchCount
+              ? `${tpSwitchCount} 处 switch(TargetPlatform) 未覆盖 TargetPlatform.ohos（OHOS SDK 下编译失败）`
+              : '')
+            + (tpSwitchCount && osSwitchCount ? '；' : '')
+            + (osSwitchCount
+              ? `${osSwitchCount} 处 switch(Platform.operatingSystem) 缺 ohos case（落 default，常见 throw UnsupportedError）`
+              : '')
+            + ' → 必须 fork 包本身或换用已在 switch 中覆盖 ohos 的版本'
           : `纯 Dart，已检查平台分支：发现 ${risky.length} 处裸分支，鸿蒙上会落到 else 分支`,
         suggestedRewrite:
           'defaultTargetPlatform == TargetPlatform.ohos（需 ohos 版 SDK）'
@@ -1046,7 +1061,10 @@ export async function triagePackage(pkg, ctx) {
     } else if (ffiCore.length) {
       summary = `T1 纯 Dart，但 ${ffiCore.join(', ')} 自带预编译 FFI core，无 ohos_arm64 变体（真机 IsarError: Unsupported processor architecture），需自编 core 或换库`;
     } else if (breaking.length) {
-      summary = `T1 纯 Dart，已检查平台分支（${breaking.length} 处 switch(Platform.operatingSystem) 缺 ohos case，需 fork）`;
+      const parts = [];
+      if (tpSwitchCount) parts.push(`${tpSwitchCount} 处 switch(TargetPlatform) 穷尽匹配未覆盖 TargetPlatform.ohos，OHOS SDK 下编译失败`);
+      if (osSwitchCount) parts.push(`${osSwitchCount} 处 switch(Platform.operatingSystem) 缺 ohos case`);
+      summary = `T1 纯 Dart，已检查平台分支（${parts.join('；')}，需 fork）`;
     } else if (trans.missingNative.length) {
       summary = `T1 纯 Dart，但传递依赖 ${trans.missingNative.join(', ')} 缺 ohos 实现，需补齐（否则运行时 MissingPluginException/挂起）`;
     } else if (risky.length) {
@@ -1640,6 +1658,23 @@ export function runSelfTest() {
       want: true,
     },
     {
+      name: 'switch(TargetPlatform) 缺 ohos 必须进入 T1 必查项（P-196 正向）',
+      got: selectRiskyPlatformBranches([
+        { kind: 'switch (TargetPlatform)', file: 'text_field.dart', line: 1142 },
+      ]).length,
+      want: 1,
+    },
+    {
+      name: 'TargetPlatform 枚举 switch 必须标为包级硬失败（编译错误，不是落到 else）',
+      got: PACKAGE_BREAKING_BRANCH_KINDS.has('switch (TargetPlatform)'),
+      want: true,
+    },
+    {
+      name: '有 default 的 TargetPlatform.xxx 普通条件分支仍只算软提示（负向：不得升级为硬失败）',
+      got: PACKAGE_BREAKING_BRANCH_KINDS.has('TargetPlatform.xxx'),
+      want: false,
+    },
+    {
       name: 'kIsWeb 单独出现不算平台裸分支（负向，避免把 Web 守卫当鸿蒙风险）',
       got: selectRiskyPlatformBranches([{ kind: 'kIsWeb', file: 'a.dart', line: 3 }]).length,
       want: 0,
@@ -2151,6 +2186,36 @@ export function runSelfTest() {
       want: [false, 'version-solving', true, true],
     },
     {
+      // ★ 实测 l3_smoothapp：求解失败链里点名的全是注入的 *_ohos 适配包 —— 必须归到适配侧，
+      //   不能写成"上游不兼容"（那会把适配问题从准入分母里摘掉）。
+      name: '求解失败点名 *_ohos 适配包 → 归为适配侧（adapter-version-conflict），upstream=false',
+      got: (() => {
+        const g = applyDependencyGate(
+          computeGate2({ results: [{ type: 'T1' }], byType: { T1: 1 }, unresolved: [] }),
+          { ok: false, reason: 'pub-version-solving-failed',
+            evidence: 'Because package_info_plus >=10.1.0 depends on win32 ^6.0.1 and every version of '
+              + 'file_picker_ohos depends on win32 ^4.1.3, package_info_plus >=10.1.0 is incompatible with file_picker_ohos.\n'
+              + 'So, because smooth_app depends on both file_picker_ohos 1.0.1 and package_info_plus 10.2.2, version solving failed.' },
+        );
+        return [g.open, g.dependencyResolution.kind, g.dependencyResolution.upstream,
+          /适配包/.test(g.dependencyResolution.reason), /适配包/.test(g.nextAction)];
+      })(),
+      want: [false, 'adapter-version-conflict', false, true, true],
+    },
+    {
+      // 负向：求解失败但文本里没有适配包 → 仍按上游 version-solving 记档（既有分支不许被吃掉）
+      name: '（负向）求解失败未点名适配包 → 仍是 upstream=true 的 version-solving',
+      got: (() => {
+        const g = applyDependencyGate(
+          computeGate2({ results: [{ type: 'T1' }], byType: { T1: 1 }, unresolved: [] }),
+          { ok: false, reason: 'pub-version-solving-failed',
+            evidence: 'Because foo ^1.0.0 depends on bar ^3.0.0 and baz ^1.0.0 depends on bar ^1.0.0, version solving failed.' },
+        );
+        return [g.dependencyResolution.kind, g.dependencyResolution.upstream];
+      })(),
+      want: ['version-solving', true],
+    },
+    {
       // 实测 l1_osc：空安全下界错误也走 exit=0 + 空 stdout，但归因是上游而非工具链
       name: 'pub deps 空安全下界错误：归为上游不兼容，不是"工具没拿到 JSON"',
       got: (() => {
@@ -2429,6 +2494,25 @@ export function explainDependencyBlock(deps) {
   if (!deps || deps.ok !== false) return null;
   const ev = String(deps.evidence ?? '');
   const lastLine = ev.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).pop() ?? '';
+  // ★ P-200：求解失败原文点名了 *_ohos / *_harmonyos 适配包 —— 冲突发生在适配包与主包之间，
+  //   属"适配侧"而非"上游源码不兼容"。实测 l3_smoothapp 的 gate.reason 写着"失败发生在鸿蒙适配之前"，
+  //   而 evidenceLine 却是 'Because package_info_plus … file_picker_ohos … version solving failed' ——
+  //   自证矛盾，且 upstream:true 会把适配问题从"准入分母"里摘出去（洗绿速率）。
+  const ADAPTER_PKG_RE = /\b[a-z0-9]+(?:_[a-z0-9]+)*_(?:ohos|harmonyos)\b/g;
+  const adapterHits = [...new Set(ev.match(ADAPTER_PKG_RE) ?? [])];
+  if ((deps.reason === 'pub-version-solving-failed' || /version solving failed/i.test(ev)) && adapterHits.length > 0) {
+    return {
+      kind: 'adapter-version-conflict',
+      upstream: false,
+      reason: '依赖求解失败（version solving failed），冲突文本点名鸿蒙适配包（'
+        + adapterHits.join('、') + '）—— 适配包与主包/传递依赖的版本区间不相交，属适配侧问题，'
+        + '不是上游源码在当前 SDK 上编不过',
+      evidenceLine: lastLine.slice(0, 300),
+      nextAction: '把主包固定到与适配包同代的版本，或换用与当前主包兼容的适配包版本；'
+        + '若冲突的是平台无关的传递依赖（如 win32 / platform_interface）可用 dependency_overrides 固定一侧，'
+        + '但要确认该实现不会被编进 ohos 目标（build.mjs 的 S1 归因会给出具体冲突链）',
+    };
+  }
   if (deps.reason === 'pub-version-solving-failed' || /version solving failed/i.test(ev)) {
     return {
       kind: 'version-solving',

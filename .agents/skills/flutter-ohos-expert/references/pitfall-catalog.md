@@ -4654,3 +4654,94 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   `url.<镜像>.insteadOf` 覆盖 `git://github.com` 与 `https://github.com`。
   负向：普通空输出仍必须是 `no-json`，不许被误判成 git 失败。
 - **可自动化**：是（scan_project 的 S26、triage_plugins 的 GATE/git-source 用例）。
+
+### P-196 【自检/审计】`switch (TargetPlatform)` 穷尽匹配漏判：结论写成「不需鸿蒙化」，真机却是编译失败
+
+- **现象**：`l3_smoothapp` 的 `triage.json` 把 `material_ui` 判成
+  `typeLabel: 纯 Dart · 不需鸿蒙化`，而同一条 `summary` 写着
+  `已检查平台分支（394 处裸分支需补 ohos 分支）` —— 类型与摘要自相矛盾，且方向是错的：
+  P-147 的【真机】证据显示 `material_ui-1.11.1` 在 OHOS fork 上是 **170 条编译错误**
+  （`not exhaustively matched ... doesn't match 'TargetPlatform.ohos'`），
+  不是"编译通过、运行时落 else"。按旧判定，开发者会先跳过它，直到 `kernel_snapshot` 才炸。
+- **复现条件**：依赖包里有 `switch (defaultTargetPlatform)` / `switch (Theme.of(context).platform)`
+  且无 `default:`（或 switch 表达式无 `_ =>`）。`chewie 1.17.4`、`material_ui 1.11.x`、
+  `cupertino_ui 1.1.x` 都是现成样本。
+- **根因**：三处叠加 —— ① `scan_project` 的平台分支只按行匹配
+  `Platform.is / TargetPlatform. / switch (Platform.operatingSystem)`，`switch` 的判定依赖
+  selector 恰好写成 `Platform.operatingSystem`；② `TargetPlatform.xxx` 的普通比较与枚举 switch
+  被归成同一种"软提示"；③ `triage` 的 `PACKAGE_BREAKING_BRANCH_KINDS` 只登记了
+  `switch (Platform.operatingSystem)`，于是 `breaking` 为空、`typeLabel` 落到
+  「不需鸿蒙化」，`risky` 非空也不改变结论。
+- **判别**：`triage.json` 里出现 `typeLabel` 含「不需鸿蒙化」而 `summary` 含「处裸分支」，
+  或 `grep -rn "switch (" <pkg>/lib` 后块内出现 `TargetPlatform.` 且首层无 `default:` / `_ =>`。
+- **修法**：`scan_project` 增加词法级 switch 块分析 —— `blankComments` 抹掉注释与字符串内容、
+  `findSwitchBlocks` 定位块、`analyzeSwitchBody` 只认**第一层**的 `default:` / `_ =>` 与
+  `case TargetPlatform.ohos`（嵌套 switch 的 default 不得给外层豁免），命中输出
+  `kind: 'switch (TargetPlatform)'`；`triage` 把该 kind 并入 `PACKAGE_BREAKING_BRANCH_KINDS`，
+  并把「有 risky 无 breaking」的 `typeLabel` 改成「需补 ohos 分支（编译通过但行为可能错误）」。
+- **可自动化**：是（scan_project 的 S27–S31、triage_plugins 的三条 P-196 自检）。
+
+### P-197 【自检/审计】首次构建前 ohpm 缓存为空 → S2b 把「插件 har 暂缺」误判为必炸并拦下整条构建
+
+- **现象**：`l3_smoothapp` 第一次 `build.json` 的 S2b 失败，detail 为
+  `flutter_image_compress_ohos 的 oh-package 声明 file:./har/flutter.har 但文件不存在 —— ohpm 会静默回落 registry 拉一个未知版本`
+  （`integration_test` 同样一条）。同一工程 `ohos/har/flutter.har` **已就位**（8.6 MB，可解析），
+  只是 `ohpm install` 要等 S3 才跑。S2b 在安装之前判"文件不存在"，等于把时序问题
+  写成了工程缺陷，构建在第一轮就停住。
+- **复现条件**：工程含本地 `*_ohos` 插件（其 `oh-package.json5` 写 `file:./har/flutter.har`），
+  根 `ohos/har/flutter.har` 已放入，但 `ohos/oh_modules/.ohpm/` 尚无 `@ohos+flutter_ohos@<hash>`（首次构建）。
+- **根因**：`judgePluginHarDeps` 只有两态 —— `rootProvider`（要求根 har 存在**且** ohpm 已本地装入）
+  为真才降级为 note，否则一律 `fatal`。首次构建必然满足不了"已装入"，于是必然 fatal。
+- **判别**：S2b fail 的 detail 含「但文件不存在 —— ohpm 会静默回落 registry」，
+  同时 `ohos/har/flutter.har` 存在、`oh_modules/.ohpm` 下无 `@ohos+flutter_ohos@`。
+- **修法**：三态判定 —— `rootProvider` → note；`rootHarPresent`（仅文件在、未装入）→ `pending`
+  （明确写「S3 ohpm install 会装入并 hoist，S2b 发生在安装前，交由 S3/S4 证实」）；
+  两者皆无 → fatal（此时才真是 ohpm 回落 registry）。`pending` 只进 notes，不进 problems。
+- **实测**：`node scripts/build.mjs --project benchmarks/_cache/l3_smoothapp/packages/smooth_app --only S2B`
+  修复后 S2b `pass`，detail 为「各插件共享该 har，不需要各自再带一份」+「检查了 2 个插件 har 依赖」。
+- **可自动化**：是（build.mjs 的 B11 三态断言）。
+
+### P-198 【自检/审计】`flutter pub get` 返回 exit 0 但依赖图根本没刷新 → S4 拿旧依赖图编译，报出与真因无关的编译错误
+
+- **现象**：`l3_smoothapp` 的 `build.json` 里 S1 判 `pass`，detail 写 `exit=0，耗时 15.7s`；
+  但同一段 evidence 里 stdout 只有一行 `Resolving dependencies...`，stderr 却是完整的
+  `Because package_info_plus >=10.1.0 depends on win32 ^6.0.1 and every version of file_picker_ohos
+  depends on win32 ^4.1.3 … version solving failed.`。紧接的 S4 报
+  `material_ui-1.11.1` 806 行 `doesn't match 'TargetPlatform.ohos'` —— 与求解失败毫无关系。
+- **复现条件**：工程 pubspec 同时声明 `file_picker_ohos 1.0.1` 与 `package_info_plus 10.2.2`；
+  执行 `flutter pub get; echo $?` → 打印求解失败、退出码 **0**；`pubspec.lock` 与
+  `.dart_tool/package_config.json` 的 mtime 均未变化（`package_config.json` 里没有 `file_picker_ohos`）。
+- **根因**：OHOS fork 的 flutter tool 对 pub 求解失败只打印错误、仍返回 0；S1 的通过条件写成了
+  "exit 0"，于是静默失败被当成成功，后续所有阶段都基于上一次的旧依赖图。
+- **判别**：`flutter pub get` 输出不含 `Got dependencies`，且 `pubspec.lock` / `package_config.json`
+  的 mtime 未前进，或输出里出现 `version solving failed` / `Because … incompatible with …`。
+  健康对照（同机）：`l1_ollama` 的 pub get 会打印 `Got dependencies!`。
+- **修法**：`judgePubGetOutcome()` 四判据 —— `ok`（退出码）、`got`（Got dependencies）、
+  `lockBumped/cfgBumped`（mtime 前进）、`explicitFailure`（输出里的求解失败标记）。
+  显式失败优先于 `fresh`；S1 失败即 fail-fast，把 pub get 输出里的 `Because …` 原文写进 detail/evidence，
+  只有"完全静默"（无任何失败文本）才回查 `flutter pub deps --json`。
+- **实测**：`node scripts/build.mjs --project benchmarks/_cache/l3_smoothapp/packages/smooth_app --only S1`
+  修复后返回 `S1: fail`，detail 含 `flutter pub get 返回 exit 0，但输出里有依赖求解失败（P-198）`
+  与 `真实原因（pub get 输出）：Because package_info_plus >=10.1.0 depends on win32 ^6.0.1 …`。
+- **可自动化**：是（build.mjs 的 B21–B25 断言，含 exit 0 + 求解失败原文的正向用例）。
+
+### P-199 【自检/审计】阶段 2′ 注入的 `*_ohos` 适配包比主包落后一代 → 求解冲突必须归因到注入，不能算"上游不兼容"
+
+- **现象**：`l3_smoothapp` 的求解失败链完全由**注入的适配包**引起，但旧版 triage 把它归成
+  "上游依赖不可解 / version-solving"，让开发者以为要换基准项目；实际主包本身在同版本组合下是可解的。
+- **复现条件**：`file_picker_ohos 1.0.1`（`win32 ^4.1.3`）与 `package_info_plus 10.2.2`（`win32 ^6.0.1`）共存；
+  按提示加 `dependency_overrides: win32: 4.1.3` 后，冲突变成
+  `connectivity_plus_ohos 0.0.3`（`connectivity_plus_platform_interface ^1.2.4`）与
+  `connectivity_plus 7.3.2`（`^2.1.0`）—— 两次都是"适配包 ⇄ 主包"，不是主包之间的冲突。
+- **根因**：`patch_ohos` 的规则表只判"该依赖有没有 `*_ohos` 适配包"，不判"适配包与当前主包的
+  传递依赖区间是否相交"；社区适配包的发布节奏滞后于主包大版本。
+- **判别**：求解失败原文里出现 `.flutter-ohos/scaffold-report.json` 注入清单中的包名
+  （`grep -o '[a-z0-9_]*_ohos'` 命中 solver 文本即成立）。
+- **修法**：`attributeSolverConflict({ solverText, injected })` —— 从 scaffold 报告取出注入包名，
+  命中即在 detail 里**点名**，并给出三条出路：① 把主包固定到与适配包同代的版本；② 换用与当前
+  主包兼容的适配包版本；③ 冲突若是平台无关的传递依赖（如 `win32`），可 `dependency_overrides`
+  固定一侧，但须确认该实现不会被编进 ohos 目标。判定只做归因，不替人改版本。
+- **实测**：同一 `--only S1` 运行，detail 追加
+  `求解冲突命中阶段 2′ 注入的适配包（file_picker_ohos）—— 适配包与主包/传递依赖版本区间不相交。`
+  evidence 增加 `--- 注入清单命中 ---\nfile_picker_ohos\nBecause … version solving failed.`
+- **可自动化**：是（B26 正向命中 + B27 负向：冲突文本没提到注入包时必须 `attributed=false`、detail 为空）。

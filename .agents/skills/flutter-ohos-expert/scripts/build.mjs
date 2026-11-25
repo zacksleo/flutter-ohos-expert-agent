@@ -289,6 +289,95 @@ export function judgeSdkCompatibility(projectApi, harApi, { harLabel = 'embeddin
 }
 
 /**
+ * ★ P-199：注入 `*_ohos` 适配包后版本求解失败时，必须**点名是注入引入的冲突**。
+ *   patch_ohos 按规则表注入的适配包通常比主包落后一两个大版本，
+ *   于是 platform_interface / win32 这类传递依赖出现"两头都要、区间不相交"。
+ *   实测 l3_smoothapp：`file_picker_ohos 1.0.1`(win32 ^4.1.3) 与应用自身
+ *   `package_info_plus 10.2.2`(win32 ^6.0.1) 冲突；把 win32 降到 4.1.3 后
+ *   又出现 `connectivity_plus_ohos 0.0.3`(interface ^1.2.4) 与 `connectivity_plus 7.3.2`(^2.1.0) 冲突。
+ *   判定只做归因，不替人改版本 —— 选哪一侧由人决定。
+ */
+export function attributeSolverConflict({ solverText = '', injected = [] } = {}) {
+  const text = String(solverText);
+  const esc = (n) => String(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const hit = injected.filter((n) => new RegExp(`\\b${esc(n)}\\b`).test(text));
+  // pub 的求解失败是一段链式说明：「Because A … and B …, A is incompatible with B.」
+  // 「So, because C …, version solving failed.」—— 这段原文才是可复核的证据，原样贴出。
+  const pairLine = text.split('\n').map((l) => l.trim())
+    .filter((l) => /^(Because |So, because )/.test(l) || /version solving failed/i.test(l))
+    .slice(0, 3).join(' ');
+  return {
+    injectedHit: hit,
+    attributed: hit.length > 0,
+    pairLine,
+    detail: hit.length > 0
+      ? `求解冲突命中阶段 2′ 注入的适配包（${hit.join('、')}）—— 适配包与主包/传递依赖版本区间不相交。`
+        + '两条路二选一：① 把主包固定到与适配包同代的版本；② 换用与当前主包兼容的适配包版本。'
+        + '若冲突的是平台无关的传递依赖（如 win32），也可用 dependency_overrides 固定一侧，'
+        + '但须确认该实现不会被编进 ohos 目标'
+      : '',
+  };
+}
+
+/**
+ * ★ P-198：`flutter pub get` 的 exit 0 **不等于**依赖解出来了。
+ *   实测 l3_smoothapp：注入 file_picker_ohos 1.0.1 后（要求 win32 ^4.1.3）与
+ *   应用自身的 package_info_plus 10.2.2（要求 win32 ^6.0.1）冲突，
+ *   `flutter pub get` 打印一行 "Resolving dependencies..." 后 exit 0，
+ *   pubspec.lock 与 .dart_tool/package_config.json 的 mtime 都没变
+ *   （package_config 里根本没有 file_picker_ohos）。S4 于是拿**旧的依赖图**编译，
+ *   把"依赖没解出来"伪装成 material_ui 的编译错误。
+ *
+ *   健康路径的对照（同一台机器）：l1_ollama 的 pub get 会打印 "Got dependencies!"。
+ *   所以判据是：exit 0 且（输出含 Got dependencies 或 lock/package_config mtime 前进）才算通过；
+ *   两者都不满足 → 静默失败，必须由 S1 拦下并回查 `flutter pub deps` 的真实原因。
+ */
+export function judgePubGetOutcome({
+  ok, output, lockBefore = null, lockAfter = null, cfgBefore = null, cfgAfter = null,
+} = {}) {
+  const text = String(output ?? '');
+  const got = /Got dependencies/i.test(text);
+  const lockBumped = typeof lockBefore === 'number' && typeof lockAfter === 'number' && lockAfter > lockBefore;
+  const cfgBumped = typeof cfgBefore === 'number' && typeof cfgAfter === 'number' && cfgAfter > cfgBefore;
+  const fresh = got || lockBumped || cfgBumped;
+  // ★ 真实样本（l3_smoothapp）：求解失败时 flutter pub get **exit 0**，错误只写在输出里。
+  //   所以判据不能只看退出码/mtime —— 必须先认显式失败标记，并把原文留给归因。
+  const explicitFailure = /version solving failed/i.test(text) || /Because .+incompatible with/i.test(text);
+  const solverText = text.split('\n').map((l) => l.trim())
+    .filter((l) => /^(Because |So, because )/.test(l) || /version solving failed/i.test(l))
+    .join('\n').slice(0, 1200);
+  if (!ok) {
+    return {
+      ok: false, silent: false, fresh, explicitFailure, solverText,
+      detail: 'pub get 非零退出，按原样交给 parse_errors',
+    };
+  }
+  if (explicitFailure && !got) {
+    return {
+      ok: false, silent: true, fresh, explicitFailure: true, solverText,
+      detail: 'flutter pub get 返回 exit 0，但输出里有依赖求解失败（P-198）—— pubspec.lock / '
+        + '.dart_tool/package_config.json 未变动，S4 会拿旧依赖图编译，'
+        + '真实原因（版本求解冲突）会被伪装成编译错误。',
+    };
+  }
+  if (fresh) {
+    return {
+      ok: true, silent: false, fresh: true, explicitFailure: false, solverText: '',
+      detail: got
+        ? 'pub get 输出含 Got dependencies'
+        : `pub get 未打印 Got dependencies，但 ${lockBumped ? 'pubspec.lock' : ''}`
+          + `${lockBumped && cfgBumped ? ' 与 ' : ''}${cfgBumped ? 'package_config.json' : ''} 已更新`,
+    };
+  }
+  return {
+    ok: false, silent: true, fresh: false, explicitFailure: false, solverText: '',
+    detail: 'flutter pub get 返回 exit 0，但既没有打印 "Got dependencies"，也没有更新 '
+      + 'pubspec.lock / .dart_tool/package_config.json —— 依赖图实际未刷新（P-198）。'
+      + '后续 S4 会用上一次的旧依赖图编译，真实原因（多半是版本求解冲突）会被伪装成编译错误。',
+  };
+}
+
+/**
  * 插件 har 依赖存在性判定。输入 [{ plugin, spec, harExists }]，
  * 返回 { severity, detail } 清单。只有 file: 引用且指名 *.har 的才检查。
  *
@@ -302,20 +391,29 @@ export function judgeSdkCompatibility(projectApi, harApi, { harLabel = 'embeddin
  *   所以致命条件应改成：**全工程没有任何本地提供者**（根 har 缺失 + ohpm 未本地装入）。
  *   有根提供者时只是 note —— 插件自身不携带 har 是 Flutter ohos 工具的常态布局。
  */
-export function judgePluginHarDeps(entries, { rootProvider = false } = {}) {
+export function judgePluginHarDeps(entries, { rootProvider = false, rootHarPresent = false } = {}) {
   return (entries ?? [])
     .filter((e) => /^file:.*\.har/i.test(e.spec ?? '') && e.harExists === false)
-    .map((e) => ({
-      plugin: e.plugin,
-      spec: e.spec,
-      severity: rootProvider ? 'note' : 'fatal',
-      detail: rootProvider
-        ? `${e.plugin} 的 oh-package 声明 ${e.spec} 但包内无 har —— 工程根 har/flutter.har `
-          + '已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可'
-        : `${e.plugin} 的 oh-package 声明 ${e.spec} 但文件不存在 —— ohpm 会静默回落 `
+    .map((e) => {
+      // ★ 三态（P-197）：首次构建前 ohpm 缓存**必然**不存在，不能把
+      //   "还没装" 判成 "装不上"。根 har 已就位 → pending，交给 S3/S4 证实。
+      //   只有根 har 也不在时，才是真正的 fatal（ohpm 会回落 registry）。
+      const severity = rootProvider ? 'note' : (rootHarPresent ? 'pending' : 'fatal');
+      let detail;
+      if (rootProvider) {
+        detail = `${e.plugin} 的 oh-package 声明 ${e.spec} 但包内无 har —— 工程根 har/flutter.har `
+          + '已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可';
+      } else if (rootHarPresent) {
+        detail = `${e.plugin} 的 oh-package 声明 ${e.spec} 但包内无 har —— 工程根 har/flutter.har `
+          + '已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，'
+          + '无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）';
+      } else {
+        detail = `${e.plugin} 的 oh-package 声明 ${e.spec} 但文件不存在 —— ohpm 会静默回落 `
           + 'registry 拉一个未知版本，构建结果取决于那个版本声明了什么。'
-          + '修法：放入本地 SDK 的 flutter.har（gzip tar 格式即可），或改为显式版本号',
-    }));
+          + '修法：放入本地 SDK 的 flutter.har（gzip tar 格式即可），或改为显式版本号';
+      }
+      return { plugin: e.plugin, spec: e.spec, severity, detail };
+    });
 }
 
 /**
@@ -649,13 +747,15 @@ async function mainFn() {
     {
       const missing = judgePluginHarDeps([{ plugin: 'a_ohos', spec: 'file:./har/flutter.har', harExists: false }]);
       const exempt = judgePluginHarDeps([{ plugin: 'a_ohos', spec: 'file:./har/flutter.har', harExists: false }], { rootProvider: true });
+      const pending = judgePluginHarDeps([{ plugin: 'a_ohos', spec: 'file:./har/flutter.har', harExists: false }], { rootHarPresent: true });
       const existing = judgePluginHarDeps([{ plugin: 'a_ohos', spec: 'file:./har/flutter.har', harExists: true }]);
       const nonFile = judgePluginHarDeps([{ plugin: 'a_ohos', spec: '^1.0.0', harExists: false }]);
-      push('B11', '插件 har 缺失：无根提供者判致命（含修法），有根提供者降级为提示，存在/非 har 不报',
+      push('B11', '插件 har 缺失：无根 har 判致命（含修法），已装入→提示，根 har 已就位但未装→pending（不判失败），存在/非 har 不报',
         missing.length === 1 && missing[0].severity === 'fatal' && missing[0].detail.includes('回落')
         && exempt.length === 1 && exempt[0].severity === 'note' && !exempt[0].detail.includes('回落')
+        && pending.length === 1 && pending[0].severity === 'pending' && !pending[0].detail.includes('回落')
         && existing.length === 0 && nonFile.length === 0,
-        JSON.stringify({ missing: missing[0]?.severity, exempt: exempt[0]?.severity }));
+        JSON.stringify({ missing: missing[0]?.severity, exempt: exempt[0]?.severity, pending: pending[0]?.severity }));
     }
 
     // B12 P-27：只有「import 了但没声明」才算隐式依赖，显式声明/纯 Dart 包不误报
@@ -761,6 +861,73 @@ async function mainFn() {
       const got = deriveStudioSdkHome('/Applications/DevEco-Studio.app/Contents/tools/ohpm/bin/ohpm');
       push('B19', 'ohpm 路径必须反推出 Contents/sdk',
         got === path.join('/Applications/DevEco-Studio.app/Contents', 'sdk'), got);
+    }
+
+    // B21–B24 ★ P-198：pub get 的 exit 0 不等于依赖解出来了
+    {
+      const healthy = judgePubGetOutcome({ ok: true, output: 'Resolving dependencies...\nGot dependencies!' });
+      push('B21', 'pub get 输出 Got dependencies 判通过（健康路径）',
+        healthy.ok === true && healthy.silent === false, JSON.stringify(healthy));
+
+      const silent = judgePubGetOutcome({
+        ok: true,
+        output: 'Resolving dependencies...',
+        lockBefore: 1000, lockAfter: 1000, cfgBefore: 2000, cfgAfter: 2000,
+      });
+      push('B22', '（负向）exit 0 但无 Got dependencies 且 lock/package_config 未更新 → 必须判静默失败',
+        silent.ok === false && silent.silent === true, JSON.stringify(silent));
+
+      const bumped = judgePubGetOutcome({
+        ok: true, output: 'Resolving dependencies...',
+        lockBefore: 1000, lockAfter: 1200, cfgBefore: 2000, cfgAfter: 2000,
+      });
+      push('B23', 'lock 已更新但没有 Got dependencies 仍判通过（避免把首次解析误杀）',
+        bumped.ok === true && bumped.fresh === true, JSON.stringify(bumped));
+
+      const failed = judgePubGetOutcome({ ok: false, output: 'version solving failed' });
+      push('B24', '非零退出必须如实失败，且不得被当成静默失败（交由 parse_errors）',
+        failed.ok === false && failed.silent === false, JSON.stringify(failed));
+
+      // B25 ★ exit 0 + 输出里带求解失败原文（l3_smoothapp 实测形态）必须判失败并原样留证
+      const real = 'Resolving dependencies...\n'
+        + 'Because package_info_plus >=10.1.0 depends on win32 ^6.0.1 and every version of '
+        + 'file_picker_ohos depends on win32 ^4.1.3, package_info_plus >=10.1.0 is incompatible with file_picker_ohos.\n'
+        + 'So, because smooth_app depends on both file_picker_ohos 1.0.1 and package_info_plus 10.2.2, '
+        + 'version solving failed.';
+      const silentSolver = judgePubGetOutcome({
+        ok: true, output: real,
+        lockBefore: 1000, lockAfter: 1000, cfgBefore: 2000, cfgAfter: 2000,
+      });
+      push('B25', '（P-198）exit 0 但输出含 "version solving failed" 必须判失败，且 solverText 保留 Because 原文',
+        silentSolver.ok === false && silentSolver.explicitFailure === true
+        && /Because package_info_plus/.test(silentSolver.solverText),
+        JSON.stringify({ ok: silentSolver.ok, explicit: silentSolver.explicitFailure }));
+    }
+
+    // B26–B27 ★ P-199：求解冲突必须归因到阶段 2′ 注入的适配包，且不得乱归因
+    {
+      const solverText = 'Because package_info_plus >=10.1.0 depends on win32 ^6.0.1 and every version of '
+        + 'file_picker_ohos depends on win32 ^4.1.3, package_info_plus >=10.1.0 is incompatible with file_picker_ohos.\n'
+        + 'So, because smooth_app depends on both file_picker_ohos 1.0.1 and package_info_plus 10.2.2, '
+        + 'version solving failed.';
+      const hit = attributeSolverConflict({
+        solverText, injected: ['file_picker_ohos', 'connectivity_plus_ohos'],
+      });
+      push('B26', '命中注入的 *_ohos 包必须 attributed=true、点名该包，并原样贴出 Because 链',
+        hit.attributed === true && hit.injectedHit.length === 1 && hit.injectedHit[0] === 'file_picker_ohos'
+        && /^Because package_info_plus/.test(hit.pairLine) && /version solving failed/.test(hit.pairLine)
+        && hit.detail.includes('file_picker_ohos'),
+        JSON.stringify({ hit: hit.injectedHit, pairLine: hit.pairLine.slice(0, 60) }));
+
+      // 负向：冲突完全来自上游主包之间（注入包没出现在说明里），不许把锅甩给注入
+      const unrelated = attributeSolverConflict({
+        solverText: 'Because foo ^2.0.0 depends on bar ^3.0.0 and baz ^1.0.0 depends on bar ^1.0.0, '
+          + 'version solving failed.',
+        injected: ['file_picker_ohos'],
+      });
+      push('B27', '（负向）冲突文本没提到注入包时 attributed 必须为 false，detail 为空（不乱归因）',
+        unrelated.attributed === false && unrelated.detail === '' && unrelated.pairLine.length > 0,
+        JSON.stringify({ attributed: unrelated.attributed }));
     }
 
     // B20 负向：没有 Contents 段的路径不许猜，返回 null
@@ -989,8 +1156,8 @@ async function mainFn() {
           //         file: 装入的（带 hash 的键名只在本地文件依赖上出现）。
           //      只有①没有②时，可能只是文件躺在那里没被装，不能拿它给插件豁免。
           const ohpmFlutterHar = await findOhpmFlutterHarInstall(ohosDir);
-          const rootProvider = (await isFile(path.join(ohosDir, 'har', 'flutter.har')))
-            && Boolean(ohpmFlutterHar);
+          const rootHarPresent = await isFile(path.join(ohosDir, 'har', 'flutter.har'));
+          const rootProvider = rootHarPresent && Boolean(ohpmFlutterHar);
           const pluginHarPaths = [];
           const cfgRaw = await readText(path.join(projectDir, '.dart_tool', 'package_config.json'));
           if (cfgRaw) {
@@ -1049,12 +1216,19 @@ async function mainFn() {
                 if (await isFile(harPath)) pluginHarPaths.push(harPath);
               }
             }
-            problems.push(...judgePluginHarDeps(entries, { rootProvider }).filter((x) => x.severity === 'fatal').map((x) => x.detail));
-            const harNotes = judgePluginHarDeps(entries, { rootProvider }).filter((x) => x.severity === 'note');
+            const harJudgement = judgePluginHarDeps(entries, { rootProvider, rootHarPresent });
+            problems.push(...harJudgement.filter((x) => x.severity === 'fatal').map((x) => x.detail));
+            const harNotes = harJudgement.filter((x) => x.severity === 'note');
+            const harPending = harJudgement.filter((x) => x.severity === 'pending');
             if (harNotes.length > 0) {
               notes.push(...harNotes.map((x) => `⚠ ${x.detail}`));
               notes.push(`根提供者已生效：ohos/har/flutter.har + ohpm 本地装入 ${ohpmFlutterHar}`
-                + '（4 个插件共享该 har，不需要各自再带一份）');
+                + '（各插件共享该 har，不需要各自再带一份）');
+            }
+            if (harPending.length > 0) {
+              notes.push(...harPending.map((x) => `⚠ ${x.detail}`));
+              notes.push(`根 har 已就位但 ohpm 尚未本地装入（首次构建的正常时序）：`
+                + `${harPending.length} 个插件的 har 依赖待 S3 ohpm install 证实`);
             }
             if (entries.length === 0) {
               notes.push('本地 *_ohos 包没有 file: 引用的 har 依赖，存在性检查跳过');
@@ -1217,12 +1391,74 @@ async function mainFn() {
         return { status: 'fail', critical: step.critical, detail: `找不到 ${step.stage === 'ohos' ? 'ohpm' : 'flutter'} 可执行文件` };
       }
       const started = Date.now();
+      // ★ P-198：S1 前后各取一次 lock / package_config 的 mtime，
+      //   用于识别 "exit 0 但依赖图没刷新" 的静默失败。
+      const mtimeOf = async (f) => {
+        try { return (await (await import('node:fs/promises')).stat(f)).mtimeMs; } catch { return null; }
+      };
+      const lockPath = path.join(cwd, 'pubspec.lock');
+      const cfgPath = path.join(cwd, '.dart_tool', 'package_config.json');
+      const stamps = step.id === 'S1'
+        ? { lockBefore: await mtimeOf(lockPath), cfgBefore: await mtimeOf(cfgPath) }
+        : null;
+
       const rr = await run(bin, cmdArgs, {
         cwd,
         timeoutMs: BUILD_TIMEOUT_MS,
         env: buildSdkHome ? { DEVECO_SDK_HOME: buildSdkHome } : {},
       });
       const dur = Date.now() - started;
+
+      // ★ P-198：S1 的通过条件不是 exit 0，而是依赖图真的刷新了。
+      //   静默失败时必须回查 `flutter pub deps`，把真实的求解冲突贴进证据，
+      //   否则调用方只能看到下游的编译错误，永远找不到根因。
+      if (step.id === 'S1') {
+        const judged = judgePubGetOutcome({
+          ok: rr.ok,
+          output: `${rr.stdout ?? ''}\n${rr.stderr ?? ''}`,
+          lockBefore: stamps.lockBefore,
+          lockAfter: await mtimeOf(lockPath),
+          cfgBefore: stamps.cfgBefore,
+          cfgAfter: await mtimeOf(cfgPath),
+        });
+        if (!judged.ok) {
+          // 输出里已经带着求解失败原文时直接用；只有"完全静默"才值得再跑一次 pub deps 回查
+          // （pub deps 会重新求解，耗时可达数分钟）。
+          let solveDetail = judged.solverText || '';
+          let solveSource = solveDetail ? 'pub get 输出' : '';
+          if (!solveDetail && judged.silent && !judged.explicitFailure) {
+            const depsRun = await run(bin, ['pub', 'deps', '--json'], {
+              cwd, timeoutMs: 180_000, env: buildSdkHome ? { DEVECO_SDK_HOME: buildSdkHome } : {},
+            });
+            solveDetail = (depsRun.stderr || depsRun.stdout || '').trim().slice(0, 1200);
+            solveSource = 'flutter pub deps';
+          }
+          // ★ P-199：冲突是否由阶段 2′ 注入的适配包引入 —— 读 scaffold 报告里的注入清单
+          const scaffoldRaw = await readText(path.join(projectDir, '.flutter-ohos', 'scaffold-report.json'));
+          let injected = [];
+          if (scaffoldRaw) {
+            try {
+              const sc = JSON.parse(scaffoldRaw);
+              const texts = (sc.steps ?? []).map((x) => String(x?.detail ?? '')).join('\n');
+              injected = [...new Set((texts.match(/[a-z0-9_]+_ohos|image_picker_harmonyos/g) ?? []))];
+            } catch { /* 报告损坏时不做归因，不影响失败结论 */ }
+          }
+          const attr = attributeSolverConflict({ solverText: solveDetail, injected });
+          return {
+            status: 'fail',
+            critical: true,
+            detail: judged.detail
+              + (solveDetail ? ` 真实原因（${solveSource}）：${solveDetail.split('\n').slice(-3).join(' ')}` : '')
+              + (attr.detail ? ` ${attr.detail}` : ''),
+            evidence: [
+              evidenceFromRun(rr, { maxLines: 20 }),
+              solveDetail ? `--- 求解失败原文（${solveSource}） ---\n${solveDetail}` : '',
+              attr.attributed ? `--- 注入清单命中 ---\n${attr.injectedHit.join(', ')}\n${attr.pairLine}` : '',
+            ].filter(Boolean).join('\n'),
+            durationMs: dur,
+          };
+        }
+      }
 
       // ★ 只截前 40 行 + 后 20 行：全量输出可能几千行，塞进 JSON 会让报告不可读，
       //   但只看开头会漏掉最后的错误汇总（hvigor 的错都在结尾）。

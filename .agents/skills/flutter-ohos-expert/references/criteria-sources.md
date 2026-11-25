@@ -2070,3 +2070,60 @@
 - **第二处证据**（代码级契约）：`classifyPubDepsFailure` 的分支只有 version-solving / null-safety-floor
   两条 stderr 规则，其余一律 `no-json`；`explainDependencyBlock` 的上游归类同样只覆盖这两类。
 - **结论**：git 拉取失败是环境问题，必须与「上游源码不兼容」分开，nextAction 指向 git 镜像配置。
+
+## P-196 switch(TargetPlatform) 必须判成编译期硬失败
+
+- **一手依据**（运行时行为）：P-147 的【真机】记录 —— `material_ui-1.11.1` 在
+  `flutter build hap --debug` 的 kernel 阶段报 170 条
+  `The type 'TargetPlatform' is not exhaustively matched ... doesn't match 'TargetPlatform.ohos'`。
+  复跑：同一工程不补 case 直接构建即复现（错误指纹 `doesn't match 'TargetPlatform.ohos'`）。
+- **第二处证据**（自检/审计 + 工具输出）：修复前
+  `benchmarks/results/bench-20261125-l3_smoothapp/l3_smoothapp/triage.json` 中
+  `material_ui` 为 `typeLabel: 纯 Dart · 不需鸿蒙化`、`summary: ... 394 处裸分支需补 ohos 分支`，
+  两条读数互相矛盾；`cupertino_ui` 同样形态（102 处）。修复后跑
+  `node scripts/scan_project.mjs --self-test`（S27–S31）与
+  `node scripts/triage_plugins.mjs --self-test`（P-196 三条）全绿。
+- **结论**：`switch` 是否覆盖 `TargetPlatform.ohos` 必须做块级判定（第一层 default/_），
+  命中即整包编译失败，不得降级成"运行时落 else"的软提示。
+
+## P-197 首次构建的 har 时序：安装前只能判 pending
+
+- **一手依据**（工具链行为）：`l3_smoothapp` 第一次构建的 S2b 失败原文
+  （`flutter_image_compress_ohos` / `integration_test` 的 `file:./har/flutter.har` 不存在，
+  "ohpm 会静默回落 registry"），而同一工程 `ohos/har/flutter.har` 存在且可解析、
+  `ohpm install` 排在 S3 —— 判定发生在安装前，结论与事实不符。
+- **第二处证据**（代码级契约）：`judgePluginHarDeps` 的 `rootProvider` 要求
+  「根 har 文件存在 + `oh_modules/.ohpm` 里有 `@ohos+flutter_ohos@<hash>`」两项同时成立，
+  首次构建时第二项必然缺失，故必然 fatal；修复后
+  `node scripts/build.mjs --project benchmarks/_cache/l3_smoothapp/packages/smooth_app --only S2B`
+  返回 `S2b: pass`，detail 含「各插件共享该 har」。
+- **结论**：har 依赖存在性检查必须三态（note / pending / fatal），
+  "未安装"是时序不是缺陷，只有根 har 也不存在才是 fatal。
+
+## P-198 pub get 的成功判据是"依赖图刷新"，不是退出码
+
+- **一手依据**（工具链行为）：`l3_smoothapp` 实跑 `flutter pub get` —— stdout 只有
+  `Resolving dependencies...`，stderr 为
+  `Because package_info_plus >=10.1.0 depends on win32 ^6.0.1 and every version of file_picker_ohos
+  depends on win32 ^4.1.3, package_info_plus >=10.1.0 is incompatible with file_picker_ohos. /
+  So, because smooth_app depends on both file_picker_ohos 1.0.1 and package_info_plus 10.2.2,
+  version solving failed.`，而 **exit code = 0**；`pubspec.lock` / `.dart_tool/package_config.json`
+  的 mtime 均未变化。复跑：`node scripts/build.mjs --project benchmarks/_cache/l3_smoothapp/packages/smooth_app --only S1`。
+- **第二处证据**（自检/审计 + 对照实验）：同机健康工程 `l1_ollama` 的 pub get 输出含
+  `Got dependencies!`；修复后 S1 的 B21–B25 用例覆盖"Got dependencies 通过 / 静默失败 /
+  仅 mtime 前进仍通过 / 非零退出如实失败 / exit 0 + 求解失败原文必须失败"五种形态。
+- **结论**：S1 必须用"输出含 Got dependencies 或 lock/package_config mtime 前进"判定成功；
+  输出里出现 `version solving failed` 时即使退出码为 0 也必须 fail-fast，并保留 `Because …` 原文。
+
+## P-199 求解冲突必须归因到阶段 2′ 注入的适配包
+
+- **一手依据**（工具链行为）：`l3_smoothapp` 两次实跑求解，冲突双方都是注入包：
+  ① `file_picker_ohos 1.0.1`(win32 ^4.1.3) ⇄ `package_info_plus 10.2.2`(win32 ^6.0.1)；
+  ② 加 `dependency_overrides: win32: 4.1.3` 后变为
+  `connectivity_plus_ohos 0.0.3`(connectivity_plus_platform_interface ^1.2.4) ⇄
+  `connectivity_plus 7.3.2`(^2.1.0)。
+- **第二处证据**（工程事实 + 自检）：`.flutter-ohos/scaffold-report.json` 的注入步骤原文为
+  `注入 14 个：image_picker_harmonyos: 1.2.4（来自 image_picker）；… file_picker_ohos: 1.0.1（来自 file_picker）…`，
+  注入清单可机器提取；build.mjs 的 B26/B27 断言"命中注入包要点名、未命中不得乱归因"。
+- **结论**：版本求解失败时必须拿 solver 原文与注入清单求交集 —— 命中即在 detail 点名并给出
+  修法方向，未命中才允许归为上游不兼容。归因不得改动任何版本，只输出证据与可选项。

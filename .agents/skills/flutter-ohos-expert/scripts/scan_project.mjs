@@ -369,38 +369,236 @@ const PLATFORM_BRANCH_HARD_RISK = new Set([
   'Platform.isLinux', 'Platform.isFuchsia', 'defaultTargetPlatform ==', 'TargetPlatform.xxx',
 ]);
 
+/** 把注释替换成空格（保留换行与字符偏移）——注释掉的代码不得成为判据证据。 */
+export function blankComments(text) {
+  const out = text.split('');
+  const n = text.length;
+  let i = 0;
+  while (i < n) {
+    const c = text[i];
+    if (c === '/' && text[i + 1] === '/') {
+      while (i < n && text[i] !== '\n') { out[i] = ' '; i += 1; }
+      continue;
+    }
+    if (c === '/' && text[i + 1] === '*') {
+      out[i] = ' '; out[i + 1] = ' '; i += 2;
+      while (i < n && !(text[i] === '*' && text[i + 1] === '/')) {
+        if (text[i] !== '\n') out[i] = ' ';
+        i += 1;
+      }
+      if (i < n) { out[i] = ' '; out[i + 1] = ' '; i += 2; }
+      continue;
+    }
+    if (c === "'" || c === '"') {
+      const triple = text[i + 1] === c && text[i + 2] === c;
+      const seq = triple ? c.repeat(3) : c;
+      i += seq.length;
+      while (i < n) {
+        if (text[i] === '\\') { i += 2; continue; }
+        if (text.startsWith(seq, i)) { i += seq.length; break; }
+        i += 1;
+      }
+      continue;
+    }
+    i += 1;
+  }
+  return out.join('');
+}
+
+function computeLineStarts(text) {
+  const starts = [0];
+  for (let i = 0; i < text.length; i += 1) {
+    if (text.charCodeAt(i) === 10) starts.push(i + 1);
+  }
+  return starts;
+}
+
+function lineOfOffset(starts, offset) {
+  let lo = 0;
+  let hi = starts.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (starts[mid] <= offset) lo = mid; else hi = mid - 1;
+  }
+  return lo + 1;
+}
+
+/** 若 i 处是注释或字符串，返回跳过后下标；否则返回 null。 */
+function skipNonCode(code, i) {
+  const ch = code[i];
+  if (ch === '/' && code[i + 1] === '/') {
+    const nl = code.indexOf('\n', i);
+    return nl < 0 ? code.length : nl + 1;
+  }
+  if (ch === '/' && code[i + 1] === '*') {
+    const end = code.indexOf('*/', i + 2);
+    return end < 0 ? code.length : end + 2;
+  }
+  if (ch === "'" || ch === '"') {
+    const triple = code[i + 1] === ch && code[i + 2] === ch;
+    const seq = triple ? ch.repeat(3) : ch;
+    let j = i + seq.length;
+    while (j < code.length) {
+      if (code[j] === '\\') { j += 2; continue; }
+      if (code.startsWith(seq, j)) return j + seq.length;
+      j += 1;
+    }
+    return code.length;
+  }
+  return null;
+}
+
+/**
+ * 扫描 switch 块（从 { 开始），只在第一层判断覆盖情况：
+ *   statement switch → `default:`
+ *   expression switch → `_ =>`
+ * 嵌套 switch 的 default 不得给外层豁免。
+ * hasTargetPlatformCase：第一层出现 TargetPlatform 枚举 case（含 case X: 与 X => 两种）。
+ */
+export function analyzeSwitchBody(code, openIdx) {
+  let depth = 0;
+  let i = openIdx;
+  let endIdx = -1;
+  let hasDefault = false;
+  let hasOhos = false;
+  let hasTargetPlatformCase = false;
+  while (i < code.length) {
+    const skipped = skipNonCode(code, i);
+    if (skipped !== null) { i = skipped; continue; }
+    const ch = code[i];
+    if (ch === '{') { depth += 1; i += 1; continue; }
+    if (ch === '}') {
+      depth -= 1;
+      if (depth === 0) { endIdx = i; break; }
+      i += 1;
+      continue;
+    }
+    if (depth === 1) {
+      const slice = code.slice(i, i + 64);
+      if (!hasDefault && /^default\s*:/.test(slice)) hasDefault = true;
+      if (!hasDefault && code[i] === '_' && /^_\s*=>/.test(slice)) hasDefault = true;
+      if (/^(?:case\s+)?TargetPlatform\.ohos\b/.test(slice)) hasOhos = true;
+      if (/^(?:case\s+)?TargetPlatform\.[A-Za-z0-9_]+\s*(?:\|\||=>|,|:|\|)/.test(slice)) {
+        hasTargetPlatformCase = true;
+      }
+    }
+    i += 1;
+  }
+  return { hasDefault, hasOhos, hasTargetPlatformCase, endIdx };
+}
+
+/**
+ * 找出所有 switch 块，并标出 selector 与行号。
+ * 不假设 selector 的写法：`defaultTargetPlatform`、`themeData.platform`、
+ * `Theme.of(context).platform` 都可能是 TargetPlatform。判定靠块内 case 是否为 TargetPlatform 枚举。
+ */
+export function findSwitchBlocks(code) {
+  const starts = computeLineStarts(code);
+  const out = [];
+  let i = 0;
+  while (i < code.length) {
+    const skipped = skipNonCode(code, i);
+    if (skipped !== null) { i = skipped; continue; }
+    if (code.startsWith('switch', i) && !/[\w$]/.test(code[i - 1] ?? '')) {
+      let j = i + 'switch'.length;
+      while (j < code.length && /\s/.test(code[j])) j += 1;
+      if (code[j] !== '(') { i += 1; continue; }
+      let parenDepth = 0;
+      let close = -1;
+      let k = j;
+      while (k < code.length) {
+        const sk = skipNonCode(code, k);
+        if (sk !== null) { k = sk; continue; }
+        if (code[k] === '(') parenDepth += 1;
+        else if (code[k] === ')') {
+          parenDepth -= 1;
+          if (parenDepth === 0) { close = k; break; }
+        }
+        k += 1;
+      }
+      if (close < 0) break;
+      let b = close + 1;
+      while (b < code.length && /\s/.test(code[b])) b += 1;
+      if (code[b] !== '{') { i = close + 1; continue; }
+      const info = analyzeSwitchBody(code, b);
+      if (info.endIdx < 0) { i = b + 1; continue; }
+      out.push({
+        selector: code.slice(j + 1, close).trim(),
+        startLine: lineOfOffset(starts, i),
+        endLine: lineOfOffset(starts, info.endIdx),
+        ...info,
+      });
+      i = info.endIdx + 1;
+      continue;
+    }
+    i += 1;
+  }
+  return out;
+}
+
 export function pushPlatformBranches({ text, relFile, inLocalDep, sink }) {
+  const code = blankComments(text);
+  const lines = text.split(/\r?\n/);
   const hits = [];
   for (const p of PLATFORM_BRANCH_PATTERNS) {
-    hits.push(...findMatches(text, p.re, p.kind));
+    hits.push(...findMatches(code, p.re, p.kind));
   }
+  // 证据必须回填原始行（code 里注释已被空格替换）
+  for (const h of hits) h.text = (lines[h.line - 1] ?? '').trim().slice(0, 200);
+
+  const switchBlocks = findSwitchBlocks(code);
+  const tpSwitchRanges = switchBlocks.filter((b) => b.hasTargetPlatformCase);
+  const insideTpSwitch = (line) => tpSwitchRanges.some((r) => line >= r.startLine && line <= r.endLine);
   const switchLines = new Set(
     hits.filter((h) => h.kind === 'switch (Platform.operatingSystem)').map((h) => h.line),
   );
+  // 同一行的 `defaultTargetPlatform == TargetPlatform.x` 已经单独记一条，不再重复记 TargetPlatform.xxx
+  const cmpLines = new Set(
+    hits.filter((h) => h.kind === 'defaultTargetPlatform ==').map((h) => h.line),
+  );
   const seen = new Set();
+
+  const emit = (kind, line, risk) => {
+    const key = `${line}|${kind}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    sink.push({
+      kind,
+      file: relFile,
+      line,
+      text: (lines[line - 1] ?? '').trim().slice(0, 200),
+      inLocalDep,
+      risk,
+    });
+  };
+
   for (const hit of hits) {
     if (hit.kind === 'Platform.operatingSystem' && switchLines.has(hit.line)) continue;
+    // 枚举 switch 已单独判定；其内部的 case 标签不重复记「落到 else」
+    if (hit.kind === 'TargetPlatform.xxx' && (insideTpSwitch(hit.line) || cmpLines.has(hit.line))) continue;
     // 同一行多次出现（如三元表达式里两次 Platform.operatingSystem）只记一条
-    const key = `${hit.line}|${hit.kind}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
     let risk;
     if (hit.kind === 'switch (Platform.operatingSystem)') {
       risk = 'ohos 不是 switch 的任何 case → 落 default（常见为抛 UnsupportedError，整包不可用）';
+    } else if (hit.kind === 'Platform.operatingSystem') {
+      risk = 'kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义';
     } else if (PLATFORM_BRANCH_HARD_RISK.has(hit.kind)) {
       // 鸿蒙会落到 else —— 这是判据的核心结论，不是备注
       risk = 'ohos 不匹配任何分支 → 落到 else，编译通过但行为错误';
     } else {
       risk = 'kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义';
     }
-    sink.push({
-      kind: hit.kind,
-      file: relFile,
-      line: hit.line,
-      text: hit.text,
-      inLocalDep,
-      risk,
-    });
+    emit(hit.kind, hit.line, risk);
+  }
+
+  // ★ P-196：TargetPlatform 枚举穷尽 switch 缺 ohos → 编译期硬失败。
+  //   实测 material_ui 1.11.1 / cupertino_ui 1.1.7：168 处
+  //   "not exhaustively matched ... doesn't match 'TargetPlatform.ohos'"。
+  for (const b of tpSwitchRanges) {
+    if (b.hasDefault || b.hasOhos) continue;
+    emit('switch (TargetPlatform)', b.startLine,
+      'TargetPlatform 是枚举：OHOS SDK 增加 TargetPlatform.ohos 后 switch 不再穷尽 → 编译失败'
+      + '（必须补 case TargetPlatform.ohos 或 default/_ 分支）');
   }
 }
 
@@ -1110,6 +1308,85 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
       pushPlatformBranches({ text: src, relFile: 'pkg/lib/src/utils.dart', inLocalDep: true, sink });
       push('S23', '（负向）注释里的 switch 不算；同行重复 operatingSystem 只记一条',
         sink.length === 1 && sink[0].kind === 'Platform.operatingSystem' && sink[0].line === 2,
+        JSON.stringify(sink.map((b) => `${b.line}:${b.kind}`)));
+    }
+
+    // S27–S31 ★ P-196：switch(defaultTargetPlatform) 是枚举穷尽匹配，
+    //   缺 ohos case 时在 OHOS SDK 下**编译失败**（不是运行时落 else）。
+    //   实测：material_ui 1.11.1 / cupertino_ui 1.1.7 共 168 处编译错误，
+    //   原文 "not exhaustively matched ... doesn't match 'TargetPlatform.ohos'"。
+    {
+      const src = [
+        'Widget f() {',
+        '  switch (TargetPlatform) {',
+        '    case TargetPlatform.android:',
+        '      return a;',
+        '    case TargetPlatform.iOS:',
+        '      return b;',
+        '  }',
+        '}',
+      ].join('\n');
+      const sink = [];
+      pushPlatformBranches({ text: src, relFile: 'pkg/lib/src/a.dart', inLocalDep: true, sink });
+      push('S27', 'switch(defaultTargetPlatform) 无 default/ohos → 必须记为编译期硬失败，且不写成落到 else',
+        sink.length === 1 && sink[0].kind === 'switch (TargetPlatform)'
+        && /编译失败/.test(sink[0].risk) && !/落到 else/.test(sink[0].risk),
+        JSON.stringify(sink.map((b) => b.kind)));
+    }
+    {
+      const src = [
+        'switch (TargetPlatform) {',
+        '  case TargetPlatform.android:',
+        '    return 1;',
+        '  default:',
+        '    return 0;',
+        '}',
+      ].join('\n');
+      const sink = [];
+      pushPlatformBranches({ text: src, relFile: 'pkg/lib/src/b.dart', inLocalDep: true, sink });
+      push('S28', '（负向）有 default 的 switch(defaultTargetPlatform) 不误报，块内 case 也不单独记',
+        sink.length === 0, JSON.stringify(sink.map((b) => b.kind)));
+    }
+    {
+      const src = [
+        'switch (TargetPlatform) {',
+        '  case TargetPlatform.ohos:',
+        '    return 2;',
+        '  case TargetPlatform.android:',
+        '    return 1;',
+        '}',
+      ].join('\n');
+      const sink = [];
+      pushPlatformBranches({ text: src, relFile: 'pkg/lib/src/c.dart', inLocalDep: true, sink });
+      push('S29', '（负向）显式覆盖 TargetPlatform.ohos 的 switch 不误报',
+        sink.length === 0, JSON.stringify(sink.map((b) => b.kind)));
+    }
+    {
+      const uncovered = [
+        'final x = switch (TargetPlatform) {',
+        '  TargetPlatform.android => 1,',
+        '  TargetPlatform.iOS => 2,',
+        '};',
+      ].join('\n');
+      const covered = uncovered.replace('  TargetPlatform.iOS => 2,', '  TargetPlatform.iOS => 2,\n  _ => 0,');
+      const sA = [];
+      const sB = [];
+      pushPlatformBranches({ text: uncovered, relFile: 'pkg/lib/src/d.dart', inLocalDep: true, sink: sA });
+      pushPlatformBranches({ text: covered, relFile: 'pkg/lib/src/d.dart', inLocalDep: true, sink: sB });
+      push('S30', 'switch 表达式形态：缺通配分支必须报，带 _ => 通配（负向）不误报',
+        sA.length === 1 && sA[0].kind === 'switch (TargetPlatform)' && sB.length === 0,
+        JSON.stringify([sA.map((b) => b.kind), sB.map((b) => b.kind)]));
+    }
+    {
+      const src = [
+        "/* switch (TargetPlatform) { case TargetPlatform.android: return 1; } */",
+        'if (defaultTargetPlatform == TargetPlatform.android) { return 1; }',
+        '// switch (TargetPlatform) { case TargetPlatform.android: return 1; }',
+      ].join('\n');
+      const sink = [];
+      pushPlatformBranches({ text: src, relFile: 'pkg/lib/src/e.dart', inLocalDep: true, sink });
+      push('S31', '（负向）注释里的 switch 不算；普通 if 比较仍记条件分支而不是枚举 switch',
+        sink.length === 1 && sink[0].kind === 'defaultTargetPlatform ==',
         JSON.stringify(sink.map((b) => `${b.line}:${b.kind}`)));
     }
 

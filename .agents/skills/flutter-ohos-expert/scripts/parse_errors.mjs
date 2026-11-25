@@ -171,6 +171,14 @@ const PATTERNS = [
     fix: '先做 null-safety 源码迁移并把 environment.sdk 提升到 >=3.0.0；再重跑 pub get。不要用 dependency_overrides 或忽略 SDK 约束掩盖，Dart 3 已移除 unsound null safety 模式。',
   },
   {
+    id: 'dart-sdk-upper-bound-outdated',
+    stage: 'dart',
+    re: /(?:声明\s*sdk\s*上限[^\n]{0,100}Dart\s*2\s*时代|declared SDK (?:upper bound|ceiling)[^\n]{0,100}(?:Dart\s*2|is below))/i,
+    filePattern: 'pubspec.yaml',
+    cause: '工程 pubspec 的 environment.sdk 上限停在 Dart 2 时代（如 <3.0.0），但当前工具链是 Dart 3.x。pub 会对 >=2.12 的包放行解析，构建预检（build.mjs S2b）会拦下：源码大概率用到 Dart 3 已移除的 API。属于源码级不兼容，与鸿蒙适配层无关。',
+    fix: '先做 Dart 3 源码迁移（改 environment.sdk 为 >=3.0.0 <4.0.0，并修掉被移除的 API，如 ImageProvider.load 的 DecoderCallback 参数），再构建。不要靠调低 Flutter 版本来绕过。',
+  },
+  {
     id: 'dart-final-class-dep',
     stage: 'dart',
     re: /(?:can't be extended outside of its library|because it's a final class)/i,
@@ -335,6 +343,7 @@ async function loadFingerprintLib(libPath) {
 // 每条都来自真实构建输出（l1_osc 的 Dart 2 下界、l1_ebook 的 IconData final 与符号冲突）。
 const UPSTREAM_INCOMPAT_FP = new Set([
   'dart-sdk-null-safety-floor',
+  'dart-sdk-upper-bound-outdated',
   'dart-final-class-dep',
   'flutter-symbol-collision',
 ]);
@@ -646,6 +655,7 @@ export function runSelfTest() {
       'icon-treeshake': 'Error: tree-shake-icons is not supported for target ohos',
       'dart-final-class-dep': "Error: The class 'IconData' can't be extended outside of its library because it's a final class.",
       'dart-sdk-null-safety-floor': 'The lower bound of "sdk: \'>=2.0.0-dev.68.0 <3.0.0\'" must be 2.12.0 or higher to enable null safety. The current Dart SDK (3.14.0) only supports null safety.',
+      'dart-sdk-upper-bound-outdated': '工程 pubspec 声明 sdk 上限 3.0（Dart 2 时代），但当前 SDK 是 Dart 3.14。Dart 3.0 移除了大量 API',
       'hvigor-sdk-version': 'ERROR: compatibleSdkVersion 18 cannot be lower than 24',
       'dart-missing-plugin': 'MissingPluginException(No implementation found for method getPlatformVersion)',
       'har-corrupt': 'Failed to read /tmp/x/flutter.har: archive is not a valid',
@@ -793,6 +803,20 @@ export function runSelfTest() {
       id: 'P13',
       name: 'classifyAdmission（负向）：IconData final + 符号冲突判 rejected-upstream，两条指纹都要命中',
       pass: r.verdict === 'rejected-upstream' && hitFinal && hitCollision,
+      got: `${r.verdict} fps=${(r.fingerprints ?? []).join(',')}`,
+    });
+  }
+
+  // P14 ★ classifyAdmission：build.mjs S2b 的真实预检输出（声明 SDK 上限 3.0 / Dart 2 时代）
+  //      必须判 rejected-upstream —— 这是源码级不兼容，不能算成鸿蒙适配失败。
+  //      实测事故：l2_pikapika 在 S2b 被拦下，旧指纹库无对应模式 → 落到 adaptation-failure。
+  {
+    const real = '工程 pubspec 声明 sdk 上限 3.0（Dart 2 时代），但当前 SDK 是 Dart 3.14。Dart 3.0 移除了大量 API（如 ImageProvider.load 的 DecoderCallback 参数），源码会在 S4 报 "Type \'X\' not found"。';
+    const r = classifyAdmission({ checks: [{ id: 'S2b', status: 'fail', evidence: real }] });
+    cases.push({
+      id: 'P14',
+      name: 'classifyAdmission（负向）：声明 SDK 上限过旧（S2b）判 rejected-upstream，不得算适配失败',
+      pass: r.verdict === 'rejected-upstream' && (r.fingerprints ?? []).includes('dart-sdk-upper-bound-outdated'),
       got: `${r.verdict} fps=${(r.fingerprints ?? []).join(',')}`,
     });
   }

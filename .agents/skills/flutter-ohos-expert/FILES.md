@@ -21,7 +21,7 @@
 | `node "$SKILL_DIR"/scripts/triage_plugins.mjs --self-test` | 78 | N1–N10 负向断言（含联邦插件形态与适配包版本对齐）；**PRE0.4 适配包识别**：`pluginImplements`+ohos / `<parent>_ohos` 且父包无 ohos → 直接判 T0（负向：父包自带 ohos 不识别）；**接入动作**：非整合式/非联合统一 `patch-main-pubspec`（负向：不得回退 `override-dependency`，整合式才是 `none`）；**GATE 4 条：Gate 2 结论必须是纯函数** —— 空 `packages` 时 `coverage=null`（不是 1）、`reason` 不得说「均有明确结论」、`open` 必须为 false、有未判定项时 coverage 如实反映比例（变异验证：把空集 coverage 改回 1 → GATE 红）；**UNREACH 9 条：鸿蒙可达性**（P-81）—— 只经非鸿蒙平台实现包引入的 `T0/T2/T2?/T3` 改判 `T-UNREACH` 且放行 Gate 2、必须带 `blockedPath` 引用链、`T3` 不得留在阶段 3 排期、**负向**：直接依赖的未判定项仍拦闸门 / 无 `isDirect` 不推断 / `T-PLAT` 带 ohos 仍可达 / `T-PLAT` 类型不被改 / 边不全不推断，另加 pubspec 边解析（`dev_dependencies` 与子字段不算边） |；**T1BR 4 条（P-152）**：纯 Dart 包 `switch (Platform.operatingSystem)` 必须进入 T1 必查项（旧正则只有 `Platform.is|TargetPlatform.|defaultTargetPlatform`，漏掉 system_info2 全部 19 处）、普通 `operatingSystem` 条件判断同样命中、switch 形态标为**包级硬失败**（`typeLabel=纯 Dart · 需 fork`）而非「落到 else」、`kIsWeb` 负向不误报；**T1TD 8 条（P-153/P-154）**：纯 Dart 包传递依赖审计 —— `path_provider` 无 ohos → `missingNative` / 补 `path_provider_ohos`（`pluginImplements` 带 ohos）→ 不报 / 平台实现包不当 hub 误报 / hub 自带 ohos 不报 / 纯 Dart 依赖全纯 Dart 负向不误报 / `default_package` 关联的非 ohos 实现包及其子依赖不误报 / `sqflite_common_ffi` 传递依赖与自身归入 `desktopFfi`；T1 命中时 `typeLabel` 分别为「需补齐传递依赖（缺 ohos 实现）」「桌面 FFI 不兼容（需换 sqflite_ohos）」；**T1FF 6 条（P-155，isar + objectbox）**：自带预编译 FFI core 的包（isar）三处并查皆无但真机 `Unsupported processor architecture "ohos_arm64"` —— isar 自身命中 / 聚合包传递依赖命中 / 纯 Dart 包不误报 / 存在 `isar_ohos`（pluginImplements+ohos）时不报；T1 命中时 `typeLabel=纯 Dart · 自带预编译 core 无 ohos_arm64（需自编或换库）`；**DEP 4 条（P-178/P-180）**：pub deps 空 stdout 的 version-solving / 空安全下界分类、工具链失败归因、deps-ok 负向不注入 dependencyResolution |
 | `node "$SKILL_DIR"/scripts/gen_bridge.mjs --self-test` | 93 | **锚表 35 + bind 13 + variant 8 + code 4 + surface 20 + path 2 + provenance 4**（`breakdown` 字段分项自证）。**PATH1/PATH2** 锁默认 api-index 路径解析（含空格/中文的 URL 必须解码）；**PROV1–PROV4** 锁索引溯源（manifest 缺失/无 SDK 版本/版本一致/版本不一致四种形态）。锚表结构与 API 索引命中、绑定/幂等/C10（有通道就必须有方法映射）、B11–B13 协议感知 pubspec 补丁、**D1–D20 通道与方法提取**（Pigeon 4 方法同名变量必须提 4 条 / 常量间接 / 变量→变量别名链 / 别名成环不死循环 / 去重合并但吞不掉方法 / **`.send()` 方法提取** / 声明未用不算方法 / 非通道构造不误抓）；**D16–D20 是 P-67 的回归锁**：`OptionalMethodChannel` + 跨行构造必须提取 / `kind` 必须归一化为 `MethodChannel`（否则下游 5 处按 `kind` 精确相等判断会静默丢弃）/ 归一化后仍须保留原始类名 `chanClass`（Optional 对"未注册"返回 null 不抛，语义与 MethodChannel 不同）/ 通道名与方法名都在常量里时方法也要挂上 / **不存在的 `OptionalEventChannel` 不得臆造**（负向） |
 | `node "$SKILL_DIR"/scripts/patch_ohos.mjs --self-test` | 28 | 纯函数（路径/版本/模块声明/bundleName 至少 3 段） |
-| `node "$SKILL_DIR"/scripts/parse_errors.mjs --self-test` | 13 | 指纹稳定性为主 |
+| `node "$SKILL_DIR"/scripts/parse_errors.mjs --self-test` | 14 | 指纹稳定性为主 |
 | `node "$SKILL_DIR"/scripts/verify_device.mjs --self-test` | 28 | 证书链 SPKI（含一条反证）、V6 免疫日志剔除 E2E 行、V6 真实异常仍保留、V9 伪 UNSUPPORTED 识别与合法 UNSUPPORTED 不误报、V9 PASS 行未求值对象（用例假成功）识别 |
 | `node "$SKILL_DIR"/scripts/eval_report.mjs --self-test` | 23 | 闸门必须进 blocker、单项 FAIL 不得被平均分掩盖、缺证据不得算通过、产物清单证据回退、评测输入形态与审计对象校验（E16/E17） |
 | `node "$SKILL_DIR"/scripts/build_api_index.mjs --self-test` | 10 | `.d.ts` 抽取：形态/enum 数值/jsdoc 标签/constructor 排除/注释负向；**A9/A10** 锁 SDK 版本溯源（sdk-pkg.json 优先、无它时退回 oh-uni-package.json，API 20 走括号形态） |
@@ -32,19 +32,19 @@
 | `node "$SKILL_DIR"/scripts/audit_ohos_plugins.mjs --self-test` | 15 | Pigeon 通道差集审计：死代码命中、反向差集、clean、非构造调用不算注册、非 Pigeon 排除、跨行匹配、platforms.ohos 声明解析、插值后缀、动态注册、跨包 Pigeon 声明归类 |
 | `node "$SKILL_DIR"/scripts/capability_map_audit.mjs --self-test` | 19 | 结构 + 质量下限：20 个能力族可解析、6/6 canonical 覆盖、每条映射必须有 module/syscap/kit/evidence、high 置信度不得低于 8；**CM15–CM18**：`--api-index` 对照真实 SDK 的负向用例（module/syscap/kit 拼错必须点名）；**CM19**：high 置信度下限断言。未提供 `--api-index` 时显式告警「尚未与真实 SDK 对照」，不静默通过 |
 | `node "$SKILL_DIR"/scripts/benchmark_audit.mjs --self-test` | 49 | YAML 子集解析、commit 必须是 40 位 SHA、许可白名单、配额 3/4/2/1、分母不许为 0、估算值不许冒充实测；**F14**：`--yaml` 不带值时不得把布尔 `true` 传给 `path.resolve`（按仓库默认清单解析） |
-| `node "$SKILL_DIR"/scripts/acceptance_scorecard.mjs --self-test` | 19 | 零分母返回 null、未完成检查点计 0、同项目取最新；**S6：Skill 根只取 scripts/ 父目录**（换任一宿主布局都成立，不许硬编码 `.deveco/skills`）；**S13–S14（P-179）**：skipped 的 build 阶段不算已跑；构建前受阻单列且五类之和等于分母；**S15–S17（P-181）**：人工修复区分「测了 0 处」与「没测」、归档补读取同项目最新数值、补读不得污染严格口径；**S18–S19（P-181/P-185）**：逐项目矩阵首个阻塞阶段优先级固定；构建覆盖 2 尝试 0 成功必须是 0%（字段拼错不得变 NaN） |
+| `node "$SKILL_DIR"/scripts/acceptance_scorecard.mjs --self-test` | 20 | 零分母返回 null、未完成检查点计 0、同项目取最新；**S6：Skill 根只取 scripts/ 父目录**（换任一宿主布局都成立，不许硬编码 `.deveco/skills`）；**S13–S14（P-179）**：skipped 的 build 阶段不算已跑；构建前受阻单列且五类之和等于分母；**S15–S17（P-181）**：人工修复区分「测了 0 处」与「没测」、归档补读取同项目最新数值、补读不得污染严格口径；**S18–S19（P-181/P-185）**：逐项目矩阵首个阻塞阶段优先级固定；构建覆盖 2 尝试 0 成功必须是 0%（字段拼错不得变 NaN） |
 | `node "$SKILL_DIR"/scripts/search_ohos_adaptation.mjs --self-test` | 20 | 候选名生成、atomgit 名字匹配（fluttertpc_ 前缀）、N1 核实负向、git 依赖 HTTPS/SHA、排序（优先组织+可 git 换源优先）、决策必须问用户、★ triage 包名字段回归（`package` 非 `name`）、T-PLAT 平台实现包不纳入检索 |
 | `node "$SKILL_DIR"/scripts/apply_community_override.mjs --self-test` | 20 | git override 幂等/原地更新/段边界、未核实候选拒绝、无确认不放行（含 decision-file 负向）、hosted 无 git 拒绝、插入顺序回归 |
-| `node "$SKILL_DIR"/scripts/run_pipeline.mjs --self-test` | 8 | ★ 退出码双向：eval 未跑时全过必须 0（分段集成测试不假红）、有失败必须 1、failed 非数组按失败处理 |
+| `node "$SKILL_DIR"/scripts/run_pipeline.mjs --self-test` | 9 | ★ 退出码双向：eval 未跑时全过必须 0（分段集成测试不假红）、有失败必须 1、failed 非数组按失败处理 |
 | `node "$SKILL_DIR"/scripts/run_evals.mjs --self-test` | 6 | ★ 未知 expect 键必须判失败（曾静默通过）、ok/断言数/断言 id/字段/检查点各自的正负例 |
 | `node "$SKILL_DIR"/scripts/selftest_all.mjs --self-test` | 8 | 清单文件存在性、三字段归一化、失败不洗白（含 ok=false 缺 fail 字段反证）、utils 真实输出带 fail 字段实跑核验；**SA6 踩坑编号连续无洞无重复**、**SA7 P-59 起条目必须标【真机】/【自检审计】且历史条目不许事后补标**（变异验证：去掉一条标记 → SA7 点名该条；删掉中间一条 → SA6 报 `缺=60`）、**SA8 文档数字治理**（FILES.md 逐行条数 / 合计、README 两处合计、踩坑条数与最大编号必须与实跑一致） |
 
-**合计 667 条断言，全绿才算可提交。**
+**合计 670 条断言，全绿才算可提交。**
 
 > 另有 `scripts/export_templates.mjs`：无 `--self-test`，只做 `assets/templates` 的 `--write` / `--check`；
-> 不进入 `SCRIPT_LIST`，也不计入 667 条断言。
+> 不进入 `SCRIPT_LIST`，也不计入 670 条断言。
 
-@note **上表逐行相加是 675，不是 667 —— 差的 8 条就是 `selftest_all` 自己那行。** runner 报告的 `scripts=20 / totalAssertions=667` 只统计它 spawn 的 20 个脚本，不含自身；而上表把它也列了一行（它确实有自检要跑）。两个数都对，口径不同：正文一律引用 **667**（与实跑输出对齐），看到表格加出 675 时不要以为哪里抄错了。
+@note **上表逐行相加是 678，不是 670 —— 差的 8 条就是 `selftest_all` 自己那行。** runner 报告的 `scripts=20 / totalAssertions=670` 只统计它 spawn 的 20 个脚本，不含自身；而上表把它也列了一行（它确实有自检要跑）。两个数都对，口径不同：正文一律引用 **670**（与实跑输出对齐），看到表格加出 678 时不要以为哪里抄错了。
 
 > 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值，并由 `selftest_all.mjs` 统一汇总，杜绝手抄漂移。
 > 上表数字也会漂移（本轮就因新增协议断言从 320 涨到 380）。**以 `selftest_all.mjs` 输出为唯一准绳**，本表仅作参考分布。

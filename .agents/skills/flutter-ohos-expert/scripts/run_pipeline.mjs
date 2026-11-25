@@ -49,6 +49,17 @@ const REPO_ROOT = path.resolve(HERE, '../../../..');
  * 输入下合法地不产出），但会写进 missingArtifacts 让人看见 —— 静默缺失
  * 比明确缺失危险得多。
  */
+/**
+ * 内层 `flutter pub deps` 的超时（scan_project.mjs 的 resolveDeps 用 180s）。
+ * ★ 外层 scan 阶段必须严格长于它，否则外层先被杀，内层那条"结构化超时结论"
+ *   永远写不出来 —— 实测 l2_pikapika：两者都是 180s，结果 scan 阶段 rc=null、
+ *   stdoutBytes=0，项目在账本里退化成"没跑到分型"，而不是"依赖下载超时"。
+ *   归因方向错了，下一刀就会切向代码而不是网络。
+ */
+const SCAN_INNER_PUB_DEPS_TIMEOUT_MS = 180_000;
+/** 外层留 120s 余量：内层超时后 scan 还要落 JSON、process 退出。 */
+const SCAN_STAGE_TIMEOUT_MS = SCAN_INNER_PUB_DEPS_TIMEOUT_MS + 120_000;
+
 const STAGES = [
   {
     id: 'doctor',
@@ -63,7 +74,7 @@ const STAGES = [
     id: 'scan',
     label: '阶段 2 形态扫描',
     script: 'scan_project.mjs',
-    timeoutMs: 180_000,
+    timeoutMs: SCAN_STAGE_TIMEOUT_MS,
     artifacts: ['project-graph.json'],
     argv: (ctx) => ['--project', ctx.projectDir],
     gateOf: () => null,
@@ -598,6 +609,20 @@ export async function runPipelineSelfTest() {
       && isFreshProof({}, stage) === false
       && isFreshProof(fresh, {}) === false,
       `stale=${isFreshProof(stale, stage)} fresh=${isFreshProof(fresh, stage)} empty=${isFreshProof({}, stage)}`);
+  }
+
+  // P9 ★ 回归：外层 scan 超时必须严格大于内层 pub deps 超时。
+  //   实测事故（l2_pikapika）：两者都是 180s → 外层先杀 → scan 阶段 rc=null、
+  //   stdoutBytes=0，内层那条"依赖下载超时(timeout)"的结构化结论永远写不出来，
+  //   项目在账本里退化成"没跑到分型"。归因错了，下一刀就会切向代码而非网络。
+  {
+    const scanStage = STAGES.find((s) => s.id === 'scan');
+    const outerGreater = (outer, inner) =>
+      Number.isFinite(outer) && Number.isFinite(inner) && outer > inner;
+    push('P9', 'scan 外层超时严格大于内层 pub deps 超时（负向：两者相等即红）',
+      outerGreater(scanStage?.timeoutMs, SCAN_INNER_PUB_DEPS_TIMEOUT_MS) === true
+      && outerGreater(180_000, 180_000) === false,
+      `outer=${scanStage?.timeoutMs} inner=${SCAN_INNER_PUB_DEPS_TIMEOUT_MS} equalCase=${outerGreater(180_000, 180_000)}`);
   }
 
   return cases;

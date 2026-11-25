@@ -1,0 +1,123 @@
+{
+  "schema": "flutter-ohos-expert/build@1",
+  "generatedAt": "2026-11-25T08:25:17.126Z",
+  "platform": {
+    "platform": "openharmony",
+    "arch": "arm64",
+    "isMac": false,
+    "isWin": false,
+    "isLinux": false,
+    "isOhosHost": true,
+    "nativeDeviceHost": true,
+    "emulatorSupported": false,
+    "emulatorNote": null
+  },
+  "project": "<repo>/benchmarks/_cache/l2_pikapika",
+  "mode": "release",
+  "targetPlatform": null,
+  "dryRun": false,
+  "tools": {
+    "flutter": {
+      "command": "<flutter-ohos>/bin/flutter",
+      "resolved": true,
+      "source": "PATH"
+    },
+    "ohpm": {
+      "command": "<home>/command-line-tools/ohpm/bin/ohpm",
+      "resolved": true
+    }
+  },
+  "buildSdkHome": {
+    "path": "<home>/command-line-tools/sdk",
+    "source": "env:DEVECO_SDK_HOME"
+  },
+  "flutterVersion": "Flutter 3.50.0+ohos-1.3.2 • channel [user-branch] • git@atomgit.com:oh-flutter/flutter_flutter.git\nFramework • revision efa62dbe3b (6 days ago) • 2026-11-19 08:01:58 +0800\nEngine • hash bf601093ad255aaf5c6d0fc5c4f9acfa60943b2a (revision 371f77202a) (15 days ago) • 2026-11-09 15:57:36.000Z\nTools • Dart 3.14.0 • DevTools 2.61.0",
+  "sdk": {
+    "root": "<home>/command-line-tools/sdk",
+    "hitLayer": "PATH 反推（hvigorw 上溯）"
+  },
+  "summary": {
+    "total": 3,
+    "pass": 2,
+    "warn": 0,
+    "fail": 1,
+    "skip": 0,
+    "criticalFailed": [
+      "S2b"
+    ],
+    "criticalSkipped": [],
+    "substitutedSkips": [],
+    "gateOpen": false
+  },
+  "checks": [
+    {
+      "id": "S1",
+      "cls": "build",
+      "title": "flutter pub get",
+      "status": "pass",
+      "critical": true,
+      "detail": "exit=0，耗时 12.0s",
+      "evidence": "$ <flutter-ohos>/bin/flutter pub get\nexit=0\nstdout: Resolving dependencies...\nstderr: Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\nBecause file_picker >=5.1.0 <5.2.11 depends on win32 ^3.0.0 and every version of file_picker_ohos depends on win32 ^4.1.3, file_picker >=5.1.0 <5.2.11 is incompatible with file_picker_ohos.\nSo, because pikapika depends on both file_picker_ohos 1.0.1 and file_picker 5.2.5, version solving failed.\n\n\nYou can try the following suggestion to make the pubspec resolve:\n* Try an upgrade of your constraints: flutter pub upgrade --major-versions\nPackage file_picker:linux references file_picker:linux as the default plugin, but it does not provide an inline implementation.\nAsk the maintainers of file_picker to either avoid referencing a default implementation via `platforms: linux: default_package: file_picker` or add an inline implementation to file_picker via `platforms: linux:` `pluginClass` or `dartPluginClass`.\n\nPackage file_picker:macos references file_picker:macos as the default plugin, but it does not provide an inline implementation.\nAsk the maintainers of file_picker to either avoid referencing a default implementation via `platforms: macos: default_package: file_picker` or add an inline implementation to file_picker via `platforms: macos:` `pluginClass` or `dartPluginClass`.\n\nPackage file_picker:windows references file_picker:windows as the default plugin, but it does not provide an inline implementation.\nAsk the maintainers of file_picker to either avoid referencing a default implementation via `platforms: windows: default_package: file_picker` or add an inline implementation to file_picker via `platforms: windows:` `pluginClass` or `dartPluginClass`.\n\nPackage file_picker:linux references file_picker:linux as the default plugin, but it does not provide an inline implementation.\nAsk the maintainers of file_picker to either avoid referencing a default implementation via `platforms: linux: default_package: file_picker` or add an inline implementation to file_picker via `platforms: linux:` `pluginClass` or `dartPluginClass`.\n\nPackage file_picker:macos references file_picker:macos as the default plugin, but it does not provide an inline implementation.\nAsk the maintainers of file_picker to either avoid referencing a default implementation via `platforms: macos: default_package: file_picker` or add an inline implementation to file_picker via `platforms: macos:` `pluginClass` or `dartPluginClass`.\n\nPackage file_picker:windows references file_picker:windows as the default plugin, but it does not provide an inline implementation.\nAsk the maintainers of file_picker to either avoid referencing a default implementation via `platforms: windows: default_package: file_picker` or add an inline implementation to file_picker via `platforms: windows:` `pluginClass` or `dartPluginClass`.\n\nPackage file_picker:linux references file_picker:linux as the default plugin, but it does not provide an inline implementation.\nAsk the maintainers of file_picker to either avoid referencing a default implementation via `platforms: linux: default_package: file_picker` or add an inline implementation to file_picker via `platforms: linux:` `pluginClass` or `dartPluginClass`.\n\nPackage file_picker:macos references file_picker:macos as the default plugin, but it does not provide an inline implementation.\nAsk the maintainers of file_picker to either avoid referencing a default implementation via `platforms: macos: default_package: file_picker` or add an inline implementation to file_picker via `platforms: macos:` `pluginClass` or `dartPluginClass`.\n\nPackage file_picker:windows references file_picker:windows as the default plugin, but it does not provide an inline implementation.\nAsk the maintainers of file_picker to either avoid referencing a default implementation via `platforms: windows: default_package: file_picker` or add an inline implementation to file_picker via `platforms: windows:` `pluginClass` or `dartPluginClass`.\n--- 完整输出尾部 ---\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\nBecause file_picker >=5.1.0 <5.2.11 depends on win32 ^3.0.0 and every version of file_picker_ohos depends on win32 ^4.1.3, file_picker >=5.1.0 <5.2.11 is incompatible with file_picker_ohos.\nSo, because pikapika depends on both file_picker_ohos 1.0.1 and file_picker 5.2.5, version solving failed.\n\n\nYou can try the following suggestion to make the pubspec resolve:\n* Try an upgrade of your constraints: flutter pub upgrade --major-versions\nPackage file_picker:linux references file_picker:linux as the default plugin, but it does not provide an inline implementation.\nAsk the maintainers of file_picker to either avoid referencing a default implementation via `platforms: linux: default_package: file_picker` or add an inline implementation to file_picker via `platforms: linux:` `pluginClass` or `dartPluginClass`.\n\nPackage file_picker:macos references file_picker:macos as the default plugin, but it does not provide an inline implementation.\nAsk the maintainers of file_picker to either avoid referencing a default implementation via `platforms: macos: default_package: file_picker` or add an inline implementation to file_picker via `platforms: macos:` `pluginClass` or `dartPluginClass`.\n\nPackage file_picker:windows references file_picker:windows as the default plugin, but it does not provide an inline implementation.\nAsk the maintainers of file_picker to either avoid referencing a default implementation via `platforms: windows: default_package: file_picker` or add an inline implementation to file_picker via `platforms: windows:` `pluginClass` or `dartPluginClass`.\n\nPackage file_picker:linux references file_picker:linux as the default plugin, but it does not provide an inline implementation.\nAsk the maintainers of file_picker to either avoid referencing a default implementation via `platforms: linux: default_package: file_picker` or add an inline implementation to file_picker via `platforms: linux:` `pluginClass` or `dartPluginClass`.\n\nPackage file_picker:macos references file_picker:macos as the default plugin, but it does not provide an inline implementation.\nAsk the maintainers of file_picker to either avoid referencing a default implementation via `platforms: macos: default_package: file_picker` or add an inline implementation to file_picker via `platforms: macos:` `pluginClass` or `dartPluginClass`.\n\nPackage file_picker:windows references file_picker:windows as the default plugin, but it does not provide an inline implementation.\nAsk the maintainers of file_picker to either avoid referencing a default implementation via `platforms: windows: default_package: file_picker` or add an inline implementation to file_picker via `platforms: windows:` `pluginClass` or `dartPluginClass`.\n\nPackage file_picker:linux references file_picker:linux as the default plugin, but it does not provide an inline implementation.\nAsk the maintainers of file_picker to either avoid referencing a default implementation via `platforms: linux: default_package: file_picker` or add an inline implementation to file_picker via `platforms: linux:` `pluginClass` or `dartPluginClass`.\n\nPackage file_picker:macos references file_picker:macos as the default plugin, but it does not provide an inline implementation.\nAsk the maintainers of file_picker to either avoid referencing a default implementation via `platforms: macos: default_package: file_picker` or add an inline implementation to file_picker via `platforms: macos:` `pluginClass` or `dartPluginClass`.\n\nPackage file_picker:windows references file_picker:windows as the default plugin, but it does not provide an inline implementation.\nAsk the maintainers of file_picker to either avoid referencing a default implementation via `platforms: windows: default_package: file_picker` or add an inline implementation to file_picker via `platforms: windows:` `pluginClass` or `dartPluginClass`.\n\n",
+      "autofix": null,
+      "durationMs": 11979,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S2",
+      "cls": "build",
+      "title": "har 归集确认（flutter.har / flutter_embedding.har 可解析）",
+      "status": "pass",
+      "critical": true,
+      "detail": "1 个 har：flutter.har(188 项)",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": 183,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S2b",
+      "cls": "build",
+      "title": "依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）",
+      "status": "fail",
+      "critical": true,
+      "detail": "预检发现 1 个必炸问题（S4 之前拦下）：工程 pubspec 声明 sdk 上限 3.0（Dart 2 时代），但当前 SDK 是 Dart 3.14。Dart 3.0 移除了大量 API（如 ImageProvider.load 的 DecoderCallback 参数），源码会在 S4 报 \"Type 'X' not found\" 或 \"The method 'load' requires X\"。这是源码级不兼容，工具链不擅自改写业务代码，需人工迁移源码后再构建。",
+      "evidence": "工程 pubspec 声明 sdk 上限 3.0（Dart 2 时代），但当前 SDK 是 Dart 3.14。Dart 3.0 移除了大量 API（如 ImageProvider.load 的 DecoderCallback 参数），源码会在 S4 报 \"Type 'X' not found\" 或 \"The method 'load' requires X\"。这是源码级不兼容，工具链不擅自改写业务代码，需人工迁移源码后再构建。\n本地 *_ohos 包没有 file: 引用的 har 依赖，存在性检查跳过\n★ 声明 SDK 上限远低于实际 Dart 版本：源码大概率用到已移除 API（见上方 problem）",
+      "autofix": null,
+      "durationMs": 156,
+      "substitutes": [],
+      "nextActions": []
+    }
+  ],
+  "steps": [
+    {
+      "id": "S1",
+      "name": "flutter pub get",
+      "status": "pass",
+      "detail": "exit=0，耗时 12.0s"
+    },
+    {
+      "id": "S2",
+      "name": "har 归集确认（flutter.har / flutter_embedding.har 可解析）",
+      "status": "pass",
+      "detail": "1 个 har：flutter.har(188 项)"
+    },
+    {
+      "id": "S2b",
+      "name": "依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）",
+      "status": "fail",
+      "detail": "预检发现 1 个必炸问题（S4 之前拦下）：工程 pubspec 声明 sdk 上限 3.0（Dart 2 时代），但当前 SDK 是 Dart 3.14。Dart 3.0 移除了大量 API（如 ImageProvider.load 的 DecoderCallback 参数），源码会在 S4 报 \"Type 'X' not found\" 或 \"The method 'load' requires X\"。这是源码级不兼容，工具链不擅自改写业务代码，需人工迁移源码后再构建。"
+    }
+  ],
+  "hapArtifacts": [],
+  "gate": {
+    "id": "Gate4(build)",
+    "name": "构建",
+    "open": false,
+    "reason": "关键步骤失败：S2b。下一步：node scripts/parse_errors.mjs --build <本文件>",
+    "nextAction": "node scripts/parse_errors.mjs --build <repo>/benchmarks/_cache/l2_pikapika/.flutter-ohos/build.json",
+    "signedArtifacts": 0,
+    "unsignedArtifacts": 0
+  }
+}

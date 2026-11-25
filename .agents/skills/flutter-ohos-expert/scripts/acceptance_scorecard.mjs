@@ -273,6 +273,18 @@ export function firstBlockerOf({ run, triage, cached, snapshot, nowMs, freshDays
     return { stage: 'build', code: 'build-not-run' };
   }
 
+  // ★ 构建阶段跑了、但准入判定是"上游不兼容"（如 build.mjs S2b 拦下的声明 SDK 上限过旧）：
+  //   这不是鸿蒙适配失败。矩阵首个阻塞必须写成 prebuild-upstream-incompatible，否则
+  //   同一份结果会出现"矩阵说 build-failed、验收汇总说 upstreamRejected"两种归因。
+  if (run.admission?.verdict === 'rejected-upstream') {
+    return {
+      stage: 'prebuild',
+      code: 'prebuild-upstream-incompatible',
+      upstream: true,
+      detail: run.admission.reason ?? null,
+    };
+  }
+
   const m = run.pipeline?.summary?.metrics ?? {};
   if (m.compileSuccess !== true) return { stage: 'build', code: 'build-failed', detail: m.blockers?.[0] ?? null };
   if (m.featureRatio == null) return { stage: 'eval', code: 'feature-unmeasured', detail: m.featureCompleteness ?? null };
@@ -629,6 +641,31 @@ async function mainFn() {
       push('S18', '逐项目矩阵：未缓存→未快照→分型未决→构建→功能，优先级固定',
         byId.a === 'feature-unmeasured' && byId.b === 'triage-unresolved' && byId.c === 'not-cached',
         JSON.stringify(byId));
+    }
+
+    // S20 ★ 上游不兼容的归因一致性：build 跑了但准入判 rejected-upstream 时，
+    //       矩阵首个阻塞必须是 prebuild-upstream-incompatible，不能显示成 build-failed。
+    //       实测事故：l2_pikapika 在 S2b 被拦，汇总算 upstreamRejected，矩阵却写 build-failed。
+    {
+      const now = Date.parse('2026-11-25T00:00:00Z');
+      const run = {
+        dir: 'r2', preBuildBlock: null,
+        admission: { verdict: 'rejected-upstream', reason: '上游 SDK 上限过旧' },
+        pipeline: {
+          generatedAt: '2026-11-25T00:00:00Z', project: { id: 'u' },
+          stages: [{ id: 'build', status: 'fail' }],
+          summary: { accept: false, metrics: { compileSuccess: false, featureRatio: null } },
+        },
+      };
+      const matrix = buildProjectMatrix({
+        ids: ['u'], runs: new Map([['u', run]]),
+        triageById: new Map([['u', { unresolved: 0 }]]),
+        cachedIds: ['u'], snapshotIds: ['u'], featureManifests: [], nowMs: now, freshDays: 7,
+      });
+      const b = matrix[0].firstBlocker;
+      push('S20', '矩阵归因：准入 rejected-upstream → prebuild-upstream-incompatible（不是 build-failed）',
+        b.stage === 'prebuild' && b.code === 'prebuild-upstream-incompatible' && b.upstream === true,
+        JSON.stringify({ stage: b.stage, code: b.code, upstream: b.upstream }));
     }
 
     // S19 ★ 构建覆盖字段契约：acceptanceNumbers 返回 compileOk（不是 ok）；

@@ -15,20 +15,20 @@
 |---|---|---|
 | 验收记分卡（工程准备度） | **17.3%（18/104）** | `acceptance_scorecard.mjs` |
 | 编译成功（严格口径 / 基准集全量） | **1/10 = 10%** | 同上 |
-| 构建覆盖（已跑构建内成功率） | **1/2 = 50%** | 同上 |
+| 构建覆盖（已跑 / 全量分母） | **1/3 = 33.3%** | 同上 |
 | 功能完备度 | **null**（无可复算样本，不记 0 也不记 100） | 同上 |
 | 人工修复 | **1 处 / 1 个可审计项目** | 同上 |
 | 能力族 | **20 个**，6/6 canonical，18 high / 2 medium / 0 low | `capability_map_audit.mjs` |
 | 能力映射 SDK 对照 | **29/29**（module / syscap / kit 全命中） | `capability_map_audit.mjs --api-index` |
 | 基准集 | **10 个**（L1/L2/L3/L4 = 3/4/2/1），中位 31,858 行 | `benchmark_audit.mjs` |
-| 缓存 / 快照 / 实测 loc | **4/10 · 4/10 · 8/10** | `acceptance_scorecard.mjs` |
-| 已 triage / 有功能清单 / accept | **2/10 · 1/10 · 0/10** | 同上 |
+| 缓存 / 快照 / 实测 loc | **5/10 · 5/10 · 8/10** | `acceptance_scorecard.mjs` |
+| 已 triage / 有功能清单 / accept | **3/10 · 1/10 · 0/10** | 同上 |
 
 > 记分卡测的是**工程准备度**，不是验收达成率。分母固定为基准集 10 个项目；
 > 没跑、没冻结、没有产物一律计 0，不用"未涉及"豁免。
 >
 > `benchmarks/_cache/` 与 `benchmarks/snapshots/` 是按 40 位 SHA 本地生成的上游副本，**不入库**；
-> 表中 4/10 是本机当前值，复跑审计后可重建。triage / 构建 / 评测数字由 `benchmarks/results/` 下的运行产物复算。
+> 表中 5/10 是本机当前值，复跑审计后可重建。triage / 构建 / 评测数字由 `benchmarks/results/` 下的运行产物复算。
 
 ---
 
@@ -98,17 +98,17 @@ CM15–CM19 锁真实 SDK 对照与 high 置信度下限（≥8）。未提供 `
 | 项目 | 层 | 首个阻塞 | 说明 |
 |---|---|---|---|
 | `l1_osc` | L1 | `prebuild-dart-sdk-null-safety-floor` | 工程 SDK 下界 <2.12，未启用空安全；失败发生在鸿蒙适配之前 |
-| `l1_ebook` | L1 | `build-failed` | 已进入 S4 构建，适配侧失败，是当前最该修的一项 |
+| `l1_ebook` | L1 | `prebuild-upstream-incompatible` | S4 失败指纹为上游源码在当前 Dart/Flutter 上不成立（`flutter_icons` 继承 `IconData`、`share_plus` 版本冲突、`iridium` 符号冲突），不算鸿蒙适配失败 |
 | `l1_ollama` | L1 | `feature-unmeasured` | 构建、签名、安装、冷启全过；探针全 SKIP，功能完备度保持 null；人工改 1 处 |
 | `l2_mhabit` | L2 | `prebuild-version-solving` | 依赖约束与当前 Flutter/Dart SDK 冲突；失败发生在鸿蒙适配之前 |
 | `l2_folio` | L2 | `not-cached` | 尚未 clone / 分型 |
-| `l2_pikapika` | L2 | `not-cached` | 尚未 clone / 分型 |
+| `l2_pikapika` | L2 | `prebuild-upstream-incompatible` | 已冻结并完成 doctor/scan/triage（103 包，unresolved=0）；S2b 判出 pubspec SDK 上限 3.0，上游源码与 Dart 3.14 不兼容 |
 | `l2_gsy` | L2 | `not-cached` | 尚未 clone / 分型 |
 | `l3_anxreader` | L3 | `not-cached` | loc 仍为估算，未实测 |
 | `l3_localsend` | L3 | `not-cached` | 尚未 clone / 分型 |
 | `l4_hybrid` | L4 | `not-cached` | 混合栈样本，loc 仍为 target |
 
-**归因口径**：`l1_osc` 与 `l2_mhabit` 是构建前上游不兼容，不算鸿蒙适配失败；
+**归因口径**：`l1_osc`、`l2_mhabit` 是构建前上游不兼容；`l1_ebook`、`l2_pikapika` 是构建前/S4 指纹判定的上游不兼容——四者都不算鸿蒙适配失败；
 `l1_ollama` 是功能探针不可读（HarmonyOS PC 上 `uitest dumpLayout` 只见 `XComponent`，Flutter 语义树拿不到），
 不是能力缺失。严格编译成功率仍按 10 个分母算 1/10，不因归因解释而上调。
 
@@ -117,10 +117,10 @@ CM15–CM19 锁真实 SDK 对照与 high 置信度下限（≥8）。未提供 `
 
 ### 提分方案（按真实阻塞顺序）
 
-1. **修 `l1_ebook` 的 S4 构建** → 编译成功 2/10、构建覆盖 2/3。先拿到 `build.json` 的失败指纹，
-   命中修复算子直接落；语义问题才升级人工。
-2. **补 `l1_osc` / `l1_ebook` 的 feature manifest** → 功能清单 3/10，功能完备度首次有分母。
-3. **扩 cache / snapshot**：6 个 `not-cached` 项目先按 40 位 SHA clone、写快照、跑 triage
+1. **把 `l1_ollama` 的功能完备度从 null 变成真实数字** → 应用内 `[E2E]` 探针 + hilog + `verify_device V9`，
+   不依赖 HarmonyOS PC 上拿不到的 Flutter 语义树。这是验收三指标里唯一还没有分母的一项。
+2. **补其余项目的 feature manifest** → 功能清单 3/10 起，功能完备度按可复算样本计分。
+3. **扩 cache / snapshot**：5 个 `not-cached` 项目先按 40 位 SHA clone、写快照、跑 triage
    → cached 10/10、snapshots 10/10、triage 10/10。
 4. **专项处理 `l2_mhabit` 版本求解冲突**：做测试夹具，不改上游源码；确认是上游约束问题就固定证据，
    归入"构建前受阻"而不是适配失败。
@@ -128,7 +128,8 @@ CM15–CM19 锁真实 SDK 对照与 high 置信度下限（≥8）。未提供 `
    `l2_pikapika` 实测 7 个插件低于 L2 参考区间 8–16，需补样本或降层；
    `l3_anxreader` / `l4_hybrid` 的 loc 从估算转实测。
 6. **冻结分母**：全部 loc 实测后置 `frozen: true`，再谈 accept 率。
-7. **拿到第一个真实 accept**：当前 0/10，先把 `l1_ebook` 或 `l1_ollama` 的功能探针跑通。
+7. **拿到第一个真实 accept**：当前 0/10，先把 `l1_ollama` 的功能探针与人工修复数闭环。
+8. **`l1_ebook` 不做源码强改**：证据固定为上游不兼容；若要提高可编译样本，换一个能在当前 Flutter 编译的同类项目，重新冻结后再评。
 
 ---
 
@@ -213,7 +214,7 @@ node scripts/acceptance_scorecard.mjs
 ## 断言分布
 
 <details>
-<summary>667 条断言的分布</summary>
+<summary>670 条断言的分布</summary>
 
 | 脚本 | 条数 | 覆盖重点 |
 |---|---|---|
@@ -221,7 +222,7 @@ node scripts/acceptance_scorecard.mjs
 | `triage_plugins` | 78 | T0–T3 判定、联邦插件、可达性、传递依赖 |
 | `gen_bridge` | 93 | 锚表、绑定、通道提取、provenance |
 | `patch_ohos` | 28 | 路径、版本、模块声明、bundleName |
-| `parse_errors` | 13 | 错误指纹稳定性 |
+| `parse_errors` | 14 | 错误指纹稳定性 |
 | `verify_device` | 28 | 证书链、日志免疫、伪 UNSUPPORTED |
 | `eval_report` | 23 | 评测报告口径 |
 | `build_api_index` | 10 | SDK `.d.ts` 索引 |
@@ -232,14 +233,14 @@ node scripts/acceptance_scorecard.mjs
 | `audit_ohos_plugins` | 15 | Pigeon 通道差集 |
 | `capability_map_audit` | 19 | 能力族结构、质量下限、真实 SDK 对照 |
 | `benchmark_audit` | 49 | YAML 解析、SHA、许可、配额、loc 口径 |
-| `acceptance_scorecard` | 19 | 验收口径、项目矩阵、构建覆盖 |
+| `acceptance_scorecard` | 20 | 验收口径、项目矩阵、构建覆盖 |
 | `search_ohos_adaptation` | 20 | 候选检索、名字匹配、排序 |
 | `apply_community_override` | 20 | git 换源幂等、确认闸门 |
-| `run_pipeline` | 8 | 退出码双向 |
+| `run_pipeline` | 9 | 退出码双向 |
 | `run_evals` | 6 | 未知 expect 键必须失败 |
-| **合计** | **667** | 以 `node scripts/selftest_all.mjs` 实跑为唯一事实源 |
+| **合计** | **670** | 以 `node scripts/selftest_all.mjs` 实跑为唯一事实源 |
 
-`selftest_all` 自身另有 8 条 SA 断言（编号连续性、来源标注、文档数字治理），不计入 667。
+`selftest_all` 自身另有 8 条 SA 断言（编号连续性、来源标注、文档数字治理），不计入 670。
 
 </details>
 

@@ -1,0 +1,3742 @@
+{
+  "schema": "flutter-ohos-expert/project-graph@1",
+  "ok": true,
+  "generatedAt": "2026-11-25T08:22:48.545Z",
+  "project": {
+    "dir": "<repo>/benchmarks/_cache/l2_pikapika",
+    "appDir": "<repo>/benchmarks/_cache/l2_pikapika",
+    "layout": "plain",
+    "name": "pikapika",
+    "version": "1.8.23+47",
+    "environment": {
+      "sdk": ">=2.12.0 <3.0.0"
+    },
+    "workspace": [],
+    "workspaceReason": "根 pubspec 未声明 workspace",
+    "workspaceAmbiguous": false,
+    "isPlugin": false,
+    "isFlutterApp": true
+  },
+  "platform": {
+    "platform": "openharmony",
+    "arch": "arm64",
+    "isMac": false,
+    "isWin": false,
+    "isLinux": false,
+    "isOhosHost": true,
+    "nativeDeviceHost": true,
+    "emulatorSupported": false,
+    "emulatorNote": null
+  },
+  "flutter": {
+    "path": "<flutter-ohos>/bin/flutter",
+    "frameworkVersion": "3.50.0+ohos-1.3.2",
+    "dartSdkVersion": "3.14.0",
+    "doctorGateOpen": true
+  },
+  "scale": {
+    "dart_loc": 31827,
+    "dart_files": 192,
+    "packages": 105,
+    "direct": 27,
+    "transitive": 78
+  },
+  "depsResolved": {
+    "ok": true,
+    "reason": null,
+    "error": null,
+    "evidence": "解析到 105 个包",
+    "exitCode": null,
+    "executedCommand": null,
+    "executedIn": "<repo>/benchmarks/_cache/l2_pikapika",
+    "packageConfigUsed": [
+      "<repo>/benchmarks/_cache/l2_pikapika/.dart_tool/package_config.json"
+    ]
+  },
+  "packages": [
+    {
+      "name": "pikapika",
+      "version": "1.8.23+47",
+      "source": "root",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<repo>/benchmarks/_cache/l2_pikapika",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_lints",
+      "version": "1.0.4",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/flutter_lints-1.0.4",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "lints",
+      "version": "1.0.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/lints-1.0.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_test",
+      "version": "0.0.0",
+      "source": "sdk",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<flutter-ohos>/packages/flutter_test",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "stream_channel",
+      "version": "2.1.4",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/stream_channel-2.1.4",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "async",
+      "version": "2.11.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/async-2.11.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "meta",
+      "version": "1.19.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/meta-1.19.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "collection",
+      "version": "1.19.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/collection-1.19.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "leak_tracker_flutter_testing",
+      "version": "3.0.10",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/leak_tracker_flutter_testing-3.0.10",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "matcher",
+      "version": "0.12.20",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/matcher-0.12.20",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "test_api",
+      "version": "0.7.14",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/test_api-0.7.14",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "term_glyph",
+      "version": "1.2.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/term_glyph-1.2.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "string_scanner",
+      "version": "1.2.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/string_scanner-1.2.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "source_span",
+      "version": "1.10.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/source_span-1.10.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "path",
+      "version": "1.9.1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/path-1.9.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "stack_trace",
+      "version": "1.12.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/stack_trace-1.12.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "boolean_selector",
+      "version": "2.1.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/boolean_selector-2.1.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "leak_tracker_testing",
+      "version": "3.0.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/leak_tracker_testing-3.0.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "leak_tracker",
+      "version": "11.0.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/leak_tracker-11.0.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "vm_service",
+      "version": "15.4.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/vm_service-15.4.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "clock",
+      "version": "1.1.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/clock-1.1.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter",
+      "version": "0.0.0",
+      "source": "sdk",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<flutter-ohos>/packages/flutter",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "sky_engine",
+      "version": "0.0.0",
+      "source": "sdk",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<flutter-ohos>/bin/cache/pkg/sky_engine",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "vector_math",
+      "version": "2.4.4",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/vector_math-2.4.4",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "material_color_utilities",
+      "version": "0.13.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/material_color_utilities-0.13.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "listen",
+      "version": "1.0.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/listen-1.0.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "characters",
+      "version": "1.4.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/characters-1.4.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "fake_async",
+      "version": "1.3.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/fake_async-1.3.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "zoomable_positioned_list",
+      "version": "1.0.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/zoomable_positioned_list-1.0.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "easy_localization",
+      "version": "3.0.8",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/easy_localization-3.0.8",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_localizations",
+      "version": "0.0.0",
+      "source": "sdk",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<flutter-ohos>/packages/flutter_localizations",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "intl",
+      "version": "0.20.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/intl-0.20.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "easy_logger",
+      "version": "0.0.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/easy_logger-0.0.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "args",
+      "version": "2.3.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/args-2.3.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "shared_preferences",
+      "version": "2.0.17",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/shared_preferences-2.0.17",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "default_package": "shared_preferences_android"
+        },
+        "ios": {
+          "default_package": "shared_preferences_foundation"
+        },
+        "linux": {
+          "default_package": "shared_preferences_linux"
+        },
+        "macos": {
+          "default_package": "shared_preferences_foundation"
+        },
+        "web": {
+          "default_package": "shared_preferences_web"
+        },
+        "windows": {
+          "default_package": "shared_preferences_windows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "shared_preferences_windows",
+      "version": "2.1.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/shared_preferences_windows-2.1.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "windows": {
+          "dartPluginClass": "SharedPreferencesWindows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "shared_preferences",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "shared_preferences_platform_interface",
+      "version": "2.1.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/shared_preferences_platform_interface-2.1.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "plugin_platform_interface",
+      "version": "2.1.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/plugin_platform_interface-2.1.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "path_provider_windows",
+      "version": "2.1.7",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/path_provider_windows-2.1.7",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "windows": {
+          "dartPluginClass": "PathProviderWindows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "path_provider",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "win32",
+      "version": "3.1.4",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/win32-3.1.4",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "ffi",
+      "version": "2.1.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/ffi-2.1.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "path_provider_platform_interface",
+      "version": "2.0.5",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/path_provider_platform_interface-2.0.5",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "platform",
+      "version": "3.1.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/platform-3.1.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "file",
+      "version": "6.1.4",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/file-6.1.4",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "shared_preferences_web",
+      "version": "2.0.4",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/shared_preferences_web-2.0.4",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "web": {
+          "pluginClass": "SharedPreferencesPlugin",
+          "fileName": "shared_preferences_web.dart"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "shared_preferences",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_web_plugins",
+      "version": "0.0.0",
+      "source": "sdk",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<flutter-ohos>/packages/flutter_web_plugins",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "shared_preferences_linux",
+      "version": "2.1.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/shared_preferences_linux-2.1.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "linux": {
+          "dartPluginClass": "SharedPreferencesLinux"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "shared_preferences",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "path_provider_linux",
+      "version": "2.1.7",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/path_provider_linux-2.1.7",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "linux": {
+          "dartPluginClass": "PathProviderLinux"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "path_provider",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "xdg_directories",
+      "version": "0.2.0+3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/xdg_directories-0.2.0+3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "process",
+      "version": "4.2.4",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/process-4.2.4",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "shared_preferences_foundation",
+      "version": "2.1.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/shared_preferences_foundation-2.1.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "ios": {
+          "pluginClass": "SharedPreferencesPlugin",
+          "dartPluginClass": "SharedPreferencesFoundation"
+        },
+        "macos": {
+          "pluginClass": "SharedPreferencesPlugin",
+          "dartPluginClass": "SharedPreferencesFoundation"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "shared_preferences",
+      "dirs": {
+        "android": false,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "shared_preferences_android",
+      "version": "2.0.15",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/shared_preferences_android-2.0.15",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "package": "io.flutter.plugins.sharedpreferences",
+          "pluginClass": "SharedPreferencesPlugin",
+          "dartPluginClass": "SharedPreferencesAndroid"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "shared_preferences",
+      "dirs": {
+        "android": true,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "filesystem_picker",
+      "version": "3.1.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/filesystem_picker-3.1.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "uni_links",
+      "version": "0.5.1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/uni_links-0.5.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "package": "name.avioli.unilinks",
+          "pluginClass": "UniLinksPlugin"
+        },
+        "ios": {
+          "pluginClass": "UniLinksPlugin"
+        },
+        "web": {
+          "default_package": "uni_links_web"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "uni_links_web",
+      "version": "0.1.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/uni_links_web-0.1.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "web": {
+          "pluginClass": "UniLinksPlugin",
+          "fileName": "uni_links_web.dart"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "uni_links_platform_interface",
+      "version": "1.0.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/uni_links_platform_interface-1.0.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "uri_to_file",
+      "version": "0.2.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/uri_to_file-0.2.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "package": "in.lazymanstudios.uri_to_file",
+          "pluginClass": "UriToFilePlugin"
+        },
+        "ios": {
+          "pluginClass": "UriToFilePlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "image",
+      "version": "3.1.3",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/image-3.1.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "xml",
+      "version": "5.3.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/xml-5.3.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "petitparser",
+      "version": "4.4.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/petitparser-4.4.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "archive",
+      "version": "3.4.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/archive-3.4.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "pointycastle",
+      "version": "3.7.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/pointycastle-3.7.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "js",
+      "version": "0.6.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/js-0.6.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "convert",
+      "version": "3.1.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/convert-3.1.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "typed_data",
+      "version": "1.3.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/typed_data-1.3.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "crypto",
+      "version": "3.0.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/crypto-3.0.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "crop_image",
+      "version": "1.0.2",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/crop_image-1.0.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "file_picker",
+      "version": "5.2.5",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/file_picker-5.2.5",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "package": "com.mr.flutter.plugin.filepicker",
+          "pluginClass": "FilePickerPlugin"
+        },
+        "ios": {
+          "pluginClass": "FilePickerPlugin"
+        },
+        "web": {
+          "pluginClass": "FilePickerWeb",
+          "fileName": "_internal/file_picker_web.dart"
+        },
+        "macos": {
+          "default_package": "file_picker"
+        },
+        "windows": {
+          "default_package": "file_picker"
+        },
+        "linux": {
+          "default_package": "file_picker"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_plugin_android_lifecycle",
+      "version": "2.0.7",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/flutter_plugin_android_lifecycle-2.0.7",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "package": "io.flutter.plugins.flutter_plugin_android_lifecycle",
+          "pluginClass": "FlutterAndroidLifecyclePlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "image_picker",
+      "version": "0.8.6+1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/image_picker-0.8.6+1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "default_package": "image_picker_android"
+        },
+        "ios": {
+          "default_package": "image_picker_ios"
+        },
+        "web": {
+          "default_package": "image_picker_for_web"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "image_picker_platform_interface",
+      "version": "2.6.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/image_picker_platform_interface-2.6.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "http",
+      "version": "0.13.5",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/http-0.13.5",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "http_parser",
+      "version": "4.0.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/http_parser-4.0.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "cross_file",
+      "version": "0.3.3+2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/cross_file-0.3.3+2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "image_picker_ios",
+      "version": "0.8.6+6",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/image_picker_ios-0.8.6+6",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "ios": {
+          "dartPluginClass": "ImagePickerIOS",
+          "pluginClass": "FLTImagePickerPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "image_picker",
+      "dirs": {
+        "android": false,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "image_picker_for_web",
+      "version": "2.1.10",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/image_picker_for_web-2.1.10",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "web": {
+          "pluginClass": "ImagePickerPlugin",
+          "fileName": "image_picker_for_web.dart"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "image_picker",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "image_picker_android",
+      "version": "0.8.5+5",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/image_picker_android-0.8.5+5",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "package": "io.flutter.plugins.imagepicker",
+          "pluginClass": "ImagePickerPlugin",
+          "dartPluginClass": "ImagePickerAndroid"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "image_picker",
+      "dirs": {
+        "android": true,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "image_cropper",
+      "version": "1.5.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/image_cropper-1.5.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "package": "vn.hunghd.flutter.plugins.imagecropper",
+          "pluginClass": "ImageCropperPlugin"
+        },
+        "ios": {
+          "pluginClass": "FLTImageCropperPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": true,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "modal_bottom_sheet",
+      "version": "3.0.0-pre",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/modal_bottom_sheet-3.0.0-pre",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "multi_select_flutter",
+      "version": "4.1.3",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/multi_select_flutter-4.1.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "photo_view",
+      "version": "0.14.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/photo_view-0.14.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "clipboard",
+      "version": "0.1.3",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/clipboard-0.1.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher",
+      "version": "6.1.8",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/url_launcher-6.1.8",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "default_package": "url_launcher_android"
+        },
+        "ios": {
+          "default_package": "url_launcher_ios"
+        },
+        "linux": {
+          "default_package": "url_launcher_linux"
+        },
+        "macos": {
+          "default_package": "url_launcher_macos"
+        },
+        "web": {
+          "default_package": "url_launcher_web"
+        },
+        "windows": {
+          "default_package": "url_launcher_windows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher_windows",
+      "version": "3.0.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/url_launcher_windows-3.0.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "windows": {
+          "pluginClass": "UrlLauncherWindows",
+          "dartPluginClass": "UrlLauncherWindows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "url_launcher",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher_platform_interface",
+      "version": "2.1.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/url_launcher_platform_interface-2.1.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher_web",
+      "version": "2.0.14",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/url_launcher_web-2.0.14",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "web": {
+          "pluginClass": "UrlLauncherPlugin",
+          "fileName": "url_launcher_web.dart"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "url_launcher",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher_macos",
+      "version": "3.0.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/url_launcher_macos-3.0.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "macos": {
+          "pluginClass": "UrlLauncherPlugin",
+          "fileName": "url_launcher_macos.dart",
+          "dartPluginClass": "UrlLauncherMacOS"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "url_launcher",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher_linux",
+      "version": "3.0.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/url_launcher_linux-3.0.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "linux": {
+          "pluginClass": "UrlLauncherPlugin",
+          "dartPluginClass": "UrlLauncherLinux"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "url_launcher",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher_ios",
+      "version": "6.0.18",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/url_launcher_ios-6.0.18",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "ios": {
+          "pluginClass": "FLTURLLauncherPlugin",
+          "dartPluginClass": "UrlLauncherIOS"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "url_launcher",
+      "dirs": {
+        "android": false,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "url_launcher_android",
+      "version": "6.0.23",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/url_launcher_android-6.0.23",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "package": "io.flutter.plugins.urllauncher",
+          "pluginClass": "UrlLauncherPlugin",
+          "dartPluginClass": "UrlLauncherAndroid"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "url_launcher",
+      "dirs": {
+        "android": true,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "permission_handler",
+      "version": "10.4.5",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/permission_handler-10.4.5",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "default_package": "permission_handler_android"
+        },
+        "ios": {
+          "default_package": "permission_handler_apple"
+        },
+        "windows": {
+          "default_package": "permission_handler_windows"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "permission_handler_platform_interface",
+      "version": "3.12.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/permission_handler_platform_interface-3.12.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "permission_handler_windows",
+      "version": "0.1.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/permission_handler_windows-0.1.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "windows": {
+          "pluginClass": "PermissionHandlerWindowsPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "permission_handler",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "permission_handler_apple",
+      "version": "9.1.4",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/permission_handler_apple-9.1.4",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "ios": {
+          "pluginClass": "PermissionHandlerPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "permission_handler",
+      "dirs": {
+        "android": false,
+        "ios": true,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "permission_handler_android",
+      "version": "10.3.6",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/permission_handler_android-10.3.6",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "android": {
+          "package": "com.baseflow.permissionhandler",
+          "pluginClass": "PermissionHandlerPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "permission_handler",
+      "dirs": {
+        "android": true,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "scrollable_positioned_list",
+      "version": "0.2.3",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/scrollable_positioned_list-0.2.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "another_xlider",
+      "version": "1.0.1+2",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/another_xlider-1.0.1+2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "pedantic",
+      "version": "1.11.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/pedantic-1.11.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_styled_toast",
+      "version": "2.0.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/flutter_styled_toast-2.0.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_svg",
+      "version": "1.0.3",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/flutter_svg-1.0.3",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "path_drawing",
+      "version": "1.0.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/path_drawing-1.0.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "path_parsing",
+      "version": "1.0.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/path_parsing-1.0.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "event",
+      "version": "2.1.2",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/event-2.1.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "isolate",
+      "version": "2.1.1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/isolate-2.1.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "cupertino_icons",
+      "version": "1.0.5",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "<home>/.pub-cache/hosted/pub.dev/cupertino_icons-1.0.5",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    }
+  ],
+  "platform_branches": [
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/Cross.dart",
+      "line": 46,
+      "text": "} else if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/Cross.dart",
+      "line": 74,
+      "text": "} else if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/basic/Cross.dart",
+      "line": 44,
+      "text": "if (Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/basic/Cross.dart",
+      "line": 72,
+      "text": "if (Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/basic/Cross.dart",
+      "line": 48,
+      "text": "} else if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "lib/basic/Cross.dart",
+      "line": 48,
+      "text": "} else if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "lib/basic/Cross.dart",
+      "line": 48,
+      "text": "} else if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/AndroidDisplayMode.dart",
+      "line": 17,
+      "text": "if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/AndroidDisplayMode.dart",
+      "line": 29,
+      "text": "if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/AndroidDisplayMode.dart",
+      "line": 46,
+      "text": "if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/AndroidSecureFlag.dart",
+      "line": 17,
+      "text": "if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/AndroidSecureFlag.dart",
+      "line": 27,
+      "text": "if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/AppOrientation.dart",
+      "line": 66,
+      "text": "if (!Platform.isAndroid && !Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/AppOrientation.dart",
+      "line": 84,
+      "text": "if (Platform.isAndroid || Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/basic/config/AppOrientation.dart",
+      "line": 66,
+      "text": "if (!Platform.isAndroid && !Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/basic/config/AppOrientation.dart",
+      "line": 84,
+      "text": "if (Platform.isAndroid || Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/basic/config/Authentication.dart",
+      "line": 15,
+      "text": "if (Platform.isIOS || androidVersion >= 29) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/basic/config/Authentication.dart",
+      "line": 30,
+      "text": "if (Platform.isIOS || androidVersion >= 29) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/basic/config/Authentication.dart",
+      "line": 42,
+      "text": "if (Platform.isIOS || androidVersion >= 29) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/basic/config/Authentication.dart",
+      "line": 18,
+      "text": "} else if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/basic/config/Authentication.dart",
+      "line": 33,
+      "text": "if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/basic/config/Authentication.dart",
+      "line": 57,
+      "text": "if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "lib/basic/config/Authentication.dart",
+      "line": 18,
+      "text": "} else if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "lib/basic/config/Authentication.dart",
+      "line": 33,
+      "text": "if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "lib/basic/config/Authentication.dart",
+      "line": 57,
+      "text": "if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "lib/basic/config/Authentication.dart",
+      "line": 18,
+      "text": "} else if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "lib/basic/config/Authentication.dart",
+      "line": 33,
+      "text": "if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "lib/basic/config/Authentication.dart",
+      "line": 57,
+      "text": "if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/ChooserRoot.dart",
+      "line": 19,
+      "text": "if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/ChooserRoot.dart",
+      "line": 34,
+      "text": "if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/basic/config/ChooserRoot.dart",
+      "line": 63,
+      "text": "if (Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/basic/config/ChooserRoot.dart",
+      "line": 25,
+      "text": "} else if (Platform.isMacOS || Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "lib/basic/config/ChooserRoot.dart",
+      "line": 27,
+      "text": "} else if (Platform.isWindows) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "lib/basic/config/ChooserRoot.dart",
+      "line": 25,
+      "text": "} else if (Platform.isMacOS || Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/DownloadAndExportPath.dart",
+      "line": 17,
+      "text": "Platform.isAndroid ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/DownloadAndExportPath.dart",
+      "line": 26,
+      "text": "Platform.isAndroid ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/basic/config/DownloadAndExportPath.dart",
+      "line": 16,
+      "text": "Platform.isMacOS ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/basic/config/DownloadAndExportPath.dart",
+      "line": 25,
+      "text": "Platform.isMacOS ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "lib/basic/config/DownloadAndExportPath.dart",
+      "line": 15,
+      "text": "if (Platform.isWindows ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "lib/basic/config/DownloadAndExportPath.dart",
+      "line": 24,
+      "text": "if (Platform.isWindows ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "lib/basic/config/DownloadAndExportPath.dart",
+      "line": 18,
+      "text": "Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "lib/basic/config/DownloadAndExportPath.dart",
+      "line": 27,
+      "text": "Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/DownloadCachePath.dart",
+      "line": 23,
+      "text": "Platform.isAndroid ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/DownloadCachePath.dart",
+      "line": 32,
+      "text": "Platform.isAndroid ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/DownloadCachePath.dart",
+      "line": 84,
+      "text": "Platform.isAndroid ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/DownloadCachePath.dart",
+      "line": 106,
+      "text": "if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/basic/config/DownloadCachePath.dart",
+      "line": 22,
+      "text": "Platform.isMacOS ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/basic/config/DownloadCachePath.dart",
+      "line": 31,
+      "text": "Platform.isMacOS ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/basic/config/DownloadCachePath.dart",
+      "line": 83,
+      "text": "Platform.isMacOS ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "lib/basic/config/DownloadCachePath.dart",
+      "line": 21,
+      "text": "if (Platform.isWindows ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "lib/basic/config/DownloadCachePath.dart",
+      "line": 30,
+      "text": "if (Platform.isWindows ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "lib/basic/config/DownloadCachePath.dart",
+      "line": 82,
+      "text": "if (Platform.isWindows ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "lib/basic/config/DownloadCachePath.dart",
+      "line": 24,
+      "text": "Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "lib/basic/config/DownloadCachePath.dart",
+      "line": 33,
+      "text": "Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "lib/basic/config/DownloadCachePath.dart",
+      "line": 85,
+      "text": "Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/ExportPath.dart",
+      "line": 17,
+      "text": "if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/ExportPath.dart",
+      "line": 39,
+      "text": "if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/ExportPath.dart",
+      "line": 54,
+      "text": "} else if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/ExportPath.dart",
+      "line": 110,
+      "text": "...Platform.isAndroid",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/basic/config/ExportPath.dart",
+      "line": 36,
+      "text": "if (Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/basic/config/ExportPath.dart",
+      "line": 61,
+      "text": "if (Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/basic/config/ExportPath.dart",
+      "line": 75,
+      "text": "if (Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/basic/config/ExportPath.dart",
+      "line": 23,
+      "text": "} else if (Platform.isMacOS || Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/basic/config/ExportPath.dart",
+      "line": 25,
+      "text": "if (Platform.isMacOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/basic/config/ExportPath.dart",
+      "line": 52,
+      "text": "if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "lib/basic/config/ExportPath.dart",
+      "line": 28,
+      "text": "} else if (Platform.isWindows) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "lib/basic/config/ExportPath.dart",
+      "line": 52,
+      "text": "if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "lib/basic/config/ExportPath.dart",
+      "line": 23,
+      "text": "} else if (Platform.isMacOS || Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "lib/basic/config/ExportPath.dart",
+      "line": 52,
+      "text": "if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/FullScreenUI.dart",
+      "line": 100,
+      "text": "if (Platform.isAndroid || Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/FullScreenUI.dart",
+      "line": 109,
+      "text": "if (Platform.isAndroid || Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/basic/config/FullScreenUI.dart",
+      "line": 100,
+      "text": "if (Platform.isAndroid || Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/basic/config/FullScreenUI.dart",
+      "line": 109,
+      "text": "if (Platform.isAndroid || Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/ImportNotice.dart",
+      "line": 7,
+      "text": "if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/basic/config/KeyboardController.dart",
+      "line": 21,
+      "text": "if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "lib/basic/config/KeyboardController.dart",
+      "line": 21,
+      "text": "if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "lib/basic/config/KeyboardController.dart",
+      "line": 21,
+      "text": "if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/LocalHistorySync.dart",
+      "line": 85,
+      "text": "if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/Platform.dart",
+      "line": 10,
+      "text": "if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/StartupPic.dart",
+      "line": 16,
+      "text": "if (Platform.isAndroid || Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/basic/config/StartupPic.dart",
+      "line": 16,
+      "text": "if (Platform.isAndroid || Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/basic/config/StartupPic.dart",
+      "line": 18,
+      "text": "} else if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "lib/basic/config/StartupPic.dart",
+      "line": 18,
+      "text": "} else if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "lib/basic/config/StartupPic.dart",
+      "line": 18,
+      "text": "} else if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/basic/config/Themes.dart",
+      "line": 21,
+      "text": "if (Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/basic/config/Themes.dart",
+      "line": 547,
+      "text": "androidNightModeDisplay = androidVersion >= 29 || Platform.isIOS;",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/basic/config/UsingRightClickPop.dart",
+      "line": 24,
+      "text": "if (!(Platform.isWindows || Platform.isMacOS || Platform.isLinux)) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "lib/basic/config/UsingRightClickPop.dart",
+      "line": 24,
+      "text": "if (!(Platform.isWindows || Platform.isMacOS || Platform.isLinux)) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "lib/basic/config/UsingRightClickPop.dart",
+      "line": 24,
+      "text": "if (!(Platform.isWindows || Platform.isMacOS || Platform.isLinux)) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/VolumeController.dart",
+      "line": 19,
+      "text": "if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/config/i18n.dart",
+      "line": 8,
+      "text": "if (Platform.isIOS || Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/basic/config/i18n.dart",
+      "line": 8,
+      "text": "if (Platform.isIOS || Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/basic/connect.dart",
+      "line": 8,
+      "text": "if (!Platform.isAndroid && !Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/basic/connect.dart",
+      "line": 8,
+      "text": "if (!Platform.isAndroid && !Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/i18.dart",
+      "line": 28,
+      "text": "if (Platform.isIOS || Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/i18.dart",
+      "line": 28,
+      "text": "if (Platform.isIOS || Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/main.dart",
+      "line": 19,
+      "text": "if (Platform.isAndroid || Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/main.dart",
+      "line": 60,
+      "text": "if ((Platform.isAndroid || Platform.isIOS)) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/main.dart",
+      "line": 19,
+      "text": "if (Platform.isAndroid || Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/main.dart",
+      "line": 60,
+      "text": "if ((Platform.isAndroid || Platform.isIOS)) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/screens/ComicReaderScreen.dart",
+      "line": 234,
+      "text": "if (Platform.isAndroid || Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/screens/ComicReaderScreen.dart",
+      "line": 234,
+      "text": "if (Platform.isAndroid || Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/screens/DownloadImportScreen.dart",
+      "line": 105,
+      "text": "if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/screens/DownloadReaderScreen.dart",
+      "line": 216,
+      "text": "if (Platform.isAndroid || Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/screens/DownloadReaderScreen.dart",
+      "line": 216,
+      "text": "if (Platform.isAndroid || Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/screens/InitScreen.dart",
+      "line": 216,
+      "text": "if (Platform.isAndroid || Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/screens/InitScreen.dart",
+      "line": 216,
+      "text": "if (Platform.isAndroid || Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/screens/MigrateScreen.dart",
+      "line": 32,
+      "text": "if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/screens/PkzArchiveScreen.dart",
+      "line": 80,
+      "text": "if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/screens/PkzReaderScreen.dart",
+      "line": 243,
+      "text": "if (Platform.isAndroid || Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/screens/PkzReaderScreen.dart",
+      "line": 243,
+      "text": "if (Platform.isAndroid || Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/screens/SettingsScreen.dart",
+      "line": 320,
+      "text": "if (Platform.isAndroid) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/screens/components/ImageReader.dart",
+      "line": 62,
+      "text": "(Platform.isWindows || Platform.isMacOS || Platform.isLinux)) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "lib/screens/components/ImageReader.dart",
+      "line": 62,
+      "text": "(Platform.isWindows || Platform.isMacOS || Platform.isLinux)) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "lib/screens/components/ImageReader.dart",
+      "line": 62,
+      "text": "(Platform.isWindows || Platform.isMacOS || Platform.isLinux)) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "lib/screens/components/UserProfileCard.dart",
+      "line": 126,
+      "text": "if (Platform.isAndroid || Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "lib/screens/components/UserProfileCard.dart",
+      "line": 126,
+      "text": "if (Platform.isAndroid || Platform.isIOS) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "lib/screens/components/UserProfileCard.dart",
+      "line": 128,
+      "text": "} else if (Platform.isMacOS ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "lib/screens/components/UserProfileCard.dart",
+      "line": 129,
+      "text": "Platform.isWindows ||",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "lib/screens/components/UserProfileCard.dart",
+      "line": 130,
+      "text": "Platform.isLinux) {",
+      "inLocalDep": false,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/ffi-2.1.0/lib/src/allocation.dart",
+      "line": 9,
+      "text": "final DynamicLibrary stdlib = Platform.isWindows",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/ffi-2.1.0/lib/src/allocation.dart",
+      "line": 62,
+      "text": "if (Platform.isWindows) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/ffi-2.1.0/lib/src/allocation.dart",
+      "line": 80,
+      "text": "if (Platform.isWindows) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/ffi-2.1.0/lib/src/allocation.dart",
+      "line": 116,
+      "text": "Platform.isWindows ? winCoTaskMemFreePointer : posixFreePointer;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/ffi-2.1.0/lib/src/allocation.dart",
+      "line": 162,
+      "text": "if (Platform.isWindows) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/ffi-2.1.0/lib/src/allocation.dart",
+      "line": 170,
+      "text": "if (Platform.isWindows) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/ffi-2.1.0/lib/src/allocation.dart",
+      "line": 183,
+      "text": "if (Platform.isWindows) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/ffi-2.1.0/lib/src/allocation.dart",
+      "line": 219,
+      "text": "Platform.isWindows ? winCoTaskMemFreePointer : posixFreePointer;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.operatingSystem",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/platform-3.1.0/lib/src/interface/local_platform.dart",
+      "line": 21,
+      "text": "String get operatingSystem => io.Platform.operatingSystem;",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "Platform.operatingSystem",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/file-6.1.4/lib/src/interface/error_codes_dart_io.dart",
+      "line": 10,
+      "text": "final String operatingSystem = Platform.operatingSystem;",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "Platform.isAndroid",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/pointycastle-3.7.3/lib/src/platform_check/native.dart",
+      "line": 16,
+      "text": "if (io.Platform.isAndroid) return 'Android';",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/pointycastle-3.7.3/lib/src/platform_check/native.dart",
+      "line": 17,
+      "text": "if (io.Platform.isIOS) return 'iOS';",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/pointycastle-3.7.3/lib/src/platform_check/native.dart",
+      "line": 21,
+      "text": "if (io.Platform.isMacOS) return 'MacOS';",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/pointycastle-3.7.3/lib/src/platform_check/native.dart",
+      "line": 18,
+      "text": "if (io.Platform.isWindows) return 'Windows';",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isLinux",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/pointycastle-3.7.3/lib/src/platform_check/native.dart",
+      "line": 19,
+      "text": "if (io.Platform.isLinux) return 'Linux';",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isFuchsia",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/pointycastle-3.7.3/lib/src/platform_check/native.dart",
+      "line": 20,
+      "text": "if (io.Platform.isFuchsia) return 'Fuchsia';",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/modal_bottom_sheet-3.0.0-pre/lib/src/bottom_sheet.dart",
+      "line": 492,
+      "text": "case TargetPlatform.iOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/modal_bottom_sheet-3.0.0-pre/lib/src/bottom_sheet.dart",
+      "line": 493,
+      "text": "case TargetPlatform.android:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/modal_bottom_sheet-3.0.0-pre/lib/src/bottom_sheet.dart",
+      "line": 495,
+      "text": "case TargetPlatform.linux:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/modal_bottom_sheet-3.0.0-pre/lib/src/bottom_sheet.dart",
+      "line": 496,
+      "text": "case TargetPlatform.macOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/modal_bottom_sheet-3.0.0-pre/lib/src/bottom_sheet.dart",
+      "line": 497,
+      "text": "case TargetPlatform.windows:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/modal_bottom_sheet-3.0.0-pre/lib/src/bottom_sheet.dart",
+      "line": 499,
+      "text": "case TargetPlatform.fuchsia:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/modal_bottom_sheet-3.0.0-pre/lib/src/bottom_sheet_route.dart",
+      "line": 37,
+      "text": "case TargetPlatform.iOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/modal_bottom_sheet-3.0.0-pre/lib/src/bottom_sheet_route.dart",
+      "line": 38,
+      "text": "case TargetPlatform.linux:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/modal_bottom_sheet-3.0.0-pre/lib/src/bottom_sheet_route.dart",
+      "line": 39,
+      "text": "case TargetPlatform.macOS:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/modal_bottom_sheet-3.0.0-pre/lib/src/bottom_sheet_route.dart",
+      "line": 40,
+      "text": "case TargetPlatform.windows:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/modal_bottom_sheet-3.0.0-pre/lib/src/bottom_sheet_route.dart",
+      "line": 42,
+      "text": "case TargetPlatform.android:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/modal_bottom_sheet-3.0.0-pre/lib/src/bottom_sheet_route.dart",
+      "line": 43,
+      "text": "case TargetPlatform.fuchsia:",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/modal_bottom_sheet-3.0.0-pre/lib/src/bottom_sheets/cupertino_bottom_sheet.dart",
+      "line": 261,
+      "text": "if (Theme.of(context).platform == TargetPlatform.iOS && paddingTop > 20) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "defaultTargetPlatform ==",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/url_launcher-6.1.8/lib/src/legacy_api.dart",
+      "line": 89,
+      "text": "defaultTargetPlatform == TargetPlatform.iOS &&",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/url_launcher-6.1.8/lib/src/legacy_api.dart",
+      "line": 89,
+      "text": "defaultTargetPlatform == TargetPlatform.iOS &&",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "TargetPlatform.xxx",
+      "file": "../../../../../../../.pub-cache/hosted/pub.dev/permission_handler-10.4.5/lib/permission_handler.dart",
+      "line": 40,
+      "text": "if (defaultTargetPlatform != TargetPlatform.android) {",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    }
+  ],
+  "channels": [
+    {
+      "kind": "EventChannel",
+      "channel": "flatEvent",
+      "file": "lib/basic/Channels.dart",
+      "line": 10,
+      "inLocalDep": false
+    },
+    {
+      "kind": "MethodChannel",
+      "channel": "method",
+      "file": "lib/basic/Method.dart",
+      "line": 16,
+      "inLocalDep": false
+    },
+    {
+      "kind": "MethodChannel",
+      "channel": "network",
+      "file": "lib/basic/connect.dart",
+      "line": 5,
+      "inLocalDep": false
+    },
+    {
+      "kind": "EventChannel",
+      "channel": "volume_button",
+      "file": "lib/screens/components/ImageReader.dart",
+      "line": 93,
+      "inLocalDep": false
+    }
+  ],
+  "invoke_sites": [
+    {
+      "file": "lib/basic/Method.dart",
+      "inLocalDep": false,
+      "line": 20,
+      "api": "invokeMethod",
+      "method": "flatInvoke",
+      "text": "return _channel.invokeMethod(\"flatInvoke\", {"
+    },
+    {
+      "file": "lib/basic/Method.dart",
+      "inLocalDep": false,
+      "line": 795,
+      "api": "invokeMethod",
+      "method": "iosSaveFileToImage",
+      "text": "return _channel.invokeMethod(\"iosSaveFileToImage\", {"
+    },
+    {
+      "file": "lib/basic/Method.dart",
+      "inLocalDep": false,
+      "line": 802,
+      "api": "invokeMethod",
+      "method": "androidSaveFileToImage",
+      "text": "return _channel.invokeMethod(\"androidSaveFileToImage\", {"
+    },
+    {
+      "file": "lib/basic/Method.dart",
+      "inLocalDep": false,
+      "line": 817,
+      "api": "invokeMethod",
+      "method": "androidGetModes",
+      "text": "return List.of(await _channel.invokeMethod(\"androidGetModes\"))"
+    },
+    {
+      "file": "lib/basic/Method.dart",
+      "inLocalDep": false,
+      "line": 825,
+      "api": "invokeMethod",
+      "method": "androidSetMode",
+      "text": ".invokeMethod(\"androidSetMode\", {\"mode\": androidDisplayMode});"
+    },
+    {
+      "file": "lib/basic/Method.dart",
+      "inLocalDep": false,
+      "line": 830,
+      "api": "invokeMethod",
+      "method": "androidGetVersion",
+      "text": "return await _channel.invokeMethod(\"androidGetVersion\", {});"
+    },
+    {
+      "file": "lib/basic/Method.dart",
+      "inLocalDep": false,
+      "line": 835,
+      "api": "invokeMethod",
+      "method": "dataLocal",
+      "text": "return await _channel.invokeMethod(\"dataLocal\", {});"
+    },
+    {
+      "file": "lib/basic/Method.dart",
+      "inLocalDep": false,
+      "line": 840,
+      "api": "invokeMethod",
+      "method": "androidGetExtendDirs",
+      "text": "String? tmp = await _channel.invokeMethod(\"androidGetExtendDirs\", {});"
+    },
+    {
+      "file": "lib/basic/Method.dart",
+      "inLocalDep": false,
+      "line": 849,
+      "api": "invokeMethod",
+      "method": "migrate",
+      "text": "return _channel.invokeMethod(\"migrate\", {\"path\": path});"
+    },
+    {
+      "file": "lib/basic/Method.dart",
+      "inLocalDep": false,
+      "line": 874,
+      "api": "invokeMethod",
+      "method": "androidSecureFlag",
+      "text": "return _channel.invokeMethod(\"androidSecureFlag\", {"
+    },
+    {
+      "file": "lib/basic/Method.dart",
+      "inLocalDep": false,
+      "line": 925,
+      "api": "invokeMethod",
+      "method": "verifyAuthentication",
+      "text": "return await _channel.invokeMethod(\"verifyAuthentication\");"
+    },
+    {
+      "file": "lib/basic/Method.dart",
+      "inLocalDep": false,
+      "line": 1042,
+      "api": "invokeMethod",
+      "method": "iosGetDocumentDir",
+      "text": "return await _channel.invokeMethod('iosGetDocumentDir', '');"
+    },
+    {
+      "file": "lib/basic/Method.dart",
+      "inLocalDep": false,
+      "line": 1096,
+      "api": "invokeMethod",
+      "method": "androidStorageRoot",
+      "text": "return await _channel.invokeMethod(\"androidStorageRoot\");"
+    },
+    {
+      "file": "lib/basic/Method.dart",
+      "inLocalDep": false,
+      "line": 1112,
+      "api": "invokeMethod",
+      "method": "androidDefaultExportsDir",
+      "text": "return await _channel.invokeMethod(\"androidDefaultExportsDir\");"
+    },
+    {
+      "file": "lib/basic/Method.dart",
+      "inLocalDep": false,
+      "line": 1124,
+      "api": "invokeMethod",
+      "method": "androidMkdirs",
+      "text": "return await _channel.invokeMethod(\"androidMkdirs\", path);"
+    },
+    {
+      "file": "lib/basic/connect.dart",
+      "inLocalDep": false,
+      "line": 11,
+      "api": "invokeMethod",
+      "method": "getIsMobile",
+      "text": "final result = await _networkChannel.invokeMethod<bool>('getIsMobile');"
+    }
+  ],
+  "routes": [],
+  "ffi_sites": [],
+  "dependency_overrides": {},
+  "blockers": [
+    {
+      "package": "pikapika",
+      "kind": "android-only-native",
+      "file": "android/build.gradle",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "shared_preferences_android",
+      "kind": "android-only-native",
+      "file": "android/build.gradle",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "uni_links",
+      "kind": "android-only-native",
+      "file": "android/build.gradle",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "uri_to_file",
+      "kind": "android-only-native",
+      "file": "android/build.gradle",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "file_picker",
+      "kind": "android-only-native",
+      "file": "android/build.gradle",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "file_picker",
+      "kind": "ffi-dynamic-library",
+      "file": "lib/src/windows/file_picker_windows.dart",
+      "why": "dart:ffi 动态加载原生库，需 OHOS 交叉编译产物",
+      "severity": "high"
+    },
+    {
+      "package": "flutter_plugin_android_lifecycle",
+      "kind": "android-only-native",
+      "file": "android/build.gradle",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "image_picker_android",
+      "kind": "android-only-native",
+      "file": "android/build.gradle",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "image_cropper",
+      "kind": "android-only-native",
+      "file": "android/build.gradle",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "url_launcher_android",
+      "kind": "android-only-native",
+      "file": "android/build.gradle",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    },
+    {
+      "package": "permission_handler_android",
+      "kind": "android-only-native",
+      "file": "android/build.gradle",
+      "why": "Android Gradle 仓库",
+      "severity": "high"
+    }
+  ],
+  "facts": {
+    "has_android_dir": true,
+    "has_ios_dir": true,
+    "has_ohos_dir": false,
+    "packages_with_native": 14,
+    "packages_with_ohos": 0,
+    "platform_branch_count": 152,
+    "pure_dart_branch_packages": 7,
+    "channel_count": 4,
+    "invoke_site_count": 16
+  },
+  "gatePreview": {
+    "readyForTriage": true,
+    "emptyScan": false,
+    "reason": "依赖已解析（105 个包），源码 192 个 .dart / 31827 行"
+  }
+}

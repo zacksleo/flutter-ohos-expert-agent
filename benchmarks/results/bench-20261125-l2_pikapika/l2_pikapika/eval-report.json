@@ -1,0 +1,122 @@
+{
+  "schema": "flutter-ohos-expert/eval-report@1",
+  "ok": false,
+  "generatedAt": "2026-11-25T08:26:11.453Z",
+  "project": "<repo>/benchmarks/_cache/l2_pikapika",
+  "artifactsDir": "<repo>/benchmarks/_cache/l2_pikapika/.flutter-ohos",
+  "metrics": {
+    "compileSuccess": {
+      "value": false,
+      "display": "失败",
+      "steps": [
+        {
+          "id": "C1",
+          "name": "build hap 成功",
+          "ok": false,
+          "detail": "关键步骤失败：S2b。下一步：node scripts/parse_errors.mjs --build <本文件>"
+        },
+        {
+          "id": "C2",
+          "name": "hap 产物存在",
+          "ok": false,
+          "detail": "无产物清单：build.json 与 build-artifacts.json 均无 hapArtifacts"
+        },
+        {
+          "id": "C3",
+          "name": "产物已签名",
+          "ok": false,
+          "detail": "只有未签名产物，装不上真机"
+        },
+        {
+          "id": "C4",
+          "name": "安装成功",
+          "ok": false,
+          "detail": "找不到 .hap。先跑 node scripts/build.mjs，或用 --hap 指定路径。"
+        },
+        {
+          "id": "C5",
+          "name": "冷启不崩溃",
+          "ok": false,
+          "detail": "未安装，未进行存活检查 —— 本项未验证，不等于通过"
+        }
+      ],
+      "source": {
+        "file": "build.json + verification-report.json",
+        "field": "gate.open / checks[id].status"
+      }
+    },
+    "featureCompleteness": {
+      "value": null,
+      "display": "无法计算",
+      "total": null,
+      "reached": null,
+      "unsupported": 0,
+      "failed": 0,
+      "skipped": 0,
+      "note": "没有功能清单（features.json），无法计算完备度",
+      "source": {
+        "file": "features.json + verification-report.json",
+        "field": "checks[id=V6,V7,V9]（[E2E] 自报口径）"
+      }
+    },
+    "manualEdits": {
+      "value": null,
+      "display": "无法计算",
+      "detail": {
+        "count": null,
+        "tracked": false,
+        "toplevel": "",
+        "note": "工程目录不是独立 git 仓库（git 顶层是 .）—— 读到的改动属于外层仓库，不能当作本工程的人工修复数；不判 0"
+      },
+      "source": {
+        "file": "git status --porcelain + provenance.json",
+        "field": "未被 provenance 记录且被改动的文件"
+      }
+    },
+    "admission": {
+      "verdict": "adaptation-failure",
+      "fingerprints": [],
+      "steps": [
+        "S2b"
+      ],
+      "reason": "构建失败但没有命中指纹，需人工归类"
+    }
+  },
+  "gates": {
+    "buildGate": false,
+    "deviceGate": false,
+    "completeChain": false
+  },
+  "triage": {
+    "total": 103,
+    "byType": {
+      "T-NA": 4,
+      "T1": 71,
+      "T0": 4,
+      "T-PLAT": 19,
+      "T3": 3,
+      "T2": 2
+    },
+    "undetermined": 0
+  },
+  "blockers": [
+    "链路未走完：C1:build hap 成功(失败)、C2:hap 产物存在(失败)、C3:产物已签名(失败)、C4:安装成功(失败)、C5:冷启不崩溃(失败)",
+    "构建闸门（Gate4 build）未通过",
+    "设备闸门（Gate4 device）未通过：V3 安装 hap、V7 控件树可达性（uitest dumpLayout）",
+    "功能完备度无法计算（缺探针结果 features.json）—— 不判通过",
+    "人工修复数无法计算（非 git 仓库）—— 不判通过"
+  ],
+  "conclusion": "reject",
+  "reproduce": [
+    "node scripts/doctor.mjs --project <repo>/benchmarks/_cache/l2_pikapika",
+    "node scripts/scan_project.mjs --project <repo>/benchmarks/_cache/l2_pikapika",
+    "node scripts/triage_plugins.mjs --project <repo>/benchmarks/_cache/l2_pikapika",
+    "node scripts/patch_ohos.mjs --project <repo>/benchmarks/_cache/l2_pikapika --write",
+    "node scripts/build_api_index.mjs",
+    "node scripts/gen_bridge.mjs --triage <repo>/benchmarks/_cache/l2_pikapika/.flutter-ohos/triage.json --write",
+    "node scripts/build.mjs --project <repo>/benchmarks/_cache/l2_pikapika",
+    "node scripts/parse_errors.mjs --build <repo>/benchmarks/_cache/l2_pikapika/.flutter-ohos/build.json",
+    "node scripts/verify_device.mjs --project <repo>/benchmarks/_cache/l2_pikapika",
+    "node scripts/eval_report.mjs --dir <repo>/benchmarks/_cache/l2_pikapika/.flutter-ohos --project <repo>/benchmarks/_cache/l2_pikapika"
+  ]
+}

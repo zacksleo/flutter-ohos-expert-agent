@@ -1,0 +1,477 @@
+{
+  "schema": "flutter-ohos-expert/search-ohos-adaptation@1",
+  "ok": true,
+  "generatedAt": "2026-11-25T08:24:58.691Z",
+  "readOnly": true,
+  "offline": false,
+  "note": "本脚本只检索不修改。换源需用户确认后由 apply_community_override.mjs 执行；选否则走 gen_bridge 编码适配。",
+  "priorityOrgs": [
+    "cpf-flutter",
+    "oh-flutter"
+  ],
+  "results": [
+    {
+      "plugin": "uni_links",
+      "sources": [
+        {
+          "source": "pub.dev",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://pub.dev/api/packages/uni_links → status=200",
+            "GET https://pub.dev/api/packages/uni_links_ohos → 404（不存在）",
+            "GET https://pub.dev/api/packages/uni_links_harmonyos → 404（不存在）",
+            "GET https://pub.dev/api/packages/uni_links_harmony → 404（不存在）",
+            "GET https://pub.dev/api/packages/uni_links_oh → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_uni_links_ohos → 404（不存在）"
+          ]
+        },
+        {
+          "source": "atomgit",
+          "degraded": false,
+          "count": 1,
+          "evidence": [
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/repos/cpf-flutter/fluttertpc_uni_links2/contents/pubspec.yaml?ref=master → status=404（读不到 pubspec，标 unverified）",
+            "git ls-remote https://atomgit.com/cpf-flutter/fluttertpc_uni_links2.git HEAD → a4eb78d7d69d2d930f9bb5ad8be2a4efee88426a",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=5&per_page=100 → status=200"
+          ]
+        },
+        {
+          "source": "github",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://api.github.com/search/repositories?q=uni_links%20ohos&per_page=10 → status=200"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "name": "fluttertpc_uni_links2",
+          "source": "atomgit-priority",
+          "kind": "community-repo",
+          "org": "cpf-flutter",
+          "repoFullName": "cpf-flutter/fluttertpc_uni_links2",
+          "description": "用于接受传入链接 - App/Deep Links（Android）、通用链接和自定义 URL 方案（iOS）",
+          "defaultBranch": "master",
+          "verified": false,
+          "matchScore": "contains",
+          "pluginClass": null,
+          "dartPluginClass": null,
+          "git": {
+            "url": "https://atomgit.com/cpf-flutter/fluttertpc_uni_links2.git",
+            "ref": "a4eb78d7d69d2d930f9bb5ad8be2a4efee88426a"
+          },
+          "commitSha": "a4eb78d7d69d2d930f9bb5ad8be2a4efee88426a",
+          "evidence": "atomgit cpf-flutter/fluttertpc_uni_links2（plugin-name-substring）；GET https://atomgit.com/api/v5/repos/cpf-flutter/fluttertpc_uni_links2/contents/pubspec.yaml?ref=master → status=404（读不到 pubspec，标 unverified）"
+        }
+      ],
+      "decision": {
+        "hasAdaptation": false,
+        "mustAskUser": true,
+        "recommended": null,
+        "question": "找到 1 个疑似适配候选，但都未能核实 platforms.ohos（网络受限或无 pubspec）。是否仍要尝试社区版（需先人工核实）？选「否」则用本 skill 的编码适配逻辑。"
+      }
+    },
+    {
+      "plugin": "uri_to_file",
+      "sources": [
+        {
+          "source": "pub.dev",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://pub.dev/api/packages/uri_to_file → status=200",
+            "GET https://pub.dev/api/packages/uri_to_file_ohos → 404（不存在）",
+            "GET https://pub.dev/api/packages/uri_to_file_harmonyos → 404（不存在）",
+            "GET https://pub.dev/api/packages/uri_to_file_harmony → 404（不存在）",
+            "GET https://pub.dev/api/packages/uri_to_file_oh → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_uri_to_file_ohos → 404（不存在）"
+          ]
+        },
+        {
+          "source": "atomgit",
+          "degraded": false,
+          "count": 1,
+          "evidence": [
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/repos/cpf-flutter/fluttertpc_uri_to_file/contents/pubspec.yaml?ref=main → status=200 pubspec 未声明 platforms.ohos.pluginClass/dartPluginClass",
+            "git ls-remote https://atomgit.com/cpf-flutter/fluttertpc_uri_to_file.git HEAD → 1ef0faf7e1d93be13ace559e835101e79b2599e9",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=5&per_page=100 → status=200"
+          ]
+        },
+        {
+          "source": "github",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://api.github.com/search/repositories?q=uri_to_file%20ohos&per_page=10 → status=200"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "name": "fluttertpc_uri_to_file",
+          "source": "atomgit-priority",
+          "kind": "community-repo",
+          "org": "cpf-flutter",
+          "repoFullName": "cpf-flutter/fluttertpc_uri_to_file",
+          "description": "转换URI为本地文件对象，解决相册/文件管理器资源访问的权限适配问题（Android ContentResolver封装）",
+          "defaultBranch": "main",
+          "verified": false,
+          "matchScore": "exact",
+          "pluginClass": null,
+          "dartPluginClass": null,
+          "git": {
+            "url": "https://atomgit.com/cpf-flutter/fluttertpc_uri_to_file.git",
+            "ref": "1ef0faf7e1d93be13ace559e835101e79b2599e9"
+          },
+          "commitSha": "1ef0faf7e1d93be13ace559e835101e79b2599e9",
+          "evidence": "atomgit cpf-flutter/fluttertpc_uri_to_file（name-equals-plugin）；GET https://atomgit.com/api/v5/repos/cpf-flutter/fluttertpc_uri_to_file/contents/pubspec.yaml?ref=main → status=200 pubspec 未声明 platforms.ohos.pluginClass/dartPluginClass"
+        }
+      ],
+      "decision": {
+        "hasAdaptation": false,
+        "mustAskUser": true,
+        "recommended": null,
+        "question": "找到 1 个疑似适配候选，但都未能核实 platforms.ohos（网络受限或无 pubspec）。是否仍要尝试社区版（需先人工核实）？选「否」则用本 skill 的编码适配逻辑。"
+      }
+    },
+    {
+      "plugin": "flutter_plugin_android_lifecycle",
+      "sources": [
+        {
+          "source": "pub.dev",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://pub.dev/api/packages/flutter_plugin_android_lifecycle → status=200",
+            "GET https://pub.dev/api/packages/flutter_plugin_android_lifecycle_ohos → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_plugin_android_lifecycle_harmonyos → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_plugin_android_lifecycle_harmony → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_plugin_android_lifecycle_oh → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_flutter_plugin_android_lifecycle_ohos → 404（不存在）"
+          ]
+        },
+        {
+          "source": "atomgit",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=5&per_page=100 → status=200"
+          ]
+        },
+        {
+          "source": "github",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://api.github.com/search/repositories?q=flutter_plugin_android_lifecycle%20ohos&per_page=10 → status=200"
+          ]
+        }
+      ],
+      "candidates": [],
+      "decision": {
+        "hasAdaptation": false,
+        "mustAskUser": false,
+        "recommended": null,
+        "question": "三个源均未找到鸿蒙适配版，建议直接用本 skill 的编码适配逻辑（gen_bridge）。"
+      }
+    },
+    {
+      "plugin": "image_picker",
+      "sources": [
+        {
+          "source": "pub.dev",
+          "degraded": false,
+          "count": 1,
+          "evidence": [
+            "GET https://pub.dev/api/packages/image_picker → status=200",
+            "GET https://pub.dev/api/packages/image_picker_ohos → 404（不存在）",
+            "GET https://pub.dev/api/packages/image_picker_harmonyos → status=200",
+            "GET https://pub.dev/api/packages/image_picker_harmony → 404（不存在）",
+            "GET https://pub.dev/api/packages/image_picker_oh → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_image_picker_ohos → 404（不存在）"
+          ]
+        },
+        {
+          "source": "atomgit",
+          "degraded": false,
+          "count": 3,
+          "evidence": [
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/repos/cpf-flutter/fluttertpc_image_pickers/contents/pubspec.yaml?ref=master → status=200 pubspec 未声明 platforms.ohos.pluginClass/dartPluginClass",
+            "git ls-remote https://atomgit.com/cpf-flutter/fluttertpc_image_pickers.git HEAD → dcfb126d92c826890c3c93c4b1a0255c94687bb1",
+            "GET https://atomgit.com/api/v5/repos/cpf-flutter/fluttertpc_multi_image_picker_plus/contents/pubspec.yaml?ref=main → status=200 pubspec 未声明 platforms.ohos.pluginClass/dartPluginClass",
+            "git ls-remote https://atomgit.com/cpf-flutter/fluttertpc_multi_image_picker_plus.git HEAD → f34229401048b92e09a63ae1520b6d768bae88e2",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=5&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/repos/oh-flutter/adaptive_image_picker/contents/pubspec.yaml?ref=main → status=200 pubspec platforms.ohos.pluginClass=AdaptiveImagePickerPlugin dartPluginClass=-",
+            "git ls-remote https://atomgit.com/oh-flutter/adaptive_image_picker.git HEAD → 180ba0b0932c93691b1f35def70d807ac61461a6"
+          ]
+        },
+        {
+          "source": "github",
+          "degraded": false,
+          "count": 3,
+          "evidence": [
+            "GET https://api.github.com/search/repositories?q=image_picker%20ohos&per_page=10 → status=200",
+            "GET https://api.github.com/repos/ramonouyang/image_picker_ohos/contents/pubspec.yaml?ref=main → status=200 pubspec platforms.ohos.pluginClass=- dartPluginClass=ImagePickerOhos",
+            "GET https://api.github.com/repos/dgh1818/image_picker_ohos/contents/pubspec.yaml?ref=main → status=404（读不到 pubspec，标 unverified）",
+            "GET https://api.github.com/repos/aioshell1/image_picker_ohos/contents/pubspec.yaml?ref=main → status=200 pubspec 未声明 platforms.ohos.pluginClass/dartPluginClass"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "name": "adaptive_image_picker",
+          "source": "atomgit-priority",
+          "kind": "community-repo",
+          "org": "oh-flutter",
+          "repoFullName": "oh-flutter/adaptive_image_picker",
+          "description": "Flutter adaptive_image_picker 的 HarmonyOS/OpenHarmony 适配版：支持系统相册选择、相机拍照、裁剪与压缩，保留上游 API 和 Git 历史。",
+          "defaultBranch": "main",
+          "verified": true,
+          "matchScore": "contains",
+          "pluginClass": "AdaptiveImagePickerPlugin",
+          "dartPluginClass": null,
+          "git": {
+            "url": "https://atomgit.com/oh-flutter/adaptive_image_picker.git",
+            "ref": "180ba0b0932c93691b1f35def70d807ac61461a6"
+          },
+          "commitSha": "180ba0b0932c93691b1f35def70d807ac61461a6",
+          "evidence": "atomgit oh-flutter/adaptive_image_picker（plugin-name-substring）；GET https://atomgit.com/api/v5/repos/oh-flutter/adaptive_image_picker/contents/pubspec.yaml?ref=main → status=200 pubspec platforms.ohos.pluginClass=AdaptiveImagePickerPlugin dartPluginClass=-"
+        },
+        {
+          "name": "fluttertpc_image_pickers",
+          "source": "atomgit-priority",
+          "kind": "community-repo",
+          "org": "cpf-flutter",
+          "repoFullName": "cpf-flutter/fluttertpc_image_pickers",
+          "description": "支持本地图片多选，本地视频多选，支持将网络图片保存到相册，支持截图保存到相册，支持将网络视频保存到相册，支持预览视频和预览图片功能，支持主题颜色设置",
+          "defaultBranch": "master",
+          "verified": false,
+          "matchScore": "contains",
+          "pluginClass": null,
+          "dartPluginClass": null,
+          "git": {
+            "url": "https://atomgit.com/cpf-flutter/fluttertpc_image_pickers.git",
+            "ref": "dcfb126d92c826890c3c93c4b1a0255c94687bb1"
+          },
+          "commitSha": "dcfb126d92c826890c3c93c4b1a0255c94687bb1",
+          "evidence": "atomgit cpf-flutter/fluttertpc_image_pickers（plugin-name-substring）；GET https://atomgit.com/api/v5/repos/cpf-flutter/fluttertpc_image_pickers/contents/pubspec.yaml?ref=master → status=200 pubspec 未声明 platforms.ohos.pluginClass/dartPluginClass"
+        },
+        {
+          "name": "fluttertpc_multi_image_picker_plus",
+          "source": "atomgit-priority",
+          "kind": "community-repo",
+          "org": "cpf-flutter",
+          "repoFullName": "cpf-flutter/fluttertpc_multi_image_picker_plus",
+          "description": "多图选择增强版，解决海量媒体文件的加载优化问题（支持HEIC格式转换）",
+          "defaultBranch": "main",
+          "verified": false,
+          "matchScore": "contains",
+          "pluginClass": null,
+          "dartPluginClass": null,
+          "git": {
+            "url": "https://atomgit.com/cpf-flutter/fluttertpc_multi_image_picker_plus.git",
+            "ref": "f34229401048b92e09a63ae1520b6d768bae88e2"
+          },
+          "commitSha": "f34229401048b92e09a63ae1520b6d768bae88e2",
+          "evidence": "atomgit cpf-flutter/fluttertpc_multi_image_picker_plus（plugin-name-substring）；GET https://atomgit.com/api/v5/repos/cpf-flutter/fluttertpc_multi_image_picker_plus/contents/pubspec.yaml?ref=main → status=200 pubspec 未声明 platforms.ohos.pluginClass/dartPluginClass"
+        },
+        {
+          "name": "image_picker_harmonyos",
+          "source": "pub.dev",
+          "kind": "community-impl",
+          "version": "1.2.4",
+          "verified": true,
+          "matchScore": "suffix",
+          "pluginClass": "ImagePickerPlugin",
+          "dartPluginClass": "ImagePickerOhos",
+          "git": null,
+          "pubVersion": "1.2.4",
+          "evidence": "pub.dev image_picker_harmonyos@1.2.4 platforms.ohos.pluginClass=ImagePickerPlugin"
+        },
+        {
+          "name": "image_picker_ohos",
+          "source": "github",
+          "kind": "community-repo",
+          "repoFullName": "ramonouyang/image_picker_ohos",
+          "description": "HarmonyOS NEXT implementation of Flutter's image_picker plugin",
+          "defaultBranch": "main",
+          "verified": true,
+          "matchScore": "suffix",
+          "pluginClass": null,
+          "dartPluginClass": "ImagePickerOhos",
+          "git": {
+            "url": "https://github.com/ramonouyang/image_picker_ohos.git",
+            "ref": "main"
+          },
+          "commitSha": null,
+          "evidence": "github ramonouyang/image_picker_ohos（matches-ohos-candidate-name）；GET https://api.github.com/repos/ramonouyang/image_picker_ohos/contents/pubspec.yaml?ref=main → status=200 pubspec platforms.ohos.pluginClass=- dartPluginClass=ImagePickerOhos"
+        },
+        {
+          "name": "image_picker_ohos",
+          "source": "github",
+          "kind": "community-repo",
+          "repoFullName": "dgh1818/image_picker_ohos",
+          "description": null,
+          "defaultBranch": "main",
+          "verified": false,
+          "matchScore": "suffix",
+          "pluginClass": null,
+          "dartPluginClass": null,
+          "git": {
+            "url": "https://github.com/dgh1818/image_picker_ohos.git",
+            "ref": "main"
+          },
+          "commitSha": null,
+          "evidence": "github dgh1818/image_picker_ohos（matches-ohos-candidate-name）；GET https://api.github.com/repos/dgh1818/image_picker_ohos/contents/pubspec.yaml?ref=main → status=404（读不到 pubspec，标 unverified）"
+        },
+        {
+          "name": "image_picker_ohos",
+          "source": "github",
+          "kind": "community-repo",
+          "repoFullName": "aioshell1/image_picker_ohos",
+          "description": null,
+          "defaultBranch": "main",
+          "verified": false,
+          "matchScore": "suffix",
+          "pluginClass": null,
+          "dartPluginClass": null,
+          "git": {
+            "url": "https://github.com/aioshell1/image_picker_ohos.git",
+            "ref": "main"
+          },
+          "commitSha": null,
+          "evidence": "github aioshell1/image_picker_ohos（matches-ohos-candidate-name）；GET https://api.github.com/repos/aioshell1/image_picker_ohos/contents/pubspec.yaml?ref=main → status=200 pubspec 未声明 platforms.ohos.pluginClass/dartPluginClass"
+        }
+      ],
+      "decision": {
+        "hasAdaptation": true,
+        "mustAskUser": true,
+        "recommended": {
+          "name": "adaptive_image_picker",
+          "source": "atomgit-priority",
+          "kind": "community-repo",
+          "org": "oh-flutter",
+          "repoFullName": "oh-flutter/adaptive_image_picker",
+          "description": "Flutter adaptive_image_picker 的 HarmonyOS/OpenHarmony 适配版：支持系统相册选择、相机拍照、裁剪与压缩，保留上游 API 和 Git 历史。",
+          "defaultBranch": "main",
+          "verified": true,
+          "matchScore": "contains",
+          "pluginClass": "AdaptiveImagePickerPlugin",
+          "dartPluginClass": null,
+          "git": {
+            "url": "https://atomgit.com/oh-flutter/adaptive_image_picker.git",
+            "ref": "180ba0b0932c93691b1f35def70d807ac61461a6"
+          },
+          "commitSha": "180ba0b0932c93691b1f35def70d807ac61461a6",
+          "evidence": "atomgit oh-flutter/adaptive_image_picker（plugin-name-substring）；GET https://atomgit.com/api/v5/repos/oh-flutter/adaptive_image_picker/contents/pubspec.yaml?ref=main → status=200 pubspec platforms.ohos.pluginClass=AdaptiveImagePickerPlugin dartPluginClass=-"
+        },
+        "question": "找到 3 个已核实的鸿蒙适配版（首选 adaptive_image_picker @ atomgit-priority）。是否直接使用社区已适配的插件（以 git 依赖换源）？选「否」则用本 skill 的编码适配逻辑。"
+      }
+    },
+    {
+      "plugin": "image_cropper",
+      "sources": [
+        {
+          "source": "pub.dev",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://pub.dev/api/packages/image_cropper → status=200",
+            "GET https://pub.dev/api/packages/image_cropper_ohos → 404（不存在）",
+            "GET https://pub.dev/api/packages/image_cropper_harmonyos → 404（不存在）",
+            "GET https://pub.dev/api/packages/image_cropper_harmony → 404（不存在）",
+            "GET https://pub.dev/api/packages/image_cropper_oh → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_image_cropper_ohos → 404（不存在）"
+          ]
+        },
+        {
+          "source": "atomgit",
+          "degraded": false,
+          "count": 1,
+          "evidence": [
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/repos/cpf-flutter/fluttertpc_image_cropper/contents/pubspec.yaml?ref=br_v11.0.0_ohos → status=404（读不到 pubspec，标 unverified）",
+            "git ls-remote https://atomgit.com/cpf-flutter/fluttertpc_image_cropper.git HEAD → f85b90eb094d0629042ca4aa558e4156cda88879",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=5&per_page=100 → status=200"
+          ]
+        },
+        {
+          "source": "github",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://api.github.com/search/repositories?q=image_cropper%20ohos&per_page=10 → status=200"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "name": "fluttertpc_image_cropper",
+          "source": "atomgit-priority",
+          "kind": "community-repo",
+          "org": "cpf-flutter",
+          "repoFullName": "cpf-flutter/fluttertpc_image_cropper",
+          "description": "基于 image_cropper 的 OpenHarmony 适配版，图片裁剪插件",
+          "defaultBranch": "br_v11.0.0_ohos",
+          "verified": false,
+          "matchScore": "exact",
+          "pluginClass": null,
+          "dartPluginClass": null,
+          "git": {
+            "url": "https://atomgit.com/cpf-flutter/fluttertpc_image_cropper.git",
+            "ref": "f85b90eb094d0629042ca4aa558e4156cda88879"
+          },
+          "commitSha": "f85b90eb094d0629042ca4aa558e4156cda88879",
+          "evidence": "atomgit cpf-flutter/fluttertpc_image_cropper（name-equals-plugin）；GET https://atomgit.com/api/v5/repos/cpf-flutter/fluttertpc_image_cropper/contents/pubspec.yaml?ref=br_v11.0.0_ohos → status=404（读不到 pubspec，标 unverified）"
+        }
+      ],
+      "decision": {
+        "hasAdaptation": false,
+        "mustAskUser": true,
+        "recommended": null,
+        "question": "找到 1 个疑似适配候选，但都未能核实 platforms.ohos（网络受限或无 pubspec）。是否仍要尝试社区版（需先人工核实）？选「否」则用本 skill 的编码适配逻辑。"
+      }
+    }
+  ]
+}

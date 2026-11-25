@@ -239,6 +239,82 @@ export async function isFile(p) {
   try { return (await stat(p)).isFile(); } catch { return false; }
 }
 
+/**
+ * 解析 `.dart_tool/package_config.json` 为 Map<包名, 绝对目录>。
+ *
+ * 为什么需要：归档的 project-graph.json 会对 `<home>`/`<repo>` 做脱敏，
+ * 于是 graph 里的 srcDir **不可能**再被下游脚本用来读写（gen_bridge 曾在
+ * 归档结果上直接报"找不到源码目录（<home>/.pub-cache/...）"）。真正权威的
+ * 是工程自己的 .dart_tool/package_config.json —— 它随 pub get 生成，路径真实。
+ *
+ * rootUri 两种形态都要吃：
+ *   · file:///abs/path（pub 对 workspace 外包的写法）
+ *   · 相对路径（pub 对同 workspace 内包的写法，相对 package_config 所在目录）
+ * 纯函数，便于负向单测。
+ */
+export function parsePackageConfigMap(cfgRaw, cfgDir) {
+  const out = new Map();
+  let cfg;
+  try { cfg = JSON.parse(String(cfgRaw ?? '')); } catch { return out; }
+  for (const pkg of cfg.packages ?? []) {
+    if (!pkg?.name || !pkg?.rootUri) continue;
+    const uri = String(pkg.rootUri);
+    const abs = uri.startsWith('file://')
+      ? decodeURIComponent(uri.slice('file://'.length))
+      : path.resolve(cfgDir, uri);
+    out.set(pkg.name, abs);
+  }
+  return out;
+}
+
+/**
+ * 在 pub cache 里按「名字-版本」找包目录，多镜像依次尝试。
+ * 版本必须是 pub 解析后的**具体版本**（不能是 ^1.2.3 约束），否则目录名永远对不上。
+ * 找不到精确版本时按名字前缀兜底（取版本号最高者），并回报 by: 'by-name'。
+ */
+export async function findPubCachePackageDir(name, version, {
+  pubCache = process.env.PUB_CACHE || path.join(os.homedir(), '.pub-cache'),
+} = {}) {
+  const hosts = ['pub.dev', 'pub.flutter-io.cn', 'pub.dartlang.org'];
+  if (version && !/^[\^~<>=]/.test(String(version))) {
+    for (const host of hosts) {
+      const cand = path.join(pubCache, 'hosted', host, `${name}-${version}`);
+      if (await isDir(cand)) return { dir: cand, by: `pub-cache:${host}` };
+    }
+  }
+  for (const host of hosts) {
+    const hostDir = path.join(pubCache, 'hosted', host);
+    if (!(await isDir(hostDir))) continue;
+    let entries = [];
+    try {
+      entries = (await readdir(hostDir, { withFileTypes: true }))
+        .filter((d) => d.isDirectory() && d.name.startsWith(`${name}-`))
+        .map((d) => d.name);
+    } catch { /* 无权限 */ }
+    if (!entries.length) continue;
+    entries.sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+    return { dir: path.join(hostDir, entries[0]), by: `pub-cache:${host}(by-name)` };
+  }
+  return { dir: null, by: null };
+}
+
+/**
+ * 权威解析一个包的源码目录：package_config 优先，pub cache 兜底。
+ * 返回 { dir, by }；dir 为 null 表示确实找不到（调用方必须如实报错，不得猜）。
+ */
+export async function resolvePackageSourceDir(projectDir, name, version, opts = {}) {
+  if (projectDir) {
+    const cfgPath = path.join(projectDir, '.dart_tool', 'package_config.json');
+    const cfgRaw = await readText(cfgPath);
+    if (cfgRaw) {
+      const map = parsePackageConfigMap(cfgRaw, path.dirname(cfgPath));
+      const cand = map.get(name);
+      if (cand && await isDir(cand)) return { dir: cand, by: 'package-config' };
+    }
+  }
+  return findPubCachePackageDir(name, version, opts);
+}
+
 /** 读文件；不存在返回 null 而非抛异常（探针里大量"存在才读"的场景）。 */
 export async function readText(p) {
   try { return await readFile(p, 'utf8'); } catch { return null; }
@@ -1477,6 +1553,33 @@ export async function runUtilsSelfTest() {
     }
   }
 
+  // ── U21/U22：package_config 解析（归档 graph 路径被脱敏后，这是唯一的权威来源）──
+  {
+    const raw = JSON.stringify({
+      packages: [
+        { name: 'speech_to_text', rootUri: 'file:///home/u/.pub-cache/hosted/pub.dev/speech_to_text-7.5.0' },
+        { name: 'local_plugin', rootUri: '../plugins/local_plugin' },
+      ],
+    });
+    const m = parsePackageConfigMap(raw, '/work/app/.dart_tool');
+    cases.push({
+      id: 'U21',
+      name: 'package_config：file:// 与相对 rootUri 都解析成绝对目录',
+      pass: m.get('speech_to_text') === '/home/u/.pub-cache/hosted/pub.dev/speech_to_text-7.5.0'
+        && m.get('local_plugin') === '/work/app/plugins/local_plugin',
+      got: `${m.get('speech_to_text')} | ${m.get('local_plugin')}`,
+    });
+  }
+  {
+    const m = parsePackageConfigMap('not json', '/work/app/.dart_tool');
+    cases.push({
+      id: 'U22',
+      name: '负向：package_config 损坏时返回空表而不是抛异常（调用方必须自行报"找不到"）',
+      pass: m.size === 0,
+      got: `size=${m.size}`,
+    });
+  }
+
   return cases;
 }
 
@@ -1489,6 +1592,7 @@ export default {
   defaultSdkCandidates, sdkRootHasContent, collectSdkAcrossRoots,
   resolveTool, resolveFlutter,
   emit, parseArgs, main, runUtilsSelfTest, isCliEntry,
+  parsePackageConfigMap, findPubCachePackageDir, resolvePackageSourceDir,
 };
 
 // 允许直接 `node scripts/shared/utils.mjs --self-test`

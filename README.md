@@ -7,22 +7,25 @@
 
 当前测试宿主：**HarmonyOS PC 真机**（直接跑 `flutter build hap`、签名、安装、冷启，不使用模拟器）。
 
+当前验收基线：**HarmonyOS 7.0.0.115 (API 26) / ohos-arm64**，构建、签名、安装、冷启与应用内 E2E 已闭环。
+**HarmonyOS 6.0 尚未验证**，待 API 26 结论冻结后再处理。
+
 ---
 
 ## 当前状态（全部可复算）
 
 | 指标 | 当前值 | 复算入口 |
 |---|---|---|
-| 验收记分卡（工程准备度） | **17.3%（18/104）** | `acceptance_scorecard.mjs` |
+| 验收记分卡（工程准备度） | **69.2%（72/104）** | `acceptance_scorecard.mjs` |
 | 编译成功（严格口径 / 基准集全量） | **1/10 = 10%** | 同上 |
-| 构建覆盖（已跑 / 全量分母） | **1/3 = 33.3%** | 同上 |
-| 功能完备度 | **null**（无可复算样本，不记 0 也不记 100） | 同上 |
-| 人工修复 | **1 处 / 1 个可审计项目** | 同上 |
-| 能力族 | **20 个**，6/6 canonical，18 high / 2 medium / 0 low | `capability_map_audit.mjs` |
-| 能力映射 SDK 对照 | **29/29**（module / syscap / kit 全命中） | `capability_map_audit.mjs --api-index` |
+| 构建覆盖（已跑 / 全量分母） | **3/10 = 30%**（成功 / 已跑 = 1/3） | 同上 |
+| 功能完备度 | **100%（14/14，1 项 SKIP；已测 1 个项目）** | 同上 |
+| 人工修复 | **0 处（当前窗口 1 个项目）；归档补读 1 处（历史基线）** | 同上 |
+| 能力族 | **21 个**，6/6 canonical，19 high / 2 medium / 0 low | `capability_map_audit.mjs` |
+| 能力映射 SDK 对照 | **33/33**（module / syscap / kit 全命中） | `capability_map_audit.mjs --api-index` |
 | 基准集 | **10 个**（L1/L2/L3/L4 = 3/4/2/1），中位 31,858 行 | `benchmark_audit.mjs` |
 | 缓存 / 快照 / 实测 loc | **5/10 · 5/10 · 8/10** | `acceptance_scorecard.mjs` |
-| 已 triage / 有功能清单 / accept | **3/10 · 1/10 · 0/10** | 同上 |
+| 已 triage / 有功能清单 / accept | **3/10 · 1/10 · 1/10** | 同上 |
 
 > 记分卡测的是**工程准备度**，不是验收达成率。分母固定为基准集 10 个项目；
 > 没跑、没冻结、没有产物一律计 0，不用"未涉及"豁免。
@@ -63,18 +66,39 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
 
 ---
 
+## 已实测适配资产
+
+`assets/adapters/` 收录 3 个在 API 26 真机跑通的插件实现，按「包名 + 版本」锁定并逐文件校验 sha256：
+
+| 包 | 版本 | 作用 |
+|---|---|---|
+| `flutter_install_referrer` | 2.1.1 | 补齐 ohos/ 实现，保持原 MethodChannel 契约 |
+| `speech_to_text` | 7.5.0 | 语音识别桥接；未迁移能力返回可诊断的 `UnimplementedError` |
+| `permission_handler_ohos` | 0.0.8 | 补齐主包使用的 `flutter.baseflow.com/permissions/methods` 通道 |
+
+```bash
+node "$SKILL_DIR"/scripts/apply_adapter_asset.mjs --project . --write
+```
+
+- 只写工程依赖副本的 `ohos/` 与 pubspec，**不手工改 pub-cache**；每次写盘由 provenance 记录。
+- 版本不符或任一文件 sha256 不符即拒绝应用，不做「尽力而为」。
+- `run_pipeline` 的 `adapters` 阶段固定在 `patch` 之后、`build` 之前；漏跑会让产物缺少实现。
+- T0 换源不走资产：例如 `image_picker` 只需在宿主 pubspec 追加 `image_picker_harmonyos: 1.2.4`，零代码生成。
+
+---
+
 ## capability-map 当前质量
 
 | 指标 | 当前值 | 说明 |
 |---|---|---|
-| 能力族文件 | 20 | `*.yaml`（另有 `_index.md` / `_schema.md`） |
+| 能力族文件 | 21 | `*.yaml`（另有 `_index.md` / `_schema.md`） |
 | canonical 覆盖 | 6/6 | storage / path / device / network / media / permission |
-| 映射 Flutter 包 | 22 | 每个都写明 module / syscap / kit / evidence |
-| 映射 syscap | 26 | 全部经真实 SDK 索引核对 |
-| 高置信度 | 18（90%） | 有适配包源码行号，或"文档 + API 索引"两处独立证据 |
+| 映射 Flutter 包 | 23 | 每个都写明 module / syscap / kit / evidence |
+| 映射 syscap | 29 | 全部经真实 SDK 索引核对 |
+| 高置信度 | 19（90%） | 有适配包源码行号，或"文档 + API 索引"两处独立证据 |
 | 中置信度 | 2 | `text-to-speech` / `file-picker`：仅 SDK 索引，未做代码级核对 |
-| 已知缺口 | 27 | 见各文件 `gaps`，每条写明下一步核实方式 |
-| SDK 索引对照 | 29/29 | `--api-index` 逐条校验 module / syscap / kit |
+| 已知缺口 | 29 | 见各文件 `gaps`，每条写明下一步核实方式 |
+| SDK 索引对照 | 33/33 | `--api-index` 逐条校验 module / syscap / kit |
 
 **质量下限已写成断言**：`capability_map_audit.mjs` 的 CM1–CM14 锁结构（canonical、alias 去重、
 evidence、syscap 非空、confidence 合法、索引与 schema 一致、high 不得只靠 api-index-only），
@@ -84,9 +108,9 @@ CM15–CM19 锁真实 SDK 对照与 high 置信度下限（≥8）。未提供 `
 **继续提分的方案（按收益排序）**：
 
 1. 把 2 个 medium 升 high：读 `flutter_tts_ohos`、`file_picker_ohos` 适配包源码，补类名/方法/行号级证据。
-2. 扩能力族：优先补 `camera` / `geolocation` / `image-picker` / `webview` / `in-app-purchase`，
-   每加一族都要求映射数 ≥1、syscap 经索引核对，不凑数。
-3. 消化 27 条 gaps：能写成真机探针的转成 `verify_device` 用例，不能验证的降级为明确"不支持"并给替代方案。
+2. 扩能力族：优先补 `camera` / `geolocation` / `webview` / `in-app-purchase` / `audio-session`，
+   每加一族都要求映射数 ≥1、syscap 经索引核对，不凑数（`image-picker` 已按 `image_picker_harmonyos 1.2.4` 源码补入）。
+3. 消化 29 条 gaps：能写成真机探针的转成 `verify_device` 用例，不能验证的降级为明确"不支持"并给替代方案。
 4. 把 `_index.md` 的指标改为脚本生成，杜绝手抄漂移。
 
 ---
@@ -99,7 +123,7 @@ CM15–CM19 锁真实 SDK 对照与 high 置信度下限（≥8）。未提供 `
 |---|---|---|---|
 | `l1_osc` | L1 | `prebuild-dart-sdk-null-safety-floor` | 工程 SDK 下界 <2.12，未启用空安全；失败发生在鸿蒙适配之前 |
 | `l1_ebook` | L1 | `prebuild-upstream-incompatible` | S4 失败指纹为上游源码在当前 Dart/Flutter 上不成立（`flutter_icons` 继承 `IconData`、`share_plus` 版本冲突、`iridium` 符号冲突），不算鸿蒙适配失败 |
-| `l1_ollama` | L1 | `feature-unmeasured` | 构建、签名、安装、冷启全过；探针全 SKIP，功能完备度保持 null；人工改 1 处 |
+| `l1_ollama` | L1 | `accepted` | 构建、签名、安装、冷启全过；应用内 E2E 14 PASS / 0 FAIL / 1 SKIP；功能完备度 100%；人工改 0 处 |
 | `l2_mhabit` | L2 | `prebuild-version-solving` | 依赖约束与当前 Flutter/Dart SDK 冲突；失败发生在鸿蒙适配之前 |
 | `l2_folio` | L2 | `not-cached` | 尚未 clone / 分型 |
 | `l2_pikapika` | L2 | `prebuild-upstream-incompatible` | 已冻结并完成 doctor/scan/triage（103 包，unresolved=0）；S2b 判出 pubspec SDK 上限 3.0，上游源码与 Dart 3.14 不兼容 |
@@ -109,27 +133,25 @@ CM15–CM19 锁真实 SDK 对照与 high 置信度下限（≥8）。未提供 `
 | `l4_hybrid` | L4 | `not-cached` | 混合栈样本，loc 仍为 target |
 
 **归因口径**：`l1_osc`、`l2_mhabit` 是构建前上游不兼容；`l1_ebook`、`l2_pikapika` 是构建前/S4 指纹判定的上游不兼容——四者都不算鸿蒙适配失败；
-`l1_ollama` 是功能探针不可读（HarmonyOS PC 上 `uitest dumpLayout` 只见 `XComponent`，Flutter 语义树拿不到），
-不是能力缺失。严格编译成功率仍按 10 个分母算 1/10，不因归因解释而上调。
+`l1_ollama` 的外部 `uitest dumpLayout` 只见 `XComponent`、拿不到 Flutter 语义树，这不是能力缺失；
+应用内 `e2e_probe`（integration_test 进程内）已补齐该盲区，产出 14 PASS / 0 FAIL / 1 SKIP 的真实测量。严格编译成功率仍按 10 个分母算 1/10，不因归因解释而上调。
 
 **benchmark 审计的硬约束**：commit 必须 40 位 SHA；许可必须在白名单；配额固定 3/4/2/1；
 `frozen: true` 时拒绝任何非 `measured` 的 loc；估算值不许冒充实测。
 
 ### 提分方案（按真实阻塞顺序）
 
-1. **把 `l1_ollama` 的功能完备度从 null 变成真实数字** → 应用内 `[E2E]` 探针 + hilog + `verify_device V9`，
-   不依赖 HarmonyOS PC 上拿不到的 Flutter 语义树。这是验收三指标里唯一还没有分母的一项。
-2. **补其余项目的 feature manifest** → 功能清单 3/10 起，功能完备度按可复算样本计分。
-3. **扩 cache / snapshot**：5 个 `not-cached` 项目先按 40 位 SHA clone、写快照、跑 triage
-   → cached 10/10、snapshots 10/10、triage 10/10。
-4. **专项处理 `l2_mhabit` 版本求解冲突**：做测试夹具，不改上游源码；确认是上游约束问题就固定证据，
-   归入"构建前受阻"而不是适配失败。
-5. **清 benchmark 审计告警**：`l1_osc` loc 4289 < 5000 需换更大样本或调整配额；
-   `l2_pikapika` 实测 7 个插件低于 L2 参考区间 8–16，需补样本或降层；
+当前剩余未过的检查点只有 `C4`（分母未冻结）、`C6/C6b`（编译覆盖率）、`C7`（分型覆盖率）。
+
+1. **冻结分母（C4）**：10 个项目 loc 全部实测后置 `frozen: true`。这是所有比率的前提。
+2. **补齐 5 个 `not-cached` 项目**：按 40 位 SHA clone + 快照 + triage，先把 cached / snapshot / triage 做到 10/10。
+3. **提升编译覆盖率（C6/C6b）**：已跑 3/10、成功 1/10；先跑通可缓存的同层项目，再固定上游不兼容证据。
+4. **复制功能清单与 E2E 模板**：`l1_ollama` 已证明应用内探针可在 HarmonyOS PC 拿到真实完备度；
+   其余项目的 feature manifest 从 1/10 补到 10/10。
+5. **`l2_mhabit` 版本求解**：做测试夹具，不改上游源码；确认是上游约束就归入"构建前受阻"。
+6. **benchmark 审计告警**：`l1_osc` loc 低于 L1 下界；`l2_pikapika` 插件数低于 L2 参考区间；
    `l3_anxreader` / `l4_hybrid` 的 loc 从估算转实测。
-6. **冻结分母**：全部 loc 实测后置 `frozen: true`，再谈 accept 率。
-7. **拿到第一个真实 accept**：当前 0/10，先把 `l1_ollama` 的功能探针与人工修复数闭环。
-8. **`l1_ebook` 不做源码强改**：证据固定为上游不兼容；若要提高可编译样本，换一个能在当前 Flutter 编译的同类项目，重新冻结后再评。
+7. **HarmonyOS 6.0 专项验证**：API 26 基线冻结后再做；6.0 不计入本轮结论。
 
 ---
 
@@ -214,17 +236,18 @@ node scripts/acceptance_scorecard.mjs
 ## 断言分布
 
 <details>
-<summary>670 条断言的分布</summary>
+<summary>720 条断言的分布</summary>
 
 | 脚本 | 条数 | 覆盖重点 |
 |---|---|---|
-| `shared/utils` | 84 | 超时、指纹、SDK 探测、协议判定、FFI/Pigeon 生成 |
-| `triage_plugins` | 78 | T0–T3 判定、联邦插件、可达性、传递依赖 |
-| `gen_bridge` | 93 | 锚表、绑定、通道提取、provenance |
-| `patch_ohos` | 28 | 路径、版本、模块声明、bundleName |
+| `shared/utils` | 86 | 超时、指纹、SDK 探测、协议判定、FFI/Pigeon 生成 |
+| `triage_plugins` | 82 | T0–T3 判定、`_ohos`/`_harmonyos` 候选、可达性、传递依赖 |
+| `gen_bridge` | 102 | 锚表、绑定、通道提取、platform-exclusive 豁免、provenance |
+| `patch_ohos` | 34 | 路径、版本、模块声明、bundleName |
 | `parse_errors` | 14 | 错误指纹稳定性 |
-| `verify_device` | 28 | 证书链、日志免疫、伪 UNSUPPORTED |
-| `eval_report` | 23 | 评测报告口径 |
+| `verify_device` | 29 | 证书链、日志免疫、伪 UNSUPPORTED、V10 延迟判定 |
+| `eval_report` | 26 | 评测报告口径 |
+| `e2e_probe` | 12 | 应用内探针、[E2E] 协议、SKIP 口径、设备名回退 |
 | `build_api_index` | 10 | SDK `.d.ts` 索引 |
 | `scan_project` | 25 | 工程扫描、workspace 布局 |
 | `audit_adapter_surface` | 89 | 接口面、通道差集、运行期安全 |
@@ -236,11 +259,12 @@ node scripts/acceptance_scorecard.mjs
 | `acceptance_scorecard` | 20 | 验收口径、项目矩阵、构建覆盖 |
 | `search_ohos_adaptation` | 20 | 候选检索、名字匹配、排序 |
 | `apply_community_override` | 20 | git 换源幂等、确认闸门 |
-| `run_pipeline` | 9 | 退出码双向 |
+| `apply_adapter_asset` | 9 | 版本/哈希校验、幂等、不改 pub-cache |
+| `run_pipeline` | 13 | 退出码双向、adapters/e2e 夹点、闸门账本、V10 降级条件 |
 | `run_evals` | 6 | 未知 expect 键必须失败 |
-| **合计** | **670** | 以 `node scripts/selftest_all.mjs` 实跑为唯一事实源 |
+| **合计** | **720** | 以 `node scripts/selftest_all.mjs` 实跑为唯一事实源 |
 
-`selftest_all` 自身另有 8 条 SA 断言（编号连续性、来源标注、文档数字治理），不计入 670。
+`selftest_all` 自身另有 8 条 SA 断言（编号连续性、来源标注、文档数字治理），不计入 720。
 
 </details>
 

@@ -1,0 +1,10 @@
+{
+  "module": {
+    "name": "flutter_install_referrer",
+    "type": "har",
+    "deviceTypes": [
+      "default",
+      "tablet"
+    ]
+  }
+}

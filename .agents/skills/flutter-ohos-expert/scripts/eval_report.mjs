@@ -30,6 +30,8 @@
 
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import {
   ARTIFACTS,
@@ -296,13 +298,20 @@ export function isPubGetExcludeOnlyDiff(diffText) {
  *
  * 三种证据，从严到宽：
  *   ① entry.sha256：当前文件哈希必须等于工具写完时的哈希；
- *   ② entry.allowedAdds：git diff 的**新增行**必须全部落在白名单内，且没有任何删除行；
+ *   ② entry.allowedAdds / allowedReplacements：git diff 的每一行都必须能对应到
+ *      工具登记的纯新增行或“旧值→新值”替换；任何未登记的删除/新增仍判人工；
  *   ③ 只有路径（旧 provenance）：沿用文件级归因，但在 detail 里标 legacy。
  */
 async function attributedByProvenance(projectDir, file, entries) {
   const list = Array.isArray(entries) ? entries : [];
   if (!list.length) return { attributed: false, reason: 'no-provenance' };
   let legacy = false;
+  // 同一文件可能被多个工具写过（patch_ohos 注入 T0 依赖、e2e_probe 注入
+  // integration_test）。每个写盘方只登记自己的行，因此必须取**并集**再核对，
+  // 逐个 entry 单独比对会把另一方合法的行判成人工改动。
+  const allow = new Set();
+  const replacements = [];
+  let hasLineEvidence = false;
   for (const e of list) {
     if (typeof e.sha256 === 'string' && e.sha256) {
       const text = await readText(path.join(projectDir, file));
@@ -311,15 +320,35 @@ async function attributedByProvenance(projectDir, file, entries) {
       continue;
     }
     if (Array.isArray(e.allowedAdds) && e.allowedAdds.length) {
-      const d = await run('git', ['-C', projectDir, 'diff', '--unified=0', '--no-color', '--', file], { timeoutMs: 30_000 });
-      if (!d.ok) continue;
-      const { added, removed } = diffChangedLines(d.stdout);
-      const allow = new Set(e.allowedAdds.map((x) => String(x).trimEnd()));
-      const allAllowed = added.every((x) => allow.has(String(x).trimEnd()));
-      if (allAllowed && removed.length === 0) return { attributed: true, reason: 'allowed-adds' };
-      return { attributed: false, reason: 'unattributed-hunks' };
+      hasLineEvidence = true;
+      for (const x of e.allowedAdds) allow.add(String(x).trimEnd());
     }
-    legacy = true;
+    if (Array.isArray(e.allowedReplacements) && e.allowedReplacements.length) {
+      hasLineEvidence = true;
+      for (const r of e.allowedReplacements) {
+        if (r && typeof r.from === 'string' && typeof r.to === 'string') {
+          replacements.push({ from: r.from.trimEnd(), to: r.to.trimEnd() });
+        }
+      }
+    }
+    if (!Array.isArray(e.allowedAdds) && !Array.isArray(e.allowedReplacements)) legacy = true;
+  }
+  if (hasLineEvidence) {
+    const d = await run('git', ['-C', projectDir, 'diff', '--unified=0', '--no-color', '--', file], { timeoutMs: 30_000 });
+    if (d.ok) {
+      const { added, removed } = diffChangedLines(d.stdout);
+      const addedOk = added.every((x) => {
+        const v = String(x).trimEnd();
+        return allow.has(v) || replacements.some((r) => r.to === v);
+      });
+      const removedOk = removed.every((x) => {
+        const v = String(x).trimEnd();
+        return replacements.some((r) => r.from === v);
+      });
+      return addedOk && removedOk
+        ? { attributed: true, reason: 'allowed-line-edits' }
+        : { attributed: false, reason: 'unattributed-hunks' };
+    }
   }
   return { attributed: legacy, reason: legacy ? 'legacy-path-only' : 'unmatched' };
 }
@@ -368,7 +397,10 @@ async function countManualEdits(projectDir, outDir) {
     };
   }
 
-  const gitCheck = await run('git', ['-C', projectDir, 'status', '--porcelain'], { timeoutMs: 60_000 });
+  // ★ 必须 --untracked-files=all：默认 git 会把整个未跟踪目录折叠成 `?? integration_test/`，
+  //   与 provenance 登记的具体文件（integration_test/flutter_ohos_e2e_test.dart）对不上，
+  //   结果 e2e_probe 生成的测试文件被误算成 1 处人工修复。逐文件列出后才能按 sha256 归因。
+  const gitCheck = await run('git', ['-C', projectDir, 'status', '--porcelain', '--untracked-files=all'], { timeoutMs: 60_000 });
   if (!gitCheck.ok) {
     return {
       count: null,
@@ -461,6 +493,26 @@ function buildBlockers({ project, gates, features, manual, triageStats, manifest
   if (manual.count === null) blockers.push('人工修复数无法计算（非 git 仓库）—— 不判通过');
   if (triageStats?.undetermined > 0) blockers.push(`判型有 ${triageStats.undetermined} 个未判定`);
   return blockers;
+}
+
+/**
+ * 自检专用：建一个临时 git 仓库（含一个已提交的 pubspec.yaml）。
+ * 用来验证 countManualEdits / attributedByProvenance 依赖的真实 git 行为
+ * （--untracked-files=all、未跟踪目录、sha256 与 allowedAdds 并集）。
+ * 调用方用完必须 `fs.rmSync(dir, { recursive: true, force: true })`。
+ */
+async function createSelftestRepo() {
+  // realpath 化：git rev-parse --show-toplevel 返回真实路径，避免 /tmp 符号链接导致 isOwnRepo 误判。
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'foh-eval-')));
+  const git = (a) => run('git', ['-C', dir, ...a], { timeoutMs: 30_000 });
+  await git(['init', '-q']);
+  await git(['config', 'user.email', 'selftest@example.invalid']);
+  await git(['config', 'user.name', 'selftest']);
+  await git(['config', 'commit.gpgsign', 'false']);
+  fs.writeFileSync(path.join(dir, 'pubspec.yaml'), 'name: selftest\ndependencies:\n  flutter:\n    sdk: flutter\n');
+  await git(['add', 'pubspec.yaml']);
+  await git(['commit', '-q', '-m', 'base']);
+  return dir;
 }
 
 async function mainFn() {
@@ -702,7 +754,8 @@ async function mainFn() {
     {
       const m = mergeProvenanceMap('/tmp/proj', [{ written: [{ path: 'pubspec.yaml', by: 'patch_ohos' }] }]);
       const entries = m.get('pubspec.yaml');
-      const hasRich = Array.isArray(entries) && entries.some((e) => e.sha256 || Array.isArray(e.allowedAdds));
+      const hasRich = Array.isArray(entries) && entries.some((e) => e.sha256
+        || Array.isArray(e.allowedAdds) || Array.isArray(e.allowedReplacements));
       push('E20', 'legacy provenance 只有路径时标记为未按行核验（不冒充强证据）', !hasRich,
         JSON.stringify(entries));
     }
@@ -748,6 +801,70 @@ async function mainFn() {
 `;
       push('E22', '负向：analysis_options 混入人工规则时不得被工具改动规则放走', isPubGetExcludeOnlyDiff(diff) === false,
         JSON.stringify(isPubGetExcludeOnlyDiff(diff)));
+    }
+
+    // E23 负向：未跟踪目录折叠（?? integration_test/）不得绕过子文件 provenance。
+    //   旧实现用 `git status --porcelain`（无 -uall），新目录只显示成 `?? integration_test/`，与登记文件对不上 → 误判人工。
+    {
+      const dir = await createSelftestRepo();
+      const rel = 'integration_test/flutter_ohos_e2e_test.dart';
+      fs.mkdirSync(path.join(dir, 'integration_test'));
+      const body = 'void main() {}\n';
+      fs.writeFileSync(path.join(dir, rel), body);
+      const sha = createHash('sha256').update(body, 'utf8').digest('hex');
+      fs.mkdirSync(path.join(dir, '.flutter-ohos'));
+      fs.writeFileSync(path.join(dir, '.flutter-ohos', 'provenance.json'),
+        JSON.stringify({ written: [{ path: rel, by: 'e2e_probe', sha256: sha }] }));
+      const clean = await countManualEdits(dir, dir);
+      fs.writeFileSync(path.join(dir, rel), 'void main() { /* manual */ }\n');
+      const tampered = await countManualEdits(dir, dir);
+      fs.rmSync(dir, { recursive: true, force: true });
+      const pass = clean.count === 0 && tampered.count === 1;
+      push('E23', '负向：未跟踪目录折叠不得绕过子文件 provenance；子文件哈希不符仍判人工',
+        pass, `untracked=${clean.count} tampered=${tampered.count} total=${clean.totalChanged}`);
+    }
+
+    // E24 负向：同一文件被两个工具各写一条 allowedAdds，必须取并集核对。
+    //   逐条比对会把另一工具合法的行误判人工（patch_ohos 注入 T0 依赖、e2e_probe 注入
+    //   integration_test，写的是同一个 pubspec.yaml）。
+    {
+      const dir = await createSelftestRepo();
+      const pub = path.join(dir, 'pubspec.yaml');
+      const lineA = '  shared_preferences_ohos: 2.2.0';
+      const lineB = '  integration_test: any';
+      fs.appendFileSync(pub, lineA + '\n' + lineB + '\n');
+      const known = mergeProvenanceMap(dir, [{ written: [
+        { path: 'pubspec.yaml', by: 'patch_ohos', allowedAdds: [lineA] },
+        { path: 'pubspec.yaml', by: 'e2e_probe', allowedAdds: [lineB] },
+      ] }]);
+      const entries = known.get('pubspec.yaml');
+      const union = await attributedByProvenance(dir, 'pubspec.yaml', entries);
+      fs.appendFileSync(pub, '  some_manual_dep: ^1.0.0\n');
+      const mixed = await attributedByProvenance(dir, 'pubspec.yaml', entries);
+      fs.rmSync(dir, { recursive: true, force: true });
+      const pass = entries.length === 2 && union.attributed === true && mixed.attributed === false;
+      push('E24', '负向：两工具各登记一条 allowedAdds 取并集可归因；混入第三条手改行必须判人工',
+        pass, `entries=${entries.length} union=${union.attributed}/${union.reason} mixed=${mixed.attributed}/${mixed.reason}`);
+    }
+
+    // E25 allowedReplacements：登记过的“旧值→新值”可归因，未登记的删除仍判人工
+    {
+      const dir = await createSelftestRepo();
+      const pub = path.join(dir, 'pubspec.yaml');
+      const original = '  simple_icons: ^14.6.1';
+      const target = '  simple_icons: ^16.23.0';
+      fs.appendFileSync(pub, original + '\n');
+      await run('git', ['-C', dir, 'add', 'pubspec.yaml'], { timeoutMs: 30_000 });
+      await run('git', ['-C', dir, 'commit', '-q', '-m', 'add-icons'], { timeoutMs: 30_000 });
+      fs.writeFileSync(pub, fs.readFileSync(pub, 'utf8').replace(original, target));
+      const entries = [{ path: 'pubspec.yaml', by: 'patch_ohos', allowedReplacements: [{ from: original, to: target }] }];
+      const ok = await attributedByProvenance(dir, 'pubspec.yaml', entries);
+      fs.appendFileSync(pub, '  manual_dep: ^1.0.0\n');
+      const bad = await attributedByProvenance(dir, 'pubspec.yaml', entries);
+      fs.rmSync(dir, { recursive: true, force: true });
+      const pass = ok.attributed === true && bad.attributed === false;
+      push('E25', '负向：allowedReplacements 可归因版本替换；未登记新增行仍判人工',
+        pass, `ok=${ok.attributed}/${ok.reason} bad=${bad.attributed}/${bad.reason}`);
     }
 
     const failed = results.filter((r) => !r.pass);
@@ -881,7 +998,7 @@ async function mainFn() {
         value: manual.count,
         display: manual.count == null ? '无法计算' : `${manual.count} 处`,
         detail: manual,
-        source: { file: 'git status --porcelain + provenance.json', field: '未被 provenance 记录且被改动的文件' },
+        source: { file: 'git status --porcelain --untracked-files=all + provenance.json', field: '未被 provenance 记录且被改动的文件' },
       },
       // ★ 这不是第四个验收指标，是**分母归因**：
       //   上游源码自身在当前 Dart/SDK 上就不成立时，不能把这次失败算到"鸿蒙适配能力"头上。

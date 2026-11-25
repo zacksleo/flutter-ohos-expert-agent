@@ -1,0 +1,198 @@
+{
+  "schema": "flutter-ohos-expert/adapter-asset@1",
+  "ok": true,
+  "generatedAt": "2026-11-25T11:17:01.297Z",
+  "assetDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters",
+  "projectDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama",
+  "write": true,
+  "summary": {
+    "assets": 3,
+    "matched": 3,
+    "applied": 0,
+    "unchanged": 3,
+    "wouldApply": 0,
+    "skipped": 0
+  },
+  "packages": [
+    {
+      "package": "flutter_install_referrer",
+      "version": "2.1.1",
+      "installedVersion": "2.1.1",
+      "status": "unchanged",
+      "reason": null,
+      "pluginDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_install_referrer-2.1.1",
+      "resolvedBy": "package-config",
+      "evidence": [
+        "package_config: /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/.dart_tool/package_config.json → flutter_install_referrer=/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_install_referrer-2.1.1",
+        "plugin pubspec version=2.1.1",
+        "asset flutter_install_referrer/2.1.1/manifest.json files=6 sha256 校验=6/6",
+        "external-patch: /storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_install_referrer-2.1.1（工程外，不参与项目 git 归属统计）"
+      ],
+      "fileChecks": [
+        {
+          "path": "ohos/index.ets",
+          "ok": true,
+          "expected": "7173b4a605c9b72c4b3a799561061de17b7af5ee95f66f905e5cd5ddbdcd9cd2",
+          "actual": "7173b4a605c9b72c4b3a799561061de17b7af5ee95f66f905e5cd5ddbdcd9cd2",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/flutter_install_referrer/2.1.1/files/ohos/index.ets"
+        },
+        {
+          "path": "ohos/oh-package.json5",
+          "ok": true,
+          "expected": "02ac7246af663160e1ae67fbe96d0ab45f0306524615bbfa8c4df593873ef0c6",
+          "actual": "02ac7246af663160e1ae67fbe96d0ab45f0306524615bbfa8c4df593873ef0c6",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/flutter_install_referrer/2.1.1/files/ohos/oh-package.json5"
+        },
+        {
+          "path": "ohos/hvigorfile.ts",
+          "ok": true,
+          "expected": "92ff4d030c41710517bfc5188f9d64d431cd747129032084da3c892d19e359ce",
+          "actual": "92ff4d030c41710517bfc5188f9d64d431cd747129032084da3c892d19e359ce",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/flutter_install_referrer/2.1.1/files/ohos/hvigorfile.ts"
+        },
+        {
+          "path": "ohos/build-profile.json5",
+          "ok": true,
+          "expected": "2fce80329ac6b6f805f8fd9640031fb67739de2e4e7362c0816e870cdfe189d3",
+          "actual": "2fce80329ac6b6f805f8fd9640031fb67739de2e4e7362c0816e870cdfe189d3",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/flutter_install_referrer/2.1.1/files/ohos/build-profile.json5"
+        },
+        {
+          "path": "ohos/src/main/module.json5",
+          "ok": true,
+          "expected": "b2219efc4499a31e6c8ca6fca762d178715ff6e38eab1a94a8e1b959b0acb3fb",
+          "actual": "b2219efc4499a31e6c8ca6fca762d178715ff6e38eab1a94a8e1b959b0acb3fb",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/flutter_install_referrer/2.1.1/files/ohos/src/main/module.json5"
+        },
+        {
+          "path": "ohos/src/main/ets/components/plugin/InstallReferrerPlugin.ets",
+          "ok": true,
+          "expected": "f168e1dc5ed020e6ca3c6adf9556471eec71ae9b34f820d4ed00b5971492ae54",
+          "actual": "f168e1dc5ed020e6ca3c6adf9556471eec71ae9b34f820d4ed00b5971492ae54",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/flutter_install_referrer/2.1.1/files/ohos/src/main/ets/components/plugin/InstallReferrerPlugin.ets"
+        }
+      ],
+      "written": [],
+      "unchanged": [
+        "ohos/index.ets",
+        "ohos/oh-package.json5",
+        "ohos/hvigorfile.ts",
+        "ohos/build-profile.json5",
+        "ohos/src/main/module.json5",
+        "ohos/src/main/ets/components/plugin/InstallReferrerPlugin.ets"
+      ],
+      "pubspec": {
+        "changed": false,
+        "inserted": true,
+        "reason": "ohos 平台块已就位"
+      }
+    },
+    {
+      "package": "permission_handler_ohos",
+      "version": "0.0.8",
+      "installedVersion": "0.0.8",
+      "status": "unchanged",
+      "reason": null,
+      "pluginDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/permission_handler_ohos-0.0.8",
+      "resolvedBy": "package-config",
+      "evidence": [
+        "package_config: /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/.dart_tool/package_config.json → permission_handler_ohos=/storage/Users/currentUser/.pub-cache/hosted/pub.dev/permission_handler_ohos-0.0.8",
+        "plugin pubspec version=0.0.8",
+        "asset permission_handler_ohos/0.0.8/manifest.json files=1 sha256 校验=1/1",
+        "external-patch: /storage/Users/currentUser/.pub-cache/hosted/pub.dev/permission_handler_ohos-0.0.8（工程外，不参与项目 git 归属统计）"
+      ],
+      "fileChecks": [
+        {
+          "path": "ohos/src/main/ets/components/plugin/PermissionHandlerOhosPlugin.ets",
+          "ok": true,
+          "expected": "fcfae4561f5cc35fe6351555fea67f907189c3b87f2bb5a8ee63fb7ae3a5b31b",
+          "actual": "fcfae4561f5cc35fe6351555fea67f907189c3b87f2bb5a8ee63fb7ae3a5b31b",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/permission_handler_ohos/0.0.8/files/ohos/src/main/ets/components/plugin/PermissionHandlerOhosPlugin.ets"
+        }
+      ],
+      "written": [],
+      "unchanged": [
+        "ohos/src/main/ets/components/plugin/PermissionHandlerOhosPlugin.ets"
+      ],
+      "pubspec": {
+        "changed": false,
+        "inserted": false,
+        "reason": null
+      }
+    },
+    {
+      "package": "speech_to_text",
+      "version": "7.5.0",
+      "installedVersion": "7.5.0",
+      "status": "unchanged",
+      "reason": null,
+      "pluginDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/speech_to_text-7.5.0",
+      "resolvedBy": "package-config",
+      "evidence": [
+        "package_config: /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/.dart_tool/package_config.json → speech_to_text=/storage/Users/currentUser/.pub-cache/hosted/pub.dev/speech_to_text-7.5.0",
+        "plugin pubspec version=7.5.0",
+        "asset speech_to_text/7.5.0/manifest.json files=6 sha256 校验=6/6",
+        "external-patch: /storage/Users/currentUser/.pub-cache/hosted/pub.dev/speech_to_text-7.5.0（工程外，不参与项目 git 归属统计）"
+      ],
+      "fileChecks": [
+        {
+          "path": "ohos/index.ets",
+          "ok": true,
+          "expected": "5ed3399f499c0144bbd02022730a7dced995366f27d6d19869c5c359c7d009a8",
+          "actual": "5ed3399f499c0144bbd02022730a7dced995366f27d6d19869c5c359c7d009a8",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/speech_to_text/7.5.0/files/ohos/index.ets"
+        },
+        {
+          "path": "ohos/oh-package.json5",
+          "ok": true,
+          "expected": "cfa3f6ffe5cf45285016e4612011b22ce9da329e0adaa00757b18e1135ac52ad",
+          "actual": "cfa3f6ffe5cf45285016e4612011b22ce9da329e0adaa00757b18e1135ac52ad",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/speech_to_text/7.5.0/files/ohos/oh-package.json5"
+        },
+        {
+          "path": "ohos/hvigorfile.ts",
+          "ok": true,
+          "expected": "92ff4d030c41710517bfc5188f9d64d431cd747129032084da3c892d19e359ce",
+          "actual": "92ff4d030c41710517bfc5188f9d64d431cd747129032084da3c892d19e359ce",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/speech_to_text/7.5.0/files/ohos/hvigorfile.ts"
+        },
+        {
+          "path": "ohos/build-profile.json5",
+          "ok": true,
+          "expected": "2fce80329ac6b6f805f8fd9640031fb67739de2e4e7362c0816e870cdfe189d3",
+          "actual": "2fce80329ac6b6f805f8fd9640031fb67739de2e4e7362c0816e870cdfe189d3",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/speech_to_text/7.5.0/files/ohos/build-profile.json5"
+        },
+        {
+          "path": "ohos/src/main/module.json5",
+          "ok": true,
+          "expected": "87a898947f38cb120c07c98af5060b36c4e211c8be21ab66f91ada45b158e7cb",
+          "actual": "87a898947f38cb120c07c98af5060b36c4e211c8be21ab66f91ada45b158e7cb",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/speech_to_text/7.5.0/files/ohos/src/main/module.json5"
+        },
+        {
+          "path": "ohos/src/main/ets/components/plugin/SpeechToTextPlugin.ets",
+          "ok": true,
+          "expected": "62902216ba2b9fe0d6166a97a3b98b066a0bf5f3afcfb6f60982f7ae236761f0",
+          "actual": "62902216ba2b9fe0d6166a97a3b98b066a0bf5f3afcfb6f60982f7ae236761f0",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/speech_to_text/7.5.0/files/ohos/src/main/ets/components/plugin/SpeechToTextPlugin.ets"
+        }
+      ],
+      "written": [],
+      "unchanged": [
+        "ohos/index.ets",
+        "ohos/oh-package.json5",
+        "ohos/hvigorfile.ts",
+        "ohos/build-profile.json5",
+        "ohos/src/main/module.json5",
+        "ohos/src/main/ets/components/plugin/SpeechToTextPlugin.ets"
+      ],
+      "pubspec": {
+        "changed": false,
+        "inserted": true,
+        "reason": "ohos 平台块已就位"
+      }
+    }
+  ],
+  "skippedManifests": []
+}

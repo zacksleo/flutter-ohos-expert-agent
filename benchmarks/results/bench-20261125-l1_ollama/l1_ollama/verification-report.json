@@ -1,6 +1,6 @@
 {
   "schema": "flutter-ohos-expert/verify-device@1",
-  "generatedAt": "2026-11-25T01:31:00.313Z",
+  "generatedAt": "2026-11-25T11:17:47.704Z",
   "platform": {
     "platform": "openharmony",
     "arch": "arm64",
@@ -12,15 +12,15 @@
     "emulatorSupported": false,
     "emulatorNote": null
   },
-  "project": "<repo>/benchmarks/_cache/l1_ollama",
+  "project": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama",
   "bundleName": "com.freakurl.apps.ollama_app",
   "tools": {
-    "hdc": "<home>/command-line-tools/sdk/default/openharmony/toolchains/hdc",
+    "hdc": "/storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc",
     "uitest": "hdc shell uitest",
     "hilog": "hdc shell hilog"
   },
   "sdk": {
-    "root": "<home>/command-line-tools/sdk",
+    "root": "/storage/Users/currentUser/command-line-tools/sdk",
     "hitLayer": "PATH 反推（hvigorw 上溯）"
   },
   "treeScope": {
@@ -32,14 +32,14 @@
         "bundles": [
           "com.huawei.hmos.settings"
         ],
-        "nodes": 292
+        "nodes": 296
       },
       {
         "hostWindowId": "11",
         "bundles": [
           "com.ohos.sceneboard"
         ],
-        "nodes": 220
+        "nodes": 217
       },
       {
         "hostWindowId": "27",
@@ -49,18 +49,18 @@
         "nodes": 94
       },
       {
-        "hostWindowId": "26",
-        "bundles": [
-          "com.ohos.sceneboard"
-        ],
-        "nodes": 34
-      },
-      {
-        "hostWindowId": "413",
+        "hostWindowId": "456",
         "bundles": [
           "com.freakurl.apps.ollama_app"
         ],
         "nodes": 31
+      },
+      {
+        "hostWindowId": "421",
+        "bundles": [
+          "com.example.plugin_lab7"
+        ],
+        "nodes": 27
       },
       {
         "hostWindowId": "",
@@ -70,11 +70,11 @@
     ]
   },
   "summary": {
-    "total": 12,
+    "total": 13,
     "pass": 9,
     "warn": 0,
     "fail": 0,
-    "skip": 3,
+    "skip": 4,
     "criticalFailed": [],
     "criticalSkipped": [],
     "substitutedSkips": [
@@ -91,7 +91,7 @@
       "status": "pass",
       "critical": true,
       "detail": "1 个目标：127.0.0.1:38381",
-      "evidence": "$ <home>/command-line-tools/sdk/default/openharmony/toolchains/hdc list targets\nexit=0\nstdout: 127.0.0.1:38381",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc list targets\nexit=0\nstdout: 127.0.0.1:38381",
       "autofix": null,
       "durationMs": null,
       "substitutes": [],
@@ -103,10 +103,10 @@
       "title": "签名材料 SPKI 一致性",
       "status": "skip",
       "critical": true,
-      "detail": "无法导出 p12 公钥，SPKI 比对跳过（不判通过）。证书侧：default_MyApplicationI2N-ov7ZD3FZxit__mTtQuOR7WC0uSY36PWyeShdmRI.cer=9c7731c3/07e36073/8f8965ec、default_ohos_4x8GRAtdVUCUp5KIAXv4bp30z_cWfLuhFvIxaE533BQ=.cer=9c7731c3/07e36073/831fcd87、default_ohos_8OnfGDCByy0UIXZj7VOzgtcKD0mYyQViSiqewJf4o3U=.cer=9c7731c3/07e36073/72e564a6、default_ohos_FVrcpblQP0TtgvDQGi0ZzA87X0JyRx-ulXwfH-NrZxg=.cer=9c7731c3/07e36073/b9b9bb8c、default_ohos_KuzamnoVrMAJI5jcLh6mvh25J3VdqtBmQT7wUGMrlNU=.cer=9c7731c3/07e36073/ebcdc160、default_ohos_MRv47aWx1uOVLO4RMyeagt8B8Kwxq024Gbp8LOfF0J8=.cer=9c7731c3/07e36073/3ce0636f、default_ohos_PO5b6FKFLSGNeNpLI9MH5Z8NFvnb_dcJZ5U5UIQKLZQ=.cer=9c7731c3/07e36073/f874319f、default_ohos_To-swNU0bfrZVyBH43hqnsv11NHCtnyyr63l5PBpTcI=.cer=9c7731c3/07e36073/39adf87a、default_ohos__8VMdQ96H62KffxOhBF4bwI8XpBnSdHqz8JF_h8BKTo=.cer=9c7731c3/07e36073/b73239f2、default_ohos_c4Wi_TlPmHYosXM-EZ1BV3aSem5BGIcarRNgae_qqeY=.cer=9c7731c3/07e36073/847cbb64、default_ohos_ktv_42_OAmspkq8rdtEQ-bOsI0IAhF0fJ8F2JYch0Jc=.cer=9c7731c3/07e36073/27919fa5、default_ohos_lt5fBAW4zew8g1o0V_LSeheAne8PYbOmOFQK-P4zmFw=.cer=9c7731c3/07e36073/3e2b2b9f、default_ohos_nNHt4p__AlHtG2JsaxUtoPFN_8rISWZU6K6L7-25aMU=.cer=9c7731c3/07e36073/1adcd018、default_ohos_vmeRZq1x2sYFuO6ftl7dDK3KmCePRNsq_rcUJAoRdzs=.cer=9c7731c3/07e36073/54d583e0、default_ohos_w66m1eMgcBtATbn74KBl0TPez-MGxREhhLxOBCbr4oQ=.cer=9c7731c3/07e36073/fce6628d、default_ohos_yaUZuZXQd7lDNCIIPp6_ZtHGZATSAuBmJejxoMSj-FM=.cer=9c7731c3/07e36073/9873825b、default_ohos_zAINUw3kncT9NlbnNwMZNhylnzH3GJ0GaTf3FbAL-8E=.cer=9c7731c3/07e36073/be5840a9。设 $OHOS_P12_PASSWORD 后可完成比对。",
+      "detail": "无法导出 p12 公钥，SPKI 比对跳过（不判通过）。证书侧：default_MyApplicationI2N-ov7ZD3FZxit__mTtQuOR7WC0uSY36PWyeShdmRI.cer=9c7731c3/07e36073/8f8965ec、default_ohos_4x8GRAtdVUCUp5KIAXv4bp30z_cWfLuhFvIxaE533BQ=.cer=9c7731c3/07e36073/831fcd87、default_ohos_8OnfGDCByy0UIXZj7VOzgtcKD0mYyQViSiqewJf4o3U=.cer=9c7731c3/07e36073/72e564a6、default_ohos_FVrcpblQP0TtgvDQGi0ZzA87X0JyRx-ulXwfH-NrZxg=.cer=9c7731c3/07e36073/b9b9bb8c、default_ohos_KuzamnoVrMAJI5jcLh6mvh25J3VdqtBmQT7wUGMrlNU=.cer=9c7731c3/07e36073/ebcdc160、default_ohos_MRv47aWx1uOVLO4RMyeagt8B8Kwxq024Gbp8LOfF0J8=.cer=9c7731c3/07e36073/3ce0636f、default_ohos_OU8BRfA6EqpjCu66acUWwlyrfdYG7zw08cLEdO9-KTs=.cer=9c7731c3/07e36073/dde9327b、default_ohos_PO5b6FKFLSGNeNpLI9MH5Z8NFvnb_dcJZ5U5UIQKLZQ=.cer=9c7731c3/07e36073/f874319f、default_ohos_To-swNU0bfrZVyBH43hqnsv11NHCtnyyr63l5PBpTcI=.cer=9c7731c3/07e36073/39adf87a、default_ohos__8VMdQ96H62KffxOhBF4bwI8XpBnSdHqz8JF_h8BKTo=.cer=9c7731c3/07e36073/b73239f2、default_ohos_c4Wi_TlPmHYosXM-EZ1BV3aSem5BGIcarRNgae_qqeY=.cer=9c7731c3/07e36073/847cbb64、default_ohos_ktv_42_OAmspkq8rdtEQ-bOsI0IAhF0fJ8F2JYch0Jc=.cer=9c7731c3/07e36073/27919fa5、default_ohos_lt5fBAW4zew8g1o0V_LSeheAne8PYbOmOFQK-P4zmFw=.cer=9c7731c3/07e36073/3e2b2b9f、default_ohos_nNHt4p__AlHtG2JsaxUtoPFN_8rISWZU6K6L7-25aMU=.cer=9c7731c3/07e36073/1adcd018、default_ohos_vmeRZq1x2sYFuO6ftl7dDK3KmCePRNsq_rcUJAoRdzs=.cer=9c7731c3/07e36073/54d583e0、default_ohos_w66m1eMgcBtATbn74KBl0TPez-MGxREhhLxOBCbr4oQ=.cer=9c7731c3/07e36073/fce6628d、default_ohos_yaUZuZXQd7lDNCIIPp6_ZtHGZATSAuBmJejxoMSj-FM=.cer=9c7731c3/07e36073/9873825b、default_ohos_zAINUw3kncT9NlbnNwMZNhylnzH3GJ0GaTf3FbAL-8E=.cer=9c7731c3/07e36073/be5840a9。设 $OHOS_P12_PASSWORD 后可完成比对。",
       "evidence": "",
       "autofix": null,
-      "durationMs": 2728,
+      "durationMs": 3253,
       "substitutes": [],
       "nextActions": []
     },
@@ -119,7 +119,7 @@
       "detail": "在 hdc 同级 lib、SDK default 与版本目录下均找不到 hap-sign-tool.jar，无法验证签名产物",
       "evidence": "",
       "autofix": null,
-      "durationMs": 1351,
+      "durationMs": 1605,
       "substitutes": [
         "V2"
       ],
@@ -132,7 +132,7 @@
       "status": "pass",
       "critical": true,
       "detail": "已安装 entry-default-signed.hap",
-      "evidence": "$ <home>/command-line-tools/sdk/default/openharmony/toolchains/hdc install -r <repo>/benchmarks/_cache/l1_ollama/build/ohos/hap/entry-default-signed.hap\nexit=0\nstdout: [Info]App install path:<repo>/benchmarks/_cache/l1_ollama/build/ohos/hap/entry-default-signed.hap msg:install bundle successfully. \nAppMod finish",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc install -r /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/build/ohos/hap/entry-default-signed.hap\nexit=0\nstdout: [Info]App install path:/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/build/ohos/hap/entry-default-signed.hap msg:install bundle successfully. \nAppMod finish",
       "autofix": null,
       "durationMs": null,
       "substitutes": [],
@@ -145,7 +145,7 @@
       "status": "pass",
       "critical": true,
       "detail": "build.json 标记 1 个已签名 hap，且 V3 安装成功；不等于独立验签，但足以排除\"签名无效\"这一分支",
-      "evidence": "来源：<repo>/benchmarks/_cache/l1_ollama/.flutter-ohos/build.json\nhapArtifacts=1，signed=1\n  build/ohos/hap/entry-default-signed.hap（? bytes）",
+      "evidence": "来源：/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/.flutter-ohos/build.json\nhapArtifacts=1，signed=1\n  build/ohos/hap/entry-default-signed.hap（? bytes）",
       "autofix": null,
       "durationMs": null,
       "substitutes": [
@@ -161,7 +161,7 @@
       "status": "pass",
       "critical": true,
       "detail": "已启动 com.freakurl.apps.ollama_app/EntryAbility",
-      "evidence": "$ <home>/command-line-tools/sdk/default/openharmony/toolchains/hdc shell aa start -b com.freakurl.apps.ollama_app -a EntryAbility\nexit=0\nstdout: start ability successfully.",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell aa start -b com.freakurl.apps.ollama_app -a EntryAbility\nexit=0\nstdout: start ability successfully.",
       "autofix": null,
       "durationMs": null,
       "substitutes": [],
@@ -173,8 +173,8 @@
       "title": "冷启 5s 后进程存活",
       "status": "pass",
       "critical": true,
-      "detail": "pid=8511",
-      "evidence": "$ <home>/command-line-tools/sdk/default/openharmony/toolchains/hdc shell pidof com.freakurl.apps.ollama_app\nexit=0\nstdout: 8511",
+      "detail": "pid=18165",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell pidof com.freakurl.apps.ollama_app\nexit=0\nstdout: 18165",
       "autofix": null,
       "durationMs": null,
       "substitutes": [],
@@ -187,7 +187,7 @@
       "status": "pass",
       "critical": false,
       "detail": "bm dump 成功",
-      "evidence": "$ <home>/command-line-tools/sdk/default/openharmony/toolchains/hdc shell bm dump -n com.freakurl.apps.ollama_app\nexit=0\nstdout: com.freakurl.apps.ollama_app:\n{\n    \"appId\": \"com.freakurl.apps.ollama_app_BKM78b/enW54xc9Cu7MJPJcoP7rskEMhWEspO1MYWGC2a25JCy6X1pSMCYh7j6IYcGC8PTGg2vSBqA5K0g2eKrg=\",\n    \"appIdentifier\": \"6918747326579463495\",\n    \"appIndex\": 0,\n    \"applicationInfo\": {\n        \"GWPAsanEnabled\": false,\n        \"accessTokenId\": 537266705,\n        \"accessTokenIdEx\": 34897005073,\n        \"accessible\": false,\n        \"allowAppRunWhenDeviceFirstLocked\": false,\n        \"allowArkTsLargeHeap\": false,",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell bm dump -n com.freakurl.apps.ollama_app\nexit=0\nstdout: com.freakurl.apps.ollama_app:\n{\n    \"appId\": \"com.freakurl.apps.ollama_app_BKM78b/enW54xc9Cu7MJPJcoP7rskEMhWEspO1MYWGC2a25JCy6X1pSMCYh7j6IYcGC8PTGg2vSBqA5K0g2eKrg=\",\n    \"appIdentifier\": \"6918747326579463495\",\n    \"appIndex\": 0,\n    \"applicationInfo\": {\n        \"GWPAsanEnabled\": false,\n        \"accessTokenId\": 537526131,\n        \"accessTokenIdEx\": 34897264499,\n        \"accessible\": false,\n        \"allowAppRunWhenDeviceFirstLocked\": false,\n        \"allowArkTsLargeHeap\": false,",
       "autofix": null,
       "durationMs": null,
       "substitutes": [],
@@ -200,7 +200,7 @@
       "status": "pass",
       "critical": true,
       "detail": "无致命模式命中（1 条 warn）",
-      "evidence": "[L7/warn] 权限被拒\n  原因：权限未授予。功能是否失败取决于是否做了降级。\n  原文：mAbility# recoverTimer count:0 11-25 09:31:07.091 8511 8511 E C04200/com.freakurl.apps.ollama_app/WMS: SetWindowType: permission denied! 11-25 09:31:07.091 8511 8747 W C02100/com.freakurl.apps.ollama_app/AI_INNER_SERVICE: [(RequestAbilityRemote)]Connection Callback init fail 11-25 09:31:07.092 8511 8511 W C0420A/com.freakurl.apps.ollama_app/WMSLife: IsWindowSessionInvalid: id: 0 state_: 0 11-25 09:31:07.092 85",
+      "evidence": "[L7/warn] 权限被拒\n  原因：权限未授予。功能是否失败取决于是否做了降级。\n  原文：]Connection Callback init fail 11-25 19:17:55.639 18165 18165 E C04200/com.freakurl.apps.ollama_app/WMS: SetWindowType: permission denied! 11-25 19:17:55.639 18165 18308 E C01490/com.freakurl.apps.ollama_app/HW_GPU_CPL: [nodict]sched_setscheduler set FIFO failed! 11-25 19:17:55.640 18165 18309 E C01490/com.freakurl.apps.ollama_app/HW_GPU_CPL: [nodict]sched_setscheduler set FIFO failed! 11-25 19:17:55.640 18165 18165 ",
       "autofix": null,
       "durationMs": null,
       "substitutes": [],
@@ -213,7 +213,7 @@
       "status": "pass",
       "critical": true,
       "detail": "被测窗口 31 个节点，含 XComponent（Flutter 视图已挂载）",
-      "evidence": "{\"attributes\":{\"abilityName\":\"EntryAbility\",\"accessibilityId\":\"0\",\"backgroundColor\":\"#00000000\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[475,292][2405,1579]\",\"bundleName\":\"com.freakurl.apps.ollama_app\",\"checkable\":\"false\",\"checked\":\"false\",\"clickable\":\"false\",\"clip\":\"false\",\"description\":\"\",\"displayId\":\"0\",\"enabled\":\"true\",\"focused\":\"true\",\"hashcode\":\"413:0\",\"hierarchy\":\"ROOT413\",\"hint\":\"\",\"hitTestBehavior\":\"HitTestMode.Default\",\"hostWindowId\":\"413\",\"id\":\"\",\"key\":\"\",\"longClickable\":\"false\",\"opacity\":\"1.000000\",\"origBounds\":\"[475,292][2405,1579]\",\"originalText\":\"\",\"pagePath\":\"pages/Index\",\"scrollable\":\"false\",\"selected\":\"false\",\"text\":\"\",\"type\":\"root\",\"visible\":\"true\",\"zIndex\":\"0\"},\"children\":[{\"attributes\":{\"accessibilityId\":\"2\",\"backgroundColor\":\"#FFE5E5EA\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[475,292][2405,1579]\",\"checkable\":\"false\",\"checked\":\"false\",\"clickable\":\"false\",\"clip\":\"false\",\"description\":\"\",\"displayId\":\"0\",\"enabled\":\"true\",\"focused\":\"false\",\"hashcode\":\"413:2\",\"hierarchy\":\"ROOT413,0\",\"hint\":\"\",\"hitTestBehavior\":\"HitTestMode.Default\",\"hostWindowId\":\"413\",\"id\":\"\",\"key\":\"\",\"longClickable\":\"false\",\"opacity\":\"1.000000\",\"origBounds\":\"[475,292][2405,1579]\",\"originalText\":\"\",\"scrollable\":\"false\",\"selected\":\"false\",\"text\":\"\",\"type\":\"ContainerModal\",\"visible\":\"true\",\"zIndex\":\"0\"},\"children\":[{\"attributes\":{\"accessibilityId\":\"4\",\"backgroundColor\":\"#00000000\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[475,292][2405,1579]\",\"checkable\":\"\n窗口清单：win=233(com.huawei.hmos.settings,292节点)；win=11(com.ohos.sceneboard,220节点)；win=27(com.ohos.sceneboard,94节点)；win=26(com.ohos.sceneboard,34节点)；win=413(com.freakurl.apps.ollama_app,31节点)；win=-(?,1节点)",
+      "evidence": "{\"attributes\":{\"abilityName\":\"EntryAbility\",\"accessibilityId\":\"0\",\"backgroundColor\":\"#00000000\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[592,410][2522,1696]\",\"bundleName\":\"com.freakurl.apps.ollama_app\",\"checkable\":\"false\",\"checked\":\"false\",\"clickable\":\"false\",\"clip\":\"false\",\"description\":\"\",\"displayId\":\"0\",\"enabled\":\"true\",\"focused\":\"true\",\"hashcode\":\"456:0\",\"hierarchy\":\"ROOT456\",\"hint\":\"\",\"hitTestBehavior\":\"HitTestMode.Default\",\"hostWindowId\":\"456\",\"id\":\"\",\"key\":\"\",\"longClickable\":\"false\",\"opacity\":\"1.000000\",\"origBounds\":\"[592,410][2522,1696]\",\"originalText\":\"\",\"pagePath\":\"pages/Index\",\"scrollable\":\"false\",\"selected\":\"false\",\"text\":\"\",\"type\":\"root\",\"visible\":\"true\",\"zIndex\":\"0\"},\"children\":[{\"attributes\":{\"accessibilityId\":\"2\",\"backgroundColor\":\"#FFE5E5EA\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[592,410][2522,1696]\",\"checkable\":\"false\",\"checked\":\"false\",\"clickable\":\"false\",\"clip\":\"false\",\"description\":\"\",\"displayId\":\"0\",\"enabled\":\"true\",\"focused\":\"false\",\"hashcode\":\"456:2\",\"hierarchy\":\"ROOT456,0\",\"hint\":\"\",\"hitTestBehavior\":\"HitTestMode.Default\",\"hostWindowId\":\"456\",\"id\":\"\",\"key\":\"\",\"longClickable\":\"false\",\"opacity\":\"1.000000\",\"origBounds\":\"[592,410][2522,1696]\",\"originalText\":\"\",\"scrollable\":\"false\",\"selected\":\"false\",\"text\":\"\",\"type\":\"ContainerModal\",\"visible\":\"true\",\"zIndex\":\"0\"},\"children\":[{\"attributes\":{\"accessibilityId\":\"4\",\"backgroundColor\":\"#00000000\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[592,410][2522,1696]\",\"checkable\":\"\n窗口清单：win=233(com.huawei.hmos.settings,296节点)；win=11(com.ohos.sceneboard,217节点)；win=27(com.ohos.sceneboard,94节点)；win=456(com.freakurl.apps.ollama_app,31节点)；win=421(com.example.plugin_lab7,27节点)；win=-(?,1节点)",
       "autofix": null,
       "durationMs": null,
       "substitutes": [],
@@ -226,7 +226,7 @@
       "status": "pass",
       "critical": false,
       "detail": "已截图到设备 /data/local/tmp/verify.jpeg；拉回：hdc file recv /data/local/tmp/verify.jpeg ./verify.jpeg",
-      "evidence": "$ <home>/command-line-tools/sdk/default/openharmony/toolchains/hdc shell snapshot_display -f /data/local/tmp/verify.jpeg\nexit=0\nstdout: fileType: \nprocess: display 0, file type: jpeg, width: 2880, height: 1920\nfileType: jpeg\nsnapshot: pixel format is: 3\nsnapshot: convert rgba8888 to rgb888 successfully.\n",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell snapshot_display -f /data/local/tmp/verify.jpeg\nexit=0\nstdout: fileType: \nprocess: display 0, file type: jpeg, width: 2880, height: 1920\nfileType: jpeg\nsnapshot: pixel format is: 3\nsnapshot: convert rgba8888 to rgb888 successfully.\n",
       "autofix": null,
       "durationMs": null,
       "substitutes": [],
@@ -244,6 +244,19 @@
       "durationMs": null,
       "substitutes": [],
       "nextActions": []
+    },
+    {
+      "id": "V10",
+      "cls": "device",
+      "title": "外部探针功能验证（feature-manifest）",
+      "status": "skip",
+      "critical": false,
+      "detail": "15 个功能点：PASS 0 / FAIL 0 / SKIP 15；已交由 e2e-probe 复核",
+      "evidence": "F01 SKIP 0ms :: 被测窗口的 Flutter 语义节点未进入 uitest 控件树（非空文本 0 条），文本选择器在该应用上不可用 —— 改用应用内 [E2E] 探针；本次不计入分母\nF02 SKIP 0ms :: 被测窗口的 Flutter 语义节点未进入 uitest 控件树（非空文本 0 条），文本选择器在该应用上不可用 —— 改用应用内 [E2E] 探针；本次不计入分母\nF03 SKIP 0ms :: 被测窗口的 Flutter 语义节点未进入 uitest 控件树（非空文本 0 条），文本选择器在该应用上不可用 —— 改用应用内 [E2E] 探针；本次不计入分母\nF04 SKIP 0ms :: 被测窗口的 Flutter 语义节点未进入 uitest 控件树（非空文本 0 条），文本选择器在该应用上不可用 —— 改用应用内 [E2E] 探针；本次不计入分母\nF05 SKIP 0ms :: 被测窗口的 Flutter 语义节点未进入 uitest 控件树（非空文本 0 条），文本选择器在该应用上不可用 —— 改用应用内 [E2E] 探针；本次不计入分母\nF06 SKIP 0ms :: 被测窗口的 Flutter 语义节点未进入 uitest 控件树（非空文本 0 条），文本选择器在该应用上不可用 —— 改用应用内 [E2E] 探针；本次不计入分母\nF07 SKIP 0ms :: 被测窗口的 Flutter 语义节点未进入 uitest 控件树（非空文本 0 条），文本选择器在该应用上不可用 —— 改用应用内 [E2E] 探针；本次不计入分母\nF08 SKIP 0ms :: 被测窗口的 Flutter 语义节点未进入 uitest 控件树（非空文本 0 条），文本选择器在该应用上不可用 —— 改用应用内 [E2E] 探针；本次不计入分母\nF09 SKIP 0ms :: 被测窗口的 Flutter 语义节点未进入 uitest 控件树（非空文本 0 条），文本选择器在该应用上不可用 —— 改用应用内 [E2E] 探针；本次不计入分母\nF10 SKIP 0ms :: 被测窗口的 Flutter 语义节点未进入 uitest 控件树（非空文本 0 条），文本选择器在该应用上不可用 —— 改用应用内 [E2E] 探针；本次不计入分母\nF11 SKIP 0ms :: 被测窗口的 Flutter 语义节点未进入 uitest 控件树（非空文本 0 条），文本选择器在该应用上不可用 —— 改用应用内 [E2E] 探针；本次不计入分母\nF12 SKIP 0ms :: 被测窗口的 Flutter 语义节点未进入 uitest 控件树（非空文本 0 条），文本选择器在该应用上不可用 —— 改用应用内 [E2E] 探针；本次不计入分母\nF13 SKIP 0ms :: 被测窗口的 Flutter 语义节点未进入 uitest 控件树（非空文本 0 条），文本选择器在该应用上不可用 —— 改用应用内 [E2E] 探针；本次不计入分母\nF14 SKIP 0ms :: 被测窗口的 Flutter 语义节点未进入 uitest 控件树（非空文本 0 条），文本选择器在该应用上不可用 —— 改用应用内 [E2E] 探针；本次不计入分母\nF15 SKIP 0ms :: 被测窗口的 Flutter 语义节点未进入 uitest 控件树（非空文本 0 条），文本选择器在该应用上不可用 —— 改用应用内 [E2E] 探针；本次不计入分母",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
     }
   ],
   "conclusion": "verified",
@@ -256,6 +269,6 @@
       "V2←V2c",
       "V2b←V2c"
     ],
-    "nextAction": "生成评测报告：node scripts/eval_report.mjs --dir <repo>/benchmarks/_cache/l1_ollama/.flutter-ohos --project <repo>/benchmarks/_cache/l1_ollama"
+    "nextAction": "生成评测报告：node scripts/eval_report.mjs --dir /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/.flutter-ohos --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama"
   }
 }

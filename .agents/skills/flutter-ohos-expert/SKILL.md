@@ -17,8 +17,8 @@ license: MIT
 ```
 阶段 1 · 环境就绪        阶段 2 · 形态判定         阶段 2′ · 脚手架        阶段 3 · 桥接生成        阶段 4 · 验证收敛
 doctor.mjs        →    scan_project.mjs      →   patch_ohos.mjs    →   gen_bridge.mjs     →   build → parse → fix
-                       triage_plugins.mjs                                                  →   verify_device
-     │                        │                        │                      │                      │
+                       triage_plugins.mjs         apply_adapter_asset   （已实测资产优先）     →   verify_device
+     │                        │                        │                      │                →   e2e_probe → eval
    Gate 1                   Gate 2                   Gate 3                 Gate 3                 Gate 4
 空工程能装能跑          零"未判定"              骨架全合法             每条映射带             三个数字可复现
 ```
@@ -280,6 +280,20 @@ node "$SKILL_DIR"/scripts/apply_community_override.mjs --project . --decline
 
 ---
 
+### 阶段 3 · 已实测适配资产 —— `scripts/apply_adapter_asset.mjs`
+
+T0 如果已经有**跑通过的真机实现**，不要重新生成桥接，直接装资产：
+
+```bash
+node "$SKILL_DIR"/scripts/apply_adapter_asset.mjs --project <工程目录> --write
+```
+
+- 资产在 `assets/adapters/<包>/<版本>/`，manifest 锁定每个文件的 sha256 与验证设备；版本或哈希不符直接拒绝。
+- 只写工程依赖副本的插件 `ohos/` 与 pubspec，**不写 pub-cache**；写盘路径进 provenance，供 `manualEdits` 归因。
+- `run_pipeline` 的顺序是 `patch → adapters → build`。顺序颠倒时各阶段仍返回 0，但产物里没有资产实现——所以用 P10 结构断言拦住。
+
+---
+
 ### 阶段 3 · 桥接生成 —— `scripts/build_api_index.mjs` + `scripts/gen_bridge.mjs`
 
 T2 插件才走这里（且社区适配检索无候选、或用户明确选「不用社区版」）。**先提取再映射，两步绝不能合并**：
@@ -515,6 +529,7 @@ references/
   verification-protocol.md     ← 真机验证协议
 scripts/                       ← 确定性工具，全部 .mjs，零依赖
 assets/templates/              ✓ 35 个静态基线（api26/api20/plugin-bridge/ability）；运行时模板内联在 scripts/，本目录不参与生成
+assets/adapters/               ✓ 已实测插件实现（包名/版本/sha256 锁定，apply_adapter_asset 安装）
 evals/evals.json               ← 官方事实标准的用例集
 ```
 
@@ -546,10 +561,14 @@ evals/evals.json               ← 官方事实标准的用例集
 node "$SKILL_DIR"/scripts/benchmark_audit.mjs --yaml benchmarks/projects.yaml
 node "$SKILL_DIR"/scripts/benchmark_audit.mjs --project <已clone工程> --id <条目id>
 
-# 收尾 · 一条命令跑完八阶段并归档（验收要的是"第三方能重跑"，不是"我们跑过一次"）
+# 收尾 · 一条命令跑完全部阶段并归档（验收要的是"第三方能重跑"，不是"我们跑过一次"）
 node "$SKILL_DIR"/scripts/run_pipeline.mjs --project <工程目录> --id <条目id> \
   --results benchmarks/results/<run-id> --manifest benchmarks/features/<id>.json \
-  --flutter-bin <flutter bin 目录> --sdk-home <$TOOL_HOME/sdk>
+  --flutter-bin <flutter bin 目录> --sdk-home <$TOOL_HOME/sdk> --device ohos-local
+
+# ★ --device 必须传 `flutter devices` 的名字（如 ohos-local），不是 hdc 的 `ip:port`。
+#   hdc target 与 Flutter 设备发现是两套命名空间；传错时 build/verify 仍全绿，
+#   但 e2e 会秒失败 "No supported devices found"（P-191）。
 
 # 分段集成测试（先便宜后贵；--offline 让社区检索不联网）
 node "$SKILL_DIR"/scripts/run_pipeline.mjs --project <工程> --id <id> --results /tmp/itest \

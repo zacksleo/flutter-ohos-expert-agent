@@ -1,9 +1,9 @@
 {
   "schema": "flutter-ohos-expert/eval-report@1",
-  "ok": false,
-  "generatedAt": "2026-11-25T01:31:43.940Z",
-  "project": "<repo>/benchmarks/_cache/l1_ollama",
-  "artifactsDir": "<repo>/benchmarks/_cache/l1_ollama/.flutter-ohos",
+  "ok": true,
+  "generatedAt": "2026-11-25T11:21:30.459Z",
+  "project": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama",
+  "artifactsDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/.flutter-ohos",
   "metrics": {
     "compileSuccess": {
       "value": true,
@@ -37,7 +37,7 @@
           "id": "C5",
           "name": "冷启不崩溃",
           "ok": true,
-          "detail": "pid=8511"
+          "detail": "pid=18165"
         }
       ],
       "source": {
@@ -46,36 +46,34 @@
       }
     },
     "featureCompleteness": {
-      "value": null,
-      "display": "无法计算",
-      "total": 0,
-      "reached": 0,
+      "value": 1,
+      "display": "100.0%（14/14），1 项 SKIP",
+      "total": 14,
+      "reached": 14,
       "unsupported": 0,
       "failed": 0,
-      "skipped": 15,
-      "note": "15 项 SKIP 未计入分母",
+      "skipped": 1,
+      "note": "1 项 SKIP 未计入分母",
       "source": {
         "file": "features.json + verification-report.json",
         "field": "features[].status/logClean + checks[id=V6,V7,V10]"
       }
     },
     "manualEdits": {
-      "value": 1,
-      "display": "1 处",
+      "value": 0,
+      "display": "0 处",
       "detail": {
-        "count": 1,
+        "count": 0,
         "tracked": true,
-        "totalChanged": 17,
-        "attributedToAgent": 16,
-        "ignoredGenerated": 14,
-        "manualFiles": [
-          "pubspec.yaml"
-        ],
+        "totalChanged": 64,
+        "attributedToAgent": 64,
+        "ignoredGenerated": 27,
+        "manualFiles": [],
         "pubGetAnalysisExcludeAttributed": true,
-        "note": "provenance.json 记录 1 个 agent 写盘路径；已排除 14 个工具生成物；有 allowedAdds/sha256 的按行/哈希核验，未记录或核验不符的改动判为人工修复"
+        "note": "provenance.json 记录 2 个 agent 写盘路径；已排除 27 个工具生成物；有 allowedAdds/sha256 的按行/哈希核验，未记录或核验不符的改动判为人工修复"
       },
       "source": {
-        "file": "git status --porcelain + provenance.json",
+        "file": "git status --porcelain --untracked-files=all + provenance.json",
         "field": "未被 provenance 记录且被改动的文件"
       }
     },
@@ -90,33 +88,29 @@
     "completeChain": true
   },
   "triage": {
-    "total": 151,
+    "total": 158,
     "byType": {
-      "T-NA": 4,
-      "T1": 91,
-      "T2": 5,
-      "T0": 14,
+      "T-NA": 7,
+      "T1": 94,
+      "T0": 21,
       "T-PLAT": 31,
-      "T3": 2,
-      "T-UNREACH": 4
+      "T-UNREACH": 4,
+      "T3": 1
     },
     "undetermined": 0
   },
-  "blockers": [
-    "功能完备度无法计算（缺探针结果 features.json）—— 不判通过",
-    "人工修复 1 处（要求 0）"
-  ],
-  "conclusion": "reject",
+  "blockers": [],
+  "conclusion": "accept",
   "reproduce": [
-    "node scripts/doctor.mjs --project <repo>/benchmarks/_cache/l1_ollama",
-    "node scripts/scan_project.mjs --project <repo>/benchmarks/_cache/l1_ollama",
-    "node scripts/triage_plugins.mjs --project <repo>/benchmarks/_cache/l1_ollama",
-    "node scripts/patch_ohos.mjs --project <repo>/benchmarks/_cache/l1_ollama --write",
+    "node scripts/doctor.mjs --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama",
+    "node scripts/scan_project.mjs --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama",
+    "node scripts/triage_plugins.mjs --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama",
+    "node scripts/patch_ohos.mjs --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama --write",
     "node scripts/build_api_index.mjs",
-    "node scripts/gen_bridge.mjs --triage <repo>/benchmarks/_cache/l1_ollama/.flutter-ohos/triage.json --write",
-    "node scripts/build.mjs --project <repo>/benchmarks/_cache/l1_ollama",
-    "node scripts/parse_errors.mjs --build <repo>/benchmarks/_cache/l1_ollama/.flutter-ohos/build.json",
-    "node scripts/verify_device.mjs --project <repo>/benchmarks/_cache/l1_ollama",
-    "node scripts/eval_report.mjs --dir <repo>/benchmarks/_cache/l1_ollama/.flutter-ohos --project <repo>/benchmarks/_cache/l1_ollama"
+    "node scripts/gen_bridge.mjs --triage /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/.flutter-ohos/triage.json --write",
+    "node scripts/build.mjs --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama",
+    "node scripts/parse_errors.mjs --build /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/.flutter-ohos/build.json",
+    "node scripts/verify_device.mjs --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama",
+    "node scripts/eval_report.mjs --dir /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/.flutter-ohos --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama"
   ]
 }

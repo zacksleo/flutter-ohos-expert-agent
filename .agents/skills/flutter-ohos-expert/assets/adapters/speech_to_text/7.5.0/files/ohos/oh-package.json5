@@ -1,0 +1,11 @@
+{
+  "name": "speech_to_text",
+  "version": "7.5.0",
+  "description": "speech_to_text 的鸿蒙化实现：locales 查询系统语言；语音识别能力未迁移时返回可诊断错误",
+  "main": "index.ets",
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@ohos/flutter_ohos": "file:./har/flutter.har"
+  }
+}

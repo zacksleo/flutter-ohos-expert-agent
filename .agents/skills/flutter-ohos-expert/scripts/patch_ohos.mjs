@@ -35,6 +35,7 @@
  */
 
 import path from 'node:path';
+import { existsSync } from 'node:fs';
 import os from 'node:os';
 import zlib from 'node:zlib';
 import { writeFile, readdir, copyFile, readFile, rm, mkdtemp } from 'node:fs/promises';
@@ -263,6 +264,35 @@ export function readProjectName(pubspecText) {
 }
 
 /**
+ * 解析 `--out`：绝对路径原样；相对路径优先按"已存在的目录"判定。
+ *
+ * 实测事故（2026-11-25，l1_ollama API 26 压测）：在仓库根执行
+ * `--project benchmarks/_cache/l1_ollama --out benchmarks/results/<run>/<id>`，
+ * 旧实现无条件相对**工程根**解析，结果把结果目录写成了
+ * `benchmarks/_cache/l1_ollama/benchmarks/results/...`（工程内嵌套），
+ * 归档 provenance 落错位置，eval 仍报 manualEdits=1。
+ *
+ * 规则（确定性、可复核）：
+ *   ① 绝对路径 → 原样；
+ *   ② 相对路径：工程根下父目录已存在 → 工程根解析（保持历史/默认 .flutter-ohos 语义）；
+ *   ③ 否则当前工作目录下父目录已存在 → 按 shell 约定解析到 cwd；
+ *   ④ 都不存在 → 工程根解析（创建新目录时保持默认语义）。
+ * `existsFn` 可注入，便于负向单测。
+ */
+export function resolveOutDir(projectDir, outArg, { cwd = process.cwd(), existsFn = null } = {}) {
+  const existsDir = existsFn ?? ((p) => {
+    try { return existsSync(p); } catch { return false; }
+  });
+  const raw = outArg === undefined || outArg === null || outArg === '' ? '.flutter-ohos' : String(outArg);
+  if (path.isAbsolute(raw)) return raw;
+  const fromProject = path.join(projectDir, raw);
+  if (existsDir(path.dirname(fromProject))) return fromProject;
+  const fromCwd = path.resolve(cwd, raw);
+  if (existsDir(path.dirname(fromCwd))) return fromCwd;
+  return fromProject;
+}
+
+/**
  * 把"本脚本写过哪些文件"追加进 `.flutter-ohos/provenance.json`。
  *
  * 为什么必须由写盘方自己记：eval_report 判定"人工修复数"的方式是
@@ -273,9 +303,7 @@ export function readProjectName(pubspecText) {
  * outDir 支持绝对路径或相对工程根的路径（与 args.out 的两种写法对齐）。
  */
 export async function recordProvenance(projectDir, outDir, entries) {
-  const dir = path.isAbsolute(String(outDir ?? ''))
-    ? String(outDir)
-    : path.join(projectDir, outDir ?? '.flutter-ohos');
+  const dir = resolveOutDir(projectDir, outDir);
   const provPath = path.join(dir, 'provenance.json');
   const prev = (await readJson(provPath)).value ?? { schema: 'flutter-ohos-expert/provenance@1', written: [] };
   const written = Array.isArray(prev.written) ? prev.written : [];
@@ -294,6 +322,16 @@ export async function recordProvenance(projectDir, outDir, entries) {
           const merged = [...new Set([...(hit.allowedAdds ?? []), ...e.allowedAdds])];
           if (merged.length !== (hit.allowedAdds ?? []).length) changed = true;
           hit.allowedAdds = merged;
+        }
+        if (Array.isArray(e.allowedReplacements)) {
+          const keyOf = (r) => `${r?.from ?? ''}→${r?.to ?? ''}`;
+          const present = new Set((hit.allowedReplacements ?? []).map(keyOf));
+          const merged = [...(hit.allowedReplacements ?? [])];
+          for (const r of e.allowedReplacements) {
+            if (!present.has(keyOf(r))) { present.add(keyOf(r)); merged.push(r); }
+          }
+          if (merged.length !== (hit.allowedReplacements ?? []).length) changed = true;
+          hit.allowedReplacements = merged;
         }
         if (typeof e.sha256 === 'string' && e.sha256 && hit.sha256 !== e.sha256) {
           hit.sha256 = e.sha256;
@@ -339,6 +377,85 @@ export function ensurePubspecDependency(pubspecText, depName, version) {
   }
   lines.splice(headIdx + 1, 0, entry);
   return { text: lines.join('\n'), changed: true, reason: `在 dependencies 段追加 ${depName}: ${version}` };
+}
+
+/**
+ * 幂等写入 dependency_overrides 中的一条依赖（纯函数，零依赖）。
+ * 没有该段时新建；已有该段时插到段首，保留其它 override。
+ */
+export function ensureDependencyOverride(pubspecText, depName, version) {
+  const text = String(pubspecText ?? '');
+  const safeName = String(depName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const lines = text.split('\n');
+  const headIdx = lines.findIndex((l) => /^dependency_overrides\s*:\s*(#.*)?$/.test(l));
+  if (headIdx === -1) {
+    while (lines.length && lines[lines.length - 1] === '') lines.pop();
+    lines.push('', 'dependency_overrides:', `  ${depName}: ${version}`, '');
+    return { text: lines.join('\n'), changed: true, reason: '新建 dependency_overrides 段' };
+  }
+  let end = lines.length;
+  for (let i = headIdx + 1; i < lines.length; i += 1) {
+    if (/^\S/.test(lines[i])) { end = i; break; }
+  }
+  const childRe = new RegExp(`^\\s{2}${safeName}\\s*:`);
+  for (let i = headIdx + 1; i < end; i += 1) {
+    if (childRe.test(lines[i])) {
+      return { text, changed: false, reason: `dependency_overrides.${depName} 已存在，跳过` };
+    }
+  }
+  lines.splice(headIdx + 1, 0, `  ${depName}: ${version}`);
+  return { text: lines.join('\n'), changed: true, reason: `在 dependency_overrides 段追加 ${depName}: ${version}` };
+}
+
+/**
+ * 已实测的 pubspec 依赖兼容修正。只处理有双证据的确定性规则，不做"猜版本"。
+ *
+ * 规则 1（Dart 3.14 / P-46）：
+ *   simple_icons 14.x 的 SimpleIconData extends IconData，而 IconData 已是 final class。
+ *   16.23.0 改为构造 IconData，实测可编译。
+ * 规则 2（OHOS 依赖求解）：
+ *   file_picker_ohos 1.0.1 声明 win32 ^4.1.3，bitsdojo_window 0.1.6 要求 ^5.1.1，
+ *   两者无交集导致 pub get 失败；win32 仅桌面实现使用，OHOS 上 override 到 5.15.0 实测可构建。
+ */
+export function applyKnownPubspecFixes(pubspecText) {
+  const before = String(pubspecText ?? '');
+  let text = before;
+  const applied = [];
+  const matched = [];
+  const allowedAdds = [];
+  const allowedReplacements = [];
+
+  if (/^\s{2}simple_icons:\s*\^14\.6\.1\s*$/m.test(text)) {
+    text = text.replace(/^(\s{2}simple_icons:\s*)\^14\.6\.1\s*$/m, '$1^16.23.0');
+    applied.push('simple_icons: ^14.6.1 → ^16.23.0');
+    matched.push('simple_icons-final-class');
+  }
+  if (/^\s{2}simple_icons:\s*\^16\.23\.0\s*$/m.test(text)) {
+    if (!matched.includes('simple_icons-final-class')) matched.push('simple_icons-final-class');
+    allowedReplacements.push({
+      from: '  simple_icons: ^14.6.1',
+      to: '  simple_icons: ^16.23.0',
+    });
+  }
+
+  const hasFilePickerOhos = /^\s{2}file_picker_ohos\s*:/m.test(text);
+  const hasBitsdojoWindow = /^\s{2}bitsdojo_window\s*:/m.test(text);
+  if (hasFilePickerOhos && hasBitsdojoWindow) {
+    const r = ensureDependencyOverride(text, 'win32', '^5.15.0');
+    text = r.text;
+    if (r.changed) applied.push('dependency_overrides.win32: ^5.15.0');
+    matched.push('win32-file-picker-bitsdojo-conflict');
+    allowedAdds.push('', 'dependency_overrides:', '  win32: ^5.15.0');
+  }
+
+  return {
+    text,
+    changed: text !== before,
+    applied,
+    matched,
+    allowedAdds: [...new Set(allowedAdds)],
+    allowedReplacements,
+  };
 }
 
 /**
@@ -862,7 +979,7 @@ async function mainFn() {
   const args = parseArgs();
   const projectDir = path.resolve(args.project ?? args._[0] ?? '.');
   const planPath = args.plan ?? null;
-  const outDir = args.out ?? path.join(projectDir, '.flutter-ohos');
+  const outDir = resolveOutDir(projectDir, args.out);
   // T0 联邦插件依赖注入的事实源：默认取阶段 2 产出的 triage.json
   const triagePath = args.triage ?? path.join(outDir, 'triage.json');
   const doWrite = args.write === true || args.write === 'true';
@@ -1001,7 +1118,13 @@ async function mainFn() {
     workingPubspec = r.text;
     if (r.changed) injected.push(`${dep.dependency}: ${dep.version}（来自 ${dep.source}）`);
   }
-  if (injected.length && doWrite) {
+  // ── 步骤 1.6：已实测的 pubspec 依赖兼容修正 ──
+  // 两处都来自 l1_ollama API 26 真机闭环：simple_icons 14.x 在 Dart 3.14 下
+  // extends final class IconData；file_picker_ohos 与 bitsdojo_window 的 win32
+  // 约束无交集。写成规则后，干净工程重跑不需要人手改 pubspec。
+  const depFixes = applyKnownPubspecFixes(workingPubspec);
+  workingPubspec = depFixes.text;
+  if ((injected.length || depFixes.changed) && doWrite) {
     await writeFile(path.join(projectDir, 'pubspec.yaml'), workingPubspec, 'utf8');
   }
   // 写盘留痕：eval_report 的"人工修复数"靠 provenance 区分"工具改的"与"人改的"。
@@ -1026,6 +1149,27 @@ async function mainFn() {
       }]);
     } catch { /* 旁证丢失时 eval 会保守按人工计，不静默免检 */ }
   }
+  if (doWrite && depFixes.matched.length) {
+    try {
+      await recordProvenance(projectDir, outDir, [{
+        path: 'pubspec.yaml',
+        by: 'patch_ohos/dependency-fixes',
+        reason: depFixes.applied.length
+          ? `应用 ${depFixes.applied.length} 条依赖兼容修正`
+          : `确认 ${depFixes.matched.length} 条依赖兼容修正已就位（本轮未改写）`,
+        ...(depFixes.allowedAdds.length ? { allowedAdds: depFixes.allowedAdds } : {}),
+        ...(depFixes.allowedReplacements.length ? { allowedReplacements: depFixes.allowedReplacements } : {}),
+      }]);
+    } catch { /* 旁证丢失时 eval 会保守按人工计，不静默免检 */ }
+  }
+  steps.push({
+    step: 'dependency-fixes',
+    action: '应用有双证据的 pubspec 依赖兼容修正',
+    ok: true,
+    detail: depFixes.applied.length
+      ? `应用 ${depFixes.applied.length} 条：${depFixes.applied.join('；')}${doWrite ? '' : '（dry-run，未写盘）'}`
+      : `无新增（命中 ${depFixes.matched.length} 条规则且均已就位）`,
+  });
   steps.push({
     step: 't0-ohos-deps',
     action: '按 triage 追加 T0 适配包依赖（未整合式/非联合）',
@@ -1793,6 +1937,72 @@ export async function runPatchSelfTest() {
       pass: f.length === 1 && f[0].includes('签名前置 S1'),
       got: JSON.stringify(f),
     });
+  }
+
+  // P29 simple_icons 14.x → 16.23.0：只改版本约束，保留其它依赖
+  {
+    const base = 'name: demo\ndependencies:\n  simple_icons: ^14.6.1\n  http: ^1.2.1\n';
+    const r = applyKnownPubspecFixes(base);
+    const ok = r.changed
+      && r.text.includes('  simple_icons: ^16.23.0')
+      && r.text.includes('  http: ^1.2.1')
+      && r.allowedReplacements.some((x) => x.from === '  simple_icons: ^14.6.1' && x.to === '  simple_icons: ^16.23.0');
+    cases.push({ id: 'P29', name: 'simple_icons 14.x 自动升到 16.23.0，并登记替换证据', pass: ok, got: r.text });
+  }
+
+  // P30 负向：没有 file_picker_ohos + bitsdojo_window 组合时，不得凭空加 win32 override
+  {
+    const base = 'name: demo\ndependencies:\n  file_picker_ohos: 1.0.1\n';
+    const r = applyKnownPubspecFixes(base);
+    const ok = !r.changed && !/dependency_overrides/.test(r.text);
+    cases.push({ id: 'P30', name: '负向：缺冲突组合时不加 win32 override', pass: ok, got: r.text });
+  }
+
+  // P31 win32 override 幂等：已有段/条目时不重复写
+  {
+    const base = 'name: demo\ndependencies:\n  file_picker_ohos: 1.0.1\n  bitsdojo_window: ^0.1.6\n';
+    const first = applyKnownPubspecFixes(base);
+    const second = applyKnownPubspecFixes(first.text);
+    const count = (second.text.match(/^  win32: \^5\.15\.0$/gm) || []).length;
+    const ok = first.changed && !second.changed && count === 1
+      && second.allowedAdds.includes('  win32: ^5.15.0');
+    cases.push({ id: 'P31', name: 'win32 override 首次写入、二次幂等且登记 allowedAdds', pass: ok, got: `changed=${first.changed}/${second.changed} count=${count}` });
+  }
+
+  // ── P32/P33：--out 相对路径解析不得把结果目录写进工程内嵌套 ──
+  // 实测事故见 resolveOutDir 注释：工程根下不存在、cwd 下存在的结果目录，
+  // 必须按 shell 约定解析到 cwd，否则归档 provenance 落错位置。
+  {
+    const projectDir = '/repo/benchmarks/_cache/l1_ollama';
+    const cwd = '/repo';
+    const existing = new Set(['/repo/benchmarks/results/bench-x', '/repo/benchmarks/_cache/l1_ollama']);
+    const r = resolveOutDir(projectDir, 'benchmarks/results/bench-x/l1', {
+      cwd,
+      existsFn: (p) => existing.has(p),
+    });
+    cases.push({
+      id: 'P32',
+      name: '负向：工程根下不存在、cwd 下存在的结果目录按 cwd 解析（不得嵌套写进工程）',
+      pass: r === '/repo/benchmarks/results/bench-x/l1',
+      got: r,
+    });
+  }
+  {
+    const projectDir = '/repo/benchmarks/_cache/l1_ollama';
+    const r = resolveOutDir(projectDir, '.flutter-ohos', {
+      cwd: '/repo',
+      existsFn: (p) => p === projectDir /* 工程目录存在，.flutter-ohos 尚未创建 */,
+    });
+    cases.push({
+      id: 'P33',
+      name: '正向：默认 .flutter-ohos 仍落在工程根（不会被 cwd 抢走）',
+      pass: r === '/repo/benchmarks/_cache/l1_ollama/.flutter-ohos',
+      got: r,
+    });
+  }
+  {
+    const r = resolveOutDir('/repo/p', '/abs/results', { cwd: '/repo', existsFn: () => false });
+    cases.push({ id: 'P34', name: '绝对 --out 原样使用', pass: r === '/abs/results', got: r });
   }
 
   return cases;

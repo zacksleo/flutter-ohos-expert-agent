@@ -1,0 +1,10 @@
+{
+  "module": {
+    "name": "speech_to_text",
+    "type": "har",
+    "deviceTypes": [
+      "default",
+      "tablet"
+    ]
+  }
+}

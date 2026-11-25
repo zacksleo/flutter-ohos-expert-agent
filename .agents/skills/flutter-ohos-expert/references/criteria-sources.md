@@ -2016,3 +2016,12 @@
   日志 `/tmp/lab46_run2.log`。
 - **第二处证据**（工具链行为）：改回不声明该权限后可安装运行，说明失败点是权限 ACL 而非签名/HAP。
 - **结论**：受限 user_grant 权限需在签名 profile 配 ACL；否则只能走系统 Picker 规避。
+
+## P-191 flutter test 设备名与 hdc target 不是同一命名空间
+
+- **一手依据**（真机运行时）：`run_pipeline --device 127.0.0.1:38381` 时 e2e 阶段 stdout
+  为 `No supported devices found with name or id matching '127.0.0.1:38381'.`，
+  并列出 `HarmonyOS (desktop) • ohos-local • ohos-arm64 • HarmonyOS 7.0.0.109 (API 26)`。
+- **第二处证据**（工具链行为）：同一轮 build/verify（走 hdc install）全 PASS，
+  仅 e2e（走 `flutter test -d`）失败 —— 说明 hdc 目标有效，错的是命名空间。
+- **结论**：`--device` 必须传 `flutter devices` 的 name；e2e_probe 仅在唯一候选时确定性回退。

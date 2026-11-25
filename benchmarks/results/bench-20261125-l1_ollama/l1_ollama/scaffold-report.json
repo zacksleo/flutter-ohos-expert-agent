@@ -1,25 +1,25 @@
 {
   "schema": "flutter-ohos-expert/patch-ohos@1",
   "ok": true,
-  "generatedAt": "2026-11-25T01:30:23.345Z",
-  "projectDir": "<repo>/benchmarks/_cache/l1_ollama",
+  "generatedAt": "2026-11-25T11:17:01.045Z",
+  "projectDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama",
   "projectName": "ollama_app",
   "bundleName": "com.freakurl.apps.ollama_app",
   "scaffoldPath": "existing",
   "dryRun": false,
   "sdk": {
-    "sdkRoot": "<home>/command-line-tools/sdk",
+    "sdkRoot": "/storage/Users/currentUser/command-line-tools/sdk",
     "hitLayer": "PATH 反推（hvigorw 上溯）",
-    "picked": "<home>/command-line-tools/sdk/default/sdk-pkg.json",
-    "pickedRoot": "<home>/command-line-tools/sdk",
+    "picked": "/storage/Users/currentUser/command-line-tools/sdk/default/sdk-pkg.json",
+    "pickedRoot": "/storage/Users/currentUser/command-line-tools/sdk",
     "harRequiredApi": 24,
-    "harSource": "<flutter-ohos>/bin/cache/artifacts/engine/ohos-arm64-release/flutter.har",
+    "harSource": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/artifacts/engine/ohos-arm64-release/flutter.har",
     "selectionRule": "max(候选 SDK 最低 API, embedding har 要求 API 24)，在满足硬下限的候选里取最低",
     "compatibleSdkVersion": "26.0.0",
     "displayName": "HarmonyOS 26.0.0",
     "candidates": [
       {
-        "root": "<home>/command-line-tools/sdk",
+        "root": "/storage/Users/currentUser/command-line-tools/sdk",
         "apiDir": "default",
         "api": "26",
         "compatible": "26.0.0",
@@ -27,7 +27,7 @@
         "eligible": true
       },
       {
-        "root": "<home>/.ark-cli/runtime/sdk",
+        "root": "/storage/Users/currentUser/.ark-cli/runtime/sdk",
         "apiDir": "default",
         "api": "26",
         "compatible": "26.0.0",
@@ -38,10 +38,16 @@
   },
   "steps": [
     {
+      "step": "dependency-fixes",
+      "action": "应用有双证据的 pubspec 依赖兼容修正",
+      "ok": true,
+      "detail": "无新增（命中 2 条规则且均已就位）"
+    },
+    {
       "step": "t0-ohos-deps",
       "action": "按 triage 追加 T0 适配包依赖（未整合式/非联合）",
       "ok": true,
-      "detail": "无新增（7 个 T0 依赖均已存在或 triage 无 patch-main-pubspec 动作）"
+      "detail": "无新增（8 个 T0 依赖均已存在或 triage 无 patch-main-pubspec 动作）"
     },
     {
       "step": "scaffold",
@@ -56,7 +62,7 @@
     {
       "step": "har-collection",
       "action": "already-present",
-      "detail": "<repo>/benchmarks/_cache/l1_ollama/ohos/har/flutter.har"
+      "detail": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/har/flutter.har"
     },
     {
       "step": "bundleName",
@@ -99,7 +105,7 @@
   },
   "harCollectionStep": {
     "action": "already-present",
-    "detail": "<repo>/benchmarks/_cache/l1_ollama/ohos/har/flutter.har"
+    "detail": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/har/flutter.har"
   },
   "signing": {
     "checks": [
@@ -107,13 +113,13 @@
         "id": "S1",
         "name": "~/.ohos/config 存在",
         "pass": true,
-        "detail": "<home>/.ohos/config 已存在"
+        "detail": "/storage/Users/currentUser/.ohos/config 已存在"
       },
       {
         "id": "S2",
         "name": "hdc 可执行",
         "pass": true,
-        "detail": null
+        "detail": "/storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc"
       },
       {
         "id": "S3",
@@ -126,8 +132,8 @@
     "open": true
   },
   "evidence": [
-    "SDK 根：<home>/command-line-tools/sdk（命中层级 PATH 反推（hvigorw 上溯））；跨 3 个候选根找到 2 个可用版本；har 要求 API=24；compatibleSdkVersion=26.0.0",
-    "T0 依赖注入：triage=<repo>/benchmarks/_cache/l1_ollama/.flutter-ohos/triage.json；候选 7，实际注入 0"
+    "SDK 根：/storage/Users/currentUser/command-line-tools/sdk（命中层级 PATH 反推（hvigorw 上溯））；跨 3 个候选根找到 2 个可用版本；har 要求 API=24；compatibleSdkVersion=26.0.0",
+    "T0 依赖注入：triage=/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/.flutter-ohos/triage.json；候选 8，实际注入 0"
   ],
   "gate": {
     "id": "Gate3(scaffold)",

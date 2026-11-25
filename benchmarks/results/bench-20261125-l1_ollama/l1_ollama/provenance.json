@@ -16,6 +16,23 @@
         "  url_launcher_ohos: 6.3.0",
         "  shared_preferences_ohos: 2.2.0"
       ]
+    },
+    {
+      "path": "pubspec.yaml",
+      "by": "patch_ohos/dependency-fixes",
+      "reason": "确认 2 条依赖兼容修正已就位（本轮未改写）",
+      "allowedAdds": [
+        "",
+        "dependency_overrides:",
+        "  win32: ^5.15.0"
+      ],
+      "allowedReplacements": [
+        {
+          "from": "  simple_icons: ^14.6.1",
+          "to": "  simple_icons: ^16.23.0"
+        }
+      ],
+      "at": "2026-11-25T10:11:30.844Z"
     }
   ]
 }

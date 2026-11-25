@@ -1,7 +1,7 @@
 {
   "schema": "flutter-ohos-expert/pipeline@1",
   "runId": "bench-20261125-l1_ollama",
-  "generatedAt": "2026-11-25T01:31:43.964Z",
+  "generatedAt": "2026-11-25T11:21:30.482Z",
   "project": {
     "id": "l1_ollama",
     "root": "benchmarks/_cache/l1_ollama",
@@ -10,12 +10,12 @@
   },
   "env": {
     "node": "v24.18.1",
-    "flutter": "<flutter-ohos>/bin/flutter",
-    "sdkRoot": "<home>/command-line-tools/sdk",
+    "flutter": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter",
+    "sdkRoot": "/storage/Users/currentUser/command-line-tools/sdk",
     "sdkHitLayer": "PATH 反推（hvigorw 上溯）",
-    "hdc": null,
-    "DEVECO_SDK_HOME": "<home>/command-line-tools/sdk",
-    "commit": "5c6318b2e332b72501132a1e65835681ae28e54a",
+    "hdc": "/storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc",
+    "DEVECO_SDK_HOME": "/storage/Users/currentUser/command-line-tools/sdk",
+    "commit": "a0980549ee6a37f5ebf5a0022b31c6c5b024e788",
     "dirty": true
   },
   "stages": [
@@ -25,7 +25,7 @@
       "status": "pass",
       "rc": 0,
       "seconds": 5.9,
-      "stdoutBytes": 23133,
+      "stdoutBytes": 23202,
       "gate": {
         "id": "Gate1",
         "name": "环境就绪",
@@ -41,6 +41,7 @@
         "blockers": null,
         "error": null
       },
+      "startedAt": "2026-11-25T11:15:18.045Z",
       "artifacts": [
         "doctor.json"
       ],
@@ -51,8 +52,8 @@
       "label": "阶段 2 形态扫描",
       "status": "pass",
       "rc": 0,
-      "seconds": 5.5,
-      "stdoutBytes": 125304,
+      "seconds": 5,
+      "stdoutBytes": 128400,
       "gate": null,
       "parsed": {
         "ok": true,
@@ -62,6 +63,13 @@
         "blockers": [
           {
             "package": "ollama_app",
+            "kind": "android-only-native",
+            "file": "android/build.gradle.kts",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "integration_test",
             "kind": "android-only-native",
             "file": "android/build.gradle.kts",
             "why": "Android Gradle 仓库",
@@ -189,6 +197,7 @@
         ],
         "error": null
       },
+      "startedAt": "2026-11-25T11:15:23.995Z",
       "artifacts": [
         "project-graph.json"
       ],
@@ -199,15 +208,16 @@
       "label": "阶段 2 插件分型",
       "status": "pass",
       "rc": 0,
-      "seconds": 44,
-      "stdoutBytes": 186685,
+      "seconds": 79.5,
+      "stdoutBytes": 177881,
       "gate": {
         "id": "Gate2",
         "name": "形态判定",
         "open": true,
         "emptyScan": false,
-        "reason": "全部 151 个条目均有明确结论（T0=14 T1=91 T2=5 T3=2，平台实现包=31，不适用=4，鸿蒙不可达=4）",
-        "nextAction": "node scripts/patch_ohos.mjs --project <dir> --plan <migration-plan.json>"
+        "reason": "全部 158 个条目均有明确结论（T0=21 T1=94 T2=0 T3=1，平台实现包=31，不适用=7，鸿蒙不可达=4）",
+        "nextAction": "node scripts/patch_ohos.mjs --project <dir> --plan <migration-plan.json>",
+        "dependencyResolution": null
       },
       "parsed": {
         "ok": true,
@@ -217,8 +227,31 @@
         "blockers": null,
         "error": null
       },
+      "startedAt": "2026-11-25T11:15:28.961Z",
       "artifacts": [
         "triage.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "community",
+      "label": "阶段 3 前置 社区适配检索（只读）",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 10.8,
+      "stdoutBytes": 2789,
+      "gate": null,
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/search-ohos-adaptation@1",
+        "gateId": null,
+        "gateOpen": null,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-25T11:16:48.443Z",
+      "artifacts": [
+        "community-adaptation-search.json"
       ],
       "missingArtifacts": []
     },
@@ -227,8 +260,8 @@
       "label": "阶段 2′ 脚手架 + T0 依赖注入",
       "status": "pass",
       "rc": 0,
-      "seconds": 1.9,
-      "stdoutBytes": 4281,
+      "seconds": 1.8,
+      "stdoutBytes": 4507,
       "gate": {
         "id": "Gate3(scaffold)",
         "name": "脚手架",
@@ -245,9 +278,35 @@
         "blockers": null,
         "error": null
       },
+      "startedAt": "2026-11-25T11:16:59.236Z",
       "artifacts": [
         "scaffold-report.json",
         "migration-plan-scaffold.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "adapters",
+      "label": "阶段 3 已实测适配资产安装",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 0.2,
+      "stdoutBytes": 10572,
+      "gate": {
+        "id": "adapter-assets",
+        "open": true
+      },
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/adapter-asset@1",
+        "gateId": null,
+        "gateOpen": null,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-25T11:17:01.068Z",
+      "artifacts": [
+        "adapter-assets.json"
       ],
       "missingArtifacts": []
     },
@@ -256,14 +315,14 @@
       "label": "阶段 4 构建 S1–S8",
       "status": "pass",
       "rc": 0,
-      "seconds": 36.8,
-      "stdoutBytes": 18752,
+      "seconds": 46.2,
+      "stdoutBytes": 23662,
       "gate": {
         "id": "Gate4(build)",
         "name": "构建",
         "open": true,
         "reason": "关键步骤全部通过且产物已签名",
-        "nextAction": "node scripts/verify_device.mjs --project <repo>/benchmarks/_cache/l1_ollama",
+        "nextAction": "node scripts/verify_device.mjs --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama",
         "signedArtifacts": 1,
         "unsignedArtifacts": 0
       },
@@ -275,6 +334,7 @@
         "blockers": null,
         "error": null
       },
+      "startedAt": "2026-11-25T11:17:01.314Z",
       "artifacts": [
         "build.json",
         "build-artifacts.json"
@@ -286,8 +346,8 @@
       "label": "阶段 4 设备验证 + 外部探针",
       "status": "pass",
       "rc": 0,
-      "seconds": 43.5,
-      "stdoutBytes": 12527,
+      "seconds": 46.2,
+      "stdoutBytes": 14472,
       "gate": {
         "id": "Gate4(device)",
         "name": "设备验证",
@@ -297,7 +357,7 @@
           "V2←V2c",
           "V2b←V2c"
         ],
-        "nextAction": "生成评测报告：node scripts/eval_report.mjs --dir <repo>/benchmarks/_cache/l1_ollama/.flutter-ohos --project <repo>/benchmarks/_cache/l1_ollama"
+        "nextAction": "生成评测报告：node scripts/eval_report.mjs --dir /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/.flutter-ohos --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama"
       },
       "parsed": {
         "ok": null,
@@ -307,6 +367,7 @@
         "blockers": null,
         "error": null
       },
+      "startedAt": "2026-11-25T11:17:47.484Z",
       "artifacts": [
         "verification-report.json",
         "features.json"
@@ -314,46 +375,77 @@
       "missingArtifacts": []
     },
     {
+      "id": "e2e",
+      "label": "阶段 4 应用内 E2E 探针",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 176.2,
+      "stdoutBytes": 6665,
+      "gate": {
+        "id": "e2e-probe",
+        "open": true
+      },
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/e2e-probe@1",
+        "gateId": null,
+        "gateOpen": null,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-25T11:18:33.689Z",
+      "artifacts": [
+        "features.json",
+        "e2e-probe.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
       "id": "eval",
       "label": "汇总 三个数字",
-      "status": "fail",
-      "rc": 1,
-      "seconds": 0.4,
-      "stdoutBytes": 4479,
+      "status": "pass",
+      "rc": 0,
+      "seconds": 0.6,
+      "stdoutBytes": 4398,
       "gate": null,
       "parsed": {
-        "ok": false,
+        "ok": true,
         "schema": "flutter-ohos-expert/eval-report@1",
         "gateId": null,
         "gateOpen": null,
-        "blockers": [
-          "功能完备度无法计算（缺探针结果 features.json）—— 不判通过",
-          "人工修复 1 处（要求 0）"
-        ],
+        "blockers": [],
         "error": null
       },
+      "startedAt": "2026-11-25T11:21:29.866Z",
       "artifacts": [
-        "eval-report.json",
-        "provenance.json"
+        "eval-report.json"
       ],
-      "missingArtifacts": [],
-      "stdoutTail": "pert-agent/benchmarks/_cache/l1_ollama\",\n    \"node scripts/scan_project.mjs --project <repo>/benchmarks/_cache/l1_ollama\",\n    \"node scripts/triage_plugins.mjs --project <repo>/benchmarks/_cache/l1_ollama\",\n    \"node scripts/patch_ohos.mjs --project <repo>/benchmarks/_cache/l1_ollama --write\",\n    \"node scripts/build_api_index.mjs\",\n    \"node scripts/gen_bridge.mjs --triage <repo>/benchmarks/_cache/l1_ollama/.flutter-ohos/triage.json --write\",\n    \"node scripts/build.mjs --project <repo>/benchmarks/_cache/l1_ollama\",\n    \"node scripts/parse_errors.mjs --build <repo>/benchmarks/_cache/l1_ollama/.flutter-ohos/build.json\",\n    \"node scripts/verify_device.mjs --project <repo>/benchmarks/_cache/l1_ollama\",\n    \"node scripts/eval_report.mjs --dir <repo>/benchmarks/_cache/l1_ollama/.flutter-ohos --project <repo>/benchmarks/_cache/l1_ollama\"\n  ]\n}\n",
-      "stderrTail": ""
+      "missingArtifacts": [
+        "provenance.json（上一轮遗留，未复制）"
+      ],
+      "staleArtifacts": [
+        "provenance.json（mtime 2026-11-25T10:32:42.789Z 早于本轮开始 2026-11-25T11:21:29.866Z）"
+      ]
     }
   ],
   "summary": {
-    "stagesRun": 7,
-    "failed": [
-      "eval"
-    ],
+    "stagesRun": 10,
+    "failed": [],
     "stoppedAt": null,
     "gates": {
       "gate1": true,
       "gate3": true,
       "buildGate": true,
-      "deviceGate": true
+      "deviceGate": true,
+      "e2eGate": true
     },
-    "metrics": null,
-    "accept": false
+    "metrics": {
+      "compileSuccess": true,
+      "featureCompleteness": "100.0%（14/14），1 项 SKIP",
+      "featureRatio": 1,
+      "manualEdits": 0,
+      "blockers": []
+    },
+    "accept": true
   }
 }

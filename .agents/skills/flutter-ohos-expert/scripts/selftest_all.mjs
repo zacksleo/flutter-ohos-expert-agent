@@ -29,6 +29,7 @@ export const SCRIPT_LIST = [
   'parse_errors.mjs',
   'verify_device.mjs',
   'eval_report.mjs',
+  'e2e_probe.mjs',
   'build_api_index.mjs',
   'scan_project.mjs',
   'audit_adapter_surface.mjs',
@@ -40,6 +41,7 @@ export const SCRIPT_LIST = [
   'acceptance_scorecard.mjs',
   'search_ohos_adaptation.mjs',
   'apply_community_override.mjs',
+  'apply_adapter_asset.mjs',
   'run_pipeline.mjs',
   'run_evals.mjs',
 ];

@@ -1,0 +1,50 @@
+{
+  "schema": "flutter-ohos-expert/adapter-asset@1",
+  "package": "flutter_install_referrer",
+  "version": "2.1.1",
+  "kind": "ohos-bridge",
+  "capability": "install_referrer",
+  "pluginPlatforms": {
+    "ohos": {
+      "package": "com.allwinsolutions.flutter_install_referrer",
+      "pluginClass": "InstallReferrerPlugin"
+    }
+  },
+  "files": [
+    {
+      "path": "ohos/index.ets",
+      "sha256": "7173b4a605c9b72c4b3a799561061de17b7af5ee95f66f905e5cd5ddbdcd9cd2",
+      "bytes": 130
+    },
+    {
+      "path": "ohos/oh-package.json5",
+      "sha256": "02ac7246af663160e1ae67fbe96d0ab45f0306524615bbfa8c4df593873ef0c6",
+      "bytes": 338
+    },
+    {
+      "path": "ohos/hvigorfile.ts",
+      "sha256": "92ff4d030c41710517bfc5188f9d64d431cd747129032084da3c892d19e359ce",
+      "bytes": 160
+    },
+    {
+      "path": "ohos/build-profile.json5",
+      "sha256": "2fce80329ac6b6f805f8fd9640031fb67739de2e4e7362c0816e870cdfe189d3",
+      "bytes": 109
+    },
+    {
+      "path": "ohos/src/main/module.json5",
+      "sha256": "b2219efc4499a31e6c8ca6fca762d178715ff6e38eab1a94a8e1b959b0acb3fb",
+      "bytes": 140
+    },
+    {
+      "path": "ohos/src/main/ets/components/plugin/InstallReferrerPlugin.ets",
+      "sha256": "f168e1dc5ed020e6ca3c6adf9556471eec71ae9b34f820d4ed00b5971492ae54",
+      "bytes": 4668
+    }
+  ],
+  "notes": "OHOS 无 Android install-referrer：返回 manually/debug 等价事实，避免 MissingPluginException 让页面构建失败",
+  "verified": {
+    "device": "HarmonyOS 7.0.0.109 (API 26) ohos-arm64",
+    "evidence": "benchmarks/results/bench-20261125-l1_ollama/l1_ollama/e2e-probe.json"
+  }
+}

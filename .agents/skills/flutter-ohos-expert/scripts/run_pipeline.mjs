@@ -114,6 +114,19 @@ const STAGES = [
     gateOf: (j) => j?.gate ?? null,
   },
   {
+    id: 'adapters',
+    label: '阶段 3 已实测适配资产安装',
+    script: 'apply_adapter_asset.mjs',
+    timeoutMs: 120_000,
+    // ★ 必须在 build 之前：资产写的是插件 ohos/ 实现与 pubspec 的 ohos.pluginClass，
+    //   晚于 build 就只能等下一轮，等于"报告里说装了、产物里没有"。
+    //   必须在 patch 之后：patch 负责依赖注入与脚手架，资产只覆盖已存在的插件目录。
+    artifacts: ['adapter-assets.json'],
+    argv: (ctx) => ['--project', ctx.projectDir, '--write', '--out', ctx.ohosStateDir],
+    // 无匹配资产是合法结果（不是所有工程都用这三个包）；只有哈希不符/版本不符才关门。
+    gateOf: (j) => (j && typeof j.ok === 'boolean' ? { id: 'adapter-assets', open: j.ok } : null),
+  },
+  {
     id: 'build',
     label: '阶段 4 构建 S1–S8',
     script: 'build.mjs',
@@ -129,9 +142,30 @@ const STAGES = [
     timeoutMs: 900_000,
     artifacts: ['verification-report.json', 'features.json'],
     argv: (ctx) => ['--project', ctx.projectDir,
-      ...(ctx.manifest ? ['--manifest', ctx.manifest] : []),
+      ...(shouldDeferFeatures(ctx) ? ['--manifest', ctx.manifest, '--defer-features']
+        : (ctx.manifest ? ['--manifest', ctx.manifest] : [])),
       ...(ctx.hap ? ['--hap', ctx.hap] : [])],
+    // --defer-features：外部探针在 HarmonyOS PC 上必然全 SKIP（语义树不可见）。
+    // 声明后 V10 降为非关键，由紧随其后的 e2e 阶段提供真实测量；没有清单时
+    // e2e 会被跳过，此时 verify 仍按 critical 处理 —— 不会无替代地放行。
     gateOf: (j) => j?.gate ?? null,
+  },
+  {
+    id: 'e2e',
+    label: '阶段 4 应用内 E2E 探针',
+    script: 'e2e_probe.mjs',
+    timeoutMs: 1_500_000,
+    // ★ 必须在 verify 之后：verify 负责安装、冷启与外部探针；e2e 用 integration_test
+    //   在应用进程内逐项点击/断言，能覆盖 HarmonyOS PC 上拿不到的 Flutter 语义树。
+    //   必须在 eval 之前：eval 读的就是 e2e 写出的 features.json。
+    artifacts: ['features.json', 'e2e-probe.json'],
+    argv: (ctx) => ['--project', ctx.projectDir, '--features', ctx.manifest,
+      '--out', ctx.ohosStateDir, '--device', ctx.device, '--apply'],
+    // 无功能清单时跳过：E2E 的输入就是功能清单，没有清单就无法执行（不是失败）。
+    enabled: (ctx) => Boolean(ctx.manifest),
+    skipReason: '未提供 --manifest（功能清单），应用内 E2E 无输入',
+    // ok=false 表示有功能点没测到/状态未知；FAIL 仍是有效测量，由 eval 的完备度判定。
+    gateOf: (j) => (j && typeof j.ok === 'boolean' ? { id: 'e2e-probe', open: j.ok } : null),
   },
   {
     id: 'eval',
@@ -276,7 +310,7 @@ async function mainFn() {
         '--self-test': '只跑本脚本的纯函数自检，不碰工程、不跑子进程',
       },
       exitCode: '跑了 eval → accept?0:1；未跑 eval（--only 分段）→ failed 为空则 0，否则 1',
-      note: 'accept 仅在八阶段全过且 eval.ok 时为 true；未跑 eval 时 metrics 为 null 而非满分',
+      note: 'accept 仅在全部阶段全过且 eval.ok 时为 true；未跑 eval 时 metrics 为 null 而非满分',
     }, null, 2));
     return 0;
   }
@@ -319,6 +353,7 @@ async function mainFn() {
   const ohosStateDir = path.join(projectDir, '.flutter-ohos');
   const manifest = args.manifest ? path.resolve(args.manifest) : null;
   const hapArg = args.hap ? path.resolve(args.hap) : null;
+  const device = args.device ? String(args.device) : 'ohos-local';
   const keepGoing = args['keep-going'] === true;
   const only = args.only ? String(args.only).split(',').map((s) => s.trim().toLowerCase()) : null;
   // 社区适配检索默认联网；--offline 用于无网/受限环境（结果仍结构化，只是三源标 degraded）
@@ -361,8 +396,12 @@ async function mainFn() {
     projectDir,
     ohosStateDir,
     manifest,
+    // 只有本轮真的会跑 e2e 时才允许 verify 降级 V10；--only verify 不含 e2e 时
+    // 仍按 critical 处理，避免"没测=放行"。
+    e2eScheduled: !only || only.includes('e2e'),
     offline,
     hap: hapArg ?? (await guessHap(projectDir)),
+    device,
     triagePath: path.join(ohosStateDir, 'triage.json'),
     artifactPath: (name) => path.join(ohosStateDir, name),
   };
@@ -373,6 +412,15 @@ async function mainFn() {
 
   for (const stage of STAGES) {
     if (only && !only.includes(stage.id)) continue;
+    if (stage.enabled && !stage.enabled(ctx)) {
+      stages.push({
+        id: stage.id,
+        label: stage.label,
+        status: 'skipped',
+        reason: stage.skipReason ?? '前置条件不满足，未执行',
+      });
+      continue;
+    }
     if (stoppedAt) {
       stages.push({ id: stage.id, label: stage.label, status: 'skipped', reason: `前序阶段 ${stoppedAt} 失败，未执行（--keep-going 可忽略）` });
       continue;
@@ -472,12 +520,7 @@ async function mainFn() {
       stagesRun: stages.filter((s) => s.status !== 'skipped').length,
       failed,
       stoppedAt,
-      gates: {
-        gate1: stages.find((s) => s.id === 'doctor')?.gate?.open ?? null,
-        gate3: stages.find((s) => s.id === 'patch')?.gate?.open ?? null,
-        buildGate: stages.find((s) => s.id === 'build')?.gate?.open ?? null,
-        deviceGate: stages.find((s) => s.id === 'verify')?.gate?.open ?? null,
-      },
+      gates: summarizeGates(stages),
       // 三个数字只在 eval 阶段真的跑过时才写；否则 null（不拿"没算"当"满分"）
       metrics: evalJson ? {
         compileSuccess: evalJson.metrics?.compileSuccess?.value ?? null,
@@ -516,6 +559,59 @@ async function mainFn() {
 export function decideExitCode({ evalRan, accept, failed }) {
   if (evalRan) return accept ? 0 : 1;
   return Array.isArray(failed) && failed.length === 0 ? 0 : 1;
+}
+
+/**
+ * 阶段顺序约束（P10）。
+ * ★ 为什么单独成函数：adapters 必须夹在 patch 与 build 之间。顺序写错时脚本
+ *   各自的 rc 仍然是 0（资产装到了、构建也成功了，只是构建用的是旧插件实现），
+ *   流水线账本会显示全绿而产物里没有适配 —— 只能靠结构断言拦住。
+ */
+export const REQUIRED_STAGE_ORDER = ['patch', 'adapters', 'build'];
+export const REQUIRED_E2E_ORDER = ['verify', 'e2e', 'eval'];
+
+function requiredOrderOk(ids, required) {
+  if (!Array.isArray(ids)) return false;
+  const idx = required.map((id) => ids.indexOf(id));
+  if (idx.some((i) => i < 0)) return false;
+  return idx.every((v, i) => i === 0 || idx[i - 1] < v);
+}
+
+export function pipelineOrderOk(ids) {
+  return requiredOrderOk(ids, REQUIRED_STAGE_ORDER);
+}
+
+/**
+ * verify 是否可以把 V10 降级为"由 e2e 接管"。
+ * 三个条件缺一不可：有功能清单、本轮确实会跑 e2e、e2e 在 verify 之后紧接着执行。
+ * --only 分段跑（例如只跑 verify）时 e2e 不在计划内 —— 此时降级就是无替代放行。
+ */
+export function shouldDeferFeatures({ manifest, e2eScheduled } = {}) {
+  return Boolean(manifest) && e2eScheduled === true;
+}
+
+/** E2E 必须夹在 verify 与 eval 之间：早了拿不到已安装产物，晚了 eval 读到的是外部探针的空结果。 */
+export function pipelineE2EOrderOk(ids) {
+  return requiredOrderOk(ids, REQUIRED_E2E_ORDER);
+}
+
+/**
+ * 把各阶段的闸门压成账本字段。
+ * ★ 三条 null 语义必须一致：阶段没跑（跳过）→ null；阶段跑了但没给 gate → null；
+ *   只有 gate.open 明确为 boolean 时才落库。绝不用 `?? true` 把缺失当放行。
+ */
+export function summarizeGates(stages) {
+  const open = (id) => {
+    const g = (Array.isArray(stages) ? stages : []).find((s) => s?.id === id)?.gate;
+    return g && typeof g.open === 'boolean' ? g.open : null;
+  };
+  return {
+    gate1: open('doctor'),
+    gate3: open('patch'),
+    buildGate: open('build'),
+    deviceGate: open('verify'),
+    e2eGate: open('e2e'),
+  };
 }
 
 /** run_pipeline 自检：只测纯函数与参数校验，不真的跑子进程。 */
@@ -623,6 +719,54 @@ export async function runPipelineSelfTest() {
       outerGreater(scanStage?.timeoutMs, SCAN_INNER_PUB_DEPS_TIMEOUT_MS) === true
       && outerGreater(180_000, 180_000) === false,
       `outer=${scanStage?.timeoutMs} inner=${SCAN_INNER_PUB_DEPS_TIMEOUT_MS} equalCase=${outerGreater(180_000, 180_000)}`);
+  }
+
+  // P10 ★ adapters 必须夹在 patch 与 build 之间（负向：顺序颠倒必须红）
+  //   实测风险：顺序颠倒时各阶段 rc 都是 0，只有"构建产物是否包含资产实现"这一事实
+  //   不对；账本会全绿而实际没生效。
+  {
+    const ids = STAGES.map((s) => s.id);
+    const swapped = ids.filter((id) => id !== 'adapters');
+    swapped.splice(swapped.indexOf('build') + 1, 0, 'adapters');
+    push('P10', '阶段顺序 patch→adapters→build 成立（负向：adapters 放到 build 之后即红）',
+      pipelineOrderOk(ids) === true && pipelineOrderOk(swapped) === false
+      && pipelineOrderOk(['patch', 'build']) === false,
+      `real=${pipelineOrderOk(ids)} swapped=${pipelineOrderOk(swapped)}`);
+  }
+
+  // P11 ★ e2e 必须夹在 verify 与 eval 之间（负向：e2e 挪到 eval 之后必须红）
+  {
+    const ids = STAGES.map((s) => s.id);
+    const swapped = ids.filter((id) => id !== 'e2e');
+    swapped.splice(swapped.indexOf('eval') + 1, 0, 'e2e');
+    push('P11', '阶段顺序 verify→e2e→eval 成立（负向：e2e 放到 eval 之后即红）',
+      pipelineE2EOrderOk(ids) === true && pipelineE2EOrderOk(swapped) === false
+      && pipelineE2EOrderOk(['verify', 'eval']) === false,
+      `real=${pipelineE2EOrderOk(ids)} swapped=${pipelineE2EOrderOk(swapped)}`);
+  }
+
+  // P12 ★ 账本必须记录 e2eGate，且缺失阶段不得被默认成 true
+  //   负向：e2e 闸门关闭时若账本写 true / 缺失时若写 true，都说明"没测=放行"。
+  {
+    const closed = summarizeGates([
+      { id: 'e2e', gate: { id: 'e2e-probe', open: false } },
+      { id: 'verify', gate: { id: 'device', open: true } },
+    ]);
+    const skipped = summarizeGates([{ id: 'verify', gate: { id: 'device', open: true } }]);
+    const noGate = summarizeGates([{ id: 'e2e' }]);
+    push('P12', 'gates.e2eGate 反映真实结论（负向：关闭记 true、缺失记 true 即红）',
+      closed.e2eGate === false && skipped.e2eGate === null && noGate.e2eGate === null
+      && closed.buildGate === null && closed.deviceGate === true,
+      `closed=${closed.e2eGate} skipped=${skipped.e2eGate} noGate=${noGate.e2eGate} build=${closed.buildGate}`);
+  }
+
+  // P13 ★ 没有 e2e 接管时不得降级 V10（负向：--only verify 也降级即红）
+  {
+    push('P13', 'V10 降级必须同时满足有清单 + 本轮跑 e2e（负向：只跑 verify 也降级即红）',
+      shouldDeferFeatures({ manifest: 'm.json', e2eScheduled: true }) === true
+      && shouldDeferFeatures({ manifest: 'm.json', e2eScheduled: false }) === false
+      && shouldDeferFeatures({ manifest: null, e2eScheduled: true }) === false,
+      'true/false/false');
   }
 
   return cases;

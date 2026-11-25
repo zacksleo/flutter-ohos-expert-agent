@@ -1,0 +1,20 @@
+{
+  "schema": "flutter-ohos-expert/adapter-asset@1",
+  "package": "permission_handler_ohos",
+  "version": "0.0.8",
+  "kind": "ohos-bridge",
+  "capability": "permission_handler",
+  "pluginPlatforms": null,
+  "files": [
+    {
+      "path": "ohos/src/main/ets/components/plugin/PermissionHandlerOhosPlugin.ets",
+      "sha256": "fcfae4561f5cc35fe6351555fea67f907189c3b87f2bb5a8ee63fb7ae3a5b31b",
+      "bytes": 9022
+    }
+  ],
+  "notes": "补齐 permission_handler 主包使用的 flutter.baseflow.com/permissions/methods 通道（原适配包只实现自有通道）",
+  "verified": {
+    "device": "HarmonyOS 7.0.0.109 (API 26) ohos-arm64",
+    "evidence": "benchmarks/results/bench-20261125-l1_ollama/l1_ollama/e2e-probe.json"
+  }
+}

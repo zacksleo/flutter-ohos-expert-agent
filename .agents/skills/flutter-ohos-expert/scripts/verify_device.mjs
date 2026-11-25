@@ -580,6 +580,22 @@ async function mainFn() {
         const on = v2cVerdict({ v2bStatus: 'skip', installed: true });
         const off = v2cVerdict({ v2bStatus: 'pass', installed: true });
         const bad = v2cVerdict({ v2bStatus: 'fail', installed: true });
+        {
+          const strict = v10Priority({});
+          const deferred = v10Priority({ deferFeatures: true });
+          const mk = (critical) => {
+            const rep = new ProbeReport({ schema: 'flutter-ohos-expert/verify-device@1' });
+            rep.add({ id: 'V3', status: 'pass', critical: true });
+            rep.add({ id: 'V10', status: 'skip', critical });
+            return rep.summary();
+          };
+          push('S28 V10 默认 critical 且全 SKIP 关门；--defer-features 才降级并交由 e2e-probe（负向）',
+            strict.critical === true && strict.deferred === null
+            && deferred.critical === false && deferred.deferred === 'e2e-probe'
+            && mk(strict.critical).gateOpen === false
+            && mk(deferred.critical).gateOpen === true,
+            JSON.stringify({ strict, deferred, strictGate: mk(strict.critical).gateOpen, deferredGate: mk(deferred.critical).gateOpen }));
+        }
         push('S27 V2c：V2b skip + signed>0 + 安装成功才 pass；V2b pass/fail 不启用；未签名/未安装 skip（负向）',
           on.applicable === true && on.decide(1).status === 'pass'
           && on.decide(0).status === 'skip'
@@ -611,6 +627,7 @@ async function mainFn() {
   const bundleName = args.bundle ?? null;
   const skipInstall = args['skip-install'] === true;
   const featuresPath = args.manifest ? path.resolve(args.manifest) : null;
+  const deferFeatures = args['defer-features'] === true;
 
   const report = new ProbeReport({
     schema: 'flutter-ohos-expert/verify-device@1',
@@ -1221,16 +1238,20 @@ async function mainFn() {
       await ensureDir(outDir);
       await writeJson(path.join(outDir, 'features.json'), payload);
 
+      const v10 = v10Priority({ deferFeatures });
       report.add({
         id: 'V10', cls: 'device', title: '外部探针功能验证（feature-manifest）',
         // ★ failed===0 不等于通过（P-170）：全部 SKIP 时没有任何功能点被执行过，
         //   判 pass 就是"没测=满分"。只有真跑出 PASS 且无 FAIL 才算 pass。
         status: failed > 0 ? 'fail' : (passed > 0 ? 'pass' : 'skip'),
-        critical: true,
+        // --defer-features：本项全 SKIP 不关门，但必须由后续 e2e 阶段接管；
+        // 没声明该标志时仍 critical=true，全 SKIP 必须红。
+        critical: v10.critical,
         detail: `${probeFeatures.length} 个功能点：PASS ${passed} / FAIL ${failed}`
           + (unsupported ? ` / UNSUPPORTED ${unsupported}` : '')
           + (skipped ? ` / SKIP ${skipped}` : '')
-          + (failed ? `；失败：${probeFeatures.filter((f) => f.status === 'FAIL').map((f) => f.id).join('、')}` : ''),
+          + (failed ? `；失败：${probeFeatures.filter((f) => f.status === 'FAIL').map((f) => f.id).join('、')}` : '')
+          + (v10.deferred ? `；已交由 ${v10.deferred} 复核` : ''),
         evidence: probeFeatures.map((f) => `${f.id} ${f.status}${f.logClean ? '' : ' [日志不干净]'} ${f.ms}ms :: ${f.detail}`).join('\n'),
       });
     }
@@ -1818,6 +1839,19 @@ async function readSignedHapEvidence(projectDir) {
     ...signed.slice(0, 3).map((a) => `  ${a.rel ?? a.path ?? '?'}（${a.size ?? '?'} bytes）`),
   ];
   return { signed, evidence: lines.join('\n') };
+}
+
+/**
+ * V10 的关键性判定。
+ * 默认 critical=true：外部探针全 SKIP 时必须卡闸门（没测不等于通过）。
+ * 只有 run_pipeline 明确声明"后面还有应用内 E2E 阶段"时才允许降级为
+ * 非关键项 —— 此时 features.json 会被 e2e_probe 的真实测量覆盖，闸门由
+ * e2e 阶段自己把关；绝不能在没有替代测量时放行。
+ */
+export function v10Priority({ deferFeatures } = {}) {
+  return deferFeatures === true
+    ? { critical: false, deferred: 'e2e-probe' }
+    : { critical: true, deferred: null };
 }
 
 async function finish(report, outDir, extra) {

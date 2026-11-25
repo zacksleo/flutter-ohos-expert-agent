@@ -63,8 +63,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { loadAssetRegistry, findAssetFor, DEFAULT_ASSET_DIR } from './shared/adapter-assets.mjs';
 import {
   ARTIFACTS, main, emit, parseArgs, readText, readJson, writeJson,
+  resolvePackageSourceDir,
   exists, isDir, isFile, walk, ensureDir, recordProvenance,
   collectSdkAcrossRoots, isCliEntry,
 } from './shared/utils.mjs';
@@ -94,6 +96,41 @@ export const UNIMPLEMENTED_ERROR = 'UnimplementedError';
 /** T3 闸门：有 T3 包时，生成桩数量必须等于 T3 数量；否则 Gate 必须关闭（P-70）。 */
 export function t3GateOpen(t3Count, t3Generated) {
   return t3Count === 0 || t3Generated === t3Count;
+}
+
+/**
+ * OHOS 运行期无关判定（platform-exclusive）。
+ *
+ * flutter_plugin_android_lifecycle 这类包只声明 android 平台，且包内根本没有
+ * `lib/` Dart 入口 —— 宿主 Dart 侧连 import 都做不到，自然不存在"调用了通道却
+ * 无人接听 → MissingPluginException"的可能。它只是 Android 原生生命周期辅助，
+ * OHOS 上没有任何运行期产物需要生成，强行为它造一个不可注册的桩反而是噪音。
+ *
+ * 豁免必须**同时**满足四条，缺一不可：
+ *   1. 没有任何 ohos 平台声明；
+ *   2. 平台键只含 android（其它平台意味着可能有共享 Dart 入口）；
+ *   3. 包内无 lib/ 目录（无 Dart 入口，宿主不可引用）；
+ *   4. 未提取到任何 MethodChannel/EventChannel（有通道就必须有桩，哪怕没有 lib/）。
+ *
+ * 第 4 条是负向保护：只声明 android 但有 Dart 通道的包绝不能被豁免 ——
+ * 那种情况 Dart 侧调用会静默 pending 或抛 PlatformException。
+ */
+export function classifyRuntimeApplicability({ pluginPlatforms = {}, hasDartLib = false, channelCount = 0 } = {}) {
+  const platformKeys = Object.keys(pluginPlatforms || {})
+    .filter((k) => pluginPlatforms[k] != null)
+    .sort();
+  const hasOhosPlatform = platformKeys.includes('ohos');
+  const androidOnly = platformKeys.length > 0 && platformKeys.every((k) => k === 'android');
+  const exempt = androidOnly && !hasOhosPlatform && !hasDartLib && channelCount === 0;
+  return {
+    exempt,
+    runtimeApplicability: exempt ? 'platform-exclusive' : 'applicable',
+    evidence: { platformKeys, hasOhosPlatform, hasDartLib, channelCount, androidOnly },
+    reason: exempt
+      ? `仅声明 android 平台（${platformKeys.join(',')}），包内无 lib/ Dart 入口、无可提取 MethodChannel/EventChannel；`
+        + '宿主 Dart 侧无法引用该插件，OHOS 运行期不存在需要注册的通道，故无需生成桩'
+      : null,
+  };
 }
 
 /** 联邦 hub 的 T2 动作：必须新建 <name>_ohos，不能在主包 generate-bridge。 */
@@ -545,6 +582,92 @@ export function normalizeChanKind(cls) {
 }
 
 /**
+ * 收集类作用域内的字符串常量：`class ChannelName { static const String methodChannel = '…'; }`
+ * → `ChannelName.methodChannel -> '…'`。
+ *
+ * ★ 为什么必须单独做：volume_controller 3.7.1 的真实写法是
+ *   `const MethodChannel(ChannelName.methodChannel)` —— 常量名带类名限定。
+ *   旧提取器只认裸标识符（`[A-Za-z_$][\w$]*`），于是这个有 2 条通道的插件
+ *   被提取成 0 条，triage 判成 protocol=none，Gate3 却只报"无通道"而不生成桥接。
+ *   真机上表现为 setVolume 调用永久 pending / 静默无效。
+ *
+ * 只做词法级的类体切分（大括号配平，跳过字符串与注释），不引 Dart 解析器；
+ * 解析不到就返回空，绝不猜测。
+ */
+export function collectClassStringConsts(text) {
+  const out = new Map();
+  const src = String(text ?? '');
+  const classRe = /\b(?:abstract\s+|sealed\s+|final\s+|base\s+|interface\s+)?class\s+([A-Za-z_$][\w$]*)[^{]*\{/g;
+  let cm;
+  while ((cm = classRe.exec(src)) !== null) {
+    const start = cm.index + cm[0].length;
+    let depth = 1;
+    let i = start;
+    let inStr = null;
+    let inLine = false;
+    let inBlock = false;
+    while (i < src.length && depth > 0) {
+      const ch = src[i];
+      const nxt = src[i + 1];
+      if (inLine) { if (ch === '\n') inLine = false; i += 1; continue; }
+      if (inBlock) { if (ch === '*' && nxt === '/') { inBlock = false; i += 2; continue; } i += 1; continue; }
+      if (inStr) {
+        if (ch === '\\') { i += 2; continue; }
+        if (ch === inStr) inStr = null;
+        i += 1;
+        continue;
+      }
+      if (ch === '/' && nxt === '/') { inLine = true; i += 2; continue; }
+      if (ch === '/' && nxt === '*') { inBlock = true; i += 2; continue; }
+      if (ch === '"' || ch === "'") { inStr = ch; i += 1; continue; }
+      if (ch === '{') { depth += 1; i += 1; continue; }
+      if (ch === '}') { depth -= 1; i += 1; continue; }
+      i += 1;
+    }
+    const body = src.slice(start, Math.max(start, i - 1));
+    const memberRe = /(?:static\s+)?(?:const|final)\s+(?:String\s+)?([A-Za-z_$][\w$]*)\s*=\s*['"]([^'"]+)['"]\s*;/g;
+    let mm;
+    while ((mm = memberRe.exec(body)) !== null) out.set(`${cm[1]}.${mm[1]}`, mm[2]);
+  }
+  return out;
+}
+
+/**
+ * 跨文件常量表：把同一个包 lib/ 下所有 Dart 文件的字符串常量汇总。
+ *
+ * ★ volume_controller 3.7.1 的真实布局：
+ *   lib/src/constants.dart        → class ChannelName { static const String methodChannel = '…'; }
+ *   lib/src/volume_controller.dart → const MethodChannel(ChannelName.methodChannel)
+ * 常量与构造调用**不在同一个文件**，任何单文件提取都只能得到 0 通道。
+ *
+ * 裸标识符只在"全包内唯一取值"时才收（同名不同值一律丢弃，不猜）；
+ * 类限定名（Class.field）本身带命名空间，冲突时同样丢弃。
+ */
+export function collectGlobalConsts(texts) {
+  const out = new Map();
+  const bare = new Map(); // name -> Set(values)
+  const conflicts = new Set();
+  for (const text of texts ?? []) {
+    const src = String(text ?? '');
+    const local = new Map();
+    const re = /(?:static\s+)?(?:const|final)\s+(?:String\s+)?([A-Za-z_$][\w$]*)\s*=\s*['"]([^'"]+)['"]\s*;/g;
+    let m;
+    while ((m = re.exec(src)) !== null) local.set(m[1], m[2]);
+    for (const [k, v] of local) {
+      if (!bare.has(k)) bare.set(k, new Set());
+      bare.get(k).add(v);
+    }
+    for (const [k, v] of collectClassStringConsts(src)) {
+      if (!out.has(k)) out.set(k, v);
+      else if (out.get(k) !== v) conflicts.add(k);
+    }
+  }
+  for (const [k, set] of bare) if (set.size === 1) out.set(k, [...set][0]);
+  for (const k of conflicts) out.delete(k);
+  return out;
+}
+
+/**
  * 从 Dart 源码提取通道名与**方法清单**。
  *
  * 为什么方法清单必须来自 Dart 侧而不是 Android 侧：
@@ -552,7 +675,7 @@ export function normalizeChanKind(cls) {
  *   Android 侧的 when(call.method) 只是实现，可能漏分支。
  *   以 Dart 为准，能保证生成的方法集合**完整覆盖 Dart 的调用面**。
  */
-export function extractDartSurface(text) {
+export function extractDartSurface(text, extraConsts = null) {
   const chans = [];
   const methods = new Map(); // channelName -> Set(methodName)
 
@@ -570,6 +693,18 @@ export function extractDartSurface(text) {
   const strRe = /(?:static\s+)?(?:const|final)\s+(?:String\s+)?([A-Za-z_$][\w$]*)\s*=\s*['"]([^'"]+)['"]\s*;/g;
   let m;
   while ((m = strRe.exec(text)) !== null) strConsts.set(m[1], m[2]);
+  // ★ 类限定常量（ChannelName.methodChannel）与裸常量同一张表；
+  //   resolveConst 按完整 key 查，不做"只看最后一段"的猜测（可能撞名）。
+  for (const [k, v] of collectClassStringConsts(text)) {
+    if (!strConsts.has(k)) strConsts.set(k, v);
+  }
+  // ★ 跨文件常量（volume_controller：常量在 constants.dart，构造在另一个文件）。
+  //   只补本地没解析到的 key；本地定义优先，避免被同包其它文件覆盖。
+  if (extraConsts instanceof Map) {
+    for (const [k, v] of extraConsts) {
+      if (!strConsts.has(k)) strConsts.set(k, v);
+    }
+  }
 
   // ★ 变量别名表：`final a = b;` —— 真正持有字面量的是 b。
   //
@@ -583,7 +718,7 @@ export function extractDartSurface(text) {
   //   注意这里只收「右边是**裸标识符**」的赋值。`final ch = MethodChannel(x)`
   //   右边是构造调用，不属于别名，由下面的 varToChan 负责，不能混。
   const aliasMap = new Map();
-  const aliasRe = /(?:^|[;{}\n])\s*(?:static\s+)?(?:late\s+)?(?:final|const|var)\s+(?:String\s+)?([A-Za-z_$][\w$]*)\s*=\s*([A-Za-z_$][\w$]*)\s*;/g;
+  const aliasRe = /(?:^|[;{}\n])\s*(?:static\s+)?(?:late\s+)?(?:final|const|var)\s+(?:String\s+)?([A-Za-z_$][\w$]*)\s*=\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?)\s*;/g;
   while ((m = aliasRe.exec(text)) !== null) {
     if (m[1] !== m[2]) aliasMap.set(m[1], m[2]);
   }
@@ -635,7 +770,7 @@ export function extractDartSurface(text) {
 
   // ③ 构造实参是标识符：把标识符解析回字符串常量
   const chIdentRe = new RegExp(
-    `\\b(${CHAN_CLASS})\\s*(?:<[^<>()]*>)?\\s*\\(\\s*([A-Za-z_$][\\w$]*)\\s*[,)]`, 'g',
+    `\\b(${CHAN_CLASS})\\s*(?:<[^<>()]*>)?\\s*\\(\\s*([A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)?)\\s*[,)]`, 'g',
   );
   while ((m = chIdentRe.exec(text)) !== null) {
     const resolved = resolveConst(m[2]);
@@ -698,7 +833,7 @@ export function extractDartSurface(text) {
   // ── 标识符形态（通道名在常量里）──
   // (a) 变量 = 通道(标识符)：`static const MethodChannel _channel = MethodChannel(_channelName)`
   const varIdentRe = new RegExp(
-    `([A-Za-z_$][\\w$]*)\\s*=\\s*(?:const\\s+)?(${CHAN_CLASS})\\s*(?:<[^>]*>)?\\s*\\(\\s*([A-Za-z_$][\\w$]*)\\s*[,)]`, 'g',
+    `([A-Za-z_$][\\w$]*)\\s*=\\s*(?:const\\s+)?(${CHAN_CLASS})\\s*(?:<[^>]*>)?\\s*\\(\\s*([A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)?)\\s*[,)]`, 'g',
   );
   while ((m = varIdentRe.exec(text)) !== null) {
     const name = resolveConst(m[3]);
@@ -711,7 +846,7 @@ export function extractDartSurface(text) {
 
   // (b) 裸用法：`MethodChannel(_channelName)` 直接出现在表达式里
   const bareIdentRe = new RegExp(
-    `(?<![A-Za-z0-9_$.])(${CHAN_CLASS})\\s*(?:<[^>]*>)?\\s*\\(\\s*([A-Za-z_$][\\w$]*)\\s*[,)]`, 'g',
+    `(?<![A-Za-z0-9_$.])(${CHAN_CLASS})\\s*(?:<[^>]*>)?\\s*\\(\\s*([A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)?)\\s*[,)]`, 'g',
   );
   while ((m = bareIdentRe.exec(text)) !== null) {
     const name = resolveConst(m[2]);
@@ -808,7 +943,7 @@ export function extractDartSurface(text) {
   }
 
   // 方法名在常量里：`_channel.invokeMethod(_nativeEventEnableTorch)`
-  const callIdentRe = /([A-Za-z_$][\w$]*)\s*\.\s*invokeMethod\s*(?:<[^>]*>)?\s*\(\s*([A-Za-z_$][\w$]*)\s*[,)]/g;
+  const callIdentRe = /([A-Za-z_$][\w$]*)\s*\.\s*invokeMethod\s*(?:<[^>]*>)?\s*\(\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?)\s*[,)]/g;
   while ((m = callIdentRe.exec(text)) !== null) {
     const chan = varToChan.get(m[1]);
     const meth = resolveConst(m[2]);
@@ -951,11 +1086,15 @@ export async function extractSurface(pkgDir) {
   const nativeFiles = productFiles.filter((f) => /[\\/]android[\\/]/.test(f));
 
   // ── Dart 侧：通道 + 方法 ──
+  const dartTexts = [];
+  for (const f of dartFiles) dartTexts.push({ f, text: await readText(f) });
+  // ★ 先汇总全包的字符串常量，再逐文件提取：常量与构造可能分属两个文件
+  //   （volume_controller 的 constants.dart / volume_controller.dart）。
+  const globalConsts = collectGlobalConsts(dartTexts.map((d) => d.text ?? ''));
   const channels = new Map(); // name -> {name, kind, file, line, methods:Set}
-  for (const f of dartFiles) {
-    const text = await readText(f);
+  for (const { f, text } of dartTexts) {
     if (text == null) continue;
-    const { chans, methods } = extractDartSurface(text);
+    const { chans, methods } = extractDartSurface(text, globalConsts);
     for (const c of chans) {
       if (!channels.has(c.name)) {
         const line = text.slice(0, c.index).split('\n').length;
@@ -2692,6 +2831,109 @@ final pigeonVar_channel = BasicMessageChannel<Object?>(
         got: `chans=${ns.chans.length}`,
       });
 
+      // ⑥b 类限定常量（volume_controller 3.7.1 真实形态）
+      //   ★ 现场：class ChannelName { static const String methodChannel = '…'; }
+      //         const MethodChannel(ChannelName.methodChannel)
+      //   旧实现只认裸标识符 → 0 通道 → protocol=none → 不生成桥接。
+      const qualifiedSrc = [
+        'class ChannelName {',
+        "  static const String methodChannel = 'com.kurenai7968.volume_controller.method';",
+        "  static const String eventChannel = 'com.kurenai7968.volume_controller.volume_listener_event';",
+        '}',
+        'final MethodChannel _methodChannel = const MethodChannel(',
+        '  ChannelName.methodChannel,',
+        ');',
+        'final EventChannel _eventChannel = const EventChannel(',
+        '  ChannelName.eventChannel,',
+        ');',
+        "_methodChannel.invokeMethod('getVolume');",
+      ].join('\n');
+      const qs = extractDartSurface(qualifiedSrc);
+      surfaceCases.push({
+        id: 'D21',
+        name: '类限定常量 ChannelName.methodChannel → 2 条通道都要提出（volume_controller 回归锁）',
+        pass: qs.chans.length === 2
+          && qs.chans.some((c) => c.name === 'com.kurenai7968.volume_controller.method')
+          && qs.chans.some((c) => c.name === 'com.kurenai7968.volume_controller.volume_listener_event'),
+        got: `chans=${qs.chans.length} ${JSON.stringify(qs.chans.map((c) => c.name))}`,
+      });
+      surfaceCases.push({
+        id: 'D22',
+        name: '类限定常量解析后方法名挂到正确通道',
+        pass: [...(qs.methods.get('com.kurenai7968.volume_controller.method') ?? [])].includes('getVolume'),
+        got: `methods=${[...qs.methods].map(([k, v]) => `${k}->${[...v]}`).join(';')}`,
+      });
+      {
+        const unknownSrc = [
+          'final MethodChannel c = const MethodChannel(Missing.name);',
+        ].join('\n');
+        const us = extractDartSurface(unknownSrc);
+        surfaceCases.push({
+          id: 'D23',
+          name: '负向：无法解析的类限定标识符不得猜成通道',
+          pass: us.chans.length === 0,
+          got: `chans=${us.chans.length}`,
+        });
+      }
+
+      // ⑥c 跨文件常量（volume_controller：constants.dart 声明 / volume_controller.dart 构造）
+      {
+        const defsSrc = [
+          'class ChannelName {',
+          "  static const String methodChannel = 'com.kurenai7968.volume_controller.method';",
+          '}',
+        ].join('\n');
+        const useSrc = [
+          'final MethodChannel _methodChannel = const MethodChannel(',
+          '  ChannelName.methodChannel,',
+          ');',
+          "_methodChannel.invokeMethod('getVolume');",
+        ].join('\n');
+        const g = collectGlobalConsts([defsSrc, useSrc]);
+        const cross = extractDartSurface(useSrc, g);
+        surfaceCases.push({
+          id: 'D24',
+          name: '跨文件常量：constants.dart 定义 + 另一个文件构造 → 必须提出通道',
+          pass: cross.chans.length === 1 && cross.chans[0].name === 'com.kurenai7968.volume_controller.method',
+          got: `chans=${JSON.stringify(cross.chans.map((c) => c.name))}`,
+        });
+        const conflicting = collectGlobalConsts([
+          "const String sameName = 'pkg/a';",
+          "const String sameName = 'pkg/b';",
+        ]);
+        surfaceCases.push({
+          id: 'D25',
+          name: '负向：全包同名常量取值冲突时不得任选一个（必须解析失败）',
+          pass: conflicting.has('sameName') === false,
+          got: `hasSameName=${conflicting.has('sameName')}`,
+        });
+      }
+
+      // ⑥d 方法名也是类限定常量（volume_controller: MethodName.getVolume）
+      {
+        const methodConstSrc = [
+          'class MethodName {',
+          "  static const String getVolume = 'getVolume';",
+          '}',
+          'class ChannelName {',
+          "  static const String methodChannel = 'com.kurenai7968.volume_controller.method';",
+          '}',
+          'final MethodChannel _methodChannel = const MethodChannel(ChannelName.methodChannel);',
+          'Future<double> getVolume() async {',
+          '  return await _methodChannel',
+          '      .invokeMethod<double>(MethodName.getVolume)',
+          '      .then<double>((double? value) => value ?? 0);',
+          '}',
+        ].join('\n');
+        const mc = extractDartSurface(methodConstSrc);
+        surfaceCases.push({
+          id: 'D26',
+          name: '方法名用类限定常量 MethodName.getVolume → 必须挂到通道上（volume_controller 回归锁）',
+          pass: [...(mc.methods.get('com.kurenai7968.volume_controller.method') ?? [])].includes('getVolume'),
+          got: `methods=${[...mc.methods].map(([k, v]) => `${k}->${[...v]}`).join(';')}`,
+        });
+      }
+
       // ⑦ Pigeon 的**方法**提取：靠 `.send()`，不是 `.invokeMethod()`
       //
       //   ★★ 这组是 P-61 的回归锁。Pigeon 产物里根本没有 invokeMethod，
@@ -2845,6 +3087,45 @@ class DynamicColorPlugin {
     }
     bad += surfaceCases.filter((c) => !c.pass).length;
 
+    // ── 运行期适用性判定（D27–D29）：platform-exclusive 豁免的正负向锁 ──
+    //
+    // ★ flutter_plugin_android_lifecycle 是真实触发：只声明 android、没有 lib/，
+    //   旧逻辑把它当成"必须生成降级桩却提不到通道"而关闭 Gate。这里把豁免条件
+    //   钉成可执行断言，防止日后为了"让 Gate 变绿"把豁免范围偷偷放大。
+    const runtimeCases = [];
+    {
+      const androidOnly = { android: { package: 'io.flutter.plugins.x', pluginClass: 'XPlugin' } };
+      const pos = classifyRuntimeApplicability({
+        pluginPlatforms: androidOnly, hasDartLib: false, channelCount: 0,
+      });
+      runtimeCases.push({
+        id: 'D27',
+        name: '仅 android + 无 lib/ + 无通道 → 判为 platform-exclusive 豁免（lifecycle 回归锁）',
+        pass: pos.exempt === true && pos.runtimeApplicability === 'platform-exclusive'
+          && pos.evidence.androidOnly === true && pos.evidence.channelCount === 0,
+        got: `exempt=${pos.exempt} app=${pos.runtimeApplicability}`,
+      });
+      const negChannel = classifyRuntimeApplicability({
+        pluginPlatforms: androidOnly, hasDartLib: false, channelCount: 1,
+      });
+      runtimeCases.push({
+        id: 'D28',
+        name: '负向：仅 android 但有 Dart 通道 → 绝不豁免（调用会静默 pending）',
+        pass: negChannel.exempt === false && negChannel.runtimeApplicability === 'applicable',
+        got: `exempt=${negChannel.exempt}`,
+      });
+      const negLib = classifyRuntimeApplicability({
+        pluginPlatforms: androidOnly, hasDartLib: true, channelCount: 0,
+      });
+      runtimeCases.push({
+        id: 'D29',
+        name: '负向：仅 android 但有 lib/ Dart 入口 → 不豁免（保守，可能有条件导入或动态通道）',
+        pass: negLib.exempt === false,
+        got: `exempt=${negLib.exempt}`,
+      });
+    }
+    bad += runtimeCases.filter((c) => !c.pass).length;
+
     // ── PATH：默认 api-index 路径解析（P-68 回归锁）──
     // 旧实现 `path.dirname(new URL(import.meta.url).pathname)` 在含空格/中文的
     // 安装路径下会拿到 percent-encoded 形态。PATH1 直接构造这种 URL，
@@ -2917,6 +3198,7 @@ class DynamicColorPlugin {
     //   它让人以为覆盖面很小，而实际保护面被低估的部分恰好是最关键的。
     const allChecks = results.length
       + bindCases.length + variantCases.length + codeCases.length + surfaceCases.length
+      + runtimeCases.length
       + pathCases.length + provCases.length;
 
     await emit({
@@ -2931,6 +3213,7 @@ class DynamicColorPlugin {
         variant: variantCases.length,
         code: codeCases.length,
         surface: surfaceCases.length,
+        runtime: runtimeCases.length,
         path: pathCases.length,
         provenance: provCases.length,
       },
@@ -2959,6 +3242,11 @@ class DynamicColorPlugin {
         total: surfaceCases.length,
         failures: surfaceCases.filter((c) => !c.pass),
       },
+      runtimeSelfTest: {
+        pass: runtimeCases.filter((c) => c.pass).length,
+        total: runtimeCases.length,
+        failures: runtimeCases.filter((c) => !c.pass),
+      },
       pathSelfTest: {
         pass: pathCases.filter((c) => c.pass).length,
         total: pathCases.length,
@@ -2979,7 +3267,7 @@ class DynamicColorPlugin {
       schema: 'flutter-ohos-expert/gen-bridge@1',
       ok: false,
       error: '缺少 --triage 参数。先跑 triage_plugins.mjs 产出 triage.json',
-      usage: 'node scripts/gen_bridge.mjs --triage .flutter-ohos/triage.json [--graph .flutter-ohos/project-graph.json] [--api-index <dir>] [--out .flutter-ohos] [--write]',
+      usage: 'node scripts/gen_bridge.mjs --triage .flutter-ohos/triage.json [--project <工程目录>] [--graph <graph.json>] [--api-index <dir>] [--out .flutter-ohos] [--write]',
     }, { exitCode: 2 });
     return;
   }
@@ -3001,10 +3289,25 @@ class DynamicColorPlugin {
     const guess = path.join(path.dirname(triagePath), ARTIFACTS.projectGraph);
     if (await exists(guess)) graph = (await readJson(guess)).value;
   }
-  const pkgDirOf = (name) => {
+  // ★ graph 里的 srcDir 在归档结果中已被脱敏成 `<home>/...`/`<repo>/...`，不可再用。
+  //   权威来源是工程自己的 .dart_tool/package_config.json（真实路径），其次 pub cache。
+  //   实测：在归档 triage/graph 上直接跑 gen_bridge，7 个插件全部报
+  //   "找不到源码目录（<home>/.pub-cache/hosted/pub.flutter-io.cn/...）"，
+  //   而包其实装在 pub.dev 镜像下 —— 镜像差异 + 路径脱敏双重放大。
+  const projectDir = args.project
+    ? path.resolve(String(args.project))
+    : (await isDir(path.join(process.cwd(), '.dart_tool')) ? process.cwd() : null);
+  const pkgDirOf = async (name, version = null) => {
     const p = (graph?.packages ?? []).find((x) => x.name === name);
-    return p?.srcDir ?? null;
+    if (p?.srcDir && !/[<>]/.test(p.srcDir) && await isDir(p.srcDir)) return p.srcDir;
+    const r = await resolvePackageSourceDir(projectDir, name, version ?? p?.version ?? null);
+    return r.dir ?? p?.srcDir ?? null;
   };
+
+  // 已实测适配资产：按 包名@精确版本 命中时，**不生成**（生成产物只会覆盖掉真机验证过的实现）。
+  // 覆盖顺序必须是「gen_bridge 生成 → 资产安装」，否则资产会被模板产物踩掉；
+  // 这里再加一道保险：命中资产直接跳过生成，并在结果里写明资产清单。
+  const assetReg = await loadAssetRegistry(args['asset-dir'] ? path.resolve(String(args['asset-dir'])) : DEFAULT_ASSET_DIR);
 
   const index = createIndex(apiIndexDir);
 
@@ -3027,7 +3330,22 @@ class DynamicColorPlugin {
   const notSupportedAll = [];
 
   for (const pkg of t2) {
-    const srcDir = pkgDirOf(pkg.package);
+    const curated = findAssetFor(assetReg, pkg.package, pkg.version);
+    if (curated) {
+      results.push({
+        package: pkg.package, type: 'T2', protocol: 'curated-adapter', ok: true,
+        asset: {
+          manifestPath: curated.manifestPath,
+          files: curated.manifest.files.map((f) => f.path),
+          verified: curated.manifest.verified ?? null,
+          notes: curated.manifest.notes ?? null,
+        },
+        error: null,
+      });
+      surfaceBundle.packages.push({ package: pkg.package, curatedAdapter: true });
+      continue;
+    }
+    const srcDir = await pkgDirOf(pkg.package, pkg.version);
     if (!srcDir || !(await isDir(srcDir))) {
       results.push({
         package: pkg.package,
@@ -3052,7 +3370,7 @@ class DynamicColorPlugin {
     const isFederatedHub = delegated.length > 0 && !selfNode?.dirs?.android && !selfNode?.dirs?.ios;
     if (isFederatedHub) {
       for (const child of [...new Set(delegated)]) {
-        const childDir = pkgDirOf(child);
+        const childDir = await pkgDirOf(child);
         if (childDir && await isDir(childDir)) srcDirs.push(childDir);
       }
     }
@@ -3348,7 +3666,22 @@ class DynamicColorPlugin {
     p.type === 'T3' && (p.actions ?? []).some((a) => a.op === 'generate-degraded-stub'));
   const t3Results = [];
   for (const pkg of t3) {
-    const srcDir = pkgDirOf(pkg.package);
+    const curated = findAssetFor(assetReg, pkg.package, pkg.version);
+    if (curated) {
+      t3Results.push({
+        package: pkg.package, type: 'T3', protocol: 'curated-adapter', ok: true,
+        asset: {
+          manifestPath: curated.manifestPath,
+          files: curated.manifest.files.map((f) => f.path),
+          verified: curated.manifest.verified ?? null,
+          notes: curated.manifest.notes ?? null,
+        },
+        error: null,
+      });
+      surfaceBundle.packages.push({ package: pkg.package, curatedAdapter: true });
+      continue;
+    }
+    const srcDir = await pkgDirOf(pkg.package, pkg.version);
     if (!srcDir || !(await isDir(srcDir))) {
       t3Results.push({
         package: pkg.package, type: 'T3', protocol: 'degraded-stub', ok: false,
@@ -3359,7 +3692,31 @@ class DynamicColorPlugin {
     const surface = await extractSurface([srcDir]);
     surface.scannedDirs = [srcDir];
     const channels = surface.channels ?? [];
+
+    // ★ 先判「是否与 OHOS 运行期无关」再判失败：flutter_plugin_android_lifecycle
+    //   这类只声明 android、且根本没有 lib/ Dart 入口的原生辅助插件，宿主 Dart
+    //   侧无法引用，OHOS 上不存在需注册的通道。强行造不可注册的桩只会关闭 Gate
+    //   制造假失败。四条证据缺一不可，见 classifyRuntimeApplicability。
     if (!channels.length) {
+      const selfNode = (graph?.packages ?? []).find((x) => x.name === pkg.package);
+      const hasDartLib = await isDir(path.join(srcDir, 'lib'));
+      const applicability = classifyRuntimeApplicability({
+        pluginPlatforms: selfNode?.pluginPlatforms ?? {},
+        hasDartLib,
+        channelCount: channels.length,
+      });
+      if (applicability.exempt) {
+        t3Results.push({
+          package: pkg.package, type: 'T3', protocol: 'no-ohos-runtime', ok: true,
+          exempted: true,
+          runtimeApplicability: applicability.runtimeApplicability,
+          evidence: applicability.evidence,
+          why: applicability.reason,
+          surface: { channels: [], nativeCalls: surface.nativeCalls.length },
+        });
+        surfaceBundle.packages.push({ package: pkg.package, noOhosRuntime: true });
+        continue;
+      }
       t3Results.push({
         package: pkg.package, type: 'T3', protocol: 'degraded-stub', ok: false,
         error: 'T3 但未从插件 Dart 源码提取到 MethodChannel/EventChannel，无法生成可注册的降级桩',
@@ -3443,8 +3800,13 @@ class DynamicColorPlugin {
     });
   }
 
-  const t3OkCount = t3Results.filter((r) => r.ok).length;
-  const t3Ok = t3GateOpen(t3.length, t3OkCount);
+  const curatedCount = results.filter((r) => r.protocol === 'curated-adapter').length;
+  // 豁免项（no-ohos-runtime）不产出桩，也不该计入"必须生成"的分母，
+  // 否则 Gate 永远无法打开。可执行项 = 需要真生成桩或已由适配资产覆盖的 T3。
+  const t3ExemptedCount = t3Results.filter((r) => r.exempted === true).length;
+  const t3Actionable = t3Results.filter((r) => r.exempted !== true);
+  const t3OkCount = t3Actionable.filter((r) => r.ok).length;
+  const t3Ok = t3GateOpen(t3Actionable.length, t3OkCount);
   const allOpen = results.every((r) => r.ok) && t3Ok;
   const gapCount = results.reduce((n, r) => n + (r.mappings ?? []).filter((x) => x.level === 'L3').length, 0);
   // 按协议汇总：一个工程里三种协议可以共存，混在一起报"生成了 N 个"会掩盖分布
@@ -3460,11 +3822,14 @@ class DynamicColorPlugin {
     generatedAt: new Date().toISOString(),
     apiIndexDir,
     indexProvenance,
+    projectDir,
     t2Count: t2.length,
     federatedT2Count: federatedT2.length,
     t3Count: t3.length,
     t3Generated: t3OkCount,
+    t3Exempted: t3ExemptedCount,
     generatedCount: results.filter((r) => r.ok).length,
+    curatedAdapterCount: curatedCount,
     l3Gaps: gapCount + t3OkCount,
     byProtocol,
     gate: {
@@ -3473,9 +3838,11 @@ class DynamicColorPlugin {
       open: allOpen,
       reason: allOpen
         ? `骨架校验全通过；L3 缺口 ${gapCount + t3OkCount} 条（含 T3 降级桩 ${t3OkCount} 个；缺口是结论，不是失败）`
+          + (curatedCount ? `；已实测适配资产 ${curatedCount} 个（不重复生成）` : '')
+          + (t3ExemptedCount ? `；${t3ExemptedCount} 个包判定与 OHOS 运行期无关（platform-exclusive）` : '')
         : `有 ${results.filter((r) => !r.ok).length} 个插件生成产物未通过骨架校验`
           + (federatedT2.length ? `；${federatedT2.length} 个联邦 hub 需新建 <name>_ohos 实现包` : '')
-          + (t3Ok ? '' : `；T3 包 ${t3.length} 个，只生成 ${t3OkCount} 个降级桩`),
+          + (t3Ok ? '' : `；T3 包 ${t3.length} 个${t3ExemptedCount ? `（${t3ExemptedCount} 个已豁免）` : ''}，可执行 ${t3Actionable.length} 个，只生成 ${t3OkCount} 个`),
       nextAction: allOpen
         ? '进入阶段 4：node scripts/build.mjs --project . --stage all'
         : 'T3 包必须生成降级桩：检查插件 Dart 源码里的 MethodChannel 是否可提取；其余失败看 results[].gate.checks 的 failures 编号',

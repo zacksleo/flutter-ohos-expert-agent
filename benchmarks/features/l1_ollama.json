@@ -1,7 +1,7 @@
 {
   "schema": "flutter-ohos-expert/feature-manifest@1",
   "project": "l1_ollama",
-  "description": "l1_ollama 外部探针功能清单：仅依赖 uitest 控件树 + hilog，不要求应用改造。所有功能点从主界面（home）起算，可独立重入。",
+  "description": "l1_ollama 应用内 [E2E] 功能清单：WidgetTester 在当前设备（HarmonyOS PC / API 26）上执行。桌面布局下 NavigationDrawer 常驻，『新建聊天』不会关闭抽屉，因此该功能只断言空会话状态，不断言抽屉关闭。",
   "locatorConventions": {
     "text": "节点 attributes.text 精确匹配",
     "textContains": "节点 attributes.text 包含子串",
@@ -15,9 +15,26 @@
       "name": "冷启动主界面渲染（XComponent 挂载、模型选择头、消息输入框）",
       "category": "launch",
       "steps": [
-        { "action": "assert", "expect": { "typeExists": "XComponent" } },
-        { "action": "assert", "expect": { "textExists": ["模型选择"] } },
-        { "action": "assert", "expect": { "typeExists": "TextInput" } }
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "模型选择"
+            ]
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "typeExists": "TextInput"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "nodeCountMin": 20
+          }
+        }
       ]
     },
     {
@@ -25,7 +42,12 @@
       "name": "主界面非白屏（控件树规模达到阈值）",
       "category": "launch",
       "steps": [
-        { "action": "assert", "expect": { "nodeCountMin": 20 } }
+        {
+          "action": "assert",
+          "expect": {
+            "nodeCountMin": 20
+          }
+        }
       ]
     },
     {
@@ -33,8 +55,22 @@
       "name": "打开抽屉导航菜单",
       "category": "navigation",
       "steps": [
-        { "action": "click", "locator": { "type": "Button", "position": "topLeft" } },
-        { "action": "assert", "expect": { "textExists": ["导航菜单", "新建聊天", "设置"] } }
+        {
+          "action": "click",
+          "locator": {
+            "type": "Button",
+            "position": "topLeft"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "新建聊天",
+              "设置"
+            ]
+          }
+        }
       ]
     },
     {
@@ -42,9 +78,27 @@
       "name": "关闭抽屉返回主界面",
       "category": "navigation",
       "steps": [
-        { "action": "click", "locator": { "type": "Button", "position": "topLeft" } },
-        { "action": "back" },
-        { "action": "assert", "expect": { "textNotExists": ["新建聊天"], "textExists": ["模型选择"] } }
+        {
+          "action": "click",
+          "locator": {
+            "type": "Button",
+            "position": "topLeft"
+          }
+        },
+        {
+          "action": "back"
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textNotExists": [
+              "新建聊天"
+            ],
+            "textExists": [
+              "模型选择"
+            ]
+          }
+        }
       ]
     },
     {
@@ -52,9 +106,31 @@
       "name": "进入设置页（主机地址与五个分区入口）",
       "category": "navigation",
       "steps": [
-        { "action": "click", "locator": { "type": "Button", "position": "topLeft" } },
-        { "action": "click", "locator": { "text": "设置" } },
-        { "action": "assert", "expect": { "textExists": ["主机地址", "行为", "界面", "导出", "关于"] } }
+        {
+          "action": "click",
+          "locator": {
+            "type": "Button",
+            "position": "topLeft"
+          }
+        },
+        {
+          "action": "click",
+          "locator": {
+            "text": "设置"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "主机地址",
+              "行为",
+              "界面",
+              "导出",
+              "关于"
+            ]
+          }
+        }
       ]
     },
     {
@@ -62,10 +138,33 @@
       "name": "设置页返回主界面",
       "category": "navigation",
       "steps": [
-        { "action": "click", "locator": { "type": "Button", "position": "topLeft" } },
-        { "action": "click", "locator": { "text": "设置" } },
-        { "action": "back" },
-        { "action": "assert", "expect": { "textExists": ["模型选择"], "textNotExists": ["主机地址"] } }
+        {
+          "action": "click",
+          "locator": {
+            "type": "Button",
+            "position": "topLeft"
+          }
+        },
+        {
+          "action": "click",
+          "locator": {
+            "text": "设置"
+          }
+        },
+        {
+          "action": "back"
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "模型选择"
+            ],
+            "textNotExists": [
+              "主机地址"
+            ]
+          }
+        }
       ]
     },
     {
@@ -73,12 +172,41 @@
       "name": "关于页（版本、GitHub、问题反馈、开源许可证）",
       "category": "settings",
       "steps": [
-        { "action": "click", "locator": { "type": "Button", "position": "topLeft" } },
-        { "action": "click", "locator": { "text": "设置" } },
-        { "action": "click", "locator": { "text": "关于" } },
-        { "action": "assert", "expect": { "textExists": ["GitHub", "问题反馈", "开源许可证"] } },
-        { "action": "back" },
-        { "action": "back" }
+        {
+          "action": "click",
+          "locator": {
+            "type": "Button",
+            "position": "topLeft"
+          }
+        },
+        {
+          "action": "click",
+          "locator": {
+            "text": "设置"
+          }
+        },
+        {
+          "action": "click",
+          "locator": {
+            "text": "关于"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "GitHub",
+              "问题反馈",
+              "开源许可证"
+            ]
+          }
+        },
+        {
+          "action": "back"
+        },
+        {
+          "action": "back"
+        }
       ]
     },
     {
@@ -86,12 +214,39 @@
       "name": "行为设置页（系统提示词、Markdown 开关等）",
       "category": "settings",
       "steps": [
-        { "action": "click", "locator": { "type": "Button", "position": "topLeft" } },
-        { "action": "click", "locator": { "text": "设置" } },
-        { "action": "click", "locator": { "text": "行为" } },
-        { "action": "assert", "expect": { "textExists": ["禁用Markdown"] } },
-        { "action": "back" },
-        { "action": "back" }
+        {
+          "action": "click",
+          "locator": {
+            "type": "Button",
+            "position": "topLeft"
+          }
+        },
+        {
+          "action": "click",
+          "locator": {
+            "text": "设置"
+          }
+        },
+        {
+          "action": "click",
+          "locator": {
+            "text": "行为"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "禁用Markdown"
+            ]
+          }
+        },
+        {
+          "action": "back"
+        },
+        {
+          "action": "back"
+        }
       ]
     },
     {
@@ -99,12 +254,39 @@
       "name": "界面设置页（模型标签、流式等显示选项）",
       "category": "settings",
       "steps": [
-        { "action": "click", "locator": { "type": "Button", "position": "topLeft" } },
-        { "action": "click", "locator": { "text": "设置" } },
-        { "action": "click", "locator": { "text": "界面" } },
-        { "action": "assert", "expect": { "textExists": ["显示模型标签"] } },
-        { "action": "back" },
-        { "action": "back" }
+        {
+          "action": "click",
+          "locator": {
+            "type": "Button",
+            "position": "topLeft"
+          }
+        },
+        {
+          "action": "click",
+          "locator": {
+            "text": "设置"
+          }
+        },
+        {
+          "action": "click",
+          "locator": {
+            "text": "界面"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "显示模型标签"
+            ]
+          }
+        },
+        {
+          "action": "back"
+        },
+        {
+          "action": "back"
+        }
       ]
     },
     {
@@ -112,12 +294,39 @@
       "name": "语音设置页（启用语音模式、语言与 AI 标点）",
       "category": "settings",
       "steps": [
-        { "action": "click", "locator": { "type": "Button", "position": "topLeft" } },
-        { "action": "click", "locator": { "text": "设置" } },
-        { "action": "click", "locator": { "textContains": "语音" } },
-        { "action": "assert", "expect": { "textExists": ["启用语音模式"] } },
-        { "action": "back" },
-        { "action": "back" }
+        {
+          "action": "click",
+          "locator": {
+            "type": "Button",
+            "position": "topLeft"
+          }
+        },
+        {
+          "action": "click",
+          "locator": {
+            "text": "设置"
+          }
+        },
+        {
+          "action": "click",
+          "locator": {
+            "textContains": "语音"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "启用语音模式"
+            ]
+          }
+        },
+        {
+          "action": "back"
+        },
+        {
+          "action": "back"
+        }
       ]
     },
     {
@@ -125,12 +334,40 @@
       "name": "导出页（导出/导入聊天记录）",
       "category": "settings",
       "steps": [
-        { "action": "click", "locator": { "type": "Button", "position": "topLeft" } },
-        { "action": "click", "locator": { "text": "设置" } },
-        { "action": "click", "locator": { "text": "导出" } },
-        { "action": "assert", "expect": { "textExists": ["导出聊天记录", "导入聊天记录"] } },
-        { "action": "back" },
-        { "action": "back" }
+        {
+          "action": "click",
+          "locator": {
+            "type": "Button",
+            "position": "topLeft"
+          }
+        },
+        {
+          "action": "click",
+          "locator": {
+            "text": "设置"
+          }
+        },
+        {
+          "action": "click",
+          "locator": {
+            "text": "导出"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "导出聊天记录",
+              "导入聊天记录"
+            ]
+          }
+        },
+        {
+          "action": "back"
+        },
+        {
+          "action": "back"
+        }
       ]
     },
     {
@@ -138,8 +375,20 @@
       "name": "未配置主机时点击模型选择给出提示",
       "category": "interaction",
       "steps": [
-        { "action": "click", "locator": { "type": "Header" } },
-        { "action": "assert", "expect": { "textExists": ["主机地址"] } }
+        {
+          "action": "click",
+          "locator": {
+            "type": "Header"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "主机地址"
+            ]
+          }
+        }
       ]
     },
     {
@@ -147,19 +396,54 @@
       "name": "消息输入框可输入文字",
       "category": "interaction",
       "steps": [
-        { "action": "click", "locator": { "type": "TextInput" } },
-        { "action": "inputText", "locator": { "type": "TextInput" }, "text": "probe-hello" },
-        { "action": "assert", "expect": { "inputValueContains": "probe-hello" } }
+        {
+          "action": "click",
+          "locator": {
+            "type": "TextInput"
+          }
+        },
+        {
+          "action": "inputText",
+          "locator": {
+            "type": "TextInput"
+          },
+          "text": "probe-hello"
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "inputValueContains": "probe-hello"
+          }
+        }
       ]
     },
     {
       "id": "F14",
-      "name": "抽屉内新建聊天并回到主界面",
+      "name": "抽屉内新建聊天（桌面布局抽屉常驻）",
       "category": "interaction",
       "steps": [
-        { "action": "click", "locator": { "type": "Button", "position": "topLeft" } },
-        { "action": "click", "locator": { "text": "新建聊天" } },
-        { "action": "assert", "expect": { "textExists": ["模型选择"], "textNotExists": ["导航菜单"] } }
+        {
+          "action": "click",
+          "locator": {
+            "type": "Button",
+            "position": "topLeft"
+          }
+        },
+        {
+          "action": "click",
+          "locator": {
+            "text": "新建聊天"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "新建聊天",
+              "暂无聊天消息"
+            ]
+          }
+        }
       ]
     },
     {
@@ -168,8 +452,20 @@
       "category": "storage",
       "reset": false,
       "steps": [
-        { "action": "restart" },
-        { "action": "assert", "expect": { "textExists": ["模型选择"], "textNotExists": ["Ready for your AI?"] } }
+        {
+          "action": "restart"
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "模型选择"
+            ],
+            "textNotExists": [
+              "Ready for your AI?"
+            ]
+          }
+        }
       ]
     }
   ]

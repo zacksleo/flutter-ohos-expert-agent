@@ -1,0 +1,11 @@
+{
+  "name": "flutter_install_referrer",
+  "version": "2.1.1",
+  "description": "flutter_install_referrer 的鸿蒙化实现：OHOS 无 Android install-referrer，返回可诊断的等价结果",
+  "main": "index.ets",
+  "author": "",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@ohos/flutter_ohos": "file:./har/flutter.har"
+  }
+}

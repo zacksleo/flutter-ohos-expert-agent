@@ -518,7 +518,24 @@ export function candidateNamesFor(name) {
     union: `${name}_ohos`,
     // 有些包会反过来 <name>_ohos_plugin
     unionAlt: `${name}_ohos_plugin`,
+    // 社区 `_harmonyos` 系列（image_picker_harmonyos / shared_preferences_harmonyos /
+    // path_provider_harmonyos / url_launcher_harmonyos 实测存在）。search_ohos_adaptation
+    // 早已按 `_harmonyos` 后缀检索，但 triage 的候选名漏了这一形态，导致
+    // image_picker 这类联邦 hub 明明有现成 `_harmonyos` 实现却被判"需新建 image_picker_ohos"。
+    harmonyos: `${name}_harmonyos`,
   };
+}
+
+/**
+ * 从检索候选里挑出**真正可用**的适配包：必须 exists===true 且 hasOhosPlatform===true。
+ *
+ * ★ 只按"包存在"挑选是错的：同名包可能存在却没声明 platforms.ohos（或 pubspec 解析失败），
+ *   拿它当"已适配"会让结论变成假的。hasOhosPlatform 缺失（解析失败）同样不接受 ——
+ *   这时正确结论是 unknown（N8），不是 confirmed-exists。
+ * 抽成纯函数是为了能被单测直接钉住"存在但无 ohos ≠ 适配"。
+ */
+export function pickEcosystemHit(candidates = []) {
+  return (candidates ?? []).find((c) => c.exists === true && c.hasOhosPlatform === true) ?? null;
 }
 
 /**
@@ -535,7 +552,7 @@ export function candidateNamesFor(name) {
  */
 export async function detectEcosystem(pkg, opts = {}) {
   const names = candidateNamesFor(pkg.name);
-  const searchedAs = [names.cpf, names.union, names.unionAlt];
+  const searchedAs = [names.cpf, names.union, names.unionAlt, names.harmonyos];
 
     // N4 自检：searchedAs 里不得出现「硬加 flutter_ 前缀」的形态（除非是 fluttertpc_）
     // 必须带上 baseName —— 否则包名本身以 flutter_ 开头的包会被误判（见 N4 谓词注释）
@@ -552,7 +569,7 @@ export async function detectEcosystem(pkg, opts = {}) {
   }
 
   const candidates = [];
-  for (const cand of [names.cpf, names.union, names.unionAlt]) {
+  for (const cand of [names.cpf, names.union, names.unionAlt, names.harmonyos]) {
     // 查 pub.dev。注意 N3：不看 platforms 字段，只看包是否存在及其 pubspec
     const r = await run('curl', ['-sS', '-m', '12', '-o', '/dev/null', '-w', '%{http_code}',
       `https://pub.dev/api/packages/${encodeURIComponent(cand)}`], { timeoutMs: 20_000 });
@@ -586,7 +603,7 @@ export async function detectEcosystem(pkg, opts = {}) {
     }
   }
 
-  const found = candidates.find((c) => c.exists === true);
+  const found = pickEcosystemHit(candidates);
   const allConclusive = candidates.every((c) => c.exists !== null);
 
   let searchStatus;
@@ -1064,7 +1081,8 @@ export async function triagePackage(pkg, ctx) {
   });
 
   if (eco.searchStatus === 'confirmed-exists') {
-    const hit = eco.candidates.find((c) => c.exists);
+    // 与 detectEcosystem 同源：只认 exists 且已声明 platforms.ohos 的候选包。
+    const hit = pickEcosystemHit(eco.candidates);
     // N1 闸门：判 T0 必须有实际字段依据
     assertNever({ decidedBy: hit.decidedBy }, 'N1');
 
@@ -2035,6 +2053,53 @@ export function runSelfTest() {
     };
   });
 
+  // ── 生态候选命中（HIT）：_harmonyos 形态 + "存在但无 ohos ≠ 适配" ──
+  //
+  // ★ image_picker 实跑：pub.dev 上只有 image_picker_harmonyos（implements: image_picker,
+  //   platforms.ohos），但 triage 候选名只查 _ohos/_ohos_plugin，于是判"需新建 image_picker_ohos"。
+  //   把 _harmonyos 纳入候选、并钉死"存在且声明 ohos 才算命中"。
+  const candidateCases = [
+    {
+      name: 'image_picker 的候选名必须包含 image_picker_harmonyos（_harmonyos 形态）',
+      got: candidateNamesFor('image_picker').harmonyos,
+      want: 'image_picker_harmonyos',
+    },
+    {
+      name: '存在但未声明 ohos 的同名包不得被当作适配命中（负向）',
+      got: pickEcosystemHit([
+        { name: 'image_picker_harmonyos', exists: true, hasOhosPlatform: false },
+      ]),
+      want: null,
+    },
+    {
+      name: '多个候选时优先命中已声明 ohos 的那个',
+      got: pickEcosystemHit([
+        { name: 'image_picker_ohos', exists: true, hasOhosPlatform: false },
+        { name: 'image_picker_harmonyos', exists: true, hasOhosPlatform: true },
+      ])?.name ?? null,
+      want: 'image_picker_harmonyos',
+    },
+    {
+      name: '命中包必须携带 latest 版本供 patch-main-pubspec 使用（正例）',
+      got: (() => {
+        const h = pickEcosystemHit([{ name: 'x_harmonyos', exists: true, hasOhosPlatform: true, latest: '1.2.4' }]);
+        return [h?.name, h?.latest];
+      })(),
+      want: ['x_harmonyos', '1.2.4'],
+    },
+  ];
+  const candidateResults = candidateCases.map((c) => {
+    const pass = JSON.stringify(c.got) === JSON.stringify(c.want);
+    return {
+      assertion: 'HIT',
+      desc: c.name,
+      expectThrow: false,
+      didThrow: false,
+      pass,
+      error: pass ? null : `got=${JSON.stringify(c.got)} want=${JSON.stringify(c.want)}`,
+    };
+  });
+
   const structuralResults = structuralCases.map((c) => {
     const pass = JSON.stringify(c.got) === JSON.stringify(c.want);
     return {
@@ -2313,7 +2378,7 @@ export function runSelfTest() {
     };
   });
 
-  const all = [...results, ...structuralResults, ...t1BranchResults, ...t1TransResults, ...t1FfiResults, ...desktopResults, ...gateResults, ...unreachResults];
+  const all = [...results, ...structuralResults, ...candidateResults, ...t1BranchResults, ...t1TransResults, ...t1FfiResults, ...desktopResults, ...gateResults, ...unreachResults];
   return {
     total: all.length,
     pass: all.filter((r) => r.pass).length,

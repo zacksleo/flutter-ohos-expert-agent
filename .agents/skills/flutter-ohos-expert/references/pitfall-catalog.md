@@ -4568,3 +4568,18 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
 - **修法**：宿主签名 profile 增加对应 ACL，或改用系统选择器（Picker）避开受限权限；
   验收必须把"Dart 侧权限状态翻转"作为前提，不能只看弹窗。
 - **可自动化**：部分（安装失败原因 + Dart 权限状态可脚本化）。
+
+### P-191 【真机】`flutter test -d` 不认 hdc 的 `ip:port`，传错直接 "No supported devices found"
+
+- **现象**：HarmonyOS PC 上 `hdc list targets` → `127.0.0.1:38381`，把它传给
+  `run_pipeline --device` 后，doctor/scan/triage/patch/build/verify 全部 PASS
+  （`hdc install` 都能装），但紧随其后的 e2e 阶段 4.3 秒即失败：
+  `No supported devices found with name or id matching '127.0.0.1:38381'.`
+  同时打印 `HarmonyOS (desktop) • ohos-local • ohos-arm64 • HarmonyOS 7.0.0.109 (API 26)`。
+- **复现条件**：`--device` 取 hdc target id（形如 `host:port`）而非 `flutter devices` 的 name。
+- **根因**：hdc 的 target 与 Flutter 的设备发现是两套命名空间；`flutter test -d` 只匹配后者。
+- **判别**：build/verify 全绿而 e2e 秒失败，且输出里同时出现 "No supported devices found"
+  与 `• ohos-local •`。
+- **修法**：`--device` 传 `flutter devices` 的名字（本机为 `ohos-local`）；或让 `e2e_probe`
+  在唯一候选时按输出里的设备名自动回退，并把 `deviceFallback` 写进 attempts 证据。
+- **可自动化**：是（T12 断言 + 唯一候选回退，多个设备时不猜）。

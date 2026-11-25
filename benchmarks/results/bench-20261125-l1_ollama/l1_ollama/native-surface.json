@@ -1,0 +1,623 @@
+{
+  "schema": "flutter-ohos-expert/gen-bridge@1",
+  "ok": true,
+  "generatedAt": "2026-11-25T10:18:44.431Z",
+  "apiIndexDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/references/capability-map/api-index",
+  "indexProvenance": {
+    "apiIndexDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/references/capability-map/api-index",
+    "sdk": {
+      "apiVersion": "26",
+      "platformVersion": "26.0.0",
+      "buildVersion": "26.0.0.105",
+      "compatibleSdkVersion": "26.0.0",
+      "displayName": "HarmonyOS 26.0.0",
+      "source": "default/sdk-pkg.json"
+    },
+    "generatedAt": "2026-11-14T08:03:14.835Z",
+    "warning": null,
+    "localSdk": {
+      "apiVersion": "26",
+      "compatibleSdkVersion": "26.0.0",
+      "root": "/storage/Users/currentUser/.ark-cli/runtime/sdk"
+    },
+    "versionMatch": true
+  },
+  "projectDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama",
+  "t2Count": 4,
+  "federatedT2Count": 1,
+  "t3Count": 2,
+  "t3Generated": 1,
+  "generatedCount": 4,
+  "curatedAdapterCount": 2,
+  "l3Gaps": 4,
+  "byProtocol": {
+    "none": 1,
+    "method-channel": 2,
+    "curated-adapter": 2,
+    "degraded-stub": 1,
+    "needs-ohos-package": 1
+  },
+  "gate": {
+    "id": "Gate3",
+    "name": "桥接生成",
+    "open": false,
+    "reason": "有 3 个插件生成产物未通过骨架校验；1 个联邦 hub 需新建 <name>_ohos 实现包；T3 包 2 个，只生成 1 个降级桩",
+    "nextAction": "T3 包必须生成降级桩：检查插件 Dart 源码里的 MethodChannel 是否可提取；其余失败看 results[].gate.checks 的 failures 编号"
+  },
+  "results": [
+    {
+      "package": "volume_controller",
+      "ok": false,
+      "protocol": "none",
+      "protocolWhy": "既无 ffiPlugin 声明、无 DynamicLibrary 调用、也无可识别通道 —— 判不出协议，需人工确认",
+      "protocolEvidence": [],
+      "pluginClass": "VolumeControllerPlugin",
+      "moduleName": "volume_controller",
+      "needsAbility": false,
+      "surface": {
+        "channels": [],
+        "nativeCalls": 4,
+        "permissions": []
+      },
+      "mappings": [],
+      "gate": {
+        "open": false,
+        "checks": [
+          {
+            "id": "C1",
+            "name": "导入包名必须是 @ohos/flutter_ohos",
+            "pass": true,
+            "detail": "使用 @ohos/flutter_ohos"
+          },
+          {
+            "id": "C2",
+            "name": "getUniqueClassName() 等于 pubspec pluginClass",
+            "pass": true,
+            "detail": "VolumeControllerPlugin"
+          },
+          {
+            "id": "C3",
+            "name": "setMethodCallHandler(this) 传实例本身",
+            "pass": false,
+            "detail": "无 MethodChannel"
+          },
+          {
+            "id": "C4",
+            "name": "onMethodCall(call: MethodCall, result: MethodResult): void",
+            "pass": true,
+            "detail": "签名正确"
+          },
+          {
+            "id": "C5",
+            "name": "onDetachedFromEngine 里 setMethodCallHandler(null)",
+            "pass": false,
+            "detail": "缺少解绑，引擎重建后 handler 悬挂"
+          },
+          {
+            "id": "C6",
+            "name": "每条 L2 映射在自身分支内留下语义差异 TODO(bridge)",
+            "pass": true,
+            "detail": "无 L2 映射"
+          },
+          {
+            "id": "C7",
+            "name": "每条映射都带 confidence",
+            "pass": true,
+            "detail": "0/0 带 confidence"
+          },
+          {
+            "id": "C8",
+            "name": "L3 缺口抛 UnimplementedError 且带 capability 名",
+            "pass": true,
+            "detail": "无 L3 缺口"
+          },
+          {
+            "id": "C9",
+            "name": "ArkTS 语法可被解析（DevEco 内置 TS parser）",
+            "pass": true,
+            "detail": "0 个顶层语句，0 个语法错误"
+          },
+          {
+            "id": "C10",
+            "name": "提取到通道时，方法级映射不得为空",
+            "pass": true,
+            "detail": "未提取到通道（T3 空实现路径）"
+          }
+        ],
+        "failures": [
+          "C3",
+          "C5"
+        ]
+      },
+      "written": []
+    },
+    {
+      "package": "dynamic_color",
+      "ok": true,
+      "protocol": "method-channel",
+      "protocolWhy": "标准 MethodChannel / EventChannel 协议，套现有 ArkTS 桥接模板",
+      "protocolEvidence": [
+        "1 个 Method/BasicMessage 通道"
+      ],
+      "pluginClass": "DynamicColorPlugin",
+      "moduleName": "dynamic_color",
+      "needsAbility": false,
+      "surface": {
+        "channels": [
+          {
+            "name": "io.material.plugins/dynamic_color",
+            "kind": "MethodChannel",
+            "chanClass": "OptionalMethodChannel",
+            "file": "lib/src/dynamic_color_plugin.dart",
+            "line": 9,
+            "methods": [
+              "getCorePalette",
+              "getAccentColor"
+            ],
+            "dartInterpolatedSuffix": ""
+          }
+        ],
+        "nativeCalls": 1,
+        "permissions": []
+      },
+      "mappings": [
+        {
+          "api": null,
+          "method": "getCorePalette",
+          "anchorId": null,
+          "level": "L3",
+          "confidence": "none",
+          "targets": [],
+          "note": "未能把方法 getCorePalette 与任何 Android 系统调用建立绑定（无源码级调用图，且词面无强信号交集）。按纪律判 L3，不猜。",
+          "gap": {
+            "kind": "unbound-method",
+            "method": "getCorePalette"
+          }
+        },
+        {
+          "api": null,
+          "method": "getAccentColor",
+          "anchorId": null,
+          "level": "L3",
+          "confidence": "none",
+          "targets": [],
+          "note": "未能把方法 getAccentColor 与任何 Android 系统调用建立绑定（无源码级调用图，且词面无强信号交集）。按纪律判 L3，不猜。",
+          "gap": {
+            "kind": "unbound-method",
+            "method": "getAccentColor"
+          }
+        }
+      ],
+      "gate": {
+        "open": true,
+        "checks": [
+          {
+            "id": "C1",
+            "name": "导入包名必须是 @ohos/flutter_ohos",
+            "pass": true,
+            "detail": "使用 @ohos/flutter_ohos"
+          },
+          {
+            "id": "C2",
+            "name": "getUniqueClassName() 等于 pubspec pluginClass",
+            "pass": true,
+            "detail": "DynamicColorPlugin"
+          },
+          {
+            "id": "C3",
+            "name": "setMethodCallHandler(this) 传实例本身",
+            "pass": true,
+            "detail": "传 this"
+          },
+          {
+            "id": "C4",
+            "name": "onMethodCall(call: MethodCall, result: MethodResult): void",
+            "pass": true,
+            "detail": "签名正确"
+          },
+          {
+            "id": "C5",
+            "name": "onDetachedFromEngine 里 setMethodCallHandler(null)",
+            "pass": true,
+            "detail": "已解绑"
+          },
+          {
+            "id": "C6",
+            "name": "每条 L2 映射在自身分支内留下语义差异 TODO(bridge)",
+            "pass": true,
+            "detail": "无 L2 映射"
+          },
+          {
+            "id": "C7",
+            "name": "每条映射都带 confidence",
+            "pass": true,
+            "detail": "2/2 带 confidence"
+          },
+          {
+            "id": "C8",
+            "name": "L3 缺口抛 UnimplementedError 且带 capability 名",
+            "pass": true,
+            "detail": "2 条缺口，带 capability 的抛错 2 处"
+          },
+          {
+            "id": "C9",
+            "name": "ArkTS 语法可被解析（DevEco 内置 TS parser）",
+            "pass": true,
+            "detail": "0 个顶层语句，0 个语法错误"
+          },
+          {
+            "id": "C10",
+            "name": "提取到通道时，方法级映射不得为空",
+            "pass": true,
+            "detail": "1 个通道 / 2 条映射"
+          }
+        ],
+        "failures": []
+      },
+      "written": []
+    },
+    {
+      "package": "speech_to_text",
+      "type": "T2",
+      "protocol": "curated-adapter",
+      "ok": true,
+      "asset": {
+        "manifestPath": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/speech_to_text/7.5.0/manifest.json",
+        "files": [
+          "ohos/index.ets",
+          "ohos/oh-package.json5",
+          "ohos/hvigorfile.ts",
+          "ohos/build-profile.json5",
+          "ohos/src/main/module.json5",
+          "ohos/src/main/ets/components/plugin/SpeechToTextPlugin.ets"
+        ],
+        "verified": {
+          "device": "HarmonyOS 7.0.0.109 (API 26) ohos-arm64",
+          "evidence": "benchmarks/results/bench-20261125-l1_ollama/l1_ollama/e2e-probe.json"
+        },
+        "notes": "locales 读系统语言；initialize/stop/cancel 成功应答；listen 等未迁移能力返回可诊断 UnimplementedError"
+      },
+      "error": null
+    },
+    {
+      "package": "flutter_displaymode",
+      "ok": true,
+      "protocol": "method-channel",
+      "protocolWhy": "标准 MethodChannel / EventChannel 协议，套现有 ArkTS 桥接模板",
+      "protocolEvidence": [
+        "1 个 Method/BasicMessage 通道"
+      ],
+      "pluginClass": "DisplayModePlugin",
+      "moduleName": "flutter_displaymode",
+      "needsAbility": false,
+      "surface": {
+        "channels": [
+          {
+            "name": "flutter_display_mode",
+            "kind": "MethodChannel",
+            "chanClass": "MethodChannel",
+            "file": "lib/src/flutter_display_mode.dart",
+            "line": 10,
+            "methods": [
+              "setPreferredMode"
+            ],
+            "dartInterpolatedSuffix": ""
+          }
+        ],
+        "nativeCalls": 8,
+        "permissions": []
+      },
+      "mappings": [
+        {
+          "api": null,
+          "method": "setPreferredMode",
+          "anchorId": null,
+          "level": "L3",
+          "confidence": "none",
+          "targets": [],
+          "note": "未能把方法 setPreferredMode 与任何 Android 系统调用建立绑定（无源码级调用图，且词面无强信号交集）。按纪律判 L3，不猜。",
+          "gap": {
+            "kind": "unbound-method",
+            "method": "setPreferredMode"
+          }
+        }
+      ],
+      "gate": {
+        "open": true,
+        "checks": [
+          {
+            "id": "C1",
+            "name": "导入包名必须是 @ohos/flutter_ohos",
+            "pass": true,
+            "detail": "使用 @ohos/flutter_ohos"
+          },
+          {
+            "id": "C2",
+            "name": "getUniqueClassName() 等于 pubspec pluginClass",
+            "pass": true,
+            "detail": "DisplayModePlugin"
+          },
+          {
+            "id": "C3",
+            "name": "setMethodCallHandler(this) 传实例本身",
+            "pass": true,
+            "detail": "传 this"
+          },
+          {
+            "id": "C4",
+            "name": "onMethodCall(call: MethodCall, result: MethodResult): void",
+            "pass": true,
+            "detail": "签名正确"
+          },
+          {
+            "id": "C5",
+            "name": "onDetachedFromEngine 里 setMethodCallHandler(null)",
+            "pass": true,
+            "detail": "已解绑"
+          },
+          {
+            "id": "C6",
+            "name": "每条 L2 映射在自身分支内留下语义差异 TODO(bridge)",
+            "pass": true,
+            "detail": "无 L2 映射"
+          },
+          {
+            "id": "C7",
+            "name": "每条映射都带 confidence",
+            "pass": true,
+            "detail": "1/1 带 confidence"
+          },
+          {
+            "id": "C8",
+            "name": "L3 缺口抛 UnimplementedError 且带 capability 名",
+            "pass": true,
+            "detail": "1 条缺口，带 capability 的抛错 1 处"
+          },
+          {
+            "id": "C9",
+            "name": "ArkTS 语法可被解析（DevEco 内置 TS parser）",
+            "pass": true,
+            "detail": "0 个顶层语句，0 个语法错误"
+          },
+          {
+            "id": "C10",
+            "name": "提取到通道时，方法级映射不得为空",
+            "pass": true,
+            "detail": "1 个通道 / 1 条映射"
+          }
+        ],
+        "failures": []
+      },
+      "written": []
+    },
+    {
+      "package": "flutter_install_referrer",
+      "type": "T3",
+      "protocol": "curated-adapter",
+      "ok": true,
+      "asset": {
+        "manifestPath": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/flutter_install_referrer/2.1.1/manifest.json",
+        "files": [
+          "ohos/index.ets",
+          "ohos/oh-package.json5",
+          "ohos/hvigorfile.ts",
+          "ohos/build-profile.json5",
+          "ohos/src/main/module.json5",
+          "ohos/src/main/ets/components/plugin/InstallReferrerPlugin.ets"
+        ],
+        "verified": {
+          "device": "HarmonyOS 7.0.0.109 (API 26) ohos-arm64",
+          "evidence": "benchmarks/results/bench-20261125-l1_ollama/l1_ollama/e2e-probe.json"
+        },
+        "notes": "OHOS 无 Android install-referrer：返回 manually/debug 等价事实，避免 MissingPluginException 让页面构建失败"
+      },
+      "error": null
+    },
+    {
+      "package": "flutter_plugin_android_lifecycle",
+      "type": "T3",
+      "protocol": "degraded-stub",
+      "ok": false,
+      "error": "T3 但未从插件 Dart 源码提取到 MethodChannel/EventChannel，无法生成可注册的降级桩",
+      "surface": {
+        "channels": [],
+        "nativeCalls": 0
+      }
+    },
+    {
+      "package": "image_picker",
+      "type": "T2",
+      "protocol": "needs-ohos-package",
+      "ok": false,
+      "action": {
+        "op": "create-ohos-implementation-package",
+        "dependency": "image_picker_ohos",
+        "note": "新建 image_picker_ohos 实现插件，并在主包 image_picker 的 pubspec 增加 platforms.ohos.default_package；不能把桥接生成到联邦主包"
+      },
+      "error": "联邦 hub：需新建 image_picker_ohos 实现包并 patch 主包 pubspec；不能在主包生成桥接"
+    }
+  ],
+  "surface": {
+    "packages": [
+      {
+        "package": "volume_controller-3.7.1",
+        "roots": [
+          "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/volume_controller-3.7.1"
+        ],
+        "channels": [],
+        "nativeCalls": [
+          {
+            "platform": "android",
+            "line": 9,
+            "api": "Build.VERSION.SDK_INT",
+            "text": "private val sdkInt: Int = Build.VERSION.SDK_INT,",
+            "file": "android/src/main/kotlin/com/kurenai7968/volume_controller/VolumeController.kt"
+          },
+          {
+            "platform": "android",
+            "line": 60,
+            "api": "Build.VERSION_CODES.M",
+            "text": "return sdkInt >= Build.VERSION_CODES.M",
+            "file": "android/src/main/kotlin/com/kurenai7968/volume_controller/VolumeController.kt"
+          },
+          {
+            "platform": "android",
+            "line": 23,
+            "api": "getSystemService(Context.AUDIO_SERVICE)",
+            "text": "val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager",
+            "file": "android/src/main/kotlin/com/kurenai7968/volume_controller/VolumeControllerPlugin.kt"
+          },
+          {
+            "platform": "android",
+            "line": 58,
+            "api": "Build.VERSION.SDK_INT",
+            "text": "if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {",
+            "file": "android/src/main/kotlin/com/kurenai7968/volume_controller/VolumeListener.kt"
+          }
+        ],
+        "permissions": [],
+        "filesScanned": {
+          "dart": 3,
+          "native": 6
+        },
+        "scannedDirs": [
+          "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/volume_controller-3.7.1"
+        ],
+        "federatedHub": null
+      },
+      {
+        "package": "dynamic_color-1.9.0",
+        "roots": [
+          "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/dynamic_color-1.9.0"
+        ],
+        "channels": [
+          {
+            "name": "io.material.plugins/dynamic_color",
+            "kind": "MethodChannel",
+            "chanClass": "OptionalMethodChannel",
+            "file": "lib/src/dynamic_color_plugin.dart",
+            "line": 9,
+            "methods": [
+              "getCorePalette",
+              "getAccentColor"
+            ],
+            "dartInterpolatedSuffix": ""
+          }
+        ],
+        "nativeCalls": [
+          {
+            "platform": "android",
+            "line": 48,
+            "api": "Build.VERSION_CODES.S",
+            "text": "@RequiresApi(Build.VERSION_CODES.S)",
+            "file": "android/src/main/kotlin/io/material/plugins/dynamic_color/DynamicColorPlugin.kt"
+          }
+        ],
+        "permissions": [],
+        "filesScanned": {
+          "dart": 5,
+          "native": 2
+        },
+        "scannedDirs": [
+          "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/dynamic_color-1.9.0"
+        ],
+        "federatedHub": null
+      },
+      {
+        "package": "speech_to_text",
+        "curatedAdapter": true
+      },
+      {
+        "package": "flutter_displaymode-0.6.0",
+        "roots": [
+          "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_displaymode-0.6.0"
+        ],
+        "channels": [
+          {
+            "name": "flutter_display_mode",
+            "kind": "MethodChannel",
+            "chanClass": "MethodChannel",
+            "file": "lib/src/flutter_display_mode.dart",
+            "line": 10,
+            "methods": [
+              "setPreferredMode"
+            ],
+            "dartInterpolatedSuffix": ""
+          }
+        ],
+        "nativeCalls": [
+          {
+            "platform": "android",
+            "line": 42,
+            "api": "Build.VERSION.SDK_INT",
+            "text": "if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {",
+            "file": "android/src/main/java/com/ajinasokan/flutterdisplaymode/DisplayModePlugin.java"
+          },
+          {
+            "platform": "android",
+            "line": 73,
+            "api": "Build.VERSION.SDK_INT",
+            "text": "if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {",
+            "file": "android/src/main/java/com/ajinasokan/flutterdisplaymode/DisplayModePlugin.java"
+          },
+          {
+            "platform": "android",
+            "line": 76,
+            "api": "getSystemService(Context.WINDOW_SERVICE)",
+            "text": "final WindowManager windowManager = (WindowManager) activity.getSystemService(Context.WINDOW_SERVICE);",
+            "file": "android/src/main/java/com/ajinasokan/flutterdisplaymode/DisplayModePlugin.java"
+          },
+          {
+            "platform": "android",
+            "line": 81,
+            "api": "Build.VERSION_CODES.M",
+            "text": "@RequiresApi(api = Build.VERSION_CODES.M)",
+            "file": "android/src/main/java/com/ajinasokan/flutterdisplaymode/DisplayModePlugin.java"
+          },
+          {
+            "platform": "android",
+            "line": 92,
+            "api": "Build.VERSION_CODES.M",
+            "text": "@RequiresApi(api = Build.VERSION_CODES.M)",
+            "file": "android/src/main/java/com/ajinasokan/flutterdisplaymode/DisplayModePlugin.java"
+          },
+          {
+            "platform": "android",
+            "line": 109,
+            "api": "Build.VERSION_CODES.M",
+            "text": "@RequiresApi(api = Build.VERSION_CODES.M)",
+            "file": "android/src/main/java/com/ajinasokan/flutterdisplaymode/DisplayModePlugin.java"
+          },
+          {
+            "platform": "android",
+            "line": 114,
+            "api": "Build.VERSION_CODES.M",
+            "text": "@RequiresApi(api = Build.VERSION_CODES.M)",
+            "file": "android/src/main/java/com/ajinasokan/flutterdisplaymode/DisplayModePlugin.java"
+          },
+          {
+            "platform": "android",
+            "line": 144,
+            "api": "Build.VERSION_CODES.M",
+            "text": "@RequiresApi(api = Build.VERSION_CODES.M)",
+            "file": "android/src/main/java/com/ajinasokan/flutterdisplaymode/DisplayModePlugin.java"
+          }
+        ],
+        "permissions": [],
+        "filesScanned": {
+          "dart": 3,
+          "native": 2
+        },
+        "scannedDirs": [
+          "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_displaymode-0.6.0"
+        ],
+        "federatedHub": null
+      },
+      {
+        "package": "flutter_install_referrer",
+        "curatedAdapter": true
+      }
+    ]
+  },
+  "notSupportedCodes": []
+}

@@ -1,0 +1,50 @@
+{
+  "schema": "flutter-ohos-expert/adapter-asset@1",
+  "package": "speech_to_text",
+  "version": "7.5.0",
+  "kind": "ohos-bridge",
+  "capability": "speech_to_text",
+  "pluginPlatforms": {
+    "ohos": {
+      "package": "com.csdcorp.speech_to_text",
+      "pluginClass": "SpeechToTextPlugin"
+    }
+  },
+  "files": [
+    {
+      "path": "ohos/index.ets",
+      "sha256": "5ed3399f499c0144bbd02022730a7dced995366f27d6d19869c5c359c7d009a8",
+      "bytes": 121
+    },
+    {
+      "path": "ohos/oh-package.json5",
+      "sha256": "cfa3f6ffe5cf45285016e4612011b22ce9da329e0adaa00757b18e1135ac52ad",
+      "bytes": 325
+    },
+    {
+      "path": "ohos/hvigorfile.ts",
+      "sha256": "92ff4d030c41710517bfc5188f9d64d431cd747129032084da3c892d19e359ce",
+      "bytes": 160
+    },
+    {
+      "path": "ohos/build-profile.json5",
+      "sha256": "2fce80329ac6b6f805f8fd9640031fb67739de2e4e7362c0816e870cdfe189d3",
+      "bytes": 109
+    },
+    {
+      "path": "ohos/src/main/module.json5",
+      "sha256": "87a898947f38cb120c07c98af5060b36c4e211c8be21ab66f91ada45b158e7cb",
+      "bytes": 130
+    },
+    {
+      "path": "ohos/src/main/ets/components/plugin/SpeechToTextPlugin.ets",
+      "sha256": "62902216ba2b9fe0d6166a97a3b98b066a0bf5f3afcfb6f60982f7ae236761f0",
+      "bytes": 3063
+    }
+  ],
+  "notes": "locales 读系统语言；initialize/stop/cancel 成功应答；listen 等未迁移能力返回可诊断 UnimplementedError",
+  "verified": {
+    "device": "HarmonyOS 7.0.0.109 (API 26) ohos-arm64",
+    "evidence": "benchmarks/results/bench-20261125-l1_ollama/l1_ollama/e2e-probe.json"
+  }
+}

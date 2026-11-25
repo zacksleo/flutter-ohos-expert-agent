@@ -1,0 +1,38 @@
+schema: flutter-ohos-expert/capability-family@1
+family: media.image-picker
+canonical: media
+aliases:
+  - image-picker
+  - photo-picker
+flutter_packages:
+  - image_picker
+flutter_need: "image_picker —— 从相册选择图片/视频、调用相机拍照录像，并按 maxWidth/maxHeight/imageQuality 缩放压缩"
+ohos:
+  - module: file.photoAccessHelper
+    kit: MediaLibraryKit
+    syscap: SystemCapability.FileManagement.PhotoAccessHelper.Core
+    note: "PhotoViewPicker + PhotoSelectOptions（IMAGE_TYPE / VIDEO_TYPE / MIXED_TYPE），返回 uri 列表；系统选择器无需申请读媒体权限"
+  - module: multimedia.cameraPicker
+    kit: CameraKit
+    syscap: SystemCapability.Multimedia.Camera.Core
+    note: "cameraPicker.pick(context, [PHOTO|VIDEO], PickerProfile)，拍照录像走系统相机 UI"
+  - module: multimedia.camera
+    kit: CameraKit
+    syscap: SystemCapability.Multimedia.Camera.Core
+    note: "CameraPosition.CAMERA_POSITION_BACK / FRONT，用于指定前后置摄像头"
+  - module: multimedia.image
+    kit: ImageKit
+    syscap: SystemCapability.Multimedia.Image.ImageSource
+    note: "createImageSource(fd) + getImageInfo，读取原图尺寸后计算缩放目标"
+evidence:
+  kind: code
+  detail:
+    - "image_picker_harmonyos-1.2.4/ohos/src/main/ets/plugin/ImagePickerDelegate.ets:29 → import { photoAccessHelper } from '@kit.MediaLibraryKit'；:48 → new photoAccessHelper.PhotoViewPicker()；:137 → photoPicker.select(photoSelectOptions)"
+    - "同文件 :28 → import { cameraPicker, camera } from '@kit.CameraKit'；:274 / :358 → cameraPicker.pick(context, [VIDEO|PHOTO], pickerProfile)"
+    - "同目录 ImageResizer.ets:41 → image.createImageSource(imageFile.fd)；:130 → image.createImagePacker()"
+    - "同目录 ImagePickerUtils.ets:52 → atManager.requestPermissionsFromUser(context, ['ohos.permission.CAMERA'])"
+    - "api-index/by-module.json: file.photoAccessHelper / multimedia.cameraPicker / multimedia.camera / multimedia.image syscap 全部命中"
+confidence: high
+gaps:
+  - "相机路径需要宿主 module.json5 声明 ohos.permission.CAMERA 且运行时动态申请；仅相册选择不需要"
+  - "本族已验证构建与插件注册；图片选择/拍照的端到端交互仍需在真机上逐路径点击验证"

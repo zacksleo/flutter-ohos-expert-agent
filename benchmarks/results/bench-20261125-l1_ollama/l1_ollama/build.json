@@ -1,6 +1,6 @@
 {
   "schema": "flutter-ohos-expert/build@1",
-  "generatedAt": "2026-11-25T01:30:23.558Z",
+  "generatedAt": "2026-11-25T11:17:01.517Z",
   "platform": {
     "platform": "openharmony",
     "arch": "arm64",
@@ -12,28 +12,28 @@
     "emulatorSupported": false,
     "emulatorNote": null
   },
-  "project": "<repo>/benchmarks/_cache/l1_ollama",
+  "project": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama",
   "mode": "release",
   "targetPlatform": null,
   "dryRun": false,
   "tools": {
     "flutter": {
-      "command": "<flutter-ohos>/bin/flutter",
+      "command": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter",
       "resolved": true,
       "source": "PATH"
     },
     "ohpm": {
-      "command": "<home>/command-line-tools/ohpm/bin/ohpm",
+      "command": "/storage/Users/currentUser/command-line-tools/ohpm/bin/ohpm",
       "resolved": true
     }
   },
   "buildSdkHome": {
-    "path": "<home>/command-line-tools/sdk",
+    "path": "/storage/Users/currentUser/command-line-tools/sdk",
     "source": "env:DEVECO_SDK_HOME"
   },
-  "flutterVersion": "Flutter 3.50.0+ohos-1.3.2 • channel [user-branch] • <flutter-fork>\nFramework • revision efa62dbe3b (6 days ago) • 2026-11-19 08:01:58 +0800\nEngine • hash bf601093ad255aaf5c6d0fc5c4f9acfa60943b2a (revision 371f77202a) (15 days ago) • 2026-11-09 15:57:36.000Z\nTools • Dart 3.14.0 • DevTools 2.61.0",
+  "flutterVersion": "Flutter 3.50.0+ohos-1.3.2 • channel [user-branch] • git@atomgit.com:oh-flutter/flutter_flutter.git\nFramework • revision efa62dbe3b (6 days ago) • 2026-11-19 08:01:58 +0800\nEngine • hash bf601093ad255aaf5c6d0fc5c4f9acfa60943b2a (revision 371f77202a) (15 days ago) • 2026-11-09 15:57:36.000Z\nTools • Dart 3.14.0 • DevTools 2.61.0",
   "sdk": {
-    "root": "<home>/command-line-tools/sdk",
+    "root": "/storage/Users/currentUser/command-line-tools/sdk",
     "hitLayer": "PATH 反推（hvigorw 上溯）"
   },
   "summary": {
@@ -54,10 +54,10 @@
       "title": "flutter pub get",
       "status": "pass",
       "critical": true,
-      "detail": "exit=0，耗时 3.6s",
-      "evidence": "$ <flutter-ohos>/bin/flutter pub get\nexit=0\nstdout: Resolving dependencies...\nDownloading packages...\n  cross_file 0.3.5+5 (0.4.0 available)\n  diffutil_dart 4.0.1 (5.0.0 available)\n  duration_picker 1.3.0 (2.0.0 available)\n  dynamic_color 1.9.0 (2.1.0 available)\n  equatable 2.1.0 (3.0.0 available)\n  file_picker 8.3.7 (13.4.1 available)\n  flutter_chat_ui 1.6.15 (2.12.0 available)\n  flutter_displaymode 0.6.0 (0.7.0 available)\n  flutter_install_referrer 2.1.1 (3.0.1 available)\n  flutter_link_previewer 3.2.2 (4.2.1 available)\n  flutter_lints 4.0.0 (6.0.0 available)\n  flutter_markdown 0.7.7+1 (discontinued replaced by flutter_markdown_plus)\n  lints 4.0.0 (6.1.0 available)\n  material_color_utilities 0.13.0 (0.13.1 available)\n  ollama_dart 0.2.5 (5.0.0 available)\n  package_info_plus 8.3.1 (10.2.2 available)\n  package_info_plus_platform_interface 3.2.1 (4.1.0 available)\n  permission_handler 11.4.0 (13.0.2 available)\n  permission_handler_android 12.1.0 (14.1.1 available)\n  smooth_page_indicator 1.2.1 (3.0.0 available)\n  test_api 0.7.14 (0.7.15 available)\n! win32 5.15.0 (overridden) (6.4.0 available)\nGot dependencies!\n1 package is discontinued.\n21 packages have newer versions incompatible with dependency constraints.\nTry `flutter pub outdated` for more information.\nstderr: Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n--- 完整输出尾部 ---\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n",
+      "detail": "exit=0，耗时 4.4s",
+      "evidence": "$ /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter pub get\nexit=0\nstdout: Resolving dependencies...\nDownloading packages...\n  cross_file 0.3.5+5 (0.4.0 available)\n  diffutil_dart 4.0.1 (5.0.0 available)\n  duration_picker 1.3.0 (2.0.0 available)\n  dynamic_color 1.9.0 (2.1.0 available)\n  equatable 2.1.0 (3.0.0 available)\n  file_picker 8.3.7 (13.4.1 available)\n  flutter_chat_ui 1.6.15 (2.12.0 available)\n  flutter_displaymode 0.6.0 (0.7.0 available)\n  flutter_install_referrer 2.1.1 (3.0.1 available)\n  flutter_link_previewer 3.2.2 (4.2.1 available)\n  flutter_lints 4.0.0 (6.0.0 available)\n  flutter_markdown 0.7.7+1 (discontinued replaced by flutter_markdown_plus)\n  lints 4.0.0 (6.1.0 available)\n  material_color_utilities 0.13.0 (0.13.1 available)\n  ollama_dart 0.2.5 (5.0.0 available)\n  package_info_plus 8.3.1 (10.2.2 available)\n  package_info_plus_platform_interface 3.2.1 (4.1.0 available)\n  permission_handler 11.4.0 (13.0.2 available)\n  permission_handler_android 12.1.0 (14.1.1 available)\n  smooth_page_indicator 1.2.1 (3.0.0 available)\n  test_api 0.7.14 (0.7.15 available)\n! win32 5.15.0 (overridden) (6.4.0 available)\nGot dependencies!\n1 package is discontinued.\n21 packages have newer versions incompatible with dependency constraints.\nTry `flutter pub outdated` for more information.\nstderr: Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n--- 完整输出尾部 ---\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n",
       "autofix": null,
-      "durationMs": 3575,
+      "durationMs": 4371,
       "substitutes": [],
       "nextActions": []
     },
@@ -67,10 +67,10 @@
       "title": "har 归集确认（flutter.har / flutter_embedding.har 可解析）",
       "status": "pass",
       "critical": true,
-      "detail": "1 个 har：flutter.har(188 项)；ohpm 模块：oh_modules/.ohpm/@ohos+flutter_ohos@b1af+9sakxbqbaajydmq0hfsqdrljtb1g9zkgci7c0o=/oh_modules/@ohos/flutter_ohos、entry/oh_modules/@ohos/flutter_ohos",
+      "detail": "1 个 har：flutter.har(188 项)；ohpm 模块：oh_modules/.ohpm/@ohos+flutter_ohos@68u+3ktk+1ee+ciyszi7pkfrezu2d8hz1qyx1km0ow4=/oh_modules/@ohos/flutter_ohos、entry/oh_modules/@ohos/flutter_ohos",
       "evidence": "har 模块含 oh-package.json5 + src，可被 hvigor 解析",
       "autofix": null,
-      "durationMs": 173,
+      "durationMs": 181,
       "substitutes": [],
       "nextActions": []
     },
@@ -80,10 +80,10 @@
       "title": "依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）",
       "status": "pass",
       "critical": true,
-      "detail": "预检通过：⚠ file_picker_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ file_selector_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ package_info_plus_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ permission_handler_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ shared_preferences_ohos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ url_launcher_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；根提供者已生效：ohos/har/flutter.har + ohpm 本地装入 @ohos+flutter_ohos@b1af+9sakxbqbaajydmq0hfsqdrljtb1g9zkgci7c0o=（4 个插件共享该 har，不需要各自再带一份）；检查了 6 个插件 har 依赖：file_picker_ohos(缺失)、file_selector_ohos(缺失)、package_info_plus_ohos(缺失)、permission_handler_ohos(缺失)、shared_preferences_ohos(缺失)、url_launcher_ohos(缺失)；⚠ 1 个插件的 ArkTS import @ohos/flutter_ohos 但 oh-package.json5 未声明依赖（flutter_tts_ohos）：本次靠工程级 oh_modules 透传编译通过，换工程结构/独立发布会找不到模块（P-27）；声明上限 4.0 ≥ 实际 Dart 3.14",
-      "evidence": "⚠ file_picker_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n⚠ file_selector_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n⚠ package_info_plus_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n⚠ permission_handler_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n⚠ shared_preferences_ohos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n⚠ url_launcher_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n根提供者已生效：ohos/har/flutter.har + ohpm 本地装入 @ohos+flutter_ohos@b1af+9sakxbqbaajydmq0hfsqdrljtb1g9zkgci7c0o=（4 个插件共享该 har，不需要各自再带一份）\n检查了 6 个插件 har 依赖：file_picker_ohos(缺失)、file_selector_ohos(缺失)、package_info_plus_ohos(缺失)、permission_handler_ohos(缺失)、shared_preferences_ohos(缺失)、url_launcher_ohos(缺失)\n⚠ 1 个插件的 ArkTS import @ohos/flutter_ohos 但 oh-package.json5 未声明依赖（flutter_tts_ohos）：本次靠工程级 oh_modules 透传编译通过，换工程结构/独立发布会找不到模块（P-27）\n声明上限 4.0 ≥ 实际 Dart 3.14",
+      "detail": "预检通过：⚠ file_picker_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ file_selector_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ flutter_install_referrer 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ image_picker_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ integration_test 的 oh-package 声明 file:har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ package_info_plus_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ permission_handler_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ shared_preferences_ohos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ speech_to_text 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ url_launcher_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；根提供者已生效：ohos/har/flutter.har + ohpm 本地装入 @ohos+flutter_ohos@68u+3ktk+1ee+ciyszi7pkfrezu2d8hz1qyx1km0ow4=（4 个插件共享该 har，不需要各自再带一份）；检查了 10 个插件 har 依赖：file_picker_ohos(缺失)、file_selector_ohos(缺失)、flutter_install_referrer(缺失)、image_picker_harmonyos(缺失)、integration_test(缺失)、package_info_plus_ohos(缺失)、permission_handler_ohos(缺失)、shared_preferences_ohos(缺失)、speech_to_text(缺失)、url_launcher_ohos(缺失)；⚠ 4 个插件的 ArkTS import @ohos/flutter_ohos 但 oh-package.json5 未声明依赖（dynamic_color、flutter_displaymode、flutter_tts_ohos、volume_controller）：本次靠工程级 oh_modules 透传编译通过，换工程结构/独立发布会找不到模块（P-27）；声明上限 4.0 ≥ 实际 Dart 3.14",
+      "evidence": "⚠ file_picker_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n⚠ file_selector_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n⚠ flutter_install_referrer 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n⚠ image_picker_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n⚠ integration_test 的 oh-package 声明 file:har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n⚠ package_info_plus_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n⚠ permission_handler_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n⚠ shared_preferences_ohos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n⚠ speech_to_text 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n⚠ url_launcher_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n根提供者已生效：ohos/har/flutter.har + ohpm 本地装入 @ohos+flutter_ohos@68u+3ktk+1ee+ciyszi7pkfrezu2d8hz1qyx1km0ow4=（4 个插件共享该 har，不需要各自再带一份）\n检查了 10 个插件 har 依赖：file_picker_ohos(缺失)、file_selector_ohos(缺失)、flutter_install_referrer(缺失)、image_picker_harmonyos(缺失)、integration_test(缺失)、package_info_plus_ohos(缺失)、permission_handler_ohos(缺失)、shared_preferences_ohos(缺失)、speech_to_text(缺失)、url_launcher_ohos(缺失)\n⚠ 4 个插件的 ArkTS import @ohos/flutter_ohos 但 oh-package.json5 未声明依赖（dynamic_color、flutter_displaymode、flutter_tts_ohos、volume_controller）：本次靠工程级 oh_modules 透传编译通过，换工程结构/独立发布会找不到模块（P-27）\n声明上限 4.0 ≥ 实际 Dart 3.14",
       "autofix": null,
-      "durationMs": 183,
+      "durationMs": 211,
       "substitutes": [],
       "nextActions": []
     },
@@ -93,10 +93,10 @@
       "title": "ohpm install",
       "status": "pass",
       "critical": false,
-      "detail": "exit=0，耗时 1.7s",
-      "evidence": "$ <home>/command-line-tools/ohpm/bin/ohpm install --all\nexit=0\nstdout: ohpm INFO: remove useless folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/oh_modules/.ohpm/@ohos+flutter_ohos@b1af+9sakxbqbaajydmq0hfsqdrljtb1g9zkgci7c0o=\"\nohpm INFO: remove useless folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/oh_modules/.ohpm/flutter_native_arm64_v8a@v2bj2yvp1luqipwmn+zxhnwtrz7lbgmvbezfjvenipw=\"\nohpm INFO: remove useless folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/@ohos/flutter_ohos\"\nohpm INFO: delete useless empty folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/@ohos\"\nohpm INFO: remove useless folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/file_picker_ohos\"\nohpm INFO: remove useless folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/file_selector_ohos\"\nohpm INFO: remove useless folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/flutter_native_arm64_v8a\"\nohpm INFO: remove useless folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/flutter_tts_ohos\"\nohpm INFO: remove useless folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/package_info_plus_ohos\"\nohpm INFO: remove useless folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/permission_handler_ohos\"\nohpm INFO: remove useless folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/shared_preferences_ohos\"\nohpm INFO: remove useless folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/url_launcher_ohos\"\n\u001b[32minstall completed in 0s 199ms\u001b[39m\n--- 完整输出尾部 ---\nohpm INFO: remove useless folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/oh_modules/.ohpm/@ohos+flutter_ohos@b1af+9sakxbqbaajydmq0hfsqdrljtb1g9zkgci7c0o=\"\nohpm INFO: remove useless folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/oh_modules/.ohpm/flutter_native_arm64_v8a@v2bj2yvp1luqipwmn+zxhnwtrz7lbgmvbezfjvenipw=\"\nohpm INFO: remove useless folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/@ohos/flutter_ohos\"\nohpm INFO: delete useless empty folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/@ohos\"\nohpm INFO: remove useless folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/file_picker_ohos\"\nohpm INFO: remove useless folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/file_selector_ohos\"\nohpm INFO: remove useless folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/flutter_native_arm64_v8a\"\nohpm INFO: remove useless folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/flutter_tts_ohos\"\nohpm INFO: remove useless folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/package_info_plus_ohos\"\nohpm INFO: remove useless folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/permission_handler_ohos\"\nohpm INFO: remove useless folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/shared_preferences_ohos\"\nohpm INFO: remove useless folder succeed: \"<repo>/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/url_launcher_ohos\"\n\u001b[32minstall completed in 0s 199ms\u001b[39m\n",
+      "detail": "exit=0，耗时 1.9s",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/ohpm/bin/ohpm install --all\nexit=0\nstdout: ohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/oh_modules/.ohpm/@ohos+flutter_ohos@68u+3ktk+1ee+ciyszi7pkfrezu2d8hz1qyx1km0ow4=\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/oh_modules/.ohpm/flutter_native_arm64_v8a@xtyq5ifixlreunmcdfjrzsubiglgymt0vpwkzoogw5g=\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/@ohos/flutter_ohos\"\nohpm INFO: delete useless empty folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/@ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/dynamic_color\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/file_picker_ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/file_selector_ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/flutter_displaymode\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/flutter_install_referrer\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/flutter_native_arm64_v8a\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/flutter_tts_ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/image_picker_harmonyos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/integration_test\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/package_info_plus_ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/permission_handler_ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/shared_preferences_ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/speech_to_text\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/url_launcher_ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/volume_controller\"\n\u001b[32minstall completed in 0s 210ms\u001b[39m\n--- 完整输出尾部 ---\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/oh_modules/.ohpm/@ohos+flutter_ohos@68u+3ktk+1ee+ciyszi7pkfrezu2d8hz1qyx1km0ow4=\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/oh_modules/.ohpm/flutter_native_arm64_v8a@xtyq5ifixlreunmcdfjrzsubiglgymt0vpwkzoogw5g=\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/@ohos/flutter_ohos\"\nohpm INFO: delete useless empty folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/@ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/dynamic_color\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/file_picker_ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/file_selector_ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/flutter_displaymode\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/flutter_install_referrer\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/flutter_native_arm64_v8a\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/flutter_tts_ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/image_picker_harmonyos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/integration_test\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/package_info_plus_ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/permission_handler_ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/shared_preferences_ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/speech_to_text\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/url_launcher_ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/volume_controller\"\n\u001b[32minstall completed in 0s 210ms\u001b[39m\n",
       "autofix": null,
-      "durationMs": 1744,
+      "durationMs": 1919,
       "substitutes": [],
       "nextActions": []
     },
@@ -106,10 +106,10 @@
       "title": "flutter build hap（含 --no-tree-shake-icons）",
       "status": "pass",
       "critical": true,
-      "detail": "exit=0，耗时 28.0s",
-      "evidence": "$ <flutter-ohos>/bin/flutter build hap --release --no-tree-shake-icons\nexit=0\nstdout: start hap build...\nRunning Hvigor task assembleHap...                              \nWrote auto-signing config \"default\" into <repo>/benchmarks/_cache/l1_ollama/ohos/build-profile.json5\nAuto-signing: existing signing material is still valid.\nRunning Hvigor task assembleHap...                                 24.0s\n✓ Built build/ohos/hap/entry-default-signed.hap (31.4MB).\nstderr: Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n--- 完整输出尾部 ---\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n",
+      "detail": "exit=0，耗时 36.4s",
+      "evidence": "$ /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter build hap --release --no-tree-shake-icons\nexit=0\nstdout: start hap build...\nRunning Hvigor task assembleHap...                              \nWrote auto-signing config \"default\" into /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/ohos/build-profile.json5\nAuto-signing: existing signing material is still valid.\nRunning Hvigor task assembleHap...                                 32.0s\n✓ Built build/ohos/hap/entry-default-signed.hap (31.5MB).\nstderr: Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n--- 完整输出尾部 ---\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n",
       "autofix": null,
-      "durationMs": 28020,
+      "durationMs": 36363,
       "substitutes": [],
       "nextActions": []
     },
@@ -119,10 +119,10 @@
       "title": "hap 产物存在性",
       "status": "pass",
       "critical": true,
-      "detail": "1 个产物（1 个已签）：build/ohos/hap/entry-default-signed.hap(30620KB,已签)",
-      "evidence": "<repo>/benchmarks/_cache/l1_ollama/build/ohos/hap/entry-default-signed.hap",
+      "detail": "1 个产物（1 个已签）：build/ohos/hap/entry-default-signed.hap(30724KB,已签)",
+      "evidence": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/build/ohos/hap/entry-default-signed.hap",
       "autofix": null,
-      "durationMs": 27,
+      "durationMs": 35,
       "substitutes": [],
       "nextActions": []
     },
@@ -133,9 +133,9 @@
       "status": "pass",
       "critical": false,
       "detail": "可解析，49 个条目",
-      "evidence": "$ unzip -l <repo>/benchmarks/_cache/l1_ollama/build/ohos/hap/entry-default-signed.hap\nexit=0\nstdout: Archive:  <repo>/benchmarks/_cache/l1_ollama/build/ohos/hap/entry-default-signed.hap\n  Length      Date    Time    Name\n---------  ---------- -----   ----\n   902804  01-00-1980 00:00   ets/modules.abc\n  7767000  01-00-1980 00:00   libs/arm64-v8a/libapp.so\n 18422296  01-00-1980 00:00   libs/arm64-v8a/libflutter.so\n     1423  01-00-1980 00:00   module.json\n      575  01-00-1980 00:00   pack.info",
+      "evidence": "$ unzip -l /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/build/ohos/hap/entry-default-signed.hap\nexit=0\nstdout: Archive:  /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/build/ohos/hap/entry-default-signed.hap\n  Length      Date    Time    Name\n---------  ---------- -----   ----\n   992092  01-00-1980 00:00   ets/modules.abc\n  7783384  01-00-1980 00:00   libs/arm64-v8a/libapp.so\n 18422296  01-00-1980 00:00   libs/arm64-v8a/libflutter.so\n     1423  01-00-1980 00:00   module.json\n      575  01-00-1980 00:00   pack.info",
       "autofix": null,
-      "durationMs": 23,
+      "durationMs": 26,
       "substitutes": [],
       "nextActions": []
     },
@@ -146,7 +146,7 @@
       "status": "pass",
       "critical": false,
       "detail": "产物清单写入 .flutter-ohos/build-artifacts.json",
-      "evidence": "<repo>/benchmarks/_cache/l1_ollama/.flutter-ohos/build-artifacts.json",
+      "evidence": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/.flutter-ohos/build-artifacts.json",
       "autofix": null,
       "durationMs": 3,
       "substitutes": [],
@@ -158,37 +158,37 @@
       "id": "S1",
       "name": "flutter pub get",
       "status": "pass",
-      "detail": "exit=0，耗时 3.6s"
+      "detail": "exit=0，耗时 4.4s"
     },
     {
       "id": "S2",
       "name": "har 归集确认（flutter.har / flutter_embedding.har 可解析）",
       "status": "pass",
-      "detail": "1 个 har：flutter.har(188 项)；ohpm 模块：oh_modules/.ohpm/@ohos+flutter_ohos@b1af+9sakxbqbaajydmq0hfsqdrljtb1g9zkgci7c0o=/oh_modules/@ohos/flutter_ohos、entry/oh_modules/@ohos/flutter_ohos"
+      "detail": "1 个 har：flutter.har(188 项)；ohpm 模块：oh_modules/.ohpm/@ohos+flutter_ohos@68u+3ktk+1ee+ciyszi7pkfrezu2d8hz1qyx1km0ow4=/oh_modules/@ohos/flutter_ohos、entry/oh_modules/@ohos/flutter_ohos"
     },
     {
       "id": "S2b",
       "name": "依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）",
       "status": "pass",
-      "detail": "预检通过：⚠ file_picker_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ file_selector_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ package_info_plus_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ permission_handler_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ shared_preferences_ohos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ url_launcher_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；根提供者已生效：ohos/har/flutter.har + ohpm 本地装入 @ohos+flutter_ohos@b1af+9sakxbqbaajydmq0hfsqdrljtb1g9zkgci7c0o=（4 个插件共享该 har，不需要各自再带一份）；检查了 6 个插件 har 依赖：file_picker_ohos(缺失)、file_selector_ohos(缺失)、package_info_plus_ohos(缺失)、permission_handler_ohos(缺失)、shared_preferences_ohos(缺失)、url_launcher_ohos(缺失)；⚠ 1 个插件的 ArkTS import @ohos/flutter_ohos 但 oh-package.json5 未声明依赖（flutter_tts_ohos）：本次靠工程级 oh_modules 透传编译通过，换工程结构/独立发布会找不到模块（P-27）；声明上限 4.0 ≥ 实际 Dart 3.14"
+      "detail": "预检通过：⚠ file_picker_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ file_selector_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ flutter_install_referrer 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ image_picker_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ integration_test 的 oh-package 声明 file:har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ package_info_plus_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ permission_handler_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ shared_preferences_ohos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ speech_to_text 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ url_launcher_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；根提供者已生效：ohos/har/flutter.har + ohpm 本地装入 @ohos+flutter_ohos@68u+3ktk+1ee+ciyszi7pkfrezu2d8hz1qyx1km0ow4=（4 个插件共享该 har，不需要各自再带一份）；检查了 10 个插件 har 依赖：file_picker_ohos(缺失)、file_selector_ohos(缺失)、flutter_install_referrer(缺失)、image_picker_harmonyos(缺失)、integration_test(缺失)、package_info_plus_ohos(缺失)、permission_handler_ohos(缺失)、shared_preferences_ohos(缺失)、speech_to_text(缺失)、url_launcher_ohos(缺失)；⚠ 4 个插件的 ArkTS import @ohos/flutter_ohos 但 oh-package.json5 未声明依赖（dynamic_color、flutter_displaymode、flutter_tts_ohos、volume_controller）：本次靠工程级 oh_modules 透传编译通过，换工程结构/独立发布会找不到模块（P-27）；声明上限 4.0 ≥ 实际 Dart 3.14"
     },
     {
       "id": "S3",
       "name": "ohpm install",
       "status": "pass",
-      "detail": "exit=0，耗时 1.7s"
+      "detail": "exit=0，耗时 1.9s"
     },
     {
       "id": "S4",
       "name": "flutter build hap（含 --no-tree-shake-icons）",
       "status": "pass",
-      "detail": "exit=0，耗时 28.0s"
+      "detail": "exit=0，耗时 36.4s"
     },
     {
       "id": "S5",
       "name": "hap 产物存在性",
       "status": "pass",
-      "detail": "1 个产物（1 个已签）：build/ohos/hap/entry-default-signed.hap(30620KB,已签)"
+      "detail": "1 个产物（1 个已签）：build/ohos/hap/entry-default-signed.hap(30724KB,已签)"
     },
     {
       "id": "S6",
@@ -205,9 +205,9 @@
   ],
   "hapArtifacts": [
     {
-      "path": "<repo>/benchmarks/_cache/l1_ollama/build/ohos/hap/entry-default-signed.hap",
+      "path": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama/build/ohos/hap/entry-default-signed.hap",
       "rel": "build/ohos/hap/entry-default-signed.hap",
-      "bytes": 31354420,
+      "bytes": 31461743,
       "signed": true
     }
   ],
@@ -216,7 +216,7 @@
     "name": "构建",
     "open": true,
     "reason": "关键步骤全部通过且产物已签名",
-    "nextAction": "node scripts/verify_device.mjs --project <repo>/benchmarks/_cache/l1_ollama",
+    "nextAction": "node scripts/verify_device.mjs --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_ollama",
     "signedArtifacts": 1,
     "unsignedArtifacts": 0
   }

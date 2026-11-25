@@ -247,6 +247,25 @@ export function degradePackageFailure(pkg, err) {
  *   只查 ②  → 有些插件把原生代码放在别处，或目录名不标准
  *   只查 ③  → 有些插件的通道名是动态拼的，扫不出字面量
  */
+/**
+ * T1「纯 Dart」必查项：包内平台分支（P-152）。
+ *
+ * ★ 旧版正则只有 `Platform.is|TargetPlatform.|defaultTargetPlatform`，
+ *   漏掉 `Platform.operatingSystem` —— 而 system_info2 4.2.0 的**全部** 19 处
+ *   平台分支都是 `switch (Platform.operatingSystem)`，于是判型输出
+ *   "T1 纯 Dart，已检查平台分支（未发现裸分支）"，真机 `UnsupportedError`。
+ *
+ * 漏检方向最危险：结论写的是"已检查"，读的人不会再查。
+ */
+export const RISKY_BRANCH_RE = /Platform\.is|TargetPlatform\.|defaultTargetPlatform|operatingSystem/;
+
+/** switch 形态是硬失败（整包不可用），要与"落到 else"区分开 */
+export const PACKAGE_BREAKING_BRANCH_KINDS = new Set(['switch (Platform.operatingSystem)']);
+
+export function selectRiskyPlatformBranches(branches) {
+  return (branches ?? []).filter((b) => RISKY_BRANCH_RE.test(String(b?.kind ?? '')));
+}
+
 export function hasNativeImplementation(pkg, channels) {
   const reasons = [];
   const platforms = pkg.pluginPlatforms ?? {};
@@ -266,24 +285,20 @@ export function hasNativeImplementation(pkg, channels) {
 /**
  * 适配包版本与主包版本的对齐检查。
  *
- * ★ 这是实跑撞出来的，代价是三项 API 在真机上静默不可用：
+ * ★ 真机对照（同一台 HarmonyOS PC、同一份主包）证明：**版本号没有判别力**。
  *
- *   shared_preferences 2.5.4 依赖的 platform_interface 引入了新的抽象
- *   `SharedPreferencesAsyncPlatform`（对应上层 `SharedPreferencesAsync` API）。
- *   而 pub.dev 上 `shared_preferences_ohos` 的最新稳定版停在 **2.2.0**，
- *   它只实现了旧的 `SharedPreferencesStorePlatform`。
+ *   · battery_plus 7.1.2 + battery_plus_ohos 0.0.3
+ *     → 版本号差一个大版本，适配包 Dart 侧甚至是 0 字节，但 ArkTS 注册了
+ *       同名 MethodChannel，真机 getBatteryLevel=100 / state=full —— 完全可用。
+ *   · shared_preferences 2.5.6 + shared_preferences_ohos 2.2.0
+ *     → minor 落后，旧 API 全绿，新 API `SharedPreferencesAsync` 抛
+ *       "The SharedPreferencesAsyncPlatform instance must be set."。
  *
- *   结果：T0 按"pub.dev 最新稳定版"接上依赖 → 编译通过、旧 API 全对、
- *   新 API 在运行时报 `The SharedPreferencesAsyncPlatform instance must be set.`
- *   —— 这正是本 Skill 声称要消灭的"编译通过、真机不可用"。
- *
- *   对照实测（同一台模拟器，同一份主包）：
- *     · 接 pub.dev 2.2.0          → 22 项里 19 PASS / 3 FAIL
- *     · 接上游 2.5.4 分支          → 22 项全 PASS
- *
- * **判据取 minor 版本比较，不是精确匹配**：适配包通常滞后一两个 patch 仍兼容
- * （url_launcher 6.3.0 对主包 6.3.2 实测全绿），但 minor 落后就意味着
- * platform_interface 的抽象类可能整体缺一代，必须显式提示。
+ * 所以本函数只产出**风险提示**，绝不直接阻断 T0：
+ *   · 同一 major 且 candidate minor 落后 → `aligned:false`（需审计，不可直接断定不可用）
+ *   · major 不同（适配包独立发版的常态）→ `aligned:null`（版本号不可比）
+ *   · 同 major 同 minor → 仅说明版本号未报警，仍需按接口覆盖审计
+ * 真正的判据是 `audit_adapter_surface.mjs` 的接口覆盖 / 通道兼容。
  */
 export function checkAdapterVersionAlignment(mainVersion, candidateVersion) {
   const parse = (v) => {
@@ -295,17 +310,54 @@ export function checkAdapterVersionAlignment(mainVersion, candidateVersion) {
   if (!a || !b) {
     return { aligned: null, reason: 'version-unparsable', warning: null };
   }
-  if (b.major < a.major || (b.major === a.major && b.minor < a.minor)) {
+  if (b.major !== a.major) {
+    return {
+      aligned: null,
+      reason: 'version-series-incomparable',
+      warning: `适配包 ${candidateVersion} 与主包 ${mainVersion} 不在同一版本序列`
+        + '（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。'
+        + '版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：'
+        + '接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。',
+    };
+  }
+  if (b.minor < a.minor) {
     return {
       aligned: false,
-      reason: 'candidate-behind-main',
-      warning: `适配包 ${candidateVersion} 落后于主包 ${mainVersion}：`
-        + '主包可能在更新的 platform_interface 里引入了新的抽象类（如 SharedPreferencesAsyncPlatform），'
-        + '而该适配包尚未实现 —— 表现为编译通过、新 API 运行时抛 "instance must be set"。'
-        + '必须改用与主包版本对齐的适配源（通常是适配仓库对应版本的分支，而非 pub.dev 的最新稳定版）。',
+      reason: 'candidate-in-same-series-behind',
+      warning: `适配包 ${candidateVersion} 在同一 major 系列里落后主包 ${mainVersion} 的 minor：`
+        + '存在"主包新增抽象类、适配包未实现"的风险（真机实例：shared_preferences 2.5.6 + '
+        + 'shared_preferences_ohos 2.2.0 缺 SharedPreferencesAsyncPlatform）。'
+        + '这不是阻断结论 —— 必须跑 scripts/audit_adapter_surface.mjs 确认缺的是哪个接口面。',
     };
   }
   return { aligned: true, reason: 'ok', warning: null };
+}
+
+/**
+ * 识别"鸿蒙适配实现包"（不是主包、也不是其它平台的实现包）。
+ *
+ * 结构证据两条，任一即可：
+ *   · pubspec `plugin.implements: <parent>` 且自身 platforms 含 ohos
+ *   · 包名 `<parent>_ohos`，且 graph 里确实存在 parent、而 parent 自己**不含** ohos
+ *
+ * 之所以要单独判：这类包是阶段 2 的 T0 输入，但旧逻辑把它们当成
+ *   · `plugin-implements` → T-PLAT（"非参与平台的实现包"，完全反了）
+ *   · `main-package-declares-ohos` → "整合式联合插件"（它根本不是主包）
+ * 结果真机可用的适配包被标成"不用管"，排查方向直接跑偏。
+ */
+export function detectOhosAdapter(pkg, packages = []) {
+  const plats = Object.keys(pkg?.pluginPlatforms ?? {});
+  if (!plats.includes('ohos')) return null;
+  const parentName = pkg.pluginImplements
+    ?? (pkg.name && pkg.name.endsWith('_ohos') ? pkg.name.slice(0, -5) : null);
+  if (!parentName) return null;
+  const parent = packages.find((p) => p?.name === parentName);
+  if (!parent) return null;
+  if (parent.pluginPlatforms?.ohos) return null;
+  return {
+    parent: parentName,
+    evidence: pkg.pluginImplements ? 'plugin-implements' : 'name-sibling-parent-without-ohos',
+  };
 }
 
 /**
@@ -313,8 +365,8 @@ export function checkAdapterVersionAlignment(mainVersion, candidateVersion) {
  *
  * **判据只看主包**：
  *   · 主包 platforms 已有 ohos        → integrated-union   加依赖即生效
- *   · 主包是联邦主包但未声明 ohos      → unintegrated-union 要改主包 pubspec
- *   · 主包自带原生目录（非联合插件）    → non-union         要 dependency_overrides
+ *   · 主包是联邦主包但未声明 ohos      → unintegrated-union 宿主 pubspec 加适配包依赖
+ *   · 主包自带原生目录（非联合插件）    → non-union         宿主 pubspec 加适配包依赖（主包不动）
  *
  * 抽成独立函数是为了能被单测直接钉住 —— 这三个形态的处理动作完全不同，
  * 判错一档就会"加了依赖但完全不生效"（T0-a 判成未整合式也一样有害）。
@@ -328,6 +380,23 @@ export function resolveUnionForm(pkg, candidate) {
     return { form: 'unintegrated-union', ownOhos: null, reason: 'federated-hub-without-ohos' };
   }
   return { form: 'non-union', ownOhos: null, reason: 'main-package-has-own-native' };
+}
+
+/**
+ * T0 的接入动作：**只在宿主 pubspec 加适配包依赖**，不改 pub-cache 主包。
+ *
+ * 真机对照（flutter_ohos_plugin_lab）：
+ *   · battery_plus_ohos（非联合）：Dart 侧 0 字节，ArkTS 注册同名 MethodChannel → 可用；
+ *   · url_launcher_ohos（未整合式）：适配包 dartPluginClass 由注册器设平台实例 → 可用。
+ * 旧动作 `override-dependency` 会改写 pub-cache，下一次 pub get 即被覆盖，且真机并不需要。
+ * 抽成函数是为了让单测能钉住"不得回退成 override-dependency"。
+ */
+export function adapterIntegrationAction(form, candidate) {
+  return {
+    op: form === 'integrated-union' ? 'none' : 'patch-main-pubspec',
+    dependency: candidate.name,
+    version: candidate.latest,
+  };
 }
 
 /**
@@ -624,7 +693,7 @@ export function inferPermissions(manifestText, plistText) {
  */
 export async function triagePackage(pkg, ctx) {
   const chain = [];
-  const { graph, opts } = ctx;
+  const { graph, opts, packageEdges } = ctx;
 
   // ── 前置 0：不是"依赖"，不应进入判定 ──
   //
@@ -670,6 +739,39 @@ export async function triagePackage(pkg, ctx) {
       summary: isRoot
         ? 'T-NA 应用工程自身，不参与依赖判定'
         : `T-NA Flutter SDK 内置包（source=sdk），不参与依赖判定`,
+    };
+  }
+
+  // ── 前置 0.4：这是鸿蒙适配实现包 → T0，不是 T-PLAT、也不是"整合式主包" ──
+  const ohosAdapter = detectOhosAdapter(pkg, graph.packages ?? []);
+  if (ohosAdapter) {
+    chain.push({
+      step: 'PRE0.4',
+      question: '这是某个主包的鸿蒙适配实现包吗？',
+      answer: '是',
+      reasons: [
+        `适配包 ${pkg.name} 自身 platforms 含 ohos`,
+        `父包 ${ohosAdapter.parent} 存在于依赖图且自身不含 ohos（证据：${ohosAdapter.evidence}）`,
+        '它正是鸿蒙侧要集成的实现包：按 T0 接入，但必须审计它是否覆盖主包当前版本的全部接口面',
+      ],
+    });
+    return {
+      package: pkg.name,
+      version: pkg.version,
+      type: 'T0',
+      typeLabel: `鸿蒙适配实现包（${ohosAdapter.parent} 的 ohos 实现）`,
+      confidence: 'high',
+      decidedBy: 'ohos-adapter-package',
+      chain,
+      actions: [{
+        op: 'none',
+        note: `保留 ${pkg.name} 依赖；随后跑 scripts/audit_adapter_surface.mjs 校验接口覆盖，`
+          + '不要因包名/版本号落后就跳过',
+      }],
+      gap: null,
+      blockers: [],
+      unresolved: false,
+      summary: `T0 鸿蒙适配实现包 ${pkg.name}（父包 ${ohosAdapter.parent}）`,
     };
   }
 
@@ -827,39 +929,127 @@ export async function triagePackage(pkg, ctx) {
   if (!native.hasNative) {
     // ── T1 纯 Dart ──
     // T1 必须查一件事：Platform.isXxx 裸分支。这是"编译通过、行为错误"的头号成因。
-    const risky = pkgBranches.filter((b) => /Platform\.is|TargetPlatform\.|defaultTargetPlatform/.test(b.kind));
+    const risky = selectRiskyPlatformBranches(pkgBranches);
+    // P-152：switch 无 ohos 分支 → default 抛异常，是"整包不可用"，不是"落到 else"
+    const breaking = risky.filter((b) => PACKAGE_BREAKING_BRANCH_KINDS.has(b.kind));
     chain.push({
       step: 'A→T1',
       question: '（T1 必查例外）包内有没有 Platform.isXxx 裸分支？',
       answer: risky.length ? `有 ${risky.length} 处` : '无',
       reasons: risky.map((b) => `${b.file}:${b.line} ${b.kind}`),
     });
+    // P-153 / P-154：纯 Dart 也要看传递依赖 —— 聚合包"无原生目录"不等于"免适配"。
+    const trans = auditPureDartTransitiveDeps(pkg, {
+      packages: graph.packages ?? [],
+      edges: packageEdges ?? new Map(),
+    });
+    if (trans.desktopFfi.length) {
+      chain.push({
+        step: 'A→T1→FFI',
+        question: '（T1 必查）传递依赖里有没有桌面 FFI？',
+        answer: `有：${trans.desktopFfi.join(', ')}`,
+        reasons: ['桌面 libsqlite3.so 依赖 glibc 加载器 ld-linux-aarch64.so.1，OHOS 加载必失败，应改用 sqflite_ohos 原生实现'],
+      });
+    }
+    if (trans.missingNative.length) {
+      chain.push({
+        step: 'A→T1→DEP',
+        question: '（T1 必查）传递依赖里的原生插件有没有 ohos 实现？',
+        answer: `缺：${trans.missingNative.join(', ')}`,
+        reasons: trans.missingNative.map((n) => `${n}：pluginPlatforms 无 ohos，且图中无 pluginImplements=${n} 的 ohos 子包`),
+      });
+    }
+
+    // P-155：自带预编译 FFI core（isar）——"三处并查皆无"但真机必挂
+    const ffiCore = detectPrebuiltFfiCore(pkg, {
+      packages: graph.packages ?? [],
+      edges: packageEdges ?? new Map(),
+    });
+    if (ffiCore.length) {
+      chain.push({
+        step: 'A→T1→CORE',
+        question: '（T1 必查）包或其传递依赖有没有自带预编译 FFI core？',
+        answer: `有：${ffiCore.join(', ')}`,
+        reasons: ffiCore.map((n) => `${n}：core 为预编译 .so（linux/macos/windows/android/ios），无 ohos_arm64 变体；真机报 Unsupported processor architecture "ohos_arm64"`),
+      });
+    }
+
+    let typeLabel;
+    if (trans.desktopFfi.length) typeLabel = '纯 Dart · 桌面 FFI 不兼容（需换 sqflite_ohos）';
+    else if (ffiCore.length) typeLabel = '纯 Dart · 自带预编译 core 无 ohos_arm64（需自编或换库）';
+    else if (breaking.length) typeLabel = '纯 Dart · 需 fork（平台 switch 缺 ohos）';
+    else if (trans.missingNative.length) typeLabel = '纯 Dart · 需补齐传递依赖（缺 ohos 实现）';
+    else typeLabel = '纯 Dart · 不需鸿蒙化';
+
+    const actions = [];
+    if (risky.length) {
+      actions.push({
+        op: 'add-ohos-branch',
+        // switch 缺 ohos case 是包内逻辑，调用侧补不了 —— 必须 fork 包本身
+        target: breaking.length
+          ? 'fork 包本身：把 ohos 映射到 linux 分支（或给每个 switch 补 case）'
+          : '不改包本身，仅在调用侧补 ohos 分支',
+        sites: risky.map((b) => ({ file: b.file, line: b.line, kind: b.kind })),
+        // 关键：结论必须带"已检查平台分支"这句话，不能只写"纯 Dart"
+        note: breaking.length
+          ? `纯 Dart，已检查平台分支：${breaking.length} 处 switch(Platform.operatingSystem) 缺 ohos case，`
+            + 'ohos 落 default（常见 throw UnsupportedError）→ 必须 fork，把 ohos 映射到 linux 分支'
+          : `纯 Dart，已检查平台分支：发现 ${risky.length} 处裸分支，鸿蒙上会落到 else 分支`,
+        suggestedRewrite:
+          'defaultTargetPlatform == TargetPlatform.ohos（需 ohos 版 SDK）'
+          + ' 或 Platform.operatingSystem == \'ohos\'（保持双 SDK 可编译）',
+      });
+    }
+    if (trans.desktopFfi.length) {
+      actions.push({
+        op: 'replace-desktop-ffi',
+        target: `移除 ${trans.desktopFfi.join('/')}，改用 sqflite_ohos 原生实现`,
+        note: '桌面 FFI 动态库依赖 glibc 加载器，OHOS 不兼容；真机 lab31 sqflite_common_ffi 2.4.7 实测加载 libsqlite3.so 失败',
+      });
+    }
+    if (ffiCore.length) {
+      actions.push({
+        op: 'replace-prebuilt-ffi-core',
+        target: `换掉 ${ffiCore.join(', ')}（无 ohos_arm64 core），或换成可移植存储（sqflite_ohos / hive）`,
+        note: '真机 lab32 isar 3.1.0+1 实测：initializeIsarCore(download:true) 直接抛 Unsupported processor architecture "ohos_arm64"；'
+          + 'core 是随包分发的预编译 so，没有源码构建路径，prepareForCall / 重试都无效',
+      });
+    }
+    if (trans.missingNative.length) {
+      actions.push({
+        op: 'add-transitive-ohos-impl',
+        target: `为传递依赖 ${trans.missingNative.join(', ')} 补 ohos 实现（如 path_provider → path_provider_ohos）`,
+        note: '纯 Dart 聚合包自身无原生代码，但传递依赖是原生插件；缺 ohos 实现会在运行时 MissingPluginException 或静默挂起',
+      });
+    }
+
+    let summary;
+    if (trans.desktopFfi.length) {
+      summary = `T1 纯 Dart，但传递依赖 ${trans.desktopFfi.join(', ')} 为桌面 FFI，OHOS 加载 libsqlite3.so 必失败，需改用 sqflite_ohos`;
+    } else if (ffiCore.length) {
+      summary = `T1 纯 Dart，但 ${ffiCore.join(', ')} 自带预编译 FFI core，无 ohos_arm64 变体（真机 IsarError: Unsupported processor architecture），需自编 core 或换库`;
+    } else if (breaking.length) {
+      summary = `T1 纯 Dart，已检查平台分支（${breaking.length} 处 switch(Platform.operatingSystem) 缺 ohos case，需 fork）`;
+    } else if (trans.missingNative.length) {
+      summary = `T1 纯 Dart，但传递依赖 ${trans.missingNative.join(', ')} 缺 ohos 实现，需补齐（否则运行时 MissingPluginException/挂起）`;
+    } else if (risky.length) {
+      summary = `T1 纯 Dart，已检查平台分支（${risky.length} 处裸分支需补 ohos 分支）`;
+    } else {
+      summary = 'T1 纯 Dart，已检查平台分支（未发现裸分支）';
+    }
+
     return {
       package: pkg.name,
       version: pkg.version,
       type: 'T1',
-      typeLabel: '纯 Dart · 不需鸿蒙化',
-      confidence: risky.length ? 'high' : 'high',
+      typeLabel,
+      confidence: 'high',
       decidedBy: 'three-site-check',
       chain,
-      actions: risky.length
-        ? [{
-          op: 'add-ohos-branch',
-          target: '不改包本身，仅在调用侧补 ohos 分支',
-          sites: risky.map((b) => ({ file: b.file, line: b.line, kind: b.kind })),
-          // 关键：结论必须带"已检查平台分支"这句话，不能只写"纯 Dart"
-          note: `纯 Dart，已检查平台分支：发现 ${risky.length} 处裸分支，鸿蒙上会落到 else 分支`,
-          suggestedRewrite:
-            'defaultTargetPlatform == TargetPlatform.ohos（需 ohos 版 SDK）'
-            + ' 或 Platform.operatingSystem == \'ohos\'（保持双 SDK 可编译）',
-        }]
-        : [],
+      actions,
       gap: null,
       blockers: graph.blockers.filter((b) => b.package === pkg.name),
-      // T1 的结论措辞刻意包含"已检查平台分支"
-      summary: risky.length
-        ? `T1 纯 Dart，已检查平台分支（${risky.length} 处裸分支需补 ohos 分支）`
-        : 'T1 纯 Dart，已检查平台分支（未发现裸分支）',
+      summary,
     };
   }
 
@@ -891,8 +1081,8 @@ export async function triagePackage(pkg, ctx) {
     if (align.warning) {
       chain.push({
         step: 'B→VER',
-        question: '适配包版本与主包能力面对齐吗？',
-        answer: '落后（不可直接采用）',
+        question: '适配包版本号能证明能力面覆盖吗？',
+        answer: '不能（版本号无判别力，需适配面审计）',
         reasons: [align.warning],
         evidence: { mainVersion: pkg.version, candidateVersion: hit.latest, reason: align.reason },
       });
@@ -907,12 +1097,13 @@ export async function triagePackage(pkg, ctx) {
         `主包 ${pkg.name} 的 platforms 只有 ${Object.keys(pkg.pluginPlatforms ?? {}).join('/')}，**没有 ohos**`,
         `主包是联邦插件（android/ios 委派给 ${fed.delegated.join('/')}），自身无原生目录`,
         `存在独立适配包 ${hit.name}@${hit.latest ?? '?'}，但主包没声明它 → 未整合式`,
-        '必须改主包 pubspec：platforms 追加 ohos.default_package + dependencies 追加适配包，'
-          + '否则 Dart 侧不会注册该实现，运行时直接 MissingPluginException',
+        '宿主 pubspec 追加适配包依赖即可：适配包自己的 platforms.ohos（dartPluginClass/pluginClass）'
+          + '会进入 GeneratedPluginRegistrant，Dart 侧平台实例由注册器设置；不要改 pub-cache 里的主包',
       ],
       'non-union': [
         `主包 ${pkg.name} 自带 android/ios 原生目录，不是联合插件`,
-        `适配包 ${hit.name} 无法通过 platforms 委派接入 → 需要 dependency_overrides 替换`,
+        `宿主 pubspec 追加适配包 ${hit.name} 依赖；主包 ${pkg.name} 继续调用默认 MethodChannel，`
+          + '适配包在 ArkTS 侧注册同名通道，前提是 audit_adapter_surface 判 channel-compatible',
       ],
     };
 
@@ -928,12 +1119,20 @@ export async function triagePackage(pkg, ctx) {
       },
     });
 
+    // ★ 真机验证过的接入方式：**在宿主 pubspec 加适配包依赖**，不改 pub-cache 里的主包。
+    //   · shared_preferences_ohos 声明了 dartPluginClass → 生成注册项时设置平台实例；
+    //   · battery_plus_ohos 只在 ArkTS 侧注册同名 MethodChannel → 主包默认通道直接可用。
+    //   旧文案让用户 dependency_overrides 替换主包 / 改主包 platforms，均非必需，
+    //   而且改 pub-cache 会在下一次 pub get 时被覆盖。
+    //   op 名沿用 patch-main-pubspec 以兼容 patch_ohos 的 T0 依赖注入器。
     const ACTION_NOTE = {
       'integrated-union': '零改动：主包已声明 ohos 实现，pub get 后自动注册',
-      'unintegrated-union': `改主包 pubspec 两处：platforms 加 ohos.default_package: ${hit.name}；`
-        + `dependencies 加 ${hit.name}: ${hit.latest ?? '^?'}`,
-      'non-union': `用 dependency_overrides 把 ${pkg.name} 替换为 ${hit.name} 所在的适配仓库；`
-        + '工程内无版本冲突时 overrides 不生效，需改用 pubspec_overrides.yaml',
+      'unintegrated-union': `宿主 pubspec 追加依赖 ${hit.name}: ${hit.latest ?? '^?'}；`
+        + '不要改 pub-cache 里的主包。适配包的 platforms.ohos（dartPluginClass/pluginClass）'
+        + '会进入生成注册项，Dart 侧平台实例由注册器设置。',
+      'non-union': `宿主 pubspec 追加依赖 ${hit.name}: ${hit.latest ?? '^?'}；`
+        + `主包 ${pkg.name} 的 Dart 代码保持不动，它继续调用默认 MethodChannel/平台接口。`
+        + '前提是 audit_adapter_surface 判定通道兼容或接口覆盖完整。',
     };
 
     return {
@@ -947,25 +1146,24 @@ export async function triagePackage(pkg, ctx) {
       decidedBy: 'pubspec-platforms-field',
       chain,
       actions: [{
-        op: form === 'integrated-union' ? 'none' : (form === 'unintegrated-union' ? 'patch-main-pubspec' : 'override-dependency'),
-        dependency: hit.name,
-        version: hit.latest,
+        ...adapterIntegrationAction(form, hit),
         note: align.warning ? `${ACTION_NOTE[form]}\n⚠️ ${align.warning}` : ACTION_NOTE[form],
         // 版本落后时必须显式给出"去哪找对齐版本"，否则结论只能被迫降级
         nextStep: align.warning
-          ? `先在上游适配仓库找与 ${pkg.name} ${pkg.version} 对应的分支/tag；找不到则按 T2 自建实现`
+          ? `跑 node scripts/audit_adapter_surface.mjs --project <工程根>；`
+            + '若判 surface-gap/install-blocked，再换对齐源或按 T2 自建实现'
           : null,
       }],
       gap: align.warning
         ? {
-          kind: 'adapter-version-gap',
-          capability: `${pkg.name} 在 ${pkg.version} 上新增的 API`,
+          kind: 'adapter-surface-unverified',
+          capability: `${pkg.name} ${pkg.version} 暴露的完整 platform_interface 面`,
           note: align.warning,
         }
         : null,
       blockers: [],
-      summary: `T0 换源（${hit.name}@${hit.latest ?? '?'}）· ${form}`
-        + (align.warning ? ' · ⚠️ 适配包版本落后，需换对齐版本' : ''),
+      summary: `T0 引入适配包（${hit.name}@${hit.latest ?? '?'}）· ${form}`
+        + (align.warning ? ' · ⚠️ 适配面待审计（版本号不作结论）' : ''),
     };
   }
 
@@ -1395,6 +1593,232 @@ export function runSelfTest() {
   };
   const FAKE_CANDIDATE = { name: 'url_launcher_ohos', latest: '6.3.0', exists: true, hasOhosPlatform: true };
 
+  // ── T1 平台分支必查项（P-152）──
+  //   真机：system_info2 4.2.0 全部 19 处平台分支都是 switch(Platform.operatingSystem)，
+  //   旧正则一个都没抓到，结论却写"已检查平台分支（未发现裸分支）"。
+  const t1BranchCases = [
+    {
+      name: 'switch(Platform.operatingSystem) 必须进入 T1 必查项（P-152 正向）',
+      got: selectRiskyPlatformBranches([
+        { kind: 'switch (Platform.operatingSystem)', file: 'memory.dart', line: 9 },
+      ]).length,
+      want: 1,
+    },
+    {
+      name: '普通 Platform.operatingSystem 条件判断也必须被抓到',
+      got: selectRiskyPlatformBranches([
+        { kind: 'Platform.operatingSystem', file: 'utils.dart', line: 12 },
+      ]).length,
+      want: 1,
+    },
+    {
+      name: 'switch 形态必须被标成包级硬失败（不是"落到 else"）',
+      got: (() => {
+        const r = selectRiskyPlatformBranches([
+          { kind: 'switch (Platform.operatingSystem)', file: 'a.dart', line: 1 },
+        ]);
+        return r.some((b) => PACKAGE_BREAKING_BRANCH_KINDS.has(b.kind));
+      })(),
+      want: true,
+    },
+    {
+      name: 'kIsWeb 单独出现不算平台裸分支（负向，避免把 Web 守卫当鸿蒙风险）',
+      got: selectRiskyPlatformBranches([{ kind: 'kIsWeb', file: 'a.dart', line: 3 }]).length,
+      want: 0,
+    },
+  ];
+  const t1BranchResults = t1BranchCases.map((c) => {
+    const pass = JSON.stringify(c.got) === JSON.stringify(c.want);
+    return {
+      assertion: 'T1BR',
+      desc: c.name,
+      expectThrow: false,
+      didThrow: false,
+      pass,
+      error: pass ? null : `got=${JSON.stringify(c.got)} want=${JSON.stringify(c.want)}`,
+    };
+  });
+
+  // ── P-153 / P-154：纯 Dart 聚合包的传递依赖审计 ──
+  // 真机 lab31：flutter_cache_manager 3.5.0 自身无原生，但 path_provider 无 ohos 实现
+  // → getSingleFile 挂 30s；补 path_provider_ohos 2.2.1 后立即成功。
+  const mkPkg = (name, extra = {}) => ({ name, pluginPlatforms: {}, dirs: {}, isPluginAnyPlatform: false, ...extra });
+  const edgesOf = (obj) => new Map(Object.entries(obj));
+  const t1TransCases = [
+    {
+      name: '聚合包传递依赖 path_provider 无 ohos → 必须被标记（P-154 正向）',
+      got: auditPureDartTransitiveDeps(
+        mkPkg('flutter_cache_manager'),
+        {
+          packages: [
+            mkPkg('flutter_cache_manager'),
+            mkPkg('path_provider', { isPluginAnyPlatform: true, pluginPlatforms: { android: {}, ios: {}, linux: {} } }),
+          ],
+          edges: edgesOf({ flutter_cache_manager: ['path_provider', 'http'], http: [] }),
+        },
+      ).missingNative,
+      want: ['path_provider'],
+    },
+    {
+      name: '补了 path_provider_ohos（pluginImplements=path_provider 且带 ohos）→ 不得再报缺',
+      got: auditPureDartTransitiveDeps(
+        mkPkg('flutter_cache_manager'),
+        {
+          packages: [
+            mkPkg('flutter_cache_manager'),
+            mkPkg('path_provider', { isPluginAnyPlatform: true, pluginPlatforms: { android: {} } }),
+            mkPkg('path_provider_ohos', { isPluginAnyPlatform: true, pluginImplements: 'path_provider', pluginPlatforms: { ohos: {} } }),
+          ],
+          edges: edgesOf({ flutter_cache_manager: ['path_provider'], path_provider: ['path_provider_ohos'] }),
+        },
+      ).missingNative,
+      want: [],
+    },
+    {
+      name: '平台实现包（pluginImplements 非空）不得被当成 hub 误报',
+      got: auditPureDartTransitiveDeps(
+        mkPkg('agg'),
+        {
+          packages: [
+            mkPkg('agg'),
+            mkPkg('x_android', { isPluginAnyPlatform: true, pluginImplements: 'x', pluginPlatforms: { android: {} } }),
+          ],
+          edges: edgesOf({ agg: ['x_android'], x_android: [] }),
+        },
+      ).missingNative,
+      want: [],
+    },
+    {
+      name: 'default_package 关联的非 ohos 实现包（sqflite_android）及其子依赖不得误报',
+      got: auditPureDartTransitiveDeps(
+        mkPkg('agg'),
+        {
+          packages: [
+            mkPkg('agg'),
+            mkPkg('sqflite', { isPluginAnyPlatform: true, pluginPlatforms: { android: { default_package: 'sqflite_android' }, ohos: { default_package: 'sqflite_ohos' } } }),
+            mkPkg('sqflite_android', { isPluginAnyPlatform: true, pluginPlatforms: { android: {} } }),
+            mkPkg('sqflite_ohos', { isPluginAnyPlatform: true, pluginPlatforms: { ohos: {} } }),
+            mkPkg('jni', { isPluginAnyPlatform: true, pluginPlatforms: { android: {} } }),
+          ],
+          edges: edgesOf({ agg: ['sqflite'], sqflite: ['sqflite_android', 'sqflite_ohos'], sqflite_android: ['jni'], sqflite_ohos: [] }),
+        },
+      ).missingNative,
+      want: [],
+    },
+    {
+      name: 'hub 自身带 ohos 平台 → 不算缺实现',
+      got: auditPureDartTransitiveDeps(
+        mkPkg('agg'),
+        {
+          packages: [mkPkg('agg'), mkPkg('ok_plugin', { isPluginAnyPlatform: true, pluginPlatforms: { ohos: {}, android: {} } })],
+          edges: edgesOf({ agg: ['ok_plugin'] }),
+        },
+      ).missingNative,
+      want: [],
+    },
+    {
+      name: 'sqflite_common_ffi 传递依赖 → 必须归入 desktopFfi（P-153 正向）',
+      got: auditPureDartTransitiveDeps(
+        mkPkg('agg'),
+        {
+          packages: [
+            mkPkg('agg'),
+            mkPkg('sqflite_common_ffi'),
+          ],
+          edges: edgesOf({ agg: ['sqflite_common_ffi'], sqflite_common_ffi: ['sqlite3'] }),
+        },
+      ).desktopFfi,
+      // sqflite_common_ffi 自身 + 其依赖 sqlite3 都是桌面 FFI，一并归类
+      want: ['sqflite_common_ffi', 'sqlite3'],
+    },
+    {
+      name: '被审计包自身就是 sqflite_common_ffi → desktopFfi 必须包含自己',
+      got: auditPureDartTransitiveDeps(mkPkg('sqflite_common_ffi'), { packages: [mkPkg('sqflite_common_ffi')], edges: new Map() }).desktopFfi,
+      want: ['sqflite_common_ffi'],
+    },
+    {
+      name: '纯 Dart 但依赖全为纯 Dart → 两项都为空（负向，避免全量误报）',
+      got: (() => {
+        const r = auditPureDartTransitiveDeps(mkPkg('agg'), {
+          packages: [mkPkg('agg'), mkPkg('http'), mkPkg('uuid')],
+          edges: edgesOf({ agg: ['http', 'uuid'], http: [], uuid: [] }),
+        });
+        return { missingNative: r.missingNative, desktopFfi: r.desktopFfi, hasIssue: r.missingNative.length + r.desktopFfi.length > 0 };
+      })(),
+      want: { missingNative: [], desktopFfi: [], hasIssue: false },
+    },
+  ];
+  const t1TransResults = t1TransCases.map((c) => {
+    const pass = JSON.stringify(c.got) === JSON.stringify(c.want);
+    return {
+      assertion: 'T1TD',
+      desc: c.name,
+      expectThrow: false,
+      didThrow: false,
+      pass,
+      error: pass ? null : `got=${JSON.stringify(c.got)} want=${JSON.stringify(c.want)}`,
+    };
+  });
+
+  const t1FfiCases = [
+    {
+      name: 'isar 自身无平台/目录/通道，但必须被识别为预编译 FFI core（P-155 正向）',
+      got: detectPrebuiltFfiCore(mkPkg('isar'), { packages: [mkPkg('isar')], edges: new Map() }),
+      want: ['isar'],
+    },
+    {
+      name: '聚合包传递依赖 isar → 同样必须命中（传递依赖也要看）',
+      got: detectPrebuiltFfiCore(mkPkg('agg'), {
+        packages: [mkPkg('agg'), mkPkg('isar')],
+        edges: edgesOf({ agg: ['isar'], isar: [] }),
+      }),
+      want: ['isar'],
+    },
+    {
+      name: '普通纯 Dart 包（http/uuid）不得误报',
+      got: detectPrebuiltFfiCore(mkPkg('agg'), {
+        packages: [mkPkg('agg'), mkPkg('http'), mkPkg('uuid')],
+        edges: edgesOf({ agg: ['http', 'uuid'], http: [], uuid: [] }),
+      }),
+      want: [],
+    },
+    {
+      name: 'objectbox 同类命中（真机 Unsupported operation: Could not load ObjectBox dynamic database library. Platform: ohos）',
+      got: detectPrebuiltFfiCore(mkPkg('objectbox'), { packages: [mkPkg('objectbox')], edges: new Map() }),
+      want: ['objectbox'],
+    },
+    {
+      name: '聚合包同时依赖 isar 与 objectbox → 两个都要报，且排序稳定',
+      got: detectPrebuiltFfiCore(mkPkg('agg'), {
+        packages: [mkPkg('agg'), mkPkg('objectbox'), mkPkg('isar')],
+        edges: edgesOf({ agg: ['objectbox', 'isar'], objectbox: [], isar: [] }),
+      }),
+      want: ['isar', 'objectbox'],
+    },
+    {
+      name: '存在 isar_ohos（pluginImplements=isar 且带 ohos）→ 不再报缺 core（负向，防未来适配包误报）',
+      got: detectPrebuiltFfiCore(mkPkg('isar'), {
+        packages: [
+          mkPkg('isar'),
+          mkPkg('isar_ohos', { isPluginAnyPlatform: true, pluginImplements: 'isar', pluginPlatforms: { ohos: {} } }),
+        ],
+        edges: new Map(),
+      }),
+      want: [],
+    },
+  ];
+  const t1FfiResults = t1FfiCases.map((c) => {
+    const pass = JSON.stringify(c.got) === JSON.stringify(c.want);
+    return {
+      assertion: 'T1FF',
+      desc: c.name,
+      expectThrow: false,
+      didThrow: false,
+      pass,
+      error: pass ? null : `got=${JSON.stringify(c.got)} want=${JSON.stringify(c.want)}`,
+    };
+  });
+
   const structuralCases = [
     {
       // 真实基准项目暴露：护栏运行期抛异常导致 25 个包 0 产出。
@@ -1496,6 +1920,60 @@ export function runSelfTest() {
       got: federatedHubAction(INTEGRATED),
       want: null,
     },
+    {
+      // 真机形状：battery_plus_ohos 没有 implements，但 <parent>_ohos 且父包无 ohos
+      name: 'battery_plus_ohos 识别为鸿蒙适配包（父包 battery_plus）',
+      got: detectOhosAdapter(
+        { name: 'battery_plus_ohos', pluginPlatforms: { ohos: {} } },
+        [
+          { name: 'battery_plus', pluginPlatforms: { android: {} } },
+          { name: 'battery_plus_ohos', pluginPlatforms: { ohos: {} } },
+        ],
+      )?.parent ?? null,
+      want: 'battery_plus',
+    },
+    {
+      // 真机形状：shared_preferences_ohos 有 implements，旧逻辑误判 T-PLAT
+      name: 'pluginImplements + ohos → 识别为鸿蒙适配包而非 T-PLAT',
+      got: detectOhosAdapter(
+        { name: 'shared_preferences_ohos', pluginImplements: 'shared_preferences', pluginPlatforms: { ohos: {} } },
+        [{ name: 'shared_preferences', pluginPlatforms: { android: {} } }],
+      )?.evidence ?? null,
+      want: 'plugin-implements',
+    },
+    {
+      // 负向：父包自己已经有 ohos → 不是"适配包"，不得重复判 T0 适配
+      name: '父包自带 ohos → detectOhosAdapter=null（负向）',
+      got: detectOhosAdapter(
+        { name: 'foo_ohos', pluginPlatforms: { ohos: {} } },
+        [{ name: 'foo', pluginPlatforms: { ohos: {} } }],
+      ),
+      want: null,
+    },
+    {
+      // battery_plus 真实形状：7.1.2 主包 + 0.0.3 适配包，版本号不可比但真机可用
+      name: '跨 major 的适配包版本 → aligned=null（版本号不可比，负向不阻断）',
+      got: checkAdapterVersionAlignment('7.1.2', '0.0.3').aligned,
+      want: null,
+    },
+    {
+      // 真机结论：非联合插件的适配包只需宿主 pubspec 加依赖，不改 pub-cache
+      name: '非联合适配包 → 接入动作是 patch-main-pubspec（不得是 override-dependency）',
+      got: adapterIntegrationAction('non-union', { name: 'battery_plus_ohos', latest: '0.0.3' }),
+      want: { op: 'patch-main-pubspec', dependency: 'battery_plus_ohos', version: '0.0.3' },
+    },
+    {
+      // 未整合式联邦适配包同样只在宿主 pubspec 加依赖（url_launcher_ohos 实测可用）
+      name: '未整合式适配包 → 接入动作是 patch-main-pubspec（不得改主包）',
+      got: adapterIntegrationAction('unintegrated-union', { name: 'url_launcher_ohos', latest: '6.3.0' }).op,
+      want: 'patch-main-pubspec',
+    },
+    {
+      // 负向：整合式主包已声明 ohos，不应再让宿主加依赖
+      name: '整合式联合插件 → 接入动作 none（负向）',
+      got: adapterIntegrationAction('integrated-union', { name: 'foo_ohos', latest: '1.0.0' }).op,
+      want: 'none',
+    },
   ];
 
   // ── 桌面专属联邦插件判定（detectDesktopOnly）的正向 + 负向夹具 ──
@@ -1593,11 +2071,220 @@ export function runSelfTest() {
       got: (() => { const g = computeGate2({ results: [{ type: 'T1' }, { type: 'T?' , unresolved: true }, ], byType: { T1: 1 }, unresolved: [{ package: 'x' }] }); return [g.open, g.coverage]; })(),
       want: [false, 0.5],
     },
+    {
+      // ★ 实测 l2_mhabit：pub 依赖求解失败，triage 只能按 pubspec 约束判型。
+      //   即便恰好全部判完（unresolved=0），闸门也不得开 —— 证据来自约束而非解析结果。
+      name: '依赖求解失败：即使 unresolved=0 也必须关闸，并标为上游（version-solving）',
+      got: (() => {
+        const g = applyDependencyGate(
+          computeGate2({ results: [{ type: 'T1' }, { type: 'T2' }], byType: { T1: 1, T2: 1 }, unresolved: [] }),
+          { ok: false, reason: 'pub-version-solving-failed',
+            evidence: 'So, because mhabit depends on both test ^1.21.4 and analyzer ^12.1.0, version solving failed.' },
+        );
+        return [g.open, g.dependencyResolution.kind, g.dependencyResolution.upstream, /version solving failed/.test(g.reason)];
+      })(),
+      want: [false, 'version-solving', true, true],
+    },
+    {
+      // 实测 l1_osc：空安全下界错误也走 exit=0 + 空 stdout，但归因是上游而非工具链
+      name: 'pub deps 空安全下界错误：归为上游不兼容，不是"工具没拿到 JSON"',
+      got: (() => {
+        const g = applyDependencyGate(
+          computeGate2({ results: [{ type: 'T1' }], byType: { T1: 1 }, unresolved: [] }),
+          { ok: false, reason: 'no-json',
+            evidence: 'The lower bound of "sdk: \'>=2.0.0-dev.68.0 <3.0.0\'" must be 2.12.0 or higher to enable null safety.\n\nThe current Dart SDK (3.14.0) only supports null safety.' },
+        );
+        return [g.open, g.dependencyResolution.kind, g.dependencyResolution.upstream, /鸿蒙适配之前/.test(g.reason)];
+      })(),
+      want: [false, 'dart-sdk-null-safety-floor', true, true],
+    },
+    {
+      name: 'flutter 可执行文件没起来：归因到工具链，不能让人去查工程依赖',
+      got: (() => {
+        const g = applyDependencyGate(
+          computeGate2({ results: [{ type: 'T1' }], byType: { T1: 1 }, unresolved: [] }),
+          { ok: false, reason: 'spawn-error', evidence: 'spawn flutter ENOENT' },
+        );
+        return [g.open, g.dependencyResolution.kind, /flutter 路径/.test(g.nextAction)];
+      })(),
+      want: [false, 'toolchain', true],
+    },
+    {
+      // 负向：依赖解析正常时，闸门结论一个字都不许改
+      name: '（负向）depsResolved.ok=true → Gate2 原样返回，不注入 dependencyResolution',
+      got: (() => {
+        const base = computeGate2({ results: [{ type: 'T1' }], byType: { T1: 1 }, unresolved: [] });
+        const g = applyDependencyGate(base, { ok: true, evidence: '解析到 12 个包' });
+        return [g.open, Object.prototype.hasOwnProperty.call(g, 'dependencyResolution'), g.reason === base.reason];
+      })(),
+      want: [true, false, true],
+    },
   ];
   const gateResults = gateCases.map((c) => {
     const pass = JSON.stringify(c.got) === JSON.stringify(c.want);
     return {
       assertion: 'GATE',
+      desc: c.name,
+      expectThrow: false,
+      didThrow: false,
+      pass,
+      error: pass ? null : `got=${JSON.stringify(c.got)} want=${JSON.stringify(c.want)}`,
+    };
+  });
+
+  // ── 鸿蒙可达性（UNREACH）：实跑 plugin_lab 撞出的 Gate 2 误杀（P-81）──
+  //
+  // 现场：path_provider_android 判 T-PLAT 正确，但它的子依赖 jni_flutter
+  // 被挂成 T2?（待定）→ Gate 2 关闭。jni_flutter 只会跑在 Android 上，
+  // 鸿蒙构建里根本没有它。判据必须区分"没查完"与"鸿蒙侧不存在"。
+  const REACH_PKGS = [
+    { name: 'plugin_lab', isDirect: true, pluginPlatforms: {} },
+    { name: 'path_provider', isDirect: true, pluginPlatforms: { android: { default_package: 'path_provider_android' } } },
+    {
+      name: 'path_provider_android', isDirect: false,
+      pluginPlatforms: { android: { pluginClass: 'PathProviderAndroid' } },
+      pluginImplements: 'path_provider',
+    },
+    {
+      name: 'path_provider_ohos', isDirect: true,
+      pluginPlatforms: { ohos: { pluginClass: 'PathProviderOhos' } },
+      pluginImplements: 'path_provider',
+    },
+    { name: 'jni', isDirect: false, pluginPlatforms: { android: {} } },
+    { name: 'jni_flutter', isDirect: false, pluginPlatforms: { android: {}, linux: {} } },
+    { name: 'battery_plus', isDirect: true, pluginPlatforms: { android: {} } },
+  ];
+  const REACH_EDGES = new Map([
+    ['plugin_lab', ['path_provider', 'path_provider_ohos', 'battery_plus']],
+    ['path_provider', ['path_provider_android']],
+    ['path_provider_android', ['jni', 'jni_flutter']],
+    ['jni_flutter', ['jni']],
+  ]);
+  const REACH_RESULTS = [
+    { package: 'plugin_lab', type: 'T-NA', unresolved: false },
+    { package: 'path_provider', type: 'T0', unresolved: false },
+    { package: 'path_provider_android', type: 'T-PLAT', unresolved: false },
+    { package: 'path_provider_ohos', type: 'T-PLAT', unresolved: false },
+    { package: 'jni', type: 'T3', unresolved: false },
+    { package: 'jni_flutter', type: 'T2?', unresolved: true },
+    { package: 'battery_plus', type: 'T0', unresolved: false },
+  ];
+  const reachOf = (results, packages = REACH_PKGS) =>
+    computeOhosReachable({ packages, edges: REACH_EDGES, results });
+  const gateOf = (rs) => {
+    const unresolved = rs.filter((r) => r.unresolved);
+    const byType = {};
+    for (const r of rs) byType[r.type] = (byType[r.type] ?? 0) + 1;
+    return computeGate2({ results: rs, byType, unresolved });
+  };
+
+  const unreachCases = [
+    {
+      // ★ 核心：只经 Android 实现包引入的未判定项必须改判 T-UNREACH 并放行闸门
+      name: '仅经非鸿蒙实现包引入的未判定项 → T-UNREACH 且 Gate 2 开闸',
+      got: (() => {
+        const { results: rs } = reclassifyUnreachable({ results: REACH_RESULTS, reach: reachOf(REACH_RESULTS) });
+        const jf = rs.find((r) => r.package === 'jni_flutter');
+        return [jf.type, jf.unresolved, gateOf(rs).open];
+      })(),
+      want: ['T-UNREACH', false, true],
+    },
+    {
+      // 证据：必须留下引用链，不能只写一句"不可达"
+      name: 'T-UNREACH 必须带 blockedPath 引用链',
+      got: (() => {
+        const { results: rs } = reclassifyUnreachable({ results: REACH_RESULTS, reach: reachOf(REACH_RESULTS) });
+        return rs.find((r) => r.package === 'jni_flutter').blockedPath;
+      })(),
+      want: ['path_provider', 'path_provider_android', 'jni_flutter'],
+    },
+    {
+      // 负向①：直接依赖（鸿蒙可达）的未判定项仍必须拦住闸门
+      name: '（负向）鸿蒙可达的未判定项仍拦 Gate 2',
+      got: (() => {
+        const base = REACH_RESULTS.map((r) => (r.package === 'battery_plus'
+          ? { ...r, type: 'T2?', unresolved: true } : r));
+        const { results: rs, reclassified } = reclassifyUnreachable({ results: base, reach: reachOf(base) });
+        const bat = rs.find((r) => r.package === 'battery_plus');
+        return [bat.type, bat.unresolved, reclassified.includes('battery_plus'), gateOf(rs).open];
+      })(),
+      want: ['T2?', true, false, false],
+    },
+    {
+      // 负向②：老图没有 isDirect 时不许"一刀切成不可达"放行闸门
+      name: '（负向）无 isDirect 信息 → 不重分类，闸门保持关闭',
+      got: (() => {
+        const pkgs = REACH_PKGS.map(({ isDirect, ...rest }) => rest);
+        const reach = computeOhosReachable({ packages: pkgs, edges: REACH_EDGES, results: REACH_RESULTS });
+        const { results: rs, reclassified } = reclassifyUnreachable({ results: REACH_RESULTS, reach });
+        return [reach.hasDirectInfo, reclassified.length, gateOf(rs).open];
+      })(),
+      want: [false, 0, false],
+    },
+    {
+      // 负向③：带 ohos 平台的 T-PLAT 是鸿蒙侧实现，不能当"外来实现"挡掉
+      name: '（负向）T-PLAT 带 ohos 平台仍算鸿蒙可达',
+      got: (() => {
+        const reach = reachOf(REACH_RESULTS);
+        return [reach.reachable.has('path_provider_ohos'), reach.blockedPaths.has('path_provider_ohos')];
+      })(),
+      want: [true, false],
+    },
+    {
+      // 线上重跑实测：jni_flutter 曾被判 T3"鸿蒙无此能力·显式降级"，
+      // 而它只跑在 Android 上 —— T3 会把一个不存在的包排进阶段 3
+      name: '不可达的 T3 必须改判 T-UNREACH，不得留在阶段 3 排期',
+      got: (() => {
+        const { results: rs } = reclassifyUnreachable({ results: REACH_RESULTS, reach: reachOf(REACH_RESULTS) });
+        const jni = rs.find((r) => r.package === 'jni');
+        return [jni.type, jni.superseded?.type, jni.blockers.length, (jni.actions ?? []).map((a) => a.op)];
+      })(),
+      want: ['T-UNREACH', 'T3', 0, ['no-op']],
+    },
+    {
+      // 负向④：平台实现包自己是原因不是结论，类型不许被改掉
+      name: '（负向）T-PLAT 平台实现包保持 T-PLAT，只补 ohosReachable=false',
+      got: (() => {
+        const { results: rs } = reclassifyUnreachable({ results: REACH_RESULTS, reach: reachOf(REACH_RESULTS) });
+        const pa = rs.find((r) => r.package === 'path_provider_android');
+        return [pa.type, pa.ohosReachable];
+      })(),
+      want: ['T-PLAT', false],
+    },
+    {
+      // 负向⑤：边不全（某包 pubspec 读不到）时不得推断可达性
+      name: '（负向）edgesComplete=false → 不做推断，闸门保持关闭',
+      got: (() => {
+        const reach = computeOhosReachable({
+          packages: REACH_PKGS, edges: REACH_EDGES, results: REACH_RESULTS, edgesComplete: false,
+        });
+        const { results: rs, reclassified } = reclassifyUnreachable({ results: REACH_RESULTS, reach });
+        return [reach.hasDirectInfo, reclassified.length, gateOf(rs).open];
+      })(),
+      want: [false, 0, false],
+    },
+    {
+      // 边解析：只认 dependencies 段，dev_dependencies 与子字段都不算边
+      name: 'pubspec 边只取 dependencies 段（忽略 dev_dependencies/子字段）',
+      got: parsePubspecDependencyNames([
+        'name: demo',
+        'dependencies:',
+        '  flutter:',
+        '    sdk: flutter',
+        '  path: ^1.9.0',
+        '  # 注释不算',
+        'dev_dependencies:',
+        '  flutter_test:',
+        '    sdk: flutter',
+        '',
+      ].join('\n')),
+      want: ['flutter', 'path'],
+    },
+  ];
+  const unreachResults = unreachCases.map((c) => {
+    const pass = JSON.stringify(c.got) === JSON.stringify(c.want);
+    return {
+      assertion: 'UNREACH',
       desc: c.name,
       expectThrow: false,
       didThrow: false,
@@ -1626,7 +2313,7 @@ export function runSelfTest() {
     };
   });
 
-  const all = [...results, ...structuralResults, ...desktopResults, ...gateResults];
+  const all = [...results, ...structuralResults, ...t1BranchResults, ...t1TransResults, ...t1FfiResults, ...desktopResults, ...gateResults, ...unreachResults];
   return {
     total: all.length,
     pass: all.filter((r) => r.pass).length,
@@ -1659,6 +2346,78 @@ export function runSelfTest() {
  * @param {{results: object[], byType: object, unresolved: object[]}} st
  * @returns {{open:boolean, emptyScan:boolean, coverage:number|null, reason:string, nextAction:string}}
  */
+export function explainDependencyBlock(deps) {
+  if (!deps || deps.ok !== false) return null;
+  const ev = String(deps.evidence ?? '');
+  const lastLine = ev.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).pop() ?? '';
+  if (deps.reason === 'pub-version-solving-failed' || /version solving failed/i.test(ev)) {
+    return {
+      kind: 'version-solving',
+      upstream: true,
+      reason: '依赖求解失败（version solving failed）：工程声明的依赖约束与当前 Flutter/Dart SDK 冲突，失败发生在鸿蒙适配之前',
+      evidenceLine: lastLine.slice(0, 300),
+      nextAction: '按上游不兼容记档（不计适配失败）；要真正构建需换用工程声明的 Flutter 版本或由人调整 pubspec —— 阶段 2 只读，不自动改依赖',
+    };
+  }
+  // ★ 实测 l1_osc：pub deps 同样 exit=0 + 空 stdout，但 stderr 是空安全下界错误：
+  //   The lower bound of "sdk: '>=2.0.0-dev.68.0 <3.0.0'" must be 2.12.0 or higher…
+  //   The current Dart SDK (3.14.0) only supports null safety.
+  //   这与 version solving 是两类上游问题，但都属于"鸿蒙适配之前就编不过"。
+  if (deps.reason === 'pub-null-safety-floor' || /only supports null safety|must be 2\.12\.0/i.test(ev)) {
+    return {
+      kind: 'dart-sdk-null-safety-floor',
+      upstream: true,
+      reason: '依赖解析失败：工程 SDK 下界低于 2.12（未启用空安全），当前 Dart 只支持空安全 —— 失败发生在鸿蒙适配之前',
+      evidenceLine: ev.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(-3).join(' ').slice(0, 300),
+      nextAction: '按上游不兼容记档（不计适配失败）；要构建需上游把 SDK 下界提到 >=2.12 并完成空安全迁移',
+    };
+  }
+  if (deps.reason === 'spawn-error') {
+    return {
+      kind: 'toolchain',
+      upstream: false,
+      reason: 'flutter 可执行文件未能启动，依赖树无从解析',
+      evidenceLine: lastLine.slice(0, 300),
+      nextAction: '先修环境：确认 flutter 路径 / PATH（node scripts/doctor.mjs），不要据此判定工程依赖有问题',
+    };
+  }
+  if (deps.reason === 'timeout') {
+    return {
+      kind: 'timeout',
+      upstream: false,
+      reason: 'flutter pub deps 超时，依赖树未取到',
+      evidenceLine: lastLine.slice(0, 300),
+      nextAction: '重跑（首次初始化 / 网络阻塞）；仍超时再查 PUB_HOSTED_URL 与网络',
+    };
+  }
+  return {
+    kind: deps.reason ?? 'unknown',
+    upstream: false,
+    reason: `依赖树未解析（${deps.error ?? '未知原因'}）`,
+    evidenceLine: lastLine.slice(0, 300),
+    nextAction: '先恢复依赖解析再判型：确认网络 / PUB_CACHE 后由操作人员执行 flutter pub get（阶段 2 只读，不自动写）',
+  };
+}
+
+/**
+ * 把依赖解析状态并入 Gate2。
+ *
+ * ★ 依赖没解析出来时，triage 拿到的是 pubspec **约束**而不是真实解析版本，
+ *   判型证据天然不足 —— 此时闸门一律不得开，且原因必须指向真正的失败类别，
+ *   不能让人去"恢复网络重跑"（实测 l2_mhabit 的网络是好的，失败是版本冲突）。
+ */
+export function applyDependencyGate(gate, deps) {
+  const block = explainDependencyBlock(deps);
+  if (!block) return gate;
+  return {
+    ...gate,
+    open: false,
+    reason: `${block.reason}；${gate.reason}`,
+    nextAction: block.nextAction,
+    dependencyResolution: block,
+  };
+}
+
 export function computeGate2({ results = [], byType = {}, unresolved = [] } = {}) {
   const emptyScan = results.length === 0;
   const open = !emptyScan && unresolved.length === 0;
@@ -1672,7 +2431,7 @@ export function computeGate2({ results = [], byType = {}, unresolved = [] } = {}
     : unresolved.length === 0
       ? `全部 ${results.length} 个条目均有明确结论（T0=${byType.T0 ?? 0} T1=${byType.T1 ?? 0} `
         + `T2=${byType.T2 ?? 0} T3=${byType.T3 ?? 0}，平台实现包=${byType['T-PLAT'] ?? 0}，`
-        + `不适用=${byType['T-NA'] ?? 0}）`
+        + `不适用=${byType['T-NA'] ?? 0}，鸿蒙不可达=${byType['T-UNREACH'] ?? 0}）`
       : `${unresolved.length} 个依赖未判定：${unresolved.map((r) => r.package).join(', ')}`;
   const nextAction = emptyScan
     ? '回到阶段 2：确认扫描定位到的应用包目录与 flutter 可执行路径后重跑 scan_project.mjs'
@@ -1680,6 +2439,324 @@ export function computeGate2({ results = [], byType = {}, unresolved = [] } = {}
       ? 'node scripts/patch_ohos.mjs --project <dir> --plan <migration-plan.json>'
       : '恢复网络重跑，或人工确认未判定项；「待定」不是结论，是没做完';
   return { open, emptyScan, coverage, reason, nextAction };
+}
+
+// ─────────────────────────────────────────────────────────────
+// 鸿蒙可达性（纯函数，可被合成用例验证）
+// ─────────────────────────────────────────────────────────────
+
+/**
+ * 从 pubspec.yaml 抽出 `dependencies:` 段的包名。
+ *
+ * 只认顶层 `dependencies:` 之下、两个空格缩进的条目：四空格缩进是某个依赖的
+ * 子字段（`sdk: flutter` / `version: ...`），`dev_dependencies` 与
+ * `dependency_overrides` 都不进构建图，一律不算边。
+ *
+ * 不引 YAML 库（AGENTS.md ①）：pub 上每个包都是同一种缩进风格，
+ * 这里要的是"边"，不是一份通用 YAML 文档。
+ */
+export function parsePubspecDependencyNames(text) {
+  if (typeof text !== 'string' || text === '') return [];
+  const out = [];
+  let inDeps = false;
+  for (const rawLine of text.split(/\r?\n/)) {
+    if (/^dependencies:\s*(#.*)?$/.test(rawLine)) { inDeps = true; continue; }
+    if (!inDeps) continue;
+    if (/^\s*$/.test(rawLine) || /^\s*#/.test(rawLine)) continue;
+    if (/^\S/.test(rawLine)) break;                     // 顶层键：dependencies 段结束
+    const m = /^ {1,2}([A-Za-z0-9_]+)\s*:/.exec(rawLine);
+    if (m) out.push(m[1]);
+  }
+  return out;
+}
+
+/**
+ * 为图里每个包读一次 pubspec.yaml，得到 `包名 → 依赖包名[]` 的边。
+ *
+ * 读不到的包必须记进 `missing`：把"没读到"当成"没有依赖"，会让它的整棵子树
+ * 在可达性计算里凭空消失，然后被改判成 T-UNREACH —— 一个静默的假结论。
+ */
+export async function collectPackageEdges(packages = [], readTextFn = readText) {
+  const edges = new Map();
+  const missing = [];
+  for (const pkg of packages) {
+    if (!pkg?.name) continue;
+    if (!pkg.srcDir) { missing.push(pkg.name); continue; }
+    const text = await readTextFn(path.join(pkg.srcDir, 'pubspec.yaml'));
+    if (text == null) { missing.push(pkg.name); continue; }
+    edges.set(pkg.name, parsePubspecDependencyNames(text));
+  }
+  return { edges, missing };
+}
+
+/**
+ * 算出"鸿蒙构建真的会把哪些包拉进来"。
+ *
+ * ★ 实跑撞出来的（插件实验工程 plugin_lab）：path_provider_android 被正确判成
+ *   T-PLAT（不参与鸿蒙化），但它的子依赖 jni_flutter 被挂成 T2?（待定），
+ *   于是 Gate 2 关闭 —— 而 jni_flutter 只经由一个**只会跑在 Android 上**的实现包
+ *   引入，鸿蒙构建根本不注册它。这就是拿"整张依赖图"当"鸿蒙可达图"用。
+ *
+ *   规则：从应用直接依赖出发做 BFS；平台实现包（T-PLAT 且 platforms 不含 ohos）
+ *   自身不进鸿蒙构建，也不许穿过它继续遍历。被它挡住的分支记进 blockedPaths，
+ *   作为 T-UNREACH 的可复核证据（引用链），而不是一句"没查到"。
+ *
+ *   hasDirectInfo=false（老图没有 isDirect 字段）时不做任何重分类：
+ *   拿不准可达性时保持原判定，比悄悄放行安全。
+ */
+export function computeOhosReachable({
+  packages = [], edges = new Map(), results = [], edgesComplete = true,
+} = {}) {
+  const typeOf = new Map(results.map((r) => [r.package, r.type]));
+  const hasDirectInfo = packages.some((p) => p.isDirect === true);
+  const reachable = new Set();
+  const blockedPaths = new Map();
+  // 边不全时不做任何推断：缺一条边就可能把整棵子树误判成"不触达"，
+  // 而 T-UNREACH 是个结论，错了比"待定"更危险。
+  if (!hasDirectInfo || !edgesComplete) {
+    return { hasDirectInfo: false, reachable, blockedPaths, edgesComplete };
+  }
+
+  const isForeignImpl = new Set(packages
+    .filter((p) => typeOf.get(p.name) === 'T-PLAT'
+      && !Object.prototype.hasOwnProperty.call(p.pluginPlatforms ?? {}, 'ohos'))
+    .map((p) => p.name));
+
+  const queue = [];
+  for (const p of packages) {
+    if (p.isDirect === true && !isForeignImpl.has(p.name)) {
+      reachable.add(p.name);
+      queue.push([p.name, [p.name]]);
+    }
+  }
+
+  while (queue.length > 0) {
+    const [name, from] = queue.shift();
+    for (const dep of edges.get(name) ?? []) {
+      const via = [...from, dep];
+      if (!isForeignImpl.has(dep)) {
+        if (reachable.has(dep)) continue;
+        reachable.add(dep);
+        queue.push([dep, via]);
+        continue;
+      }
+      // 撞上非鸿蒙实现包：它和它独占的子依赖都进不了鸿蒙构建
+      if (!blockedPaths.has(dep)) blockedPaths.set(dep, via);
+      const stack = [[dep, via]];
+      while (stack.length > 0) {
+        const [node, base] = stack.pop();
+        for (const d of edges.get(node) ?? []) {
+          if (reachable.has(d) || isForeignImpl.has(d)) continue;
+          if (blockedPaths.has(d)) continue;
+          const path2 = [...base, d];
+          blockedPaths.set(d, path2);
+          stack.push([d, path2]);
+        }
+      }
+    }
+  }
+  return { hasDirectInfo: true, reachable, blockedPaths, edgesComplete: true };
+}
+
+// ─────────────────────────────────────────────────────────────
+// 纯 Dart 聚合包的传递依赖审计（P-153 / P-154）
+// ─────────────────────────────────────────────────────────────
+
+// 桌面 FFI：在 OHOS 上加载 glibc 版动态库（`libsqlite3.so` 依赖 `ld-linux-aarch64.so.1`），
+// 运行期必失败。真机 lab31：`sqflite_common_ffi 2.4.7` 抛
+// `Failed to load dynamic library 'libsqlite3.so': Error loading shared library ld-linux-aarch64.so.1`。
+// OHOS 上必须改用原生 `sqflite_ohos`（走 MethodChannel），不能用桌面 FFI。
+const DESKTOP_FFI_PACKAGES = new Set(['sqflite_common_ffi', 'sqlite3']);
+
+function isPluginHub(p) {
+  if (p.pluginImplements) return false; // 平台实现包不是 hub（T-PLAT）
+  if (p.isPluginAnyPlatform) return true;
+  if (Object.keys(p.pluginPlatforms ?? {}).length > 0) return true;
+  return Boolean(p.dirs?.android || p.dirs?.ios);
+}
+
+function hasOhosCoverage(p) {
+  if (Object.prototype.hasOwnProperty.call(p.pluginPlatforms ?? {}, 'ohos')) return true;
+  return Boolean(p.dirs?.ohos);
+}
+
+/**
+ * 审计一个"纯 Dart"包的传递依赖（P-154）。
+ *
+ * ★ 为什么需要（真机 lab31）：`flutter_cache_manager 3.5.0` 自身没有原生目录、
+ *   没有 MethodChannel，按"纯 Dart → 不需鸿蒙化"判型会被放过；但它的传递依赖
+ *   `path_provider` 没有 ohos 实现，`getSingleFile` 会**挂 30s 超时**（不是抛
+ *   MissingPluginException，而是下载流永远不完成），补 `path_provider_ohos 2.2.1`
+ *   后 size=65536 立即成功。所以"纯 Dart ≠ 免适配"，还要看它拉进来的原生插件。
+ *
+ * 另：`sqflite_common_ffi` / `sqlite3` 是纯 Dart FFI，不走插件通道，但桌面版动态库
+ *   在 OHOS 加载器上必失败，单独归类为 desktopFfi（P-153）。
+ *
+ * 规则：
+ *  - 只把"插件 hub"计入 missingNative（跳过 pluginImplements 平台实现包）；
+ *  - hub 自身 pluginPlatforms/dirs 带 ohos，或有 `pluginImplements=<hub>` 的 ohos 子包 → 已覆盖；
+ *  - 结果只用于把"不需鸿蒙化"这顶帽子摘掉，绝不据此判 T0/T3。
+ *
+ * @returns {{missingNative: string[], desktopFfi: string[]}}
+ */
+export function auditPureDartTransitiveDeps(pkg, { packages = [], edges = new Map() } = {}) {
+  const byName = new Map(packages.map((p) => [p?.name, p]));
+  const missingNative = [];
+  const desktopFfi = [];
+  // hub → 是否存在带 ohos 的实现子包
+  const coveredByChild = new Set();
+  for (const p of packages) {
+    if (p?.pluginImplements && hasOhosCoverage(p)) coveredByChild.add(p.pluginImplements);
+  }
+  if (pkg?.name && DESKTOP_FFI_PACKAGES.has(pkg.name)) desktopFfi.push(pkg.name);
+
+  // 识别"非鸿蒙平台实现包"：两条来源
+  //   ① 自声明 `plugin.implements: <hub>` 且自身无 ohos（如 path_provider_android）
+  //   ② 被某个 hub 在**非 ohos** 平台下声明为 `default_package`（如 sqflite 的 android → sqflite_android）
+  //      —— 这类包不再写 implements，只靠父包的 default_package 关联，漏掉②就会把
+  //      sqflite_android/sqflite_darwin 当成"缺 ohos"来误报。
+  const foreignDefaultPackages = new Set();
+  for (const p of packages) {
+    for (const [plat, cfg] of Object.entries(p?.pluginPlatforms ?? {})) {
+      if (plat === 'ohos') continue;
+      const dp = cfg?.default_package;
+      if (dp) foreignDefaultPackages.add(dp);
+    }
+  }
+  const isForeignImpl = (p) => Boolean(p && (
+    (p.pluginImplements && !hasOhosCoverage(p))
+    || foreignDefaultPackages.has(p.name)
+  ));
+
+  const seen = new Set([pkg?.name]);
+  const queue = [pkg?.name];
+  while (queue.length > 0) {
+    const name = queue.shift();
+    for (const dep of edges.get(name) ?? []) {
+      if (seen.has(dep)) continue;
+      seen.add(dep);
+      if (DESKTOP_FFI_PACKAGES.has(dep)) desktopFfi.push(dep);
+      const d = byName.get(dep);
+      // 撞上非鸿蒙平台实现包：它和它独占的子依赖都不参与鸿蒙构建，跳过不报警
+      if (d && isForeignImpl(d)) continue;
+      queue.push(dep);
+      if (!d || !isPluginHub(d)) continue;
+      if (!hasOhosCoverage(d) && !coveredByChild.has(dep)) missingNative.push(dep);
+    }
+  }
+  return {
+    missingNative: [...new Set(missingNative)].sort(),
+    desktopFfi: [...new Set(desktopFfi)].sort(),
+  };
+}
+
+/**
+ * 自带**预编译 FFI core** 的纯 Dart 包（P-155）。
+ *
+ * ★ 为什么单列一类（真机 lab32）：`isar 3.1.0+1` 没有 pluginPlatforms、没有原生目录、
+ *   没有 MethodChannel —— 三处并查全部为"无"，T1 判型会输出「不需鸿蒙化」；但真机
+ *   `Isar.initializeIsarCore(download: true)` 第一句就抛
+ *   `IsarError: Unsupported processor architecture "ohos_arm64"`：core 是随包分发的
+ *   **预编译 .so**（linux/macos/windows/android/ios 五个变体），没有源码构建路径，
+ *   连 download:true 也救不了。这类包的适配成本不是"补个平台分支"，而是要自编 core
+ *   或换存储库，必须在判型阶段就摘掉「免适配」的帽子。
+ *
+ * 真机 lab33 追加：`objectbox 4.3.1` 同类 —— `Store(...)` 抛
+ *   `Unsupported operation: Could not load ObjectBox dynamic database library. Platform: ohos`，
+ *   包内先做平台预检再 dlopen，ohos 不在白名单。两者同属"预编译 FFI core 缺 ohos"。
+ *
+ * 准入：只收**真机实测过**的包名。未实测的候选留在 pitfall-catalog「待验证清单」里，
+ *   不得进这个集合。
+ */
+export const PREBUILT_FFI_CORE_PACKAGES = new Set(['isar', 'objectbox']);
+
+/**
+ * 沿依赖边找"自带预编译 FFI core"的包；存在 `pluginImplements=<pkg>` 且带 ohos 的实现包时不报
+ * （将来若出现 isar_ohos 之类适配包，不该继续报警）。
+ *
+ * @returns {string[]} 命中的包名（排序去重）
+ */
+export function detectPrebuiltFfiCore(pkg, { packages = [], edges = new Map() } = {}) {
+  const covered = new Set(
+    packages.filter((p) => p?.pluginImplements && hasOhosCoverage(p)).map((p) => p.pluginImplements),
+  );
+  const hits = [];
+  const seen = new Set([pkg?.name]);
+  const queue = [pkg?.name];
+  if (pkg?.name && PREBUILT_FFI_CORE_PACKAGES.has(pkg.name)) hits.push(pkg.name);
+  while (queue.length > 0) {
+    const name = queue.shift();
+    for (const dep of edges.get(name) ?? []) {
+      if (seen.has(dep)) continue;
+      seen.add(dep);
+      if (PREBUILT_FFI_CORE_PACKAGES.has(dep)) hits.push(dep);
+      queue.push(dep);
+    }
+  }
+  return [...new Set(hits)].filter((n) => !covered.has(n)).sort();
+}
+
+/**
+ * 把"未判定但在鸿蒙侧不可达"的条目改判为 T-UNREACH。
+ *
+ * 为什么是改判而不是"从列表里删掉"：删掉就没人能解释"这个包为什么没有结论"；
+ * 改判保留原判定（superseded 字段）+ 引用链（blockedPath），
+ * 让验收方能复核这是"不触达"而不是"没查完"。
+ */
+export function reclassifyUnreachable({ results = [], reach } = {}) {
+  if (!reach?.hasDirectInfo) return { results, reclassified: [] };
+  const reclassified = [];
+  const out = results.map((r) => {
+    const reachable = reach.reachable.has(r.package);
+    // 三类不改判，只补可达性标记：
+    //   T-PLAT 平台实现包 / T-NA 应用自身与 SDK 内置 —— 已经是"不参与鸿蒙化"的结论，
+    //          再改判一次只会把"原因"和"结果"搅在一起；
+    //   T1 纯 Dart —— 结论与动作（no-op）跟"不触达"完全一致，改判只是制造报表噪声
+    //          （实测 dev/test 依赖链一次就带来 11 条 T1→T-UNREACH 的无意义涨落）。
+    if (reachable || ['T-PLAT', 'T-NA', 'T1'].includes(r.type)) {
+      return { ...r, ohosReachable: reachable };
+    }
+
+    const blockedPath = reach.blockedPaths.get(r.package) ?? null;
+    reclassified.push(r.package);
+    return {
+      ...r,
+      type: 'T-UNREACH',
+      typeLabel: '不适用（鸿蒙构建不触达）',
+      confidence: r.confidence === 'none' ? 'medium' : r.confidence,
+      decidedBy: 'unreachable-for-ohos',
+      chain: [
+        ...(r.chain ?? []),
+        {
+          step: 'PRE0.6',
+          question: '这个包会不会进入鸿蒙构建？',
+          answer: '不会',
+          reasons: [
+            blockedPath
+              ? `引用链 ${blockedPath.join(' → ')} 上存在非鸿蒙平台实现包；鸿蒙构建不注册它，也就不会把它拉进来`
+              : '它不在"从应用直接依赖出发、跳过非鸿蒙平台实现包"能走到的集合里',
+            '不可达 ≠ 待定，也不是 T3："鸿蒙没有这个能力"的前提是鸿蒙构建里有它',
+            `原判定 ${r.type}（${r.decidedBy}）连同 gap/blockers 保留在 superseded 里，便于复核没有偷换概念`,
+          ],
+        },
+      ],
+      actions: [{ op: 'no-op', note: '不做鸿蒙化：鸿蒙构建图里没有它，阶段 3 不排期' }],
+      superseded: {
+        type: r.type,
+        decidedBy: r.decidedBy,
+        gap: r.gap ?? null,
+        blockers: r.blockers ?? [],
+        summary: r.summary ?? null,
+      },
+      gap: null,
+      blockers: [],
+      unresolved: false,
+      ohosReachable: false,
+      blockedPath,
+      summary: `T-UNREACH 鸿蒙构建不触达${blockedPath ? `（${blockedPath.join(' → ')}）` : ''}`,
+    };
+  });
+  return { results: out, reclassified };
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -1726,29 +2803,44 @@ async function mainFn() {
 
   const opts = { offline: Boolean(args.offline) };
 
+  // 依赖边先算出来：T1 传递依赖审计（P-153/P-154）与后面的鸿蒙可达性都要用。
+  const { edges, missing: edgesMissing } = await collectPackageEdges(graph.packages ?? []);
+
   // 对每个包执行判定链。单包异常只降级该包，不许让整轮判型 0 产出。
-  const results = [];
+  const rawResults = [];
   const runtimeErrors = [];
   for (const pkg of graph.packages ?? []) {
     if (pkg.name === 'flutter' || pkg.name === 'flutter_test') continue;
     try {
-      results.push(await triagePackage(pkg, { graph, opts }));
+      rawResults.push(await triagePackage(pkg, { graph, opts, packageEdges: edges }));
     } catch (err) {
       const degraded = degradePackageFailure(pkg, err);
-      results.push(degraded);
+      rawResults.push(degraded);
       runtimeErrors.push({ package: degraded.package, ...degraded.runtimeError });
     }
   }
+
+  // ── 鸿蒙可达性修正 ──
+  // 先按整张依赖图判型，再把"只经由非鸿蒙平台实现包引入"的未判定条目改判
+  // T-UNREACH —— 否则 Gate 2 会为一个永远进不了鸿蒙构建的包关闸（P-81）。
+  // `edges` / `edgesMissing` 已在判定循环之前算好，这里直接复用。
+  const reach = computeOhosReachable({
+    packages: graph.packages ?? [],
+    edges,
+    results: rawResults,
+    edgesComplete: edgesMissing.length === 0,
+  });
+  const { results, reclassified } = reclassifyUnreachable({ results: rawResults, reach });
 
   // ── Gate 2 判定 ──
   // 零"未判定"：T2? / T? 视为未判定，会拦住闸门
   // T-NA（应用自身 / SDK 内置）**不计入**未判定 —— 它们不是"没判完"，而是"不适用"
   const unresolved = results.filter((r) => r.unresolved);
-  const byType = { T0: 0, T1: 0, T2: 0, T3: 0, 'T-NA': 0, 'T-PLAT': 0 };
+  const byType = { T0: 0, T1: 0, T2: 0, T3: 0, 'T-NA': 0, 'T-PLAT': 0, 'T-UNREACH': 0 };
   for (const r of results) {
     if (byType[r.type] != null) byType[r.type] += 1;
   }
-  const gate2 = computeGate2({ results, byType, unresolved });
+  const gate2 = applyDependencyGate(computeGate2({ results, byType, unresolved }), graph.depsResolved);
 
   const payload = {
     schema: 'flutter-ohos-expert/triage@1',
@@ -1765,6 +2857,15 @@ async function mainFn() {
       })),
     // 断言表随结果一起输出，让验收方看到"我们明确不做哪些推理"
     neverAssertions: NEVER_ASSERTIONS.map((a) => ({ id: a.id, rule: a.rule, why: a.why, correct: a.correct })),
+    // 可达性证据：哪些包被判"鸿蒙构建不触达"，以及挡住它们的引用链
+    reachability: {
+      hasDirectInfo: reach.hasDirectInfo,
+      edgesComplete: edgesMissing.length === 0,
+      edgesMissing,
+      reachable: reach.reachable.size,
+      reclassified,
+      blocked: [...reach.blockedPaths.entries()].map(([pkg, chain]) => ({ package: pkg, chain })),
+    },
     summary: {
       total: results.length,
       ...byType,
@@ -1780,6 +2881,7 @@ async function mainFn() {
       emptyScan: gate2.emptyScan,
       reason: gate2.reason,
       nextAction: gate2.nextAction,
+      dependencyResolution: gate2.dependencyResolution ?? null,
     },
     packages: results,
   };

@@ -51,7 +51,7 @@ export const ARTIFACTS = {
 
 /** 平台三元组，与 Node 的 process.platform 对齐，另外区分模拟器需求（见 env-matrix）。 */
 export function probePlatform() {
-  const platform = process.platform; // darwin | linux | win32
+  const platform = process.platform; // darwin | linux | win32 | openharmony
   const arch = process.arch;         // arm64 | x64
   return {
     platform,
@@ -59,6 +59,11 @@ export function probePlatform() {
     isMac: platform === 'darwin',
     isWin: platform === 'win32',
     isLinux: platform === 'linux',
+    // ★ HarmonyOS PC（2in1）本身即目标设备：flutter devices 会报 ohos-local，
+    //   构建产物直接装在宿主上跑。这类主机**不需要模拟器**，不能因为
+    //   "官方模拟器不支持 openharmony" 就把 Gate 1 判死（实测本机 API 26 2in1）。
+    isOhosHost: platform === 'openharmony',
+    nativeDeviceHost: platform === 'openharmony' && (arch === 'arm64' || arch === 'x64'),
     // 官方：模拟器仅 macOS(arm64) / Windows(x64) 受支持，不支持 macOS x86。
     // ohos-3.22+ 另有硬约束「必须 ARM 模拟器」。两者合并后的可用性结论。
     emulatorSupported:
@@ -68,6 +73,31 @@ export function probePlatform() {
         ? 'macOS x86 不受支持：官方不支持该组合，且 ohos-3.22+ 要求 ARM 模拟器'
         : null,
   };
+}
+
+/**
+ * 主机形态判定 —— 把"能不能跑起目标设备"与"能不能开官方模拟器"分开。
+ *
+ * 三种模式：
+ *   native-ohos  HarmonyOS 本机（2in1/PC 等）：宿主就是设备，无需模拟器
+ *   emulator     官方模拟器可用：macOS arm64 / Windows x64
+ *   unsupported  其余组合（Linux、macOS x86、Windows arm64…）：无处运行 hap
+ *
+ * 为什么必须分开：旧实现把 `emulatorSupported` 当作 Gate 1 的唯一判据，
+ * 在 HarmonyOS PC 上恒为 false → 明明 `flutter build hap` + 本机装机都成功，
+ * Gate 1 却被判死。这是把"工具链的部署方式"误当成"平台的运行能力"。
+ *
+ * @param {{platform:string, arch:string}} p
+ * @returns {{mode:'native-ohos'|'emulator'|'unsupported', ok:boolean, critical:boolean}}
+ */
+export function classifyHost({ platform, arch } = {}) {
+  if (platform === 'openharmony' && (arch === 'arm64' || arch === 'x64')) {
+    return { mode: 'native-ohos', ok: true, critical: false };
+  }
+  if ((platform === 'darwin' && arch === 'arm64') || (platform === 'win32' && arch === 'x64')) {
+    return { mode: 'emulator', ok: true, critical: false };
+  }
+  return { mode: 'unsupported', ok: false, critical: true };
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -1304,15 +1334,48 @@ export async function runUtilsSelfTest() {
     });
   }
 
-  // U15 旧结构（API 20 实测）：oh-uni-package.json 必须被识别，版本串分档正确，空壳不入库
+  // ── U15–U18：SDK 元数据解析（合成夹具，环境无关）──
+  //
+  // ★ 旧版把断言钉在开发机路径上（/Applications/Deveco-Studio.app、~/Library/OpenHarmony/Sdk、
+  //   ~/.ark-cli/runtime/sdk），换到 HarmonyOS PC 后 U15/U17/U18 全红 —— 而解析逻辑本身没错。
+  //   断言测的应该是「给定布局 → 得到什么」，不是「测试机恰好装了哪几套 SDK」。
+  //   改为 mkdtemp 合成三套布局（旧结构 20 / 新结构 24、26 / 空壳 28），任何机器结果一致。
+  let sdkFixture = null;
+  async function makeSdkFixture() {
+    if (sdkFixture) return sdkFixture;
+    const root = mkdtempSync(path.join(os.tmpdir(), 'foh-sdk-fixture-'));
+    // 旧结构 20：只有 ets/oh-uni-package.json（无 sdk-pkg.json）
+    await mkdir(path.join(root, '20', 'ets'), { recursive: true });
+    await writeFile(path.join(root, '20', 'ets', 'oh-uni-package.json'),
+      JSON.stringify({ apiVersion: 20, version: '6.0.0.47', displayName: 'Ets', path: 'ets' }));
+    // 新结构 24 / 26：<api>/openharmony + <api>/sdk-pkg.json（字段嵌在 data 下）
+    for (const [api, platform, build] of [[24, '6.1.1', '6.1.1.100'], [26, '26.0.0', '26.0.0.105']]) {
+      await mkdir(path.join(root, String(api), 'openharmony'), { recursive: true });
+      await writeFile(path.join(root, String(api), 'sdk-pkg.json'), JSON.stringify({
+        meta: { version: '1.0.0' },
+        data: {
+          apiVersion: String(api),
+          displayName: `HarmonyOS ${platform}`,
+          platformVersion: platform,
+          version: build,
+        },
+      }));
+    }
+    // 空壳 28：目录存在但没有元数据，不得产生结果
+    await mkdir(path.join(root, '28'), { recursive: true });
+    sdkFixture = root;
+    return root;
+  }
+
+  // U15 旧结构：oh-uni-package.json 必须被识别，版本串分档正确，空壳不入库
   {
-    const userSdkRoot = path.join(HOME, 'Library', 'OpenHarmony', 'Sdk');
-    const v = await readSdkPkgVersions(userSdkRoot);
+    const root = await makeSdkFixture();
+    const v = await readSdkPkgVersions(root);
     const api20 = v.results.find((r) => String(r.apiVersion) === '20');
-    const emptyShells = v.results.filter((r) => ['26', '26.0.0'].includes(r.apiDir));
+    const emptyShells = v.results.filter((r) => r.apiDir === '28');
     cases.push({
       id: 'U15',
-      name: '旧结构 API 20 经 ets/oh-uni-package.json 识别，compatibleSdkVersion=6.0.0(20)，空壳目录不产生结果',
+      name: '旧结构 API 20 经 ets/oh-uni-package.json 识别，compatibleSdkVersion=6.0.0(20)，空壳目录不产生结果（合成夹具）',
       pass: api20?.kind === 'oh-uni'
         && api20.compatibleSdkVersion === '6.0.0(20)'
         && api20.platformVersion === '6.0.0'
@@ -1322,45 +1385,50 @@ export async function runUtilsSelfTest() {
     });
   }
 
-  // U16 反证：无内容/不存在的位置必须判否，不许命中
+  // U16 反证：空目录与不存在的位置必须判否，不许命中
   {
-    const fake = await sdkRootHasContent(path.join(HOME, 'Library', 'Huawei', 'Sdk'));
+    const emptyRoot = mkdtempSync(path.join(os.tmpdir(), 'foh-sdk-empty-'));
+    const fake = await sdkRootHasContent(emptyRoot);
     const missing = await sdkRootHasContent('/no/such/path/xyz');
-    const empty = await readSdkPkgVersions('/no/such/path/xyz');
+    const empty = await readSdkPkgVersions(emptyRoot);
+    rmSync(emptyRoot, { recursive: true, force: true });
     cases.push({
       id: 'U16',
-      name: '反证：空壳与不存在路径 sdkRootHasContent=false，readSdkPkgVersions 零结果',
+      name: '反证：空目录与不存在路径 sdkRootHasContent=false，readSdkPkgVersions 零结果',
       pass: fake === false && missing === false && empty.results.length === 0,
       got: `空壳=${fake} 不存在=${missing} 结果数=${empty.results.length}`,
     });
   }
 
-  // U17 新结构未被破坏：API 26 仍走纯点分、API 24 走括号（回归保护）
+  // U17 新结构回归：API 26 纯点分、API 24 括号形态（合成夹具，不依赖本机 SDK）
   {
-    const studio = await readSdkPkgVersions('/Applications/DevEco-Studio.app/Contents/sdk');
-    const ark = await readSdkPkgVersions(path.join(HOME, '.ark-cli', 'runtime', 'sdk'));
-    const a26 = studio.results.find((r) => String(r.apiVersion) === '26');
-    const a24 = ark.results.find((r) => String(r.apiVersion) === '24');
+    const root = await makeSdkFixture();
+    const v = await readSdkPkgVersions(root);
+    const a26 = v.results.find((r) => String(r.apiVersion) === '26');
+    const a24 = v.results.find((r) => String(r.apiVersion) === '24');
     cases.push({
       id: 'U17',
-      name: '新结构回归：API 26 纯点分、API 24 括号形态，旧结构改造不影响新结构',
+      name: '新结构回归：API 26 纯点分、API 24 括号形态（合成夹具）',
       pass: a26?.compatibleSdkVersion === '26.0.0' && a24?.compatibleSdkVersion === '6.1.1(24)',
       got: `26=${a26?.compatibleSdkVersion} 24=${a24?.compatibleSdkVersion}`,
     });
   }
 
-  // U18 跨根聚合：本机三套 SDK 必须全部收齐，lowest=20、highest=26
+  // U18 跨根聚合：合成夹具的 20/24/26 必须全部收齐；真实候选根若含更低/更高版本也不误判
   {
-    const c = await collectSdkAcrossRoots();
+    const root = await makeSdkFixture();
+    const c = await collectSdkAcrossRoots(root);
     const apiList = c.versions.map((v) => Number(v.apiVersion));
     cases.push({
       id: 'U18',
-      name: 'collectSdkAcrossRoots：跨根收齐 20/24/26，lowest=20、highest=26',
+      name: 'collectSdkAcrossRoots：跨根收齐 20/24/26，lowest≤20、highest≥26，每条都带 root 与版本串',
       pass: apiList.includes(20) && apiList.includes(24) && apiList.includes(26)
-        && Number(c.lowest.apiVersion) === 20 && Number(c.highest.apiVersion) === 26
+        && Number(c.lowest.apiVersion) <= 20 && Number(c.highest.apiVersion) >= 26
         && c.versions.every((v) => v.root && v.compatibleSdkVersion),
       got: `apis=${apiList.join(',')} lowest=${c.lowest?.apiVersion} highest=${c.highest?.apiVersion}`,
     });
+    rmSync(root, { recursive: true, force: true });
+    sdkFixture = null;
   }
 
   // U19 反证：传入不存在的首选根不得污染结果或抛异常，默认候选仍能正常收集

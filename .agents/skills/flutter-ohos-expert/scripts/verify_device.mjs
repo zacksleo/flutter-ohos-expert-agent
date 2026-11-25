@@ -500,6 +500,95 @@ async function mainFn() {
           cands[0] === expectedFromHdc && cands.length >= 2 && unique,
           JSON.stringify(cands));
       }
+
+      // 24) P-169 桌面多窗口：必须裁到被测应用，匹配不到时不许回退整棵树
+      {
+        const desktop = {
+          attributes: { type: 'root', hostWindowId: '' },
+          children: [
+            { attributes: { type: 'root', bundleName: 'com.huawei.hmos.settings', hostWindowId: '233' },
+              children: [
+                { attributes: { type: 'Text', text: '设置', hostWindowId: '233' } },
+                { attributes: { type: 'Text', text: '应用和元服务', hostWindowId: '233' } },
+              ] },
+            { attributes: { type: 'root', bundleName: 'com.demo.app', hostWindowId: '405' },
+              children: [
+                { attributes: { type: 'XComponent', hostWindowId: '405' } },
+                { attributes: { type: 'Text', text: 'Ollama', hostWindowId: '405' } },
+              ] },
+          ],
+        };
+        const hit = scopeTreeToBundle(desktop, 'com.demo.app');
+        const miss = scopeTreeToBundle(desktop, 'com.not.installed');
+        const noName = scopeTreeToBundle(desktop, null);
+        push('S24 scopeTreeToBundle 只返回被测窗口；找不到/无 bundleName 必须 matched=false 且 tree=null（不得回退整棵树）',
+          hit.matched === true && countNodes(hit.tree) === 3
+          && !/设置/.test(JSON.stringify(hit.tree))
+          && miss.matched === false && miss.tree === null
+          && noName.matched === false && noName.tree === null,
+          JSON.stringify({ hitNodes: hit.matched ? countNodes(hit.tree) : null, miss: miss.reason }));
+      }
+
+      // 25) 窗口清单要给得出"谁在桌面上、各占多少节点"
+      {
+        const desktop = {
+          attributes: { type: 'root' },
+          children: [
+            { attributes: { hostWindowId: '233', bundleName: 'com.huawei.hmos.settings' },
+              children: [{ attributes: { hostWindowId: '233' } }, { attributes: { hostWindowId: '233' } }] },
+            { attributes: { hostWindowId: '405', bundleName: 'com.demo.app' } },
+          ],
+        };
+        const inv = windowInventory(desktop);
+        const settings = inv.find((w) => w.hostWindowId === '233');
+        push('S25 windowInventory 按 hostWindowId 统计节点数与 bundleName，且按节点数降序',
+          settings?.nodes === 3 && settings.bundles[0] === 'com.huawei.hmos.settings'
+          && inv[0].hostWindowId === '233'
+          && inv.every((w, i) => i === 0 || inv[i - 1].nodes >= w.nodes),
+          JSON.stringify(inv));
+      }
+
+      // 26) 语义文本为 0 时，文本清单必须被识破（否则会拿空选择器去判 15/15 全红）
+      {
+        const appWindow = {
+          attributes: { type: 'root', bundleName: 'com.demo.app' },
+          children: [{ attributes: { type: 'XComponent' } }, { attributes: { type: 'Text', text: 'Ollama' } }],
+        };
+        const onlyCoords = { features: [{ steps: [{ action: 'click', locator: { coords: [10, 10] } }] }] };
+        const byText = { features: [{ steps: [{ action: 'click', locator: { text: '设置' } }] }] };
+        const byExpect = { features: [{ steps: [{ action: 'assert', expect: { textExists: ['模型选择'] } }] }] };
+        const flutterWin = {
+          attributes: { type: 'root', bundleName: 'com.demo.app' },
+          children: [
+            { attributes: { type: 'DecorBar' }, children: [{ attributes: { type: 'Text', text: 'Ollama' } }] },
+            { attributes: { type: 'XComponent' }, children: [{ attributes: { type: 'View' } }] },
+          ],
+        };
+        push('S26b flutterContentTextCount 只数 XComponent 内的文本：窗口标题不算语义可用',
+          flutterContentTextCount(flutterWin) === 0,
+          String(flutterContentTextCount(flutterWin)));
+        push('S26 semanticTextCount 与 manifestUsesText：文本清单才受语义树缺失影响，坐标清单不受',
+          semanticTextCount(appWindow) === 1
+          && manifestUsesText(onlyCoords) === false
+          && manifestUsesText(byText) === true && manifestUsesText(byExpect) === true,
+          JSON.stringify({ texts: semanticTextCount(appWindow), coords: manifestUsesText(onlyCoords),
+            byText: manifestUsesText(byText) }));
+      }
+
+      // 27) V2c 签名替代：只在 V2b skip 且 signed+installed 同时成立时放行（负向齐全）
+      {
+        const on = v2cVerdict({ v2bStatus: 'skip', installed: true });
+        const off = v2cVerdict({ v2bStatus: 'pass', installed: true });
+        const bad = v2cVerdict({ v2bStatus: 'fail', installed: true });
+        push('S27 V2c：V2b skip + signed>0 + 安装成功才 pass；V2b pass/fail 不启用；未签名/未安装 skip（负向）',
+          on.applicable === true && on.decide(1).status === 'pass'
+          && on.decide(0).status === 'skip'
+          && v2cVerdict({ v2bStatus: 'skip', installed: false }).decide(1).status === 'skip'
+          && off.applicable === false && bad.applicable === false,
+          JSON.stringify({ on: on.decide(1).status, noSigned: on.decide(0).status,
+            notInstalled: v2cVerdict({ v2bStatus: 'skip', installed: false }).decide(1).status,
+            v2bPass: off.applicable, v2bFail: bad.applicable }));
+      }
     } finally {
       try { await rm(tmp, { recursive: true, force: true }); } catch { /* 忽略 */ }
     }
@@ -530,7 +619,14 @@ async function mainFn() {
   });
 
   const sdk = await resolveSdkRoot({ cwd: projectDir });
-  const hdc = (await resolveTool('hdc', { cwd: projectDir }))?.path ?? null;
+  // ★ 必须把探到的 SDK 根传给 resolveTool（P-168）。
+  //   只给 cwd 时 resolveTool 会退回 ~/deveco-studio/sdk，于是"SDK 明明在
+  //   $TOOL_HOME/sdk、hdc 就在 $TOOL_HOME/sdk/default/openharmony/toolchains 下"
+  //   也会被判定成"找不到 hdc"，设备验证整段跳过 —— 这是把环境探针的结果丢掉不用。
+  const hdc = (await resolveTool('hdc', {
+    cwd: projectDir,
+    sdkRoot: sdk.resolved ?? undefined,
+  }))?.path ?? null;
 
   // ★ uitest / hilog **不是本地可执行文件**，它们是设备侧命令，
   //   只能在 `hdc shell <cmd>` 里跑。第一版把它们当本地工具去找，
@@ -735,6 +831,28 @@ async function mainFn() {
     installed = true;
   }
 
+  // ── V2c：签名证据替代（V2/V2b 的第三条路）──
+  //
+  // 实测：HarmonyOS PC 上既导不出 p12 公钥（V2 skip），也找不到 hap-sign-tool.jar（V2b skip），
+  // 但构建产物 build.json 已标记 signed=true，且 hdc install 成功 —— 签名显然是有效的。
+  // 这两项 skip 属于"本机缺验签工具"，不是"签名有问题"，不能因此把设备闸门关上，
+  // 否则真正该暴露的阻断（V10 功能探针不可用）会被签名工具噪音掩盖。
+  // 仍然透明：V2c 作为独立检查出现，并声明 substitutes，报告里会写 V2←V2c、V2b←V2c。
+  const v2bCheck = report.checks.find((c) => c.id === 'V2b');
+  const v2c = v2cVerdict({ v2bStatus: v2bCheck?.status ?? null, installed });
+  if (v2c.applicable) {
+    const signedFacts = await readSignedHapEvidence(projectDir);
+    const decided = v2c.decide(signedFacts.signed.length);
+    report.add({
+      id: 'V2c', cls: 'device', title: '签名证据替代（构建产物 signed + 安装成功）',
+      status: decided.status,
+      critical: true,
+      substitutes: ['V2', 'V2b'],
+      detail: decided.detail,
+      evidence: signedFacts.evidence,
+    });
+  }
+
   const bundle = bundleName ?? (await guessBundleName(projectDir));
   report.meta.bundleName = bundle;
 
@@ -849,26 +967,35 @@ async function mainFn() {
     const dumpRun = await run(hdc, ['shell', 'uitest', 'dumpLayout', '-p', '/data/local/tmp/layout.json'], { cwd: projectDir, timeoutMs: 60_000 });
     if (dumpRun.ok) {
       const catRun = await run(hdc, ['shell', 'cat', '/data/local/tmp/layout.json'], { cwd: projectDir, timeoutMs: 30_000 });
-      let nodeCount = 0;
-      let hasXComponent = false;
-      try {
-        const tree = JSON.parse(catRun.stdout);
-        nodeCount = countNodes(tree);
-        hasXComponent = /XComponent/i.test(catRun.stdout);
-      } catch {
-        nodeCount = (catRun.stdout.match(/"type"/g) ?? []).length;
-      }
+      let rawTree = null;
+      try { rawTree = JSON.parse(catRun.stdout); } catch { rawTree = null; }
+      // ★ 必须先把整棵桌面树收敛到被测应用的窗口（P-169）。
+      //   HarmonyOS PC 的 dumpLayout 会把桌面上**所有窗口**都吐出来（实测 5 个：
+      //   系统设置 292 节点、任务栏 220、通知中心 94、提醒弹窗 34、被测应用 31）。
+      //   不裁剪时 "nodeCount > 0" 永远成立 —— 应用白屏也能因为桌面上别家窗口的节点而"通过"。
+      const scoped = rawTree
+        ? scopeTreeToBundle(rawTree, report.meta.bundleName)
+        : { tree: null, matched: false, reason: 'dumpLayout 返回不可解析' };
+      const nodeCount = scoped.matched ? countNodes(scoped.tree) : 0;
+      const hasXComponent = scoped.matched ? /XComponent/i.test(JSON.stringify(scoped.tree)) : false;
+      const inventory = rawTree ? windowInventory(rawTree) : [];
+      report.meta.treeScope = { matched: scoped.matched, reason: scoped.reason, windows: inventory };
+      const invText = inventory.length
+        ? `窗口清单：${inventory.map((wd) => `win=${wd.hostWindowId || '-'}(${wd.bundles.join(',') || '?'},${wd.nodes}节点)`).join('；')}`
+        : '';
       report.add({
         id: 'V7', cls: 'device', title: '控件树可达性（uitest dumpLayout）',
         // XComponent 是 Flutter 自绘层的宿主。没有它 = Flutter 视图没起来 = 白屏
-        status: nodeCount > 0 && hasXComponent ? 'pass' : 'fail',
+        status: scoped.matched && nodeCount > 0 && hasXComponent ? 'pass' : 'fail',
         critical: true,
-        detail: nodeCount > 0 && hasXComponent
-          ? `控件树 ${nodeCount} 个节点，含 XComponent（Flutter 视图已挂载）`
-          : nodeCount > 0
-            ? `${nodeCount} 个节点但不含 XComponent —— Flutter 视图未挂载，页面是白屏`
-            : '控件树为空 —— 页面可能是白屏',
-        evidence: catRun.stdout.slice(0, 1500),
+        detail: scoped.matched
+          ? (nodeCount > 0 && hasXComponent
+            ? `被测窗口 ${nodeCount} 个节点，含 XComponent（Flutter 视图已挂载）`
+            : `${nodeCount} 个节点但不含 XComponent —— Flutter 视图未挂载，页面是白屏`)
+          : `控件树里找不到被测应用 ${report.meta.bundleName ?? '(未知 bundleName)'} 的窗口`
+            + `（${scoped.reason}）—— 桌面其它窗口的节点不能拿来充数。${invText}`,
+        evidence: (scoped.matched ? JSON.stringify(scoped.tree) : catRun.stdout).slice(0, 1500)
+          + (invText ? `\n${invText}` : ''),
       });
     } else {
       report.add({
@@ -1096,7 +1223,9 @@ async function mainFn() {
 
       report.add({
         id: 'V10', cls: 'device', title: '外部探针功能验证（feature-manifest）',
-        status: failed === 0 ? 'pass' : 'fail',
+        // ★ failed===0 不等于通过（P-170）：全部 SKIP 时没有任何功能点被执行过，
+        //   判 pass 就是"没测=满分"。只有真跑出 PASS 且无 FAIL 才算 pass。
+        status: failed > 0 ? 'fail' : (passed > 0 ? 'pass' : 'skip'),
         critical: true,
         detail: `${probeFeatures.length} 个功能点：PASS ${passed} / FAIL ${failed}`
           + (unsupported ? ` / UNSUPPORTED ${unsupported}` : '')
@@ -1116,6 +1245,92 @@ function countNodes(node) {
   const children = node.children ?? node.attributes?.children ?? [];
   if (Array.isArray(children)) for (const c of children) n += countNodes(c);
   return n;
+}
+
+/**
+ * 把 dumpLayout 的全桌面树收敛到被测应用的窗口子树（P-169）。
+ *
+ * HarmonyOS PC（多窗口桌面）实测：`uitest dumpLayout` 输出的是**整个桌面**的窗口栈，
+ * 一次 dump 里有 5 个窗口、672 个节点，其中被测应用只占 31 个。不收敛的后果不是
+ * "少测一点"，而是三种错判同时发生：
+ *   ① V7 的 "节点数 > 0" 恒真 —— 白屏也能因为别家应用的窗口节点而通过；
+ *   ② 文本断言命中别家应用（实测「设置」命中的是 com.huawei.hmos.settings）；
+ *   ③ 按整棵树算出来的坐标点击会落到前景窗口，改到系统设置/弹窗的状态。
+ * 因此匹配不到时必须返回 matched=false 由调用方判失败，**不许**回退成整棵树。
+ */
+export function scopeTreeToBundle(tree, bundleName) {
+  if (!tree || typeof tree !== 'object') return { tree: null, matched: false, reason: '控件树为空' };
+  if (!bundleName) return { tree: null, matched: false, reason: '没有 bundleName，无法归属窗口' };
+  const target = String(bundleName);
+  let hit = null;
+  const walk = (n) => {
+    if (!n || hit) return;
+    if (String(n?.attributes?.bundleName ?? '') === target) { hit = n; return; }
+    for (const c of n.children ?? []) walk(c);
+  };
+  walk(tree);
+  if (!hit) return { tree: null, matched: false, reason: `控件树里没有 bundleName=${target} 的窗口` };
+  return { tree: hit, matched: true, reason: 'ok' };
+}
+
+/** 每个窗口的 bundleName 与节点数 —— 匹配不到时的可复核证据。 */
+export function windowInventory(tree) {
+  const m = new Map();
+  const walk = (n) => {
+    if (!n || typeof n !== 'object') return;
+    const a = n.attributes ?? {};
+    const w = String(a.hostWindowId ?? '');
+    const e = m.get(w) ?? { hostWindowId: w, bundles: new Set(), nodes: 0 };
+    e.nodes += 1;
+    if (a.bundleName) e.bundles.add(String(a.bundleName));
+    m.set(w, e);
+    for (const c of n.children ?? []) walk(c);
+  };
+  walk(tree);
+  return [...m.values()]
+    .map((e) => ({ hostWindowId: e.hostWindowId, bundles: [...e.bundles], nodes: e.nodes }))
+    .sort((a, b) => b.nodes - a.nodes);
+}
+
+/** 子树里非空 text 的节点数。0 = Flutter 语义树没进控件树，文本选择器必然全空。 */
+export function semanticTextCount(tree) {
+  let n = 0;
+  const walk = (x) => {
+    if (!x || typeof x !== 'object') return;
+    if (String(x.attributes?.text ?? '').trim()) n += 1;
+    for (const c of x.children ?? []) walk(c);
+  };
+  walk(tree);
+  return n;
+}
+
+/**
+ * Flutter 自绘层（XComponent 子树）里能读到的非空文本数。
+ *
+ * 为什么不能直接数整个被测窗口：窗口装饰条（DecorBar）里有一个标题 Text
+ * （实测 `Ollama`），数进去就永远 >0，于是"语义没暴露"这个结论永远判不出来。
+ * Flutter 的业务文本只可能出现在 XComponent 之内。
+ */
+export function flutterContentTextCount(tree) {
+  let xc = null;
+  const find = (n) => {
+    if (!n || xc) return;
+    if (/^XComponent$/i.test(String(n?.attributes?.type ?? ''))) { xc = n; return; }
+    for (const c of n.children ?? []) find(c);
+  };
+  find(tree);
+  if (!xc) return 0;
+  return semanticTextCount(xc);
+}
+
+/** 功能清单是否依赖文本选择器（textExists / locator.text）。 */
+export function manifestUsesText(manifest) {
+  const walk = (steps) => (steps ?? []).some((st) => {
+    if (st?.locator?.text != null) return true;
+    const ex = st?.expect ?? {};
+    return Array.isArray(ex.textExists) && ex.textExists.length > 0;
+  });
+  return (manifest?.features ?? []).some((f) => walk(f.steps));
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -1338,6 +1553,33 @@ async function goHome(hdc, projectDir, manifest = null) {
  */
 export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
   const results = [];
+
+  // ★ 先判定"这个应用的控件树能不能被外部探针读"（P-169/P-170）。
+  //   Flutter 的语义节点走 ArkUI_AccessibilityProvider（虚拟无障碍节点），
+  //   `uitest dumpLayout` 枚举的是组件树，实测被测窗口里只剩下 31 个节点、
+  //   1 条文本（窗口标题），业务文本一条都看不到。此时按文本断言必然 15/15 全红，
+  //   但红的原因是**量具读不到**，不是功能坏了 —— 把这种情况记成 FAIL 等于用
+  //   量具缺陷给迁移质量扣分。正确做法：逐条记 SKIP（无结论、剔出分母），
+  //   并在 detail 里指明要改用应用内 [E2E] 探针。
+  const skipAll = (reason) => (manifest.features ?? []).map((f) => ({
+    id: f.id, name: f.name, category: f.category,
+    status: 'SKIP', logClean: true, ms: 0, detail: reason, steps: [],
+  }));
+
+  const preTree = await captureLayout(hdc, projectDir);
+  if (!preTree) return skipAll('控件树抓取失败（dumpLayout 无返回）—— 无法执行外部探针，不计入分母');
+  const preScope = scopeTreeToBundle(preTree, bundle);
+  if (!preScope.matched) {
+    const inv = windowInventory(preTree)
+      .map((w) => `win=${w.hostWindowId || '-'}(${w.bundles.join(',') || '?'},${w.nodes}节点)`).join('；');
+    return skipAll(`控件树里找不到被测应用窗口（${preScope.reason}）；窗口清单：${inv}`);
+  }
+  const textNodes = flutterContentTextCount(preScope.tree);
+  if (manifestUsesText(manifest) && textNodes === 0) {
+    return skipAll('被测窗口的 Flutter 语义节点未进入 uitest 控件树（非空文本 0 条），'
+      + '文本选择器在该应用上不可用 —— 改用应用内 [E2E] 探针；本次不计入分母');
+  }
+
   for (const feature of manifest.features ?? []) {
     const t0 = Date.now();
     let status = 'PASS';
@@ -1363,8 +1605,15 @@ export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
 
     try {
       for (const step of feature.steps ?? []) {
-        const tree = await captureLayout(hdc, projectDir);
-        if (!tree) { status = 'FAIL'; failDetail = '控件树抓取失败（dumpLayout 无返回）'; break; }
+        const raw = await captureLayout(hdc, projectDir);
+        if (!raw) { status = 'FAIL'; failDetail = '控件树抓取失败（dumpLayout 无返回）'; break; }
+        const sc = scopeTreeToBundle(raw, bundle);
+        if (!sc.matched) {
+          status = 'FAIL';
+          failDetail = `控件树里找不到被测应用窗口（${sc.reason}）—— 拒绝在别家窗口上执行点击`;
+          break;
+        }
+        const tree = sc.tree;
         const { w, h } = screenSizeOf(tree);
         const flat = flattenNodes(tree);
 
@@ -1532,6 +1781,43 @@ async function readCrashReason(hdc, bundle, cwd) {
     parts.push('判据=hap 内残留了旧 bundleName 的 HSP 引用，通常是改过 bundleName 却没 flutter clean 就重建');
   }
   return parts.join('；');
+}
+
+/**
+ * V2c 适用范围与结论（纯函数，供 S27 正负单测）。
+ *
+ * 只在 V2b 明确 skip（本机缺 hap-sign-tool.jar）时启用；
+ * V2b pass 说明已经能独立验签，"替代"就多余；V2b fail 更不能被替代掉。
+ * 启用后还要两个正向事实同时成立：构建标记 signed=true、V3 安装成功。
+ */
+export function v2cVerdict({ v2bStatus, installed }) {
+  if (v2bStatus !== 'skip') return { applicable: false, reason: 'V2b 未 skip，无需替代' };
+  return {
+    applicable: true,
+    decide: (signedCount) => ({
+      status: signedCount > 0 && installed === true ? 'pass' : 'skip',
+      detail: signedCount > 0 && installed === true
+        ? `build.json 标记 ${signedCount} 个已签名 hap，且 V3 安装成功；不等于独立验签，但足以排除"签名无效"这一分支`
+        : `构建产物未标记已签名（${signedCount} 个）或安装未成功，无法替代 V2/V2b`,
+    }),
+  };
+}
+
+/**
+ * 读 build.json 的 hapArtifacts，返回"已签名产物"证据。
+ * 只用于 V2c 的等价替代，不参与 V2/V2b 自身的判定。
+ */
+async function readSignedHapEvidence(projectDir) {
+  const p = path.join(projectDir, '.flutter-ohos', 'build.json');
+  const res = await readJson(p);
+  const arts = Array.isArray(res.value?.hapArtifacts) ? res.value.hapArtifacts : [];
+  const signed = arts.filter((a) => a.signed === true);
+  const lines = [
+    `来源：${p}`,
+    `hapArtifacts=${arts.length}，signed=${signed.length}`,
+    ...signed.slice(0, 3).map((a) => `  ${a.rel ?? a.path ?? '?'}（${a.size ?? '?'} bytes）`),
+  ];
+  return { signed, evidence: lines.join('\n') };
 }
 
 async function finish(report, outDir, extra) {

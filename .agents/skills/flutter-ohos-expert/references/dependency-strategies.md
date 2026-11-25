@@ -80,6 +80,10 @@
 4. 用 path 依赖或 `pubspec_overrides.yaml` 把应用指向 fork；
 5. 构建后必须真机/模拟器调用一次 API，不能只看编译通过。
 
+
+> 未修前真机报的是 `FormatException: Message corrupted`（`message_codecs.dart` 的
+> `StandardMessageCodec.readValueOfType`），**不是** `MissingPluginException`——
+> 通道名已通、错在 codec 代差；完整判别与修法见 P-85。
 **实测案例**：`wakelock_plus_ohos 0.0.3` fork 后修正 Pigeon 类型 ID（Toggle=129、
 IsEnabled=130）和 int8 负值匹配，应用显示 `OK / enabled=true`，无
 `MissingPluginException`。这说明“fork + 升级协议”是可行路径，而不是只能等上游。
@@ -101,9 +105,26 @@ fork 后需要三层修复：
 5. 补 `ohos.permission.GET_NETWORK_INFO`。
 实测经上述修改后 UI 显示 `OK / [ConnectivityResult.ethernet]`，无 `MissingPluginException`。
 
+**第四个案例（fork 门槛最低的一种）**：`flutter_timezone_ohos 1.0.0` 对主包
+`flutter_timezone 5.1.1`。两边方法名一样、载荷兼容（主包 `getLocalTimezone` 接受
+`String`，`getAvailableTimezones` 接受 `List<String>`），差的只有通道名：
+适配包注册 `flutter_timezone_ohos`，主包调 `flutter_timezone`。
+改动只有三处 ——
+
+1. 适配包 `pubspec.yaml` 的 `environment.sdk` 放宽到 `>=2.19.6 <4.0.0`；
+2. ArkTS 侧 `new MethodChannel(binding.getBinaryMessenger(), "flutter_timezone")`；
+3. **Dart 侧 `MethodChannel('flutter_timezone')` 一起改**（漏改这一步，适配包
+   自己的 Dart API 会全部 `MissingPluginException`——lab12 真机实测 3/7）。
+
+改完真机 7/7 全 OK（主包 3 条 + 适配包自有 4 条，`count=473` 时区）。
+这条案例的判据是**"方法名 + 载荷形状是否兼容"**：兼容则改通道名就够
+（与 P-112 里 Pigeon 协议不同的 permission_handler 正相反），不兼容才需要
+改 codec / 改参数面。
+
 **协议 diff 结论**：适配包是否只需改 environment，取决于主包是否改了
 channel 协议；`app_settings` 没变，`wakelock` 改 Pigeon type id，
-`connectivity_plus` 改返回类型与 platform_interface 版本。
+`connectivity_plus` 改返回类型与 platform_interface 版本，
+`flutter_timezone` 只改通道名（两端都要改）。
 
 ## 六、`file:` har 声明与实际文件（P-15）
 

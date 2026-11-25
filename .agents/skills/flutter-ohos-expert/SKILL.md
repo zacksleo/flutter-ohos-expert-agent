@@ -91,7 +91,16 @@ node "$SKILL_DIR"/scripts/doctor.mjs --project <工程目录> --out <工程目�
 ```bash
 node "$SKILL_DIR"/scripts/scan_project.mjs --project <工程目录> --out <...>/project-graph.json
 node "$SKILL_DIR"/scripts/triage_plugins.mjs --graph <...>/project-graph.json --out <...>/triage.json
+node "$SKILL_DIR"/scripts/audit_adapter_surface.mjs --project <工程目录> --out <...>/adapter-audit.json
 ```
+
+`audit_adapter_surface.mjs` 只读，回答一个 triage 回答不了的问题：**这个 `xxx_ohos` 到底覆盖了主包当前版本暴露的多少接口面？**
+它按 platform_interface 的抽象类（含 `abstract base class XxxPlatform`）与 MethodChannel/BasicMessageChannel 名做证据比对，
+输出 `interface-complete / channel-compatible / surface-gap / install-blocked / codec-type-mismatch /
+dart-platform-guard / channel-method-drift / method-gap / method-hang / desktop-dependency-leak / plugin-context-misuse / system-api-required / unknown`。
+`unknown` 不是通过；`method-hang`、`desktop-dependency-leak`、`plugin-context-misuse`、`system-api-required` 是**必然失败**
+（分别表现为运行时永久挂起、编译期报错、NAPI 断言后空操作、第三方签名应用被系统拒绝）。
+能力查询方法里 `catch { return false; }` 这类吞错码形状另出 `capability-swallow` **告警**（不改 verdict，但必须在报告里点名）。
 
 **判型是一条三级链，不是四选一。顺序很重要**——先排除"不用改的"，再找"别人改过的"，最后才自己写：
 
@@ -113,20 +122,84 @@ node "$SKILL_DIR"/scripts/triage_plugins.mjs --graph <...>/project-graph.json --
 
 **T1 的例外必须查**：纯 Dart 包的结论要写成「纯 Dart，已检查平台分支」，不能只写「纯 Dart」。`Platform.isAndroid` 裸分支在鸿蒙上静默走 `else`，比编译错误隐蔽一个量级。
 
+**纯 Dart ≠ 免适配**：`switch (Platform.operatingSystem)` 缺 `'ohos'` case 时，`default:` 常常直接 `throw UnsupportedError` —— 整包首帧就崩，而且没有任何插件/通道痕迹（`system_info2 4.2.0` 的 19 处 switch 全中，P-152）。判型要扫 hosted 包源码，不是只看 `pubspec.yaml` 有没有 `platforms`。
+
+**纯 Dart 聚合包还要看传递依赖**：`flutter_cache_manager 3.5.0` 自身无原生目录、无通道，却依赖 `path_provider`（OHOS 无实现）—— `getSingleFile` 会**静默挂 30s 超时**而不是抛 `MissingPluginException`，补 `path_provider_ohos 2.2.1` 后立即成功（P-154）。判型必须沿依赖边 BFS 看传递依赖里有没有缺 ohos 的原生插件，不能只按包自身 `platforms` 判「免适配」。另一类是 `sqflite_common_ffi` 这种桌面 FFI 包：OHOS 加载 `libsqlite3.so` 必因 `ld-linux-aarch64.so.1` 失败，应改用原生 `sqflite_ohos`（P-153）。
+
+**FFI / 预编译 core 型包另算一类**：`isar`、`super_clipboard`、`sqlite3`/`drift NativeDatabase` 不抛 `MissingPluginException`，而是 `Unsupported processor architecture "ohos_arm64"`（isar 的 core 只有 linux/macos/windows/android/ios 预编译变体，`download:true` 也救不了，P-155）、`do_dlsym failed: Symbol not found`（P-156）、`Failed to load dynamic library 'libsqlite3.so'`。**别指望系统自带 sqlite**：App 进程里 `libsqlite.z.so`/`libsqlite.so`/`libsqlite3.so`/`libsqlite.z.so.1` 四个 soname 全部 dlopen 失败（P-153 增补）。真机验收只 `catch (MissingPluginException)` 会把这四类当成通过——错误指纹表见 `references/verification-protocol.md` §31。
+还有三种更隐蔽的形态：**hang 型**（`rive`/`rive_common` 在 OHOS 落到 `DynamicLibrary.process()`，`Font.initialize()` 的 Completer 永不完成，表现为 20s `Future not completed`，P-159）、**Pigeon 型**（`BasicMessageChannel` 缺 handler 抛 `PlatformException(channel-error, Unable to establish connection on channel.)`，不是 `MissingPluginException`，P-160）、**吞异常型**（插件 `catch (MissingPluginException)` 后 `print` 并返回 `false/null`，返回值看起来合法，P-161）。`false`/`null`/空列表永远不能单独作为 PASS 证据。lab36 再补三态：原生 `setXxx` 回显入参但回读不变（`sound_mode` 2in1，P-164）、delete 后 read 抛 `asset is not found` 违反 `null` 契约（`biometric_storage`，P-165）、适配 fork 存在但核心 Pigeon 全回 `UNSUPPORTED`（`smart_auth`，P-166）——**有 fork 不等于能力可用**，必须回读或拿到正向数据。
+
+**还有两种「看起来通过」的假象**（lab33 实测）：① 联邦型抛 `Unsupported operation: <pkg> is unsupported on this platform`（platform interface 单例为空，缺 `_ohos` endorsement，P-157）；② noop 型 `configure()`/`setXxx()` 正常返回但源码里 `// Unsupported platform - ignore.`（`audio_session` 音频焦点静默失效，P-158）。**PASS 只给"副作用被观测到"**，没抛异常最多算「部分（API 可调用，功能未验证）」——对 `Future<void>` 型设置 API 必须先 grep 平台分支再下结论（§32）。补依赖后必须 **`flutter pub get` 再 build**，否则 `GeneratedPluginRegistrant.ets` 不会更新（实测直接 build registrant 里没有新插件）。
+
 **T0 的三种形态判别错，会"加了依赖但完全不生效"**：
 
 | 形态 | 判据 | 处理 |
 |---|---|---|
 | 整合式联合插件 | **主包** `pubspec.yaml` 的 `flutter.plugin.platforms` 已含 `ohos` | 直接用，零改动 |
-| 未整合式联合插件 | 有独立 `xxx_ohos` 包，**主包** `platforms` 无 ohos | 追加依赖 + **在主包 `platforms` 补两行** `ohos: default_package: xxx_ohos`，主包版本不动 |
-| 非联合插件 | 主包自带 `android/` `ios/` 目录，无平台抽象层 | `dependency_overrides` 替换 |
+| 未整合式联合插件 | 有独立 `xxx_ohos` 包，**主包** `platforms` 无 ohos | **宿主 pubspec 追加 `xxx_ohos` 依赖**，不改 pub-cache 里的主包 |
+| 非联合插件 | 主包自带 `android/` `ios/` 目录，无平台抽象层 | 同样**追加适配包依赖**；主包 Dart 继续走默认 MethodChannel/平台接口 |
+
+> ⚠️ **不要改 pub-cache 里的主包，也不要无脑 `dependency_overrides`。** HarmonyOS PC 实测
+> （shared_preferences / battery_plus / device_info_plus / url_launcher / path_provider）：
+> 宿主 `dependencies:` 直接加对应 `_ohos` 包后，生成的 `GeneratedPluginRegistrant.ets`
+> 会按**适配包自己**的 `platforms.ohos` 逐条 import 并注册；主包 pubspec 不用动。
+> 判别：`grep <adapter> ohos/entry/src/main/ets/plugins/GeneratedPluginRegistrant.ets`。
+> 只有确认注册项没生成时，才去查适配包是否缺 `pluginClass`/`dartPluginClass`。
 
 > ⚠️ **判形态只能读主包的 `platforms`，绝不能读候选适配包的。** 候选包按定义就声明了 `ohos`，拿它当依据会让"整合式零改动"恒成立。后果不是编译失败，而是**加了依赖、运行时 `MissingPluginException`**——因为主包的 `platforms` 里根本没有 `ohos` 这一项，引擎不会去注册它。判别：打开**主包** `pubspec.yaml` 搜 `default_package`。
 >
 > ⚠️ **联邦主包自身没有 `android/` `ios/` 目录，不代表它没有原生能力。** 原生代码在子包（`<pkg>_android` / `<pkg>_ios`）。扫描 surface 时若只扫主包目录，会得到"没提取到系统 API"进而误判 T3「鸿蒙无此能力」——把一个完全可适配的插件判成不支持。判别：读 `platforms.<os>.default_package`，把子包目录一并纳入扫描。
 >
-> ⚠️ **适配包版本必须与主包对齐（minor 号）。** 主包升 minor 时可能新增平台抽象类，而适配包停在旧版就**编译通过、旧 API 全绿、只有新 API 在运行时炸**（`Bad state: The XxxAsyncPlatform instance must be set.`）。这是最难靠编译发现的一类。判别：比对主包与适配包的 minor 号，落后即告警并优先找同号版本，而不是无脑取"最新稳定版"。
+> ⚠️ **版本号不能证明接口覆盖，必须跑 `audit_adapter_surface.mjs`。** 真机对照：
+> `shared_preferences 2.5.6 + shared_preferences_ohos 2.2.0` 旧 API 全绿、`SharedPreferencesAsync` 抛
+> `Bad state: The SharedPreferencesAsyncPlatform instance must be set.`（适配包没有 Async 实现）；
+> 而 `battery_plus 7.1.2 + battery_plus_ohos 0.0.3` 版本号差一个大版本、适配包 Dart 文件 0 字节，
+> 却因注册同名 MethodChannel 而 `level=100 state=full` 全绿。**落后 → 审计，不是直接判死。**
+>
+> ⚠️ **安装期冲突要单独查。** `device_info_plus_ohos 0.0.8` 把 `flutter_lints` 写进运行依赖，
+> 且接口包停在 `^7.0.0`；主包 `>=13.1.0` 要 `^8.1.0`。表现是 `pub get` 直接 version solving failed，
+> 不是运行期缺面。`audit_adapter_surface.mjs` 会输出 `install-blocked` 和两侧约束原文；
+> 解法是降主包到 `^12.4.0` + `pubspec_overrides.yaml` 覆盖错误 lints，而不是硬试。
 
+> ⚠️ **SIG 的 monorepo 不能只取主包目录。** `openharmony-sig/flutter_sqflite` 里
+> `sqflite/pubspec.yaml` 用 `sqflite_ohos: {path: ../sqflite_ohos}` 指向同级的原生实现包，
+> 只 sparse-checkout `sqflite/` 会 pub 解析失败（`could not find package sqflite_ohos`）。
+> 正确写法：整仓克隆 + `dependency_overrides.sqflite: path: <repo>/sqflite`
+> （`flutter_video_player` 等 SIG 仓库同构，P-138）。实测全绿：sqflite 9/9（事务回滚/批量/参数绑定/重开持久化）。
+
+> ⚠️ **适配包声明 ohos ≠ Dart 入口走鸿蒙。** `file_picker_ohos 1.0.1` 的
+> `if (dart.library.io) '.../windows/file_picker_windows.dart'` 在鸿蒙上为真（鸿蒙有 `dart:io`），
+> 于是编进 Windows 实现并拉入 `win32 4.1.4`，Dart 3.14 下直接报
+> `'UnmodifiableUint8ListView' isn't a type`。审计 `desktop-dependency-leak` 就是查这个；
+> 修法是 fork 后 `_setPlatform()` 直接返回 IO 实现并删桌面依赖（P-99）。
+>
+> ⚠️ **通道同名、`implements:` 齐备，方法名仍可能换代。** `gal 3.0.1 + gal_ohos 1.0.0` 真机
+> `MissingPluginException(No implementation found for method hasPermission on channel gal)`；
+> 主包降到 `2.3.3`（`hasAccess/requestAccess`）即全绿。`channel-method-drift` 是 high 级失败（P-100）。
+>
+> ⚠️ **ArkTS `onMethodCall` 没有 `default: result.notImplemented()` 时，未接的方法不是报错而是挂死。**
+> Dart `invokeMethod` future 永久 pending，探针只能等到自己的超时
+> （`TIMEOUT after 20s`），极易误判成“权限弹窗没点”。审计把这种情形升为 `method-hang`（P-101）。
+>
+> ⚠️ **`getContext(this)` 不是“拿到应用 Context”。** ArkTS 插件类里 `this` 是 FlutterPlugin 实例，
+> 交给 NAPI 会直接断言 `valueType == napi_object ... Wrong argument[0] type. Object expected`，
+> Dart 侧表现为 `PlatformException(-9, value returns null)` 或方法永久挂起。正确写法：
+> `implements AbilityAware` + `onAttachedToAbility()` 保存 binding，再用
+> `binding.getAbility().context`；**`getContext(ability)` 同样会断言**。审计 verdict `plugin-context-misuse`（P-103）。
+>
+> ⚠️ **声明了 `abilityPluginBinding` 却没有 `onAttachedToAbility()`，binding 恒为 null。**
+> 编译、注册都正常，运行期依赖它的调用全是空操作。`screen_brightness_ohos 2.1.4` 即此形状（P-103）。
+>
+> ⚠️ **两个 EventChannel 不能共用同一个 stream handler**：system 流会永远 0 事件且不报错（P-104）。
+> **亮度/音量类 set→reset 必须断言读回值**：只等 Future 完成会把“没回系统值”判成绿（P-105）。
+> **能力布尔值必须配一次真实操作**：无马达 PC 上 `hasVibrator()=true`，`vibrate()` 才报 `201` / `14600101`（P-106）。
+>
+> ⚠️ **HAR 的 `requestPermissions` 不会合并进 HAP。** 插件自己调
+> `requestPermissionsFromUser(['ohos.permission.READ_IMAGEVIDEO'])`、HAP 没声明时，系统**不弹窗**，
+> hilog 只有 `[IsPermissionRequestedInHap]Can not find permission`；补声明后
+> `hdc install` 又报 `9568289 ... grant request permissions failed`（该权限要签名 ACL）。
+> 优先改用免权限的 `PhotoViewPicker` / 安全控件（P-102）。
+>
 > ⚠️ **`dependency_overrides` 陷阱**：工程内**没有**版本冲突时它**不生效**，pub 会静默用原包。此时必须改用 `pubspec_overrides.yaml`。现象是"改了配置但行为完全没变"，极易误判为桥接写错。判别：`flutter pub deps --style=compact` 看实际解析源。
 
 **Gate 2 = 依赖树 100% 有结论，零"未判定"。** 「待定」不是结论，是没做完。
@@ -340,7 +413,19 @@ snapshot_display -f /data/local/tmp/x.jpeg # 截图
 
 **日志免疫检查**：抓 `hilog`，模式拦截 `MissingPluginException` / `ChannelError` / ArkTS `TypeError`·`ReferenceError` / `jscrash` / `AppFreeze`。**命中即该功能点判失败**，即使 UI 看起来正常。
 
+**T1 纯 Dart 图形/截图类包**：无通道、无 hilog 报错也不等于"能用"——至少要有一帧真实光栅化并读回像素（`Picture.toImage` + `rawRgba`）。尺寸断言按 `devicePixelRatio` 与库语义换算（如 lottie `endFrame = op - 0.01`、`capture()` 默认 dpr），否则会把正确实现判成失败（P-134；模板见 `references/verification-protocol.md` §24）。
+
+**T1 剪贴板类包**：`Clipboard.getData` 在 OHOS 上未授权时返回 `null` 而**不抛异常**（engine `PlatformPlugin.getClipboardData` 走 `INVALID_REQ → success(null)`），因此"读回 null"必须先直打 `SystemChannels.platform` 对照归因，不能记成"剪贴板为空/不支持"；读权限 `READ_PASTEBOARD` 属 system_basic+user_grant，声明即安装 9568289（P-135）。同一包里 `files/image` 会显式抛 `MissingPluginException`，`writeImage` 却是静默 no-op——每个 API 单独记三态（P-136）。模板见 `references/verification-protocol.md` §25。
+
+**T1 下载类包（flutter_downloader）**：`savedDir` 契约是「绝对路径」，但 `flutter_downloader_ohos 1.12.0` 会无条件弹系统保存选择器再把绝对 `savedDir` 当相对目录拼进去，产物落到 `<Downloads>/<bundle>//data/storage/...` —— 回调 `COMPLETE` 但 Dart 侧文件不存在（P-148）；`cancel()` 的 CANCELED 会被尾部 `progress` 覆盖回 RUNNING（P-149）；`showNotification:false` 直接报错误码 8、`headers` 原版丢弃（P-150）。真机探针要打主机本地服务时**别用 `127.0.0.1` + `hdc rport`**（应用侧连不上），用主机 LAN IP（P-151）。模板见 `references/verification-protocol.md` §28。
+ 
+**T1 纯 Dart 批量探针（六个包一趟构建）**：`import` 成功不算通过 —— 每个包都要真算一遍并断言值（`crypto` 比对 `sha256('abc')` 标准值、`excel` 存回来读、`encrypt` 加解密往返），静态字段通过不等于动态 API 可用（`system_info2` 的 `getTotalPhysicalMemory/getTotalStorage` 要逐个 probe）。平台映射后的数值要标可信度：OHOS 沙箱里 `stat -f` 的 `freeStorage == totalStorage`，只能断言「能读出来」。模板见 `references/verification-protocol.md` §29。
+
+**T1 通知类包**：`requestPermissions()` 是「拉系统框并等用户点」，没人点就 40s 不返回、点了拒绝还会**粘滞**此后 5–7ms 直接 reject（卸载重装才重新弹）；自动化点按钮必须精确匹配 `允许`（`不允许` 含子串，会点成拒绝）。`show()` 返回成功不等于通知真的出现——要 `uitest` 拉下通知中心 dumpLayout 读到 title 才算数。`cancel(id)` 抛 `ClassCastException` 多半是 Dart 侧传了裸标量而原生 `call.argument('id')` 按 map 读（P-139/P-140，模板见 `references/verification-protocol.md` §26–§27）。
+
 **Gate 4 = 三个数字可被第三方重跑复现 + 人工修复数为 0。** 具体是：构建成功率、功能完备度、指纹复用率。固定 commit、固定 SDK 版本、固定签名材料，一条命令重跑全部基准项目。
+
+报"人工修复"时必须分开三种状态：**测了 0 处**（`manualEdits=0`）、**没测**（`null`，不得按 0 计入）、**归档补读**（项目改判后本轮 eval 被 skip，同项目最新一次 `eval-report.json` 仍有数值）。`acceptance_scorecard.mjs` 用 `manualEdits.measuredProjects/unmeasured` 与 `manualEditsAudit` 两栏承载，报数时不许把它们合成一个总和。
 
 ---
 
@@ -499,7 +584,7 @@ node "$SKILL_DIR"/scripts/verify_device.mjs --project . --manifest .flutter-ohos
 node "$SKILL_DIR"/scripts/eval_report.mjs --results benchmarks/results/<run-id>/
 
 # 自检（断言总数以 selftest_all 实跑为唯一事实源，不手抄）
-node "$SKILL_DIR"/scripts/selftest_all.mjs           # 全部 18 个脚本
+node "$SKILL_DIR"/scripts/selftest_all.mjs           # 全部 19 个脚本
 node "$SKILL_DIR"/scripts/run_evals.mjs              # 用例集 14 条
 ```
 

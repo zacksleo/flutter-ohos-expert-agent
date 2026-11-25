@@ -21,10 +21,11 @@
 
 import path from 'node:path';
 import os from 'node:os';
+import { statfsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import {
   ARTIFACTS, HOME, ProbeReport, exists, isDir, isFile, readText, readJson,
-  run, emit, parseArgs, main, probePlatform, resolveSdkRoot, readSdkPkgVersions,
+  run, emit, parseArgs, main, probePlatform, classifyHost, resolveSdkRoot, readSdkPkgVersions,
   collectSdkAcrossRoots,
   resolveTool, resolveFlutter, walk,
   evidenceFromRun, headLines,
@@ -36,6 +37,78 @@ import {
 } from './shared/deveco-cli.mjs';
 
 const SEMVER_MIN_JDK = 17;
+
+/**
+ * 解析 `df -k <dir>` 的可用空间（第 4 列，KB）。
+ *
+ * HarmonyOS / toybox 的 df 只打表头、不打数据行（实测本机 API 26 2in1），
+ * 这时必须返回 null 让调用方走 statfs 兜底，而不是把 NaN 当成"读到了"。
+ */
+export function parseDfAvailKb(stdout) {
+  const lines = String(stdout ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length < 2) return null; // 只有表头（HarmonyOS toybox 实测）或空输出
+  const cols = lines[1].split(/\s+/);
+  const n = Number(cols[3]);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+/** statfs 兜底：df 不可用时用 Node 原生 statfs 读同一块盘。 */
+export function statfsAvailGb(dir) {
+  try {
+    const st = statfsSync(dir);
+    const bytes = Number(st.bavail) * Number(st.bsize);
+    if (!Number.isFinite(bytes) || bytes <= 0) return null;
+    return bytes / 1024 ** 3;
+  } catch {
+    return null;
+  }
+}
+
+/** flutter_tools/pubspec.yaml 是否含 SSH 形式的 git 依赖（E2 的真正根因）。 */
+export function pubspecHasSshGit(text) {
+  if (text == null) return null; // 文件不可读 = 未知，不等于"有"
+  return String(text)
+    .split(/\r?\n/)
+    .filter((l) => !/^\s*#/.test(l))
+    .some((l) => /git@|ssh:\/\//.test(l));
+}
+
+/**
+ * SDK 来源判定 —— 区分"依赖解析会不会炸"和"换台机器能不能复现"。
+ *
+ * 实测（2026-11-24，HarmonyOS PC / Flutter 3.50.0+ohos-1.3.2）：
+ *   repositoryUrl = git@atomgit.com:...（SSH），但
+ *   packages/flutter_tools/pubspec.yaml 内**没有**任何 SSH 依赖，
+ *   flutter pub get / flutter build hap 全部成功。
+ * 旧实现只看 repositoryUrl 就判 critical fail，等于用代理指标替代根因，
+ * 会把能正常构建的环境锁死在 Gate 1 之外。
+ *
+ * @returns {{status:'pass'|'warn'|'fail'|'skip', critical:boolean, reason:string}}
+ */
+export function classifyFlutterSource({ repositoryUrl, pubspecText } = {}) {
+  const repo = repositoryUrl ?? null;
+  if (!repo) {
+    return { status: 'skip', critical: false, reason: 'repositoryUrl 未记录（老版本 SDK 无此字段 或 版本文件不可读）' };
+  }
+  const sshInPubspec = pubspecHasSshGit(pubspecText);
+  if (sshInPubspec === true) {
+    return {
+      status: 'fail',
+      critical: true,
+      reason: `flutter_tools/pubspec.yaml 含 SSH 形式 git 依赖，依赖解析会卡在 Resolving dependencies（E2 根因）`,
+    };
+  }
+  if (/^git@|^ssh:\/\//.test(repo)) {
+    return {
+      status: 'warn',
+      critical: false,
+      reason: sshInPubspec == null
+        ? `repositoryUrl 是 SSH（${repo}），且 flutter_tools/pubspec.yaml 不可读 —— 无法确认 E2 根因；当前不阻塞`
+        : `repositoryUrl 是 SSH（${repo}），但 flutter_tools/pubspec.yaml 无 SSH 依赖 —— 依赖解析不受影响；仅换机时需凭据`,
+    };
+  }
+  return { status: 'pass', critical: false, reason: `repositoryUrl 是 HTTPS（${repo}）` };
+}
 
 // ─────────────────────────────────────────────────────────────
 // 缺环境时的人工指引 —— 统一指回 references/env-matrix.md §9
@@ -75,22 +148,28 @@ export function missingEnvCheck({ detail, evidence, critical = true }) {
 // 九类检测
 // ─────────────────────────────────────────────────────────────
 
-/** ① 架构 —— 决定模拟器可用性与引擎产物匹配 */
+/** ① 架构 —— 决定"目标设备从哪来"：本机即设备 / 官方模拟器 / 无处运行 */
 async function checkArchitecture(rep) {
   const p = probePlatform();
-  await rep.guarded('env.arch', 'arch', '主机架构与模拟器支持', async () => {
-    const ok = p.emulatorSupported;
+  const host = classifyHost(p);
+  await rep.guarded('env.arch', 'arch', '主机架构与目标设备可用性', async () => {
+    const detail = {
+      'native-ohos': `HarmonyOS 主机（${p.arch}）本身即目标设备（ohos-local），无需模拟器`,
+      emulator: `${p.platform}/${p.arch} 支持官方模拟器`,
+      unsupported: `${p.platform}/${p.arch} 既非 HarmonyOS 本机、也不支持官方模拟器`,
+    }[host.mode];
     return {
-      status: ok ? 'pass' : 'fail',
-      critical: !ok,
-      detail: ok
-        ? `${p.platform}/${p.arch} 支持官方模拟器`
-        : `${p.platform}/${p.arch} 不支持官方模拟器`,
+      status: host.ok ? 'pass' : 'fail',
+      critical: host.critical,
+      detail,
       evidence: [
         `process.platform=${p.platform} process.arch=${p.arch}`,
-        `官方约束：模拟器仅 macOS(arm64) / Windows(x64)，不支持 macOS x86`,
-        `ohos-3.22+ 追加约束：必须 ARM 模拟器`,
+        `hostMode=${host.mode}`,
+        '判据：先看宿主能否直接承载目标设备，再看模拟器；两者是并列路径，不是替代关系',
+        '  native-ohos：flutter devices 报 ohos-local，build hap 产物直接装宿主',
+        '  emulator：官方仅 macOS(arm64) / Windows(x64)；ohos-3.22+ 要求 ARM 模拟器',
         p.emulatorNote ?? '',
+        host.mode === 'native-ohos' ? '本机为 HarmonyOS PC（2in1），模拟器支持与否与本机运行无关' : '',
       ].filter(Boolean).join('\n'),
     };
   });
@@ -103,24 +182,36 @@ async function checkDisk(rep, projectDir) {
     const r = await run(process.platform === 'win32' ? 'wmic' : 'df', process.platform === 'win32'
       ? ['logicaldisk', 'get', 'size,freespace,caption']
       : ['-k', projectDir], { timeoutMs: 8_000 });
-    if (!r.ok) {
-      return { status: 'skip', detail: '无法读取磁盘信息（不影响构建）', evidence: evidenceFromRun(r, { maxLines: 4 }) };
-    }
-    // df -k 第二行是目标盘，第 4 列是可用 KB
-    const line = r.stdout.split(/\r?\n/).filter(Boolean)[1] ?? '';
-    const cols = line.trim().split(/\s+/);
-    const availKb = Number(cols[3]);
-    const availGb = Number.isFinite(availKb) ? (availKb / 1024 / 1024) : null;
+    // df -k 第二行是目标盘，第 4 列是可用 KB。
+    // HarmonyOS toybox 的 df 只打表头（实测 API 26 2in1），此时用 statfsSync 兜底 ——
+    // 同一块盘、同一个口径，不需要再依赖某条外部命令的输出格式。
+    const availKb = r.ok ? parseDfAvailKb(r.stdout) : null;
+    let availGb = availKb == null ? null : availKb / 1024 / 1024;
+    let source = 'df';
     if (availGb == null) {
-      return { status: 'skip', detail: '磁盘信息格式不可识别', evidence: evidenceFromRun(r, { maxLines: 4 }) };
+      availGb = statfsAvailGb(projectDir);
+      source = 'statfs';
+    }
+    if (availGb == null) {
+      return {
+        status: 'skip',
+        detail: '无法读取磁盘信息（df 与 statfs 均失败，不影响构建）',
+        evidence: evidenceFromRun(r, { maxLines: 4 }),
+      };
     }
     // 一次 release 构建 + oh_modules 大约需要 3–5 GB 余量
     const ok = availGb >= 5;
     return {
       status: ok ? 'pass' : 'warn',
       critical: false,
-      detail: `可用 ${availGb.toFixed(1)} GB${ok ? '' : '（低于建议的 5 GB）'}`,
-      evidence: evidenceFromRun(r, { maxLines: 4 }),
+      detail: `可用 ${availGb.toFixed(1)} GB（来源：${source}）${ok ? '' : '（低于建议的 5 GB）'}`,
+      evidence: [
+        evidenceFromRun(r, { maxLines: 4 }),
+        `fallback=${source}`,
+        source === 'statfs'
+          ? '说明：df 输出无数据行（HarmonyOS toybox 实测），已改用 Node fs.statfsSync 读取同一目录所在盘'
+          : '',
+      ].filter(Boolean).join('\n'),
     };
   });
 }
@@ -265,27 +356,43 @@ async function checkFlutter(rep, ctx) {
     };
   });
 
-  // 4.3 来源可复现性 —— SSH 会让 flutter_tools 依赖解析失败
-  await rep.guarded('env.flutter.source', 'flutter', 'SDK 来源可复现（HTTPS）', async () => {
+  // 4.3 来源可复现性 / E2 根因 —— 判据必须是 pubspec 里的 SSH 依赖，不是 remote 的显示形式
+  //
+  // ★ 实测反例（2026-11-24，HarmonyOS PC）：
+  //   origin = git@atomgit.com:oh-flutter/flutter_flutter.git，
+  //   但 packages/flutter_tools/pubspec.yaml 无任何 SSH 依赖，
+  //   flutter pub get / flutter build hap 均成功。
+  //   → 「repositoryUrl 是 SSH」只是**代理指标**；真正的炸点是 flutter_tools 的 git 依赖 URL。
+  //   继续用代理指标判 critical，会把能构建的环境锁死在 Gate 1 外（本次测试的真实发现）。
+  await rep.guarded('env.flutter.source', 'flutter', 'SDK 来源可复现 / E2 根因', async () => {
     const v = ctx.flutterVersion;
     const repo = v?.repositoryUrl ?? null;
-    if (!repo) {
-      return {
-        status: 'skip',
-        detail: 'repositoryUrl 未记录（老版本 SDK 无此字段 或 版本文件不可读）',
-        evidence: '检查项依赖 env.flutter.version_json 的结果',
-      };
+    const f = ctx.flutter ?? await resolveFlutter();
+    let pubspecText = null;
+    let pubspecPath = null;
+    if (f.sdkRoot) {
+      pubspecPath = path.join(f.sdkRoot, 'packages', 'flutter_tools', 'pubspec.yaml');
+      pubspecText = await readText(pubspecPath).catch(() => null);
     }
-    const isSsh = /^git@|^ssh:\/\//.test(repo);
+    const verdict = classifyFlutterSource({ repositoryUrl: repo, pubspecText });
     return {
-      status: isSsh ? 'fail' : 'pass',
-      critical: isSsh,
-      detail: isSsh
-        ? `repositoryUrl 是 SSH 形式（${repo}），会让 flutter_tools 依赖解析失败`
-        : `repositoryUrl 是 HTTPS（${repo}）`,
+      status: verdict.status,
+      critical: verdict.critical,
+      detail: verdict.reason,
       evidence: [
-        `repositoryUrl=${repo}`,
-        isSsh ? '修法：见 references/pitfall-catalog.md 条目 E2 —— 改写 packages/flutter_tools/pubspec.yaml 里的 URL 为 HTTPS' : '',
+        `repositoryUrl=${repo ?? '(none)'}`,
+        `flutter_tools/pubspec.yaml=${pubspecPath ?? '(flutter SDK 未定位)'}`,
+        `pubspecReadable=${pubspecText != null}`,
+        `pubspecHasSshGit=${pubspecHasSshGit(pubspecText)}`,
+        verdict.status === 'skipped' || verdict.status === 'skip'
+          ? '检查项依赖 env.flutter.version_json 的结果'
+          : '',
+        verdict.status === 'fail'
+          ? '修法：把 flutter_tools/pubspec.yaml 里的 git 依赖 URL 改为 HTTPS，删 bin/cache/flutter_tools.stamp 后重跑'
+          : '',
+        verdict.status === 'warn'
+          ? '判据依据（实测）：repositoryUrl 只是 SDK 仓库的 remote 显示，不等于依赖解析输入；以 pubspec 内容为准'
+          : '',
       ].filter(Boolean).join('\n'),
     };
   });
@@ -1267,6 +1374,67 @@ async function mainFn() {
       push('D17', '--fix 可安装白名单只含 devecocli，不得包含任何 SDK / 环境变量 / 工具链项',
         ids.length === 1 && ids[0] === 'env.tool.devecocli' && sdkLike.length === 0,
         `ids=${JSON.stringify(ids)} sdkLike=${JSON.stringify(sdkLike)}`);
+    }
+
+    // D18 ★ 主机形态：HarmonyOS 本机必须通过，且 Linux/macOS-x86 仍必须红
+    //
+    //   真实事故（2026-11-24，HarmonyOS PC API 26 2in1）：
+    //   旧实现把 `emulatorSupported` 当 Gate 1 唯一判据 → openharmony/arm64 恒 fail，
+    //   而同一台机器上 flutter build hap + ohos-local 装机都成功。
+    //   这条断言把「本机 / 模拟器 / 不支持」三分法钉死，并保留负例防止放宽成"永远 pass"。
+    {
+      const cases = [
+        [{ platform: 'openharmony', arch: 'arm64' }, 'native-ohos', true],
+        [{ platform: 'openharmony', arch: 'x64' }, 'native-ohos', true],
+        [{ platform: 'darwin', arch: 'arm64' }, 'emulator', true],
+        [{ platform: 'win32', arch: 'x64' }, 'emulator', true],
+        [{ platform: 'linux', arch: 'x64' }, 'unsupported', false],
+        [{ platform: 'darwin', arch: 'x64' }, 'unsupported', false],
+        [{ platform: 'win32', arch: 'arm64' }, 'unsupported', false],
+      ];
+      const bad = cases.filter(([inp, mode, ok]) => {
+        const r = classifyHost(inp);
+        return r.mode !== mode || r.ok !== ok;
+      });
+      push('D18', '主机形态三分法：HarmonyOS 本机 / 官方模拟器 通过，Linux 与 macOS-x86 必须红',
+        bad.length === 0,
+        bad.length ? `错：${bad.map(([i]) => `${i.platform}/${i.arch}→${classifyHost(i).mode}`).join(',')}` : `${cases.length} 例全对`);
+    }
+
+    // D19 ★ 磁盘兜底：HarmonyOS 只打表头的 df 必须被判为"没读到"，并走 statfs
+    //
+    //   实测 `df -k` 在 HarmonyOS PC 上只输出表头 → 旧实现 status=skip。
+    //   这里同时钉住两件事：解析器不把表头当数据（负例），statfs 真能读到数（正例）。
+    {
+      const headerOnly = 'Filesystem     1K-blocks Used Available Use% Mounted on';
+      const normal = 'Filesystem     1K-blocks     Used Available Use% Mounted on\n/dev/sda1       1000000   500000    250000  67% /';
+      const parsedHeader = parseDfAvailKb(headerOnly);
+      const parsedNormal = parseDfAvailKb(normal);
+      const fallbackGb = statfsAvailGb(os.tmpdir());
+      push('D19', '磁盘检测：df 只有表头时必须回退 statfs（HarmonyOS toybox 实测），正常 df 仍按第 4 列解析',
+        parsedHeader === null && parsedNormal === 250000 && typeof fallbackGb === 'number' && fallbackGb > 0,
+        `headerOnly=${parsedHeader} normal=${parsedNormal} statfsGb=${typeof fallbackGb === 'number' ? fallbackGb.toFixed(1) : fallbackGb}`);
+    }
+
+    // D20 ★ E2 判据：认 pubspec 里的 SSH 依赖，不认 remote 的显示形式
+    //
+    //   正例（本机实测）：repositoryUrl=SSH 但 pubspec 干净 → warn 非阻塞，构建成功。
+    //   负例：pubspec 里真有 `url: git@...` → fail critical，防止把真正的 E2 放过去。
+    {
+      const sshRepo = 'git@git.example.com:org/flutter_flutter.git';
+      const httpsRepo = 'https://git.example.com/org/flutter_flutter.git';
+      const clean = 'dependencies:\n  meta: ^1.0.0\n';
+      const dirty = 'dependencies:\n  foo:\n    git:\n      url: git@git.example.com:foo/bar.git\n';
+      const a = classifyFlutterSource({ repositoryUrl: sshRepo, pubspecText: clean });
+      const b = classifyFlutterSource({ repositoryUrl: sshRepo, pubspecText: dirty });
+      const c = classifyFlutterSource({ repositoryUrl: httpsRepo, pubspecText: clean });
+      const d = classifyFlutterSource({ repositoryUrl: sshRepo, pubspecText: null });
+      push('D20', 'E2 根因只看 flutter_tools/pubspec.yaml 的 SSH 依赖：SSH remote + 干净 pubspec 不得阻塞 Gate 1',
+        a.status === 'warn' && a.critical === false
+          && b.status === 'fail' && b.critical === true
+          && c.status === 'pass' && c.critical === false
+          && d.status === 'warn' && d.critical === false,
+        `ssh+clean=${a.status}/${a.critical} ssh+dirty=${b.status}/${b.critical} https+clean=${c.status}/${c.critical} ssh+unreadable=${d.status}/${d.critical}`);
     }
 
     const failed = results.filter((r) => !r.pass);

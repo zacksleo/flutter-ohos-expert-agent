@@ -15,6 +15,7 @@ import path from 'node:path';
 import { parseArgs, emit, readJson, main,
   isCliEntry,
 } from './shared/utils.mjs';
+import { classifyAdmission } from './parse_errors.mjs';
 
 /**
  * Skill 根 = scripts/ 的父目录。
@@ -39,6 +40,11 @@ export function runId(r) {
   return r?.pipeline?.project?.id ?? r?.pipeline?.id ?? null;
 }
 
+export function runGeneratedAt(r) {
+  const t = Date.parse(r?.pipeline?.generatedAt ?? '');
+  return Number.isFinite(t) ? t : null;
+}
+
 export function collectRuns(entries) {
   const byId = new Map();
   for (const e of entries) {
@@ -48,22 +54,195 @@ export function collectRuns(entries) {
     const id = runId(e);
     if (!id) continue;
     const prev = byId.get(id);
-    if (!prev || String(e.dir) > String(prev.dir)) byId.set(id, e);
+    if (!prev) { byId.set(id, e); continue; }
+    // ★ 按 pipeline.generatedAt 取最新，不能按目录名字符串排序。
+    //   实测反例：'l1_ollama-accept-20261110' > 'bench-20261125-l1_ollama'（'l' > 'b'），
+    //   目录名排序会把 11-10 的旧 accept 顶掉当天的真实结果 —— 这正是"数字虚高"的来源。
+    const t = runGeneratedAt(e);
+    const tp = runGeneratedAt(prev);
+    if (t != null && (tp == null || t > tp)) byId.set(id, e);
+    else if (t == null && tp == null && String(e.dir) > String(prev.dir)) byId.set(id, e);
   }
   return byId;
 }
 
 /**
- * 编译成功率：分母只放**真的跑过构建**的项目。
+ * 编译成功率（分母=已跑）：只用于看"跑过的项目里错在哪"。
  *
- * 这条是本次的核心口径分歧点：把没跑过的项目算进分母会凭空拉低成功率，
- * 把它们从分母剔除又会把"没跑"伪装成"不需要跑"。折中做法是**分母=已跑**、
- * 但把"已跑/应跑"单独作为完成度检查点，两个数字一起给出，互相不能掩盖。
+ * ★ 这个数字**不能**当验收指标：1/1 通过会显示 100%，而验收要求是 10 个项目里 ≥8 个通过。
+ *   验收口径见 compileRateOver()（分母固定为基准集规模）与 acceptanceNumbers()。
  */
 export function compileRate(runs) {
   const ran = [...runs.values()].filter((r) => r.pipeline?.summary?.metrics?.compileSuccess != null);
   const ok = ran.filter((r) => r.pipeline.summary.metrics.compileSuccess === true).length;
   return { ran: ran.length, ok, rate: ran.length ? ok / ran.length : null };
+}
+
+/** 验收口径的编译成功率：分母 = 基准集项目数，不是"已跑"项目数。 */
+export function compileRateOver(runs, denominator) {
+  const ran = [...runs.values()].filter((r) => r.pipeline?.summary?.metrics?.compileSuccess != null);
+  const ok = ran.filter((r) => r.pipeline.summary.metrics.compileSuccess === true).length;
+  return { ran: ran.length, ok, denominator, rate: denominator > 0 ? ok / denominator : null };
+}
+
+/** 运行时效：超窗即历史归档，不得计入当前验收。 */
+export function isStaleRun(r, nowMs, freshDays) {
+  const t = runGeneratedAt(r);
+  if (t == null) return true;           // 取不到时间就无法证明"当前"，按历史处理
+  return nowMs - t > freshDays * 86400000;
+}
+
+/** 项目准入结论：是否属于"上游源码自身在当前 Dart 上就跑不起来"。 */
+export function admissionOf(r) {
+  return r?.admission?.verdict ?? r?.pipeline?.summary?.metrics?.admission?.verdict ?? null;
+}
+
+/**
+ * 从归档 eval-report.json 补读三个数字。
+ *
+ * 为什么需要：eval 以非零码退出（结论 reject）时它仍写完整报告，
+ * 旧版 run_pipeline 只认 rc===0 才写 summary.metrics，于是"编译成功=true"
+ * 被丢成 null，记分卡把已编译成功的项目算成未通过。
+ *
+ * 补读必须证明"这份报告属于这次运行"，否则上一轮遗留的报告会把旧结论抬上来：
+ *   ① 该次 pipeline 里 eval 阶段确实跑过（status !== 'skipped'）；
+ *   ② 报告的 generatedAt 不早于 pipeline.generatedAt 减 maxAgeMs；
+ *   ③ 报告不晚于 pipeline.generatedAt（晚于说明时间线不自洽）。
+ * 任一不满足就返回 ok:false，调用方保持 metrics = null（不猜）。
+ */
+export function evalMetricsOf(pipeline, report, maxAgeMs = 3 * 3600 * 1000) {
+  const evalStage = pipeline?.stages?.find((st) => st.id === 'eval');
+  if (!evalStage || evalStage.status === 'skipped') return { ok: false, reason: 'eval 阶段未执行' };
+  const gen = Date.parse(report?.generatedAt ?? '');
+  const runAt = Date.parse(pipeline?.generatedAt ?? '');
+  if (!Number.isFinite(gen) || !Number.isFinite(runAt)) return { ok: false, reason: '缺时间戳，无法证明同源' };
+  if (gen > runAt + 60_000) return { ok: false, reason: `报告晚于 pipeline（${report.generatedAt} > ${pipeline.generatedAt}）` };
+  if (runAt - gen > maxAgeMs) {
+    return { ok: false, reason: `报告早于本轮 ${Math.round((runAt - gen) / 60000)} 分钟，判为上一轮遗留` };
+  }
+  return {
+    ok: true,
+    metrics: {
+      compileSuccess: report?.metrics?.compileSuccess?.value ?? null,
+      featureCompleteness: report?.metrics?.featureCompleteness?.display ?? null,
+      featureRatio: report?.metrics?.featureCompleteness?.value ?? null,
+      manualEdits: report?.metrics?.manualEdits?.value ?? null,
+      blockers: report?.blockers ?? [],
+    },
+  };
+}
+
+/**
+ * 是否真的尝试过构建：以 build 阶段**实际执行**为准，不以 eval 是否产出 metrics 为准。
+ *
+ * ★ run_pipeline 会把未执行的阶段也写进 stages（status='skipped'）。
+ *   旧实现只判断 `some(s => s.id === 'build')`，于是 triage 就失败、build 从未启动的
+ *   项目（l2_mhabit）也被算成"已跑构建" —— attempted 虚高，适配归因口径被稀释。
+ *   证据：bench-20261125-l2_mhabit/pipeline.json 的 build 阶段 status='skipped'。
+ */
+export function wasBuilt(r) {
+  if (r?.pipeline?.stages?.some((s) => s.id === 'build' && s.status !== 'skipped')) return true;
+  if (r?.pipeline?.summary?.metrics?.compileSuccess != null) return true;
+  return Boolean(r?.admission);
+}
+
+/**
+ * 验收三指标的唯一取数口。
+ * 分母固定为基准集（ids.length），并把"历史归档 / 未跑 / 上游不兼容 / 适配失败"分开报。
+ */
+export function acceptanceNumbers({ runs, ids, nowMs = Date.now(), freshDays = 7 }) {
+  const list = [...runs.values()];
+  const current = list.filter((r) => !isStaleRun(r, nowMs, freshDays));
+  const stale = list.filter((r) => isStaleRun(r, nowMs, freshDays));
+  const denominator = ids.length;
+  const attempted = current.filter(wasBuilt);
+  // 阶段 2（triage）就失败、build 从未启动的项目：单列"构建前受阻"，
+  // 不计入 attempted（否则把"没跑"记成"跑失败"），但也绝不从严格分母里剔除。
+  const preBuildBlockedRuns = current.filter((r) => !wasBuilt(r) && r.preBuildBlock);
+  const ok = attempted.filter((r) => r.pipeline?.summary?.metrics?.compileSuccess === true);
+  const accepted = current.filter((r) => r.pipeline?.summary?.accept === true);
+  const verdicts = attempted.map(admissionOf);
+  const features = current.map((r) => r.pipeline?.summary?.metrics?.featureRatio)
+    .filter((v) => typeof v === 'number' && Number.isFinite(v));
+  // ★ 人工修复必须区分"测了 0 处"与"根本没测"：
+  //   eval 被 skip 的项目 manualEdits 是 null，不能把它和 0 混在一个总和里，
+  //   否则"全项目人工修复 1 处"会把 3 个未审计项目当成干净项目（P-181）。
+  const manualPairs = current
+    .map((r) => ({ id: runId(r), v: r.pipeline?.summary?.metrics?.manualEdits }))
+    .filter((p) => typeof p.v === 'number' && Number.isFinite(p.v));
+  const manual = manualPairs.map((p) => p.v);
+  return {
+    denominator,
+    attempted: attempted.length,
+    coverage: denominator ? attempted.length / denominator : null,
+    compileOk: ok.length,
+    compileRate: denominator ? ok.length / denominator : null,
+    rateAmongAttempted: attempted.length ? ok.length / attempted.length : null,
+    // 构建前受阻（如依赖求解失败）：已定位原因但没到 build，单列不混淆
+    preBuildBlocked: preBuildBlockedRuns.length,
+    preBuildBlockedUpstream: preBuildBlockedRuns.filter((r) => r.preBuildBlock?.upstream === true).length,
+    preBuildBlockedDetail: preBuildBlockedRuns.map((r) => ({
+      id: runId(r), kind: r.preBuildBlock?.kind ?? null, upstream: r.preBuildBlock?.upstream === true,
+    })),
+    // 适配归因口径：剔除"当前 Dart/Flutter 根本编不过的旧源码"之后的分母。
+    // 这不是把失败洗绿 —— 严格口径（compileRate）照旧按基准集全量算，
+    // 这里只回答第二个问题："排除上游不兼容后，鸿蒙适配本身掉链子了吗"。
+    admittedDenominator: attempted.length - verdicts.filter((v) => v === 'rejected-upstream').length,
+    rateAmongAdmitted: (attempted.length - verdicts.filter((v) => v === 'rejected-upstream').length) > 0
+      ? ok.length / (attempted.length - verdicts.filter((v) => v === 'rejected-upstream').length)
+      : null,
+    upstreamRejected: verdicts.filter((v) => v === 'rejected-upstream').length,
+    adaptationFailed: verdicts.filter((v) => v === 'adaptation-failure').length,
+    admitted: verdicts.filter((v) => v === 'admitted').length,
+    featureCompleteness: features.length ? features.reduce((a, b) => a + b, 0) / features.length : null,
+    featureMeasured: features.length,
+    manualEditsTotal: manual.length ? manual.reduce((a, b) => a + b, 0) : null,
+    manualEditsMax: manual.length ? Math.max(...manual) : null,
+    manualEditsMeasuredProjects: manualPairs.length,
+    // 未测 = 基准集里没有数值的项目，包含"根本没跑过"的（没跑更不算 0 处）。
+    manualEditsUnmeasured: ids.filter((id) => !manualPairs.some((p) => p.id === id)),
+    acceptCount: accepted.length,
+    accepted: accepted.map(runId),
+    current: current.map(runId),
+    stale: stale.map((r) => ({ id: runId(r), generatedAt: r.pipeline?.generatedAt ?? null, accept: r.pipeline?.summary?.accept ?? null })),
+  };
+}
+
+/**
+ * 人工修复的**归档补读**口径（与严格口径分栏，不合并）。
+ *
+ * 为什么需要：项目被重新判型后，eval 可能整体 skipped（例如 l1_osc 从"build 失败"
+ * 改判为"构建前受阻"），严格口径就再也读不到上一轮审计到的 1 处人工修改。
+ * 若只报"total=1"，就等于把"没测"当成"没改" —— 这是漏报，不是严谨。
+ *
+ * 规则：
+ *   ① 每个项目取**最新**的一条审计（generatedAt 大的胜出）；
+ *   ② 只接受数值型 value，null/缺失一律算未测，不得补 0；
+ *   ③ 调用方负责时效过滤（超窗的归档不得当当前证据）。
+ * 输出里 projects 保留 file / generatedAt / files，便于第三方逐条复核。
+ */
+export function manualEditsAudit(entries, ids) {
+  const byId = new Map();
+  for (const e of entries) {
+    if (!e || !ids.includes(e.id)) continue;
+    if (typeof e.value !== 'number' || !Number.isFinite(e.value)) continue;
+    const prev = byId.get(e.id);
+    if (!prev) { byId.set(e.id, e); continue; }
+    const t = Date.parse(e.generatedAt ?? '');
+    const tp = Date.parse(prev.generatedAt ?? '');
+    if (Number.isFinite(t) && (!Number.isFinite(tp) || t > tp)) byId.set(e.id, e);
+  }
+  const projects = [...byId.values()]
+    .map((e) => ({ id: e.id, value: e.value, files: e.files ?? [], generatedAt: e.generatedAt ?? null, file: e.file ?? null }))
+    .sort((a, b) => a.id.localeCompare(b.id));
+  const vals = projects.map((p) => p.value);
+  return {
+    total: vals.length ? vals.reduce((a, b) => a + b, 0) : null,
+    maxPerProject: vals.length ? Math.max(...vals) : null,
+    measuredProjects: projects.length,
+    unmeasured: ids.filter((id) => !byId.has(id)),
+    projects,
+  };
 }
 
 /** 检查点求值：权重加权，缺失按未完成。 */
@@ -146,6 +325,181 @@ async function mainFn() {
         cases.length === 3 && got.length === 3 && got.every(Boolean), JSON.stringify(got));
     }
 
+    // S7 历史归档不得计入当前验收（accept=true 也不行）
+    {
+      const now = Date.parse('2026-11-25T00:00:00Z');
+      const runs = new Map([['l1_ollama', {
+        dir: 'l1_ollama-accept-20261110',
+        pipeline: {
+          generatedAt: '2026-11-10T00:00:00Z', project: { id: 'l1_ollama' },
+          summary: { accept: true, metrics: { compileSuccess: true, featureRatio: 1, manualEdits: 0 } },
+        },
+      }]]);
+      const a = acceptanceNumbers({ runs, ids: ['l1_ollama', 'l1_osc'], nowMs: now, freshDays: 7 });
+      push('S7', '超窗的历史 accept 归档不算当前验收（stale 只做历史留档）',
+        a.acceptCount === 0 && a.compileOk === 0 && a.stale.length === 1,
+        JSON.stringify({ acceptCount: a.acceptCount, compileOk: a.compileOk, stale: a.stale.length }));
+    }
+
+    // S8 编译成功率分母 = 基准集规模，不是"已跑"
+    {
+      const now = Date.parse('2026-11-25T00:00:00Z');
+      const runs = new Map([['a', {
+        dir: 'a',
+        pipeline: { generatedAt: '2026-11-25T00:00:00Z', project: { id: 'a' }, summary: { accept: false, metrics: { compileSuccess: true } } },
+      }]]);
+      const a = acceptanceNumbers({ runs, ids: ['a', 'b', 'c', 'd', 'e'], nowMs: now, freshDays: 7 });
+      push('S8', '编译成功率分母是基准集规模：1/5=20%，不得因只跑了 1 个而显示 100%',
+        Math.abs(a.compileRate - 0.2) < 1e-9 && a.rateAmongAttempted === 1,
+        `rate=${a.compileRate} amongAttempted=${a.rateAmongAttempted}`);
+    }
+
+    // S9 同一项目取 generatedAt 最新（目录名字典序会把旧 accept 顶上去）
+    {
+      const runs = collectRuns([
+        { dir: 'l1_ollama-accept-20261110', pipeline: { schema: 'flutter-ohos-expert/pipeline@1', generatedAt: '2026-11-10T00:00:00Z', project: { id: 'l1_ollama' }, summary: { accept: true } } },
+        { dir: 'bench-20261125-l1_ollama', pipeline: { schema: 'flutter-ohos-expert/pipeline@1', generatedAt: '2026-11-25T00:00:00Z', project: { id: 'l1_ollama' }, summary: { accept: false } } },
+      ]);
+      push('S9', "按 generatedAt 取最新：'l...' > 'b...' 不得让旧 accept 冒充当天结果",
+        runs.get('l1_ollama').dir === 'bench-20261125-l1_ollama', runs.get('l1_ollama').dir);
+    }
+
+    // S10 上游 SDK 不兼容单列，但仍留在原始分母里（不偷偷变成 100%）
+    {
+      const now = Date.parse('2026-11-25T00:00:00Z');
+      const runs = new Map([['l1_osc', {
+        dir: 'x',
+        pipeline: { generatedAt: '2026-11-25T00:00:00Z', project: { id: 'l1_osc' },
+          summary: { accept: false, metrics: { compileSuccess: false, admission: { verdict: 'rejected-upstream' } } } },
+      }]]);
+      const a = acceptanceNumbers({ runs, ids: ['l1_osc', 'l1_ebook'], nowMs: now, freshDays: 7 });
+      push('S10', '上游不兼容单独计数，但原始编译成功率仍按基准集分母计算',
+        a.upstreamRejected === 1 && a.compileRate === 0 && a.attempted === 1,
+        JSON.stringify({ upstream: a.upstreamRejected, rate: a.compileRate, attempted: a.attempted }));
+    }
+
+    // S11 ★ 归档补读：同源报告接受，旧报告/未跑的 eval 一律拒绝（负向）
+    {
+      const pipeline = {
+        generatedAt: '2026-11-25T01:40:00.000Z',
+        stages: [{ id: 'eval', status: 'fail', rc: 1 }],
+      };
+      const fresh = {
+        generatedAt: '2026-11-25T01:38:00.000Z',
+        metrics: { compileSuccess: { value: true }, manualEdits: { value: 1 }, featureCompleteness: { value: null } },
+      };
+      const stale = { generatedAt: '2026-11-10T00:00:00.000Z', metrics: fresh.metrics };
+      const skipped = { ...pipeline, stages: [{ id: 'eval', status: 'skipped' }] };
+      const a = evalMetricsOf(pipeline, fresh);
+      push('S11', '归档补读：同源报告取到 compileSuccess=true；旧报告/未跑的 eval 拒绝（负向）',
+        a.ok === true && a.metrics.compileSuccess === true && a.metrics.manualEdits === 1
+        && evalMetricsOf(pipeline, stale).ok === false
+        && evalMetricsOf(pipeline, {}).ok === false
+        && evalMetricsOf(skipped, fresh).ok === false,
+        `fresh=${a.ok}/${a.metrics?.compileSuccess} stale=${evalMetricsOf(pipeline, stale).ok} empty=${evalMetricsOf(pipeline, {}).ok} skipped=${evalMetricsOf(skipped, fresh).ok}`);
+    }
+
+    // S12 ★ 两个口径必须同时存在：严格按全量分母；适配口径剔除上游不兼容，
+    //      剔除后没有样本时必须是 null（不许 0/0 变成 100%）。
+    {
+      const now = Date.parse('2026-11-25T00:00:00Z');
+      const mk = (id, ok2, verdict) => [id, {
+        dir: id,
+        pipeline: { generatedAt: '2026-11-25T00:00:00Z', project: { id },
+          summary: { accept: false, metrics: { compileSuccess: ok2, admission: { verdict } } } },
+      }];
+      const runs = new Map([mk('l1_ollama', true, 'admitted'), mk('l1_osc', false, 'rejected-upstream')]);
+      const a = acceptanceNumbers({ runs, ids: ['l1_ollama', 'l1_osc', 'l1_ebook'], nowMs: now, freshDays: 7 });
+      const b = acceptanceNumbers({ runs: new Map([mk('l1_osc', false, 'rejected-upstream')]), ids: ['l1_osc'], nowMs: now, freshDays: 7 });
+      push('S12', '两个口径并存：严格 1/3；适配口径 1/1；全是上游不兼容时适配口径为 null（负向）',
+        Math.abs(a.compileRate - 1 / 3) < 1e-9 && a.rateAmongAdmitted === 1 && a.upstreamRejected === 1
+        && b.rateAmongAdmitted === null && b.compileRate === 0,
+        `strict=${a.compileRate} admitted=${a.rateAmongAdmitted} allUpstream=${b.rateAmongAdmitted}`);
+    }
+
+    // S13 ★ 未执行的 build 阶段（status=skipped）不得算"已跑构建"
+    {
+      const mk = (status) => ({ pipeline: { stages: [{ id: 'build', status }], summary: { metrics: null } } });
+      push('S13', 'build 阶段 status=skipped 不算已跑；pass 才算（负向）',
+        wasBuilt(mk('skipped')) === false && wasBuilt(mk('pass')) === true,
+        `skipped=${wasBuilt(mk('skipped'))} pass=${wasBuilt(mk('pass'))}`);
+    }
+
+    // S14 ★ 构建前受阻单列：attempted 不虚高，严格分母不变，四类之和守恒
+    {
+      const now = Date.parse('2026-11-25T00:00:00Z');
+      const mk = (id, stages, extra = {}) => [id, {
+        dir: id,
+        ...extra,
+        pipeline: { generatedAt: '2026-11-25T00:00:00Z', project: { id }, stages, summary: { accept: false, metrics: null } },
+      }];
+      const runs = new Map([
+        mk('l2_mhabit', [{ id: 'triage', status: 'fail' }, { id: 'build', status: 'skipped' }],
+          { preBuildBlock: { kind: 'version-solving', upstream: true } }),
+        mk('l1_osc', [{ id: 'build', status: 'fail' }]),
+        mk('l1_ollama', [{ id: 'build', status: 'pass' }]),
+      ]);
+      runs.get('l1_osc').pipeline.summary.metrics = { compileSuccess: false, admission: { verdict: 'rejected-upstream' } };
+      runs.get('l1_ollama').pipeline.summary.metrics = { compileSuccess: true, admission: { verdict: 'admitted' } };
+      const a = acceptanceNumbers({ runs, ids: ['l2_mhabit', 'l1_osc', 'l1_ollama', 'never'], nowMs: now, freshDays: 7 });
+      const parts = a.upstreamRejected + a.adaptationFailed + a.admitted + a.preBuildBlocked
+        + (a.denominator - a.attempted - a.preBuildBlocked);
+      push('S14', '构建前受阻单列：attempted=2、preBuildBlocked=1、notRun=1，四类之和=分母',
+        a.attempted === 2 && a.preBuildBlocked === 1 && a.preBuildBlockedUpstream === 1
+        && parts === a.denominator && a.rateAmongAdmitted === 1,
+        JSON.stringify({ attempted: a.attempted, preBuild: a.preBuildBlocked, parts, denom: a.denominator, admittedRate: a.rateAmongAdmitted }));
+    }
+
+    // S15 ★ 人工修复必须区分"测了 0 处"与"没测"
+    {
+      const now = Date.parse('2026-11-25T00:00:00Z');
+      const mk = (id, manual) => [id, {
+        dir: id,
+        pipeline: { generatedAt: '2026-11-25T00:00:00Z', project: { id },
+          stages: [{ id: 'build', status: 'pass' }],
+          summary: { accept: false, metrics: { compileSuccess: false, manualEdits: manual } } },
+      }];
+      const a = acceptanceNumbers({
+        runs: new Map([mk('a', 0), mk('b', null), mk('c', 1)]),
+        ids: ['a', 'b', 'c', 'd'], nowMs: now, freshDays: 7,
+      });
+      push('S15', '人工修复：measuredProjects=2、unmeasured=[b,d]、total=1（null 不得按 0 计入，否向）',
+        a.manualEditsMeasuredProjects === 2 && a.manualEditsTotal === 1
+        && JSON.stringify(a.manualEditsUnmeasured) === JSON.stringify(['b', 'd']),
+        JSON.stringify({ measured: a.manualEditsMeasuredProjects, total: a.manualEditsTotal, unmeasured: a.manualEditsUnmeasured }));
+    }
+
+    // S16 ★ 归档补读：同项目取最新一条；非数值/未入基准集一律拒绝（负向）
+    {
+      const audit = manualEditsAudit([
+        { id: 'l1_osc', value: 1, generatedAt: '2026-11-25T01:29:00Z', file: 'old' },
+        { id: 'l1_osc', value: 2, generatedAt: '2026-11-25T01:40:00Z', file: 'new' },
+        { id: 'l1_osc', value: null, generatedAt: '2026-11-25T02:00:00Z' },
+        { id: 'ghost', value: 9, generatedAt: '2026-11-25T02:00:00Z' },
+      ], ['l1_osc', 'l1_ebook']);
+      push('S16', '归档补读：同项目取最新数值（忽略更新的 null）、非基准集项目不计入（负向）',
+        audit.total === 2 && audit.projects.length === 1 && audit.projects[0].file === 'new'
+        && JSON.stringify(audit.unmeasured) === JSON.stringify(['l1_ebook']),
+        JSON.stringify({ total: audit.total, projects: audit.projects, unmeasured: audit.unmeasured }));
+    }
+
+    // S17 ★ 归档补读不得污染严格口径：两条口径必须分开报
+    {
+      const now = Date.parse('2026-11-25T00:00:00Z');
+      const runs = new Map([['l1_osc', {
+        dir: 'l1_osc',
+        pipeline: { generatedAt: '2026-11-25T00:00:00Z', project: { id: 'l1_osc' },
+          stages: [{ id: 'triage', status: 'fail' }, { id: 'eval', status: 'skipped' }],
+          summary: { accept: false, metrics: null } },
+        preBuildBlock: { kind: 'dart-sdk-null-safety-floor', upstream: true },
+      }]]);
+      const a = acceptanceNumbers({ runs, ids: ['l1_osc'], nowMs: now, freshDays: 7 });
+      const audit = manualEditsAudit([{ id: 'l1_osc', value: 1, generatedAt: '2026-11-25T00:30:00Z' }], ['l1_osc']);
+      push('S17', '严格口径保持 null（不拿归档抬数），归档口径单独得 1 —— 两条口径不得合并',
+        a.manualEditsTotal === null && a.manualEditsMeasuredProjects === 0 && audit.total === 1,
+        JSON.stringify({ strict: a.manualEditsTotal, audit: audit.total }));
+    }
+
     const failed = results.filter((r) => !r.pass);
     await emit({
       schema: 'flutter-ohos-expert/scorecard-selftest@1',
@@ -170,12 +524,68 @@ async function mainFn() {
   const resDirs = (await readdir(path.join(BENCH, 'results'), { withFileTypes: true }))
     .filter((d) => d.isDirectory()).map((d) => d.name);
   const entries = [];
+  // 人工修复归档候选：与 pipeline 同目录的 eval-report.json（含 eval 被 skip 的轮次）。
+  const auditCandidates = [];
   for (const d of resDirs) {
     const pj = await readJson(path.join(BENCH, 'results', d, 'pipeline.json'));
-    if (pj.value) entries.push({ dir: d, pipeline: pj.value });
+    if (!pj.value) continue;
+    const entry = { dir: d, pipeline: pj.value };
+    // eval 失败时 pipeline.summary.metrics 为 null（正确：不拿"没算"当满分），
+    // 但"这个项目到底跑没跑构建、失败在上游还是适配"必须仍可判定 —— 直接读 build.json。
+    const pid = runId(entry);
+    if (pid && pj.value.stages?.some((s) => s.id === 'build' && s.status !== 'skipped')) {
+      const bj = await readJson(path.join(BENCH, 'results', d, pid, 'build.json'));
+      if (bj.value) entry.admission = classifyAdmission(bj.value);
+    }
+    // 没到 build 的项目：如果 triage 已把"为什么没判完"定位成依赖解析问题，
+    // 记进 preBuildBlock —— 报表要能区分"没跑"和"跑到一半被上游挡住"。
+    if (pid && !pj.value.stages?.some((s) => s.id === 'build' && s.status !== 'skipped')) {
+      const tj = await readJson(path.join(BENCH, 'results', d, pid, 'triage.json'));
+      const block = tj.value?.gate?.dependencyResolution;
+      if (block) entry.preBuildBlock = block;
+    }
+    // metrics 缺失（eval 非零退出时旧版 pipeline 不写）→ 从归档 eval-report 补读，
+    // 并强制同源校验；补读来的数字同样标注来源，便于复核。
+    if (pid && pj.value.summary?.metrics?.compileSuccess == null) {
+      const er = await readJson(path.join(BENCH, 'results', d, pid, 'eval-report.json'));
+      const h = evalMetricsOf(pj.value, er.value);
+      if (h.ok) {
+        entry.pipeline = {
+          ...pj.value,
+          summary: { ...pj.value.summary, metrics: { ...pj.value.summary?.metrics, ...h.metrics } },
+        };
+        entry.metricsSource = 'eval-report.json（归档补读，同源已校验）';
+      } else {
+        entry.metricsSource = `null（${h.reason}）`;
+      }
+    }
+    if (pid) {
+      const auditReport = await readJson(path.join(BENCH, 'results', d, pid, 'eval-report.json'));
+      const me = auditReport.value?.metrics?.manualEdits;
+      if (typeof me?.value === 'number' && Number.isFinite(me.value)) {
+        auditCandidates.push({
+          id: pid,
+          generatedAt: auditReport.value.generatedAt ?? null,
+          value: me.value,
+          files: me.detail?.manualFiles ?? [],
+          file: `benchmarks/results/${d}/${pid}/eval-report.json`,
+        });
+      }
+    }
+    entries.push(entry);
   }
   const runs = collectRuns(entries);
-  const accepted = [...runs.values()].filter((r) => r.pipeline?.summary?.accept === true);
+  // 时效窗口：默认 7 天。历史归档可以留档，但不得计入"当前验收"。
+  const freshDays = Number(args['fresh-days'] ?? 7);
+  const nowMs = Date.parse(args.now ?? '') || Date.now();
+  const acceptance = acceptanceNumbers({ runs, ids: benchmarkIds, nowMs, freshDays });
+  // 归档候选同样受时效约束：超窗的旧审计只能留档，不能当"当前人工修复"。
+  const auditFresh = auditCandidates.filter((e) => {
+    const t = Date.parse(e.generatedAt ?? '');
+    return Number.isFinite(t) && nowMs - t <= freshDays * 86400000;
+  });
+  const manualAudit = manualEditsAudit(auditFresh, benchmarkIds);
+  const accepted = [...runs.values()].filter((r) => !isStaleRun(r, nowMs, freshDays) && r.pipeline?.summary?.accept === true);
   const modes = compileRate(runs);
 
   // ── 可复算性：对 accept 项目重算一次，三个数字必须一致 ──
@@ -208,7 +618,8 @@ async function mainFn() {
   const capYaml = capMap.filter((f) => f.endsWith('.yaml') || f.endsWith('.yml')).length;
   // 分型"已判定"必须 Gate 2 过：triage 阶段 pass **且** 该项目的 triage.json 里 unresolved=0。
   // 只算"跑过 triage"会把「有结论但留着未判定」也算进分子 —— 那正是 SKILL.md 说的"待定不是结论"。
-  const triaged = [...runs.values()].filter((r) => r.pipeline?.stages?.some((s) => s.id === 'triage' && s.status === 'pass'));
+  const triaged = [...runs.values()].filter((r) => !isStaleRun(r, nowMs, freshDays)
+    && r.pipeline?.stages?.some((s) => s.id === 'triage' && s.status === 'pass'));
   const triagedIds = new Set();
   const triageBlocked = [];
   for (const r of triaged) {
@@ -227,14 +638,16 @@ async function mainFn() {
   cp.push({
     id: 'C1', weight: 10, name: '一条命令可重跑',
     pass: runnerOk && accepted.length > 0,
-    evidence: runnerOk ? `run_pipeline.mjs 存在，且已有 ${accepted.length} 个项目由它跑出 accept` : 'run_pipeline.mjs 缺失',
+    evidence: runnerOk
+      ? `run_pipeline.mjs 存在，当前窗口内 accept ${accepted.length} 个（历史归档 ${acceptance.stale.length} 个不计入）`
+      : 'run_pipeline.mjs 缺失',
   });
   cp.push({
-    id: 'C2', weight: 20, name: '至少一个项目 accept 且三指标达标',
+    id: 'C2', weight: 16, name: '至少一个项目在当前窗口 accept 且三指标达标',
     pass: accepted.length > 0,
     evidence: accepted.length
-      ? accepted.map((a) => `${runId(a)}: 编译=${a.pipeline.summary.metrics.compileSuccess} 完备度=${a.pipeline.summary.metrics.featureCompleteness} 人工=${a.pipeline.summary.metrics.manualEdits}`).join('；')
-      : '无 accept 项目',
+      ? accepted.map((a) => `${runId(a)}: 编译=${a.pipeline.summary.metrics.compileSuccess} 完备度=${a.pipeline.summary.metrics.featureRatio} 人工=${a.pipeline.summary.metrics.manualEdits}`).join('；')
+      : `当前窗口（${freshDays} 天）内无 accept 项目；历史归档：${acceptance.stale.map((x) => `${x.id}@${x.generatedAt}`).join('、') || '无'}`,
   });
   cp.push({
     id: 'C3', weight: 10, name: 'accept 的三个数字可从结果目录复算一致',
@@ -252,9 +665,19 @@ async function mainFn() {
     evidence: `measured=${locMeasured}/${benchmarkIds.length}`,
   });
   cp.push({
-    id: 'C6', weight: 12, name: '编译成功率 ≥ 80%（分母=已跑构建的项目）',
-    pass: modes.rate != null && modes.rate >= 0.8,
-    evidence: `已跑构建 ${modes.ran} 个，通过 ${modes.ok} 个，成功率 ${modes.rate == null ? 'null' : (modes.rate * 100).toFixed(1) + '%'}`,
+    id: 'C6', weight: 8, name: '编译成功率 ≥ 80%（分母=基准集全部项目）',
+    pass: acceptance.compileRate != null && acceptance.compileRate >= 0.8,
+    evidence: `通过 ${acceptance.compileOk}/${acceptance.denominator} = ${acceptance.compileRate == null ? 'null' : (acceptance.compileRate * 100).toFixed(1) + '%'}`
+      + `；其中上游不兼容 ${acceptance.upstreamRejected + acceptance.preBuildBlockedUpstream}`
+      + `（已跑 ${acceptance.upstreamRejected} + 构建前受阻 ${acceptance.preBuildBlockedUpstream}）`
+      + `、适配失败 ${acceptance.adaptationFailed}、构建前受阻合计 ${acceptance.preBuildBlocked}`
+      + `、未跑 ${acceptance.denominator - acceptance.attempted - acceptance.preBuildBlocked}`
+      + `（另：已跑项目内成功率 ${modes.ok}/${modes.ran}，此数只供定位，不作验收）`,
+  });
+  cp.push({
+    id: 'C6b', weight: 8, name: '基准集构建覆盖率 ≥ 80%（已跑/应跑）',
+    pass: acceptance.coverage != null && acceptance.coverage >= 0.8,
+    evidence: `已跑 ${acceptance.attempted}/${acceptance.denominator} = ${acceptance.coverage == null ? 'null' : (acceptance.coverage * 100).toFixed(1) + '%'}`,
   });
   cp.push({
     id: 'C7', weight: 8, name: '分型覆盖率 ≥ 60%（已判定/基准集）',
@@ -268,12 +691,12 @@ async function mainFn() {
       const d = a.pipeline.summary.metrics.manualEdits;
       return d === 0;
     }),
-    evidence: accepted.length ? `accept 项目人工修复数：${accepted.map((a) => `${runId(a)}=${a.pipeline.summary.metrics.manualEdits}`).join('、')}` : '无 accept 项目',
+    evidence: accepted.length ? `当前 accept 项目人工修复数：${accepted.map((a) => `${runId(a)}=${a.pipeline.summary.metrics.manualEdits}`).join('、')}` : '当前窗口内无 accept 项目（历史归档不计入）',
   });
   cp.push({
     id: 'C9', weight: 10, name: 'HarmonyOS 6.0.0+ 已装机验证',
     pass: accepted.some((a) => a.pipeline.summary.gates?.deviceGate === true),
-    evidence: accepted.length ? `deviceGate：${accepted.map((a) => `${runId(a)}=${a.pipeline.summary.gates?.deviceGate}`).join('、')}` : '无 accept 项目',
+    evidence: accepted.length ? `deviceGate：${accepted.map((a) => `${runId(a)}=${a.pipeline.summary.gates?.deviceGate}`).join('、')}` : '当前窗口内无 accept 项目（历史归档不计入）',
   });
   cp.push({
     id: 'C10', weight: 6, name: 'evals/evals.json 官方用例集存在',
@@ -308,11 +731,78 @@ async function mainFn() {
       metrics: r.pipeline.summary?.metrics ?? null,
     })),
     checkpoints: cp,
+    // ★ 验收三指标单独成块：completion.percent 是"工程准备度"，不是验收达成率。
+    //   两者混为一谈正是 2026-11-10 报告里 84.6% 被误读成"验收 84.6%"的原因。
+    acceptance: {
+      kind: '验收三指标（分母=基准集全部项目，历史归档不计入）',
+      window: { freshDays, now: new Date(nowMs).toISOString(), current: acceptance.current, stale: acceptance.stale },
+      compileSuccessRate: {
+        value: acceptance.compileRate,
+        ok: acceptance.compileOk,
+        denominator: acceptance.denominator,
+        attempted: acceptance.attempted,
+        required: 0.8,
+        pass: acceptance.compileRate != null && acceptance.compileRate >= 0.8,
+        // 第二个数字：适配归因口径（严格口径见上面 value）
+        admissionNormalized: {
+          value: acceptance.rateAmongAdmitted,
+          ok: acceptance.compileOk,
+          denominator: acceptance.admittedDenominator,
+          note: '分母=已跑构建-已跑内上游不兼容；构建前受阻的上游项目不计入该口径，严格口径见 value',
+        },
+        breakdown: {
+          upstreamRejected: acceptance.upstreamRejected,
+          adaptationFailed: acceptance.adaptationFailed,
+          admitted: acceptance.admitted,
+          // 构建前受阻（依赖求解等）单列：不是"适配失败"，也不是"没跑"
+          preBuildBlocked: acceptance.preBuildBlocked,
+          preBuildBlockedUpstream: acceptance.preBuildBlockedUpstream,
+          // 上游不兼容总数 = 已跑构建内的 + build 之前就被依赖解析挡住的
+          upstreamTotal: acceptance.upstreamRejected + acceptance.preBuildBlockedUpstream,
+          notRun: acceptance.denominator - acceptance.attempted - acceptance.preBuildBlocked,
+        },
+      },
+      featureCompleteness: {
+        value: acceptance.featureCompleteness,
+        measuredProjects: acceptance.featureMeasured,
+        required: 0.8,
+        pass: acceptance.featureCompleteness != null && acceptance.featureCompleteness >= 0.8,
+        note: acceptance.featureMeasured === 0
+          ? '没有任何项目产出可复算的功能完备度（探针全 SKIP 时必须是 null，不能记 0 或 100）'
+          : null,
+      },
+      manualEdits: {
+        total: acceptance.manualEditsTotal,
+        maxPerProject: acceptance.manualEditsMax,
+        measuredProjects: acceptance.manualEditsMeasuredProjects,
+        unmeasured: acceptance.manualEditsUnmeasured,
+        required: 0,
+        pass: acceptance.manualEditsMax === 0 && acceptance.manualEditsMeasuredProjects === acceptance.denominator,
+        note: acceptance.manualEditsMeasuredProjects === acceptance.denominator
+          ? null
+          : `严格口径只统计本轮 eval 产出：${acceptance.manualEditsMeasuredProjects}/${acceptance.denominator} 个项目有数值，`
+            + `未测项目（${acceptance.manualEditsUnmeasured.join(', ') || '无'}）不得按 0 处计入；归档补读见 manualEditsAudit`,
+      },
+      // ★ 与严格口径分栏：不改写上面 total，只回答"把能读到的审计都算上，一共几处"。
+      manualEditsAudit: {
+        kind: '归档补读口径（同项目最新一次 eval-report.json，受时效窗口约束）',
+        total: manualAudit.total,
+        maxPerProject: manualAudit.maxPerProject,
+        measuredProjects: manualAudit.measuredProjects,
+        unmeasured: manualAudit.unmeasured,
+        projects: manualAudit.projects,
+      },
+      acceptedProjects: acceptance.accepted,
+      allAchieved: acceptance.compileRate != null && acceptance.compileRate >= 0.8
+        && acceptance.featureCompleteness != null && acceptance.featureCompleteness >= 0.8
+        && acceptance.manualEditsMax === 0,
+    },
     completion: {
       percent: s.percent,
       earned: s.earned,
       total: s.total,
       failed: s.failed,
+      kind: '工程准备度（不是验收达成率；验收三指标见 acceptance 字段）',
       note: '权重写死在本脚本内；未完成检查点计 0 分，缺失产物不给"未涉及"豁免',
     },
   });

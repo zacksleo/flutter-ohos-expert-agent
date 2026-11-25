@@ -32,6 +32,7 @@ import {
   ensureDir,
   exists,
   fingerprint,
+  isCliEntry,
   isFile,
   normalizeMessage,
   parseArgs,
@@ -139,6 +140,14 @@ const PATTERNS = [
     fix: '三处缺一不可：① 插件 pubspec.yaml 的 flutter.plugin.platforms.ohos 段有 package+pluginClass；② ohos/index.ets 导出该 Plugin 类；③ 插件 ohos/ 被主工程 oh-package.json5 依赖。跑 gen_bridge.mjs 会自动做 ①②，③ 需确认。',
   },
   {
+    id: 'adapter-interface-drift',
+    stage: 'dart',
+    re: /(?:The argument type '[^']+\?' can't be assigned to the parameter type '[^']+'|(?:Class|Type) '[^']+' has no (?:getter|setter|method|property) '[^']+')/i,
+    filePattern: '.dart',
+    cause: '适配包按旧版 platform_interface 写，主包新版把接口字段从可空改成非空（或改了属性/方法）；caret 约束（^4.1.0）允许解析到 4.4.x，pub get 能过，kernel 编译才炸。',
+    fix: '把主包回退到与适配包同期版本，并用 dependency_overrides 钉住 platform_interface；例如 geolocator 14.1.2 → 12.0.0 + geolocator_platform_interface: 4.1.1。或 fork 适配包按新接口改。见 P-121。',
+  },
+  {
     id: 'dart-compile',
     stage: 'dart',
     re: /(?:Error: [^.]*?(?:isn't defined|not found|is not a subtype)|Compiler message:)/i,
@@ -154,12 +163,29 @@ const PATTERNS = [
     fix: 'flutter build hap 加 --no-tree-shake-icons。build.mjs 已默认带此参数。',
   },
   {
+    id: 'dart-sdk-null-safety-floor',
+    stage: 'dart',
+    re: /(?:lower bound of ["']?sdk:[^\n]*must be 2\.12\.0|only supports null safety|requires null safety)/i,
+    filePattern: 'pubspec.yaml',
+    cause: '工程声明的是 Dart 2 时代 SDK 下界（<2.12），而当前 Dart 3 只支持 null safety。pub get 会在源码编译前就失败，属于源码级不兼容，不是鸿蒙适配层能绕过的。',
+    fix: '先做 null-safety 源码迁移并把 environment.sdk 提升到 >=3.0.0；再重跑 pub get。不要用 dependency_overrides 或忽略 SDK 约束掩盖，Dart 3 已移除 unsound null safety 模式。',
+  },
+  {
     id: 'dart-final-class-dep',
     stage: 'dart',
     re: /(?:can't be extended outside of its library|because it's a final class)/i,
     filePattern: '.dart',
     cause: "三方依赖旧版本用 extends 继承了 Flutter 已改为 final 的类（如 IconData），与当前 Flutter 源码不兼容——不是工程业务代码的错。",
     fix: '升级该依赖到不再 extends 的兼容版本（先核对工程实际用到的 API 在新版本仍存在，避免 breaking change），再 flutter pub get。实跑 simple_icons 14.6.1→16.23.0 即此类。',
+  },
+
+  {
+    id: 'flutter-symbol-collision',
+    stage: 'dart',
+    re: /is imported from both 'package:flutter\/[^']*' and/i,
+    filePattern: '.dart',
+    cause: "工程/依赖里的类型名与当前 Flutter 框架新导出的符号重名（实测 l1_ebook：项目自带 iridium 自建 SelectionListener 撞上 Flutter 3.27+ 的 selectable_region.SelectionListener）。是 Flutter 版本漂移导致的源码级不兼容，不是鸿蒙适配层的问题。",
+    fix: "在 import 处用 show/hide 消除歧义，或升级该子包到适配当前 Flutter 的版本；不要靠调低 Flutter 版本来绕过。",
   },
 
   // ── hvigor ──
@@ -288,6 +314,64 @@ async function loadFingerprintLib(libPath) {
     }
   }
   return { entries, path: libPath, loaded: true };
+}
+
+/**
+ * 项目准入结论（纯函数，供 eval_report / scorecard 复用）。
+ *
+ * 为什么要单独区分：验收分母是"10 个真实项目"，但有些项目在当前 Dart/SDK 上
+ * 连 `pub get` 都过不去（Dart 2 空安全下界），这不是鸿蒙适配失败。
+ * 把两者混在一起，会让"编译成功率"这个数字既不可辩护、也无法指导修复。
+ *
+ *   admitted            构建没有失败检测项
+ *   rejected-upstream   源码自身在当前工具链上不成立（如 dart-sdk-null-safety-floor）
+ *   adaptation-failure  能进构建，失败在 ohos/arkts/hvigor/sign/dart 编译等环节
+ *   unknown             没有 build.json，未验证
+ *
+ * ★ rejected-upstream 仍留在原始分母里（不偷偷变 100%），只是单列出来，
+ *   并要求用备选池项目替换该基准位（见 projects.yaml openQuestions Q3）。
+ */
+// 判定门槛：失败发生在"当前 Dart/Flutter 根本编不过这堆源码"，与鸿蒙适配层无关。
+// 每条都来自真实构建输出（l1_osc 的 Dart 2 下界、l1_ebook 的 IconData final 与符号冲突）。
+const UPSTREAM_INCOMPAT_FP = new Set([
+  'dart-sdk-null-safety-floor',
+  'dart-final-class-dep',
+  'flutter-symbol-collision',
+]);
+
+export function classifyAdmission(build) {
+  if (!build) return { verdict: 'unknown', reason: '没有 build.json，准入未验证' };
+  const failed = (build.checks ?? []).filter((c) => c.status === 'fail');
+  if (!failed.length) return { verdict: 'admitted', reason: '构建无失败检测项' };
+
+  const hits = [];
+  const seen = new Set();
+  for (const c of failed) {
+    const text = c.evidence ?? c.detail ?? '';
+    for (const b of splitErrorBlocks(text)) {
+      const loc = extractLocation(b.text);
+      const { pattern } = classify(b.text, loc);
+      if (!pattern || seen.has(pattern.id)) continue;
+      seen.add(pattern.id);
+      hits.push({ id: pattern.id, stage: pattern.stage, step: c.id });
+    }
+  }
+  const upstream = hits.filter((h) => UPSTREAM_INCOMPAT_FP.has(h.id));
+  const ids = hits.map((h) => h.id);
+  if (upstream.length) {
+    return {
+      verdict: 'rejected-upstream',
+      fingerprints: ids,
+      steps: [...new Set(upstream.map((h) => h.step))],
+      reason: '工程源码在当前 Dart/SDK 上无法成立，失败发生在鸿蒙适配之前',
+    };
+  }
+  return {
+    verdict: 'adaptation-failure',
+    fingerprints: ids,
+    steps: [...new Set(failed.map((c) => c.id))],
+    reason: hits.length ? '失败可归因到适配/构建环节' : '构建失败但没有命中指纹，需人工归类',
+  };
 }
 
 async function mainFn() {
@@ -561,10 +645,12 @@ export function runSelfTest() {
       'har-missing': "Cannot find module '@ohos/flutter_ohos'",
       'icon-treeshake': 'Error: tree-shake-icons is not supported for target ohos',
       'dart-final-class-dep': "Error: The class 'IconData' can't be extended outside of its library because it's a final class.",
+      'dart-sdk-null-safety-floor': 'The lower bound of "sdk: \'>=2.0.0-dev.68.0 <3.0.0\'" must be 2.12.0 or higher to enable null safety. The current Dart SDK (3.14.0) only supports null safety.',
       'hvigor-sdk-version': 'ERROR: compatibleSdkVersion 18 cannot be lower than 24',
       'dart-missing-plugin': 'MissingPluginException(No implementation found for method getPlatformVersion)',
       'har-corrupt': 'Failed to read /tmp/x/flutter.har: archive is not a valid',
       'hvigor-module-dup': 'ERROR: module entry already exists',
+      'adapter-interface-drift': "///position_ohos.dart:73:18: Error: The argument type 'DateTime?' can't be assigned to the parameter type 'DateTime'.",
     };
     let bad = [];
     for (const p of PATTERNS) {
@@ -617,6 +703,21 @@ export function runSelfTest() {
     cases.push({ id: 'P7', name: 'filePattern 归类正确且不臆造', pass: ok, got: 'checked 4' });
   }
 
+  // P9 ★ 适配包/接口跨小版本漂移必须归到 adapter-interface-drift，而不是笼统 dart-compile（P-121）
+  {
+    const real = "Error: The argument type 'DateTime?' can't be assigned to the parameter type 'DateTime'.\n"
+      + ' - \'DateTime\' is from \'dart:core\'.\n     timestamp: timestamp,';
+    const generic = "Error: Undefined name 'foo'";
+    const { pattern } = classify(real, null);
+    const { pattern: genericPattern } = classify(generic, null);
+    cases.push({
+      id: 'P9',
+      name: 'platform_interface 跨小版本漂移归到 adapter-interface-drift，普通 Dart 错不被抢走',
+      pass: pattern?.id === 'adapter-interface-drift' && genericPattern?.id !== 'adapter-interface-drift',
+      got: pattern?.id + ' / ' + (genericPattern?.id ?? '(未分类)'),
+    });
+  }
+
   // P8 完全无法识别的输出不得静默返回空（否则"0 条错误"会是假通过）
   {
     const blocks = splitErrorBlocks('some totally unrelated noise\nline2\nline3');
@@ -628,15 +729,85 @@ export function runSelfTest() {
     });
   }
 
+
+  // P10 ★ classifyAdmission 正向：无失败项 = admitted；有失败但无上游特征 = adaptation-failure
+  {
+    const admitted = classifyAdmission({ checks: [{ id: 'S1', status: 'pass' }] });
+    const adapted = classifyAdmission({
+      checks: [{ id: 'B3', status: 'fail',
+        evidence: 'ERROR: ArkTS:ERROR File: ohos/entry/src/main/ets/Foo.ets:12:5\nObject literal must correspond to some explicitly declared class or interface' }],
+    });
+    cases.push({
+      id: 'P10',
+      name: 'classifyAdmission：全过判 admitted，ArkTS 错判 adaptation-failure',
+      pass: admitted.verdict === 'admitted' && adapted.verdict === 'adaptation-failure',
+      got: `${admitted.verdict} / ${adapted.verdict}`,
+    });
+  }
+
+  // P11 ★ classifyAdmission 负向：上游 Dart 2 空安全下界（l1_osc 真实输出）必须
+  //    判 rejected-upstream —— 这条失败发生在鸿蒙适配之前，不能算成适配能力不行。
+  {
+    const real = [
+      'exit=1',
+      'stdout: Resolving dependencies...',
+      "stderr: The lower bound of \"sdk: '>=2.0.0-dev.68.0 <3.0.0'\" must be 2.12.0'",
+      'or higher to enable null safety.',
+      '',
+      'The current Dart SDK (3.14.0) only supports null safe',
+    ].join('\n');
+    const r = classifyAdmission({ checks: [{ id: 'S1', status: 'fail', evidence: real }] });
+    cases.push({
+      id: 'P11',
+      name: 'classifyAdmission（负向）：Dart 2 空安全下界判 rejected-upstream，不得算适配失败',
+      pass: r.verdict === 'rejected-upstream',
+      got: `${r.verdict} fps=${(r.fingerprints ?? []).join(',')}`,
+    });
+  }
+
+  // P12 ★ classifyAdmission 负向：没有 build.json 必须 unknown，不得默认 admitted
+  {
+    const r = classifyAdmission(null);
+    cases.push({
+      id: 'P12',
+      name: 'classifyAdmission（负向）：无 build.json 判 unknown，不得默认通过',
+      pass: r.verdict === 'unknown',
+      got: r.verdict,
+    });
+  }
+
+
+  // P13 ★ classifyAdmission 负向：l1_ebook 的真实构建输出（IconData final + 符号冲突）
+  //      必须判 rejected-upstream —— 两条都是 Flutter 版本漂移，不是鸿蒙适配失败。
+  {
+    const real = [
+      "stdout: start hap build...",
+      "stderr: ../../../../../../../.pub-cache/git/flutter-icons-08896106a8486e8e29ac0904dc47bf79e762fc5a/lib/src/flutter_icon_data.dart:4:31: Error: The class 'IconData' can't be extended outside of its library because it's a final class.",
+      "class FlutterIconData extends IconData {",
+      "packages/iridium/components/navigator/lib/src/epub/selection/annotation_popup.dart:2:1: Error: 'SelectionListener' is imported from both 'package:flutter/src/widgets/selectable_region.dart' and 'package:mno_navigator/src/epub/selection/selection_listener.dart'.",
+    ].join('\n');
+    const r = classifyAdmission({ checks: [{ id: 'S4', status: 'fail', evidence: real }] });
+    const hitFinal = (r.fingerprints ?? []).includes('dart-final-class-dep');
+    const hitCollision = (r.fingerprints ?? []).includes('flutter-symbol-collision');
+    cases.push({
+      id: 'P13',
+      name: 'classifyAdmission（负向）：IconData final + 符号冲突判 rejected-upstream，两条指纹都要命中',
+      pass: r.verdict === 'rejected-upstream' && hitFinal && hitCollision,
+      got: `${r.verdict} fps=${(r.fingerprints ?? []).join(',')}`,
+    });
+  }
+
   return cases;
 }
 
 
-mainFn().catch(async (e) => {
+if (isCliEntry(import.meta.url)) {
+  mainFn().catch(async (e) => {
   await emit({
     schema: 'flutter-ohos-expert/parse-errors@1',
     ok: false,
     error: e?.message ?? String(e),
     stack: e?.stack ?? '',
-  }, { exitCode: 2 });
-});
+    }, { exitCode: 2 });
+  });
+}

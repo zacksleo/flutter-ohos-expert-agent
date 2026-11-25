@@ -233,6 +233,11 @@ const PLATFORM_BRANCH_PATTERNS = [
   { re: /\bPlatform\.isWindows\b/g, kind: 'Platform.isWindows' },
   { re: /\bPlatform\.isLinux\b/g, kind: 'Platform.isLinux' },
   { re: /\bPlatform\.isFuchsia\b/g, kind: 'Platform.isFuchsia' },
+  // ★ switch 形态必须先匹配（P-152）：system_info2 4.2.0 的 7 个平台文件全是
+  //   `switch (Platform.operatingSystem)` 且只列 android/linux/macos/windows，
+  //   ohos 落 default → `UnsupportedError`。只记 "Platform.operatingSystem" 会把
+  //   它当成"需确认语义"的软提示，看不出这是**整包不可用**。
+  { re: /\bswitch\s*\(\s*Platform\.operatingSystem\s*\)/g, kind: 'switch (Platform.operatingSystem)' },
   { re: /\bPlatform\.operatingSystem\b/g, kind: 'Platform.operatingSystem' },
   { re: /\bdefaultTargetPlatform\s*==\s*TargetPlatform\./g, kind: 'defaultTargetPlatform ==' },
   { re: /\bTargetPlatform\.(android|iOS|macOS|windows|linux|fuchsia)\b/g, kind: 'TargetPlatform.xxx' },
@@ -351,6 +356,55 @@ function findMatches(text, re, kindOf) {
 }
 
 /**
+ * 平台分支采集（P-152）。
+ *
+ * ★ 同一个 `Platform.operatingSystem` 有两种截然不同的语义：
+ *   · `if (Platform.operatingSystem == 'linux')` —— 条件判断，ohos 走 else 不一定坏；
+ *   · `switch (Platform.operatingSystem) { case 'linux': … default: throw }` ——
+ *     ohos 落 default，**整包不可用**。
+ * 两者必须分开记，不能合并成一条软提示。同一行命中 switch 时不再重复记普通命中。
+ */
+const PLATFORM_BRANCH_HARD_RISK = new Set([
+  'Platform.isAndroid', 'Platform.isIOS', 'Platform.isMacOS', 'Platform.isWindows',
+  'Platform.isLinux', 'Platform.isFuchsia', 'defaultTargetPlatform ==', 'TargetPlatform.xxx',
+]);
+
+export function pushPlatformBranches({ text, relFile, inLocalDep, sink }) {
+  const hits = [];
+  for (const p of PLATFORM_BRANCH_PATTERNS) {
+    hits.push(...findMatches(text, p.re, p.kind));
+  }
+  const switchLines = new Set(
+    hits.filter((h) => h.kind === 'switch (Platform.operatingSystem)').map((h) => h.line),
+  );
+  const seen = new Set();
+  for (const hit of hits) {
+    if (hit.kind === 'Platform.operatingSystem' && switchLines.has(hit.line)) continue;
+    // 同一行多次出现（如三元表达式里两次 Platform.operatingSystem）只记一条
+    const key = `${hit.line}|${hit.kind}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    let risk;
+    if (hit.kind === 'switch (Platform.operatingSystem)') {
+      risk = 'ohos 不是 switch 的任何 case → 落 default（常见为抛 UnsupportedError，整包不可用）';
+    } else if (PLATFORM_BRANCH_HARD_RISK.has(hit.kind)) {
+      // 鸿蒙会落到 else —— 这是判据的核心结论，不是备注
+      risk = 'ohos 不匹配任何分支 → 落到 else，编译通过但行为错误';
+    } else {
+      risk = 'kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义';
+    }
+    sink.push({
+      kind: hit.kind,
+      file: relFile,
+      line: hit.line,
+      text: hit.text,
+      inLocalDep,
+      risk,
+    });
+  }
+}
+
+/**
  * 跨行形态的通道声明。
  *
  * ★ 为什么必须有这个函数（P-67，被 `dynamic_color` 打出来）：
@@ -460,6 +514,39 @@ function findRoutes(text) {
  *     - T1 纯 Dart 判定失去依据（传递依赖根本没进列表）
  *   所以这里只用 `--json`；样式由 JSON 结构化输出本身保证。
  */
+/**
+ * 把"flutter pub deps 没产出 JSON"归类。纯函数，可被合成输入直接验证。
+ *
+ * ★ 两类上游失败在 stderr 里形状完全不同，但都表现为 exit=0 + stdout 空：
+ *   · version solving failed（依赖约束冲突）
+ *   · only supports null safety（SDK 下界 < 2.12）
+ *   不分类就只能报"输出中找不到 JSON"，把上游问题伪装成工具问题。
+ */
+export function classifyPubDepsFailure({ code = null, stdout = '', stderr = '' } = {}) {
+  const out = String(stdout ?? '');
+  if (out.includes('{')) return null;              // 有 JSON 就不属于本函数的职责
+  const err = String(stderr ?? '');
+  if (/version solving failed/i.test(err)) {
+    return {
+      reason: 'pub-version-solving-failed',
+      error: `flutter pub deps 未产出 JSON：依赖求解失败（version solving failed，exit=${code}）`,
+      evidence: err.slice(-1500),
+    };
+  }
+  if (/only supports null safety|must be 2\.12\.0/i.test(err)) {
+    return {
+      reason: 'pub-null-safety-floor',
+      error: `flutter pub deps 未产出 JSON：工程 SDK 下界低于 2.12（exit=${code}）`,
+      evidence: err.slice(-1500),
+    };
+  }
+  return {
+    reason: 'no-json',
+    error: `flutter pub deps 退出码 ${code} 但输出中没有 JSON`,
+    evidence: (err || out).slice(-1500),
+  };
+}
+
 async function resolveDeps(projectDir, flutterPath) {
   const flutter = flutterPath ?? 'flutter';
   const r = await run(flutter, ['pub', 'deps', '--json'], {
@@ -493,13 +580,27 @@ async function resolveDeps(projectDir, flutterPath) {
   const start = raw.indexOf('{');
   const end = raw.lastIndexOf('}');
   if (start < 0 || end <= start) {
-    return { ok: false, error: '输出中找不到 JSON', evidence: raw.slice(0, 800), packages: [] };
+    // ★ 实测（l2_mhabit + /tmp/pubresolve_repro 两个独立工程）：依赖求解失败时
+    //   `flutter pub deps --json` **exit=0**，stdout 为空，真正的结论只在 stderr
+    //   的最后几行（"So, because … version solving failed."）。
+    //   旧实现丢掉 stderr，只报"输出中找不到 JSON" —— 于是"上游依赖约束冲突"
+    //   在账本里长得像"工具没拿到 JSON"，处置方向完全相反。
+    const f = classifyPubDepsFailure({ code: r.code ?? null, stdout: raw, stderr: r.stderr });
+    return {
+      ok: false, ...f,
+      executedCommand: `${flutter} pub deps --json`,
+      executedIn: projectDir,
+      exitCode: r.code ?? null,
+      packages: [],
+    };
   }
   let parsed;
   try {
     parsed = JSON.parse(raw.slice(start, end + 1));
   } catch (e) {
-    return { ok: false, error: `JSON 解析失败：${e.message}`, evidence: raw.slice(0, 800), packages: [] };
+    return { ok: false, reason: 'bad-json', error: `JSON 解析失败：${e.message}`,
+      evidence: (String(r.stderr ?? '') || raw).slice(-1200),
+      executedCommand: `${flutter} pub deps --json`, executedIn: projectDir, packages: [] };
   }
   const packages = Array.isArray(parsed.packages) ? parsed.packages : [];
   return { ok: true, error: null, evidence: `解析到 ${packages.length} 个包`, packages, root: parsed.root ?? null };
@@ -961,6 +1062,66 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
         hits.length === 0, JSON.stringify(hits.map((h) => h.channel)));
     }
 
+    // S20–S23 ★ P-152：`switch (Platform.operatingSystem)` 是**包级硬失败**，
+    //   不能和普通条件判断合并成一条软提示。真机 system_info2 4.2.0 就死在这里。
+    {
+      const src = [
+        "switch (Platform.operatingSystem) {",
+        "  case 'linux': return 1;",
+        "  default: notSupportedError();",
+        "}",
+      ].join('\n');
+      const sink = [];
+      pushPlatformBranches({ text: src, relFile: 'pkg/lib/src/platform/memory.dart', inLocalDep: true, sink });
+      const kinds = sink.map((b) => b.kind);
+      push('S20', 'switch(Platform.operatingSystem) 必须单独记为 switch 形态，且不得重复记普通命中',
+        kinds.length === 1 && kinds[0] === 'switch (Platform.operatingSystem)',
+        JSON.stringify(kinds));
+      push('S21', 'switch 形态的 risk 必须写"落 default（整包不可用）"，不得写"落到 else"',
+        /落 default/.test(sink[0]?.risk ?? '') && !/落到 else/.test(sink[0]?.risk ?? ''),
+        sink[0]?.risk);
+    }
+    {
+      const src = "if (Platform.operatingSystem == 'linux') { return 1; }";
+      const sink = [];
+      pushPlatformBranches({ text: src, relFile: 'pkg/lib/src/utils.dart', inLocalDep: true, sink });
+      push('S22', '普通 Platform.operatingSystem 条件判断仍按软提示记（不是 switch）',
+        sink.length === 1 && sink[0].kind === 'Platform.operatingSystem',
+        JSON.stringify(sink.map((b) => b.kind)));
+    }
+    {
+      // 负向：注释里的 switch 不算；同一行两次出现只记一条（三元表达式的真实形状）
+      const src = [
+        "// switch (Platform.operatingSystem) 是注释，不算风险",
+        "final x = Platform.operatingSystem == 'ohos' ? 'linux' : Platform.operatingSystem;",
+      ].join('\n');
+      const sink = [];
+      pushPlatformBranches({ text: src, relFile: 'pkg/lib/src/utils.dart', inLocalDep: true, sink });
+      push('S23', '（负向）注释里的 switch 不算；同行重复 operatingSystem 只记一条',
+        sink.length === 1 && sink[0].kind === 'Platform.operatingSystem' && sink[0].line === 2,
+        JSON.stringify(sink.map((b) => `${b.line}:${b.kind}`)));
+    }
+
+    {
+      // ★ 实测两条：l2_mhabit（version solving）与 l1_osc（空安全下界）
+      const solving = classifyPubDepsFailure({
+        code: 0, stdout: '',
+        stderr: 'So, because mhabit depends on both test ^1.21.4 and analyzer ^12.1.0, version solving failed.',
+      });
+      const nullSafe = classifyPubDepsFailure({
+        code: 0, stdout: '',
+        stderr: 'The lower bound of "sdk: \'>=2.0.0-dev.68.0 <3.0.0\'" must be 2.12.0 or higher to enable null safety.\nThe current Dart SDK (3.14.0) only supports null safety.',
+      });
+      push('S24', 'pub deps 空 stdout 的两类上游失败必须分开归类（负向：有 JSON 时返回 null）',
+        solving?.reason === 'pub-version-solving-failed'
+        && nullSafe?.reason === 'pub-null-safety-floor'
+        && classifyPubDepsFailure({ stdout: '{"packages":[]}' }) === null,
+        JSON.stringify([solving?.reason, nullSafe?.reason, classifyPubDepsFailure({ stdout: '{"packages":[]}' })]));
+      push('S25', '归类必须保留 stderr 原文（否则无法复核是版本冲突还是空安全下界）',
+        /version solving failed/.test(solving?.evidence ?? '') && /null safety/.test(nullSafe?.evidence ?? ''),
+        'evidence kept');
+    }
+
     const failed = results.filter((r) => !r.pass);
     // fixture 目录属于临时产物，不允许留在磁盘上（否则每跑一次自检就漏一堆目录）
     await Promise.all(tmpRoots.map((d) => rm(d, { recursive: true, force: true })));
@@ -1045,21 +1206,9 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
     // 标记来源：应用自身 / path 依赖
     const inLocalDep = pathDepLibs.some((d) => f.startsWith(d));
 
-    for (const p of PLATFORM_BRANCH_PATTERNS) {
-      for (const hit of findMatches(t, p.re, p.kind)) {
-        platformBranches.push({
-          kind: hit.kind,
-          file: rel,
-          line: hit.line,
-          text: hit.text,
-          inLocalDep,
-          // 鸿蒙会落到 else —— 这是判据的核心结论，不是备注
-          risk: ['Platform.isAndroid', 'Platform.isIOS', 'Platform.isMacOS', 'Platform.isWindows', 'Platform.isLinux', 'Platform.isFuchsia', 'defaultTargetPlatform ==', 'TargetPlatform.xxx'].includes(hit.kind)
-            ? 'ohos 不匹配任何分支 → 落到 else，编译通过但行为错误'
-            : 'kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义',
-        });
-      }
-    }
+    pushPlatformBranches({
+      text: t, relFile: rel, inLocalDep, sink: platformBranches,
+    });
     for (const p of CHANNEL_PATTERNS) {
       for (const hit of findMatches(t, p.re, p.kind)) {
         if (hit.kind === 'dart:ffi') {
@@ -1260,6 +1409,39 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
     }
   }
 
+  // ── 纯 Dart 候选包的平台分支扫描（P-152）──
+  //
+  // ★ 上面的 platformBranches 只覆盖应用 lib 与 path 依赖。hosted 包 —— 尤其是
+  //   被判"纯 Dart 免适配"的那一类 —— 一行都没看过，于是 triage 的 T1 必查项
+  //   永远输出"未发现裸分支"。真机实测 system_info2 4.2.0 就是被这条漏掉的：
+  //   19 处 `switch (Platform.operatingSystem)` 全在 hosted 包里，
+  //   判型说"纯 Dart · 不需鸿蒙化"，真机直接 `UnsupportedError`。
+  //
+  //   范围限定：无 android/ios/ohos 目录、非 SDK、非 path（path 依赖上一轮已扫）。
+  //   量级：49 包工程里 48 个候选、1340 个 .dart、8MB —— 读一遍代价可接受。
+  const pureDartBranchScan = [];
+  for (const p of packages) {
+    if (!p.srcDir || p.source === 'sdk' || p.source === 'path') continue;
+    if (p.dirs?.android || p.dirs?.ios || p.dirs?.ohos) continue;
+    const depLib = path.join(p.srcDir, 'lib');
+    if (!(await isDir(depLib))) continue;
+    const files = await walk(depLib, { maxDepth: 12, filter: (x) => x.endsWith('.dart') });
+    let sites = 0;
+    for (const f of files) {
+      const t = await readText(f);
+      if (!t) continue;
+      const before = platformBranches.length;
+      pushPlatformBranches({
+        text: t,
+        relFile: path.relative(projectDir, f),
+        inLocalDep: true,
+        sink: platformBranches,
+      });
+      sites += platformBranches.length - before;
+    }
+    if (sites) pureDartBranchScan.push({ package: p.name, sites });
+  }
+
   // ── 阻塞项 ──
   const blockers = [];
   for (const p of packages) {
@@ -1324,9 +1506,11 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
     },
     depsResolved: {
       ok: depResult.ok,
+      // 机器可判的失败类别：pub-version-solving-failed / spawn-error / timeout / …
       reason: depResult.reason ?? null,
       error: depResult.error ?? null,
       evidence: depResult.evidence ?? null,
+      exitCode: depResult.exitCode ?? null,
         // 证据要能回答"在哪、跑了什么" —— 否则 exit=null 这种报告无从复核
       executedCommand: depResult.executedCommand ?? null,
       executedIn: depResult.executedIn ?? appDir,
@@ -1351,6 +1535,8 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
       packages_with_native: packages.filter((p) => p.dirs.android || p.dirs.ios).length,
       packages_with_ohos: packages.filter((p) => p.dirs.ohos).length,
       platform_branch_count: platformBranches.length,
+      // P-152：其中有多少来自"纯 Dart 候选包"的补充扫描（值 = 包数）
+      pure_dart_branch_packages: pureDartBranchScan.length,
       channel_count: channelDeclarations.length,
       invoke_site_count: invokeSites.length,
     },

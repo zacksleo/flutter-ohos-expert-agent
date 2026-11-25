@@ -975,6 +975,16 @@ flutter:
     push('F13', 'totalLines 含空行与注释、codeLines 只数有效行，两者必须都能取到',
       c.totalLines === 4 && c.codeLines === 1, JSON.stringify(c));
   }
+  {
+    // 实测缺陷：`--yaml` 不带值时 parseArgs 给布尔 true，旧实现 path.resolve(true) 直接抛 TypeError。
+    const scripts = '/repo/.agents/skills/flutter-ohos-expert/scripts';
+    const def = resolveYamlPathArg(true, scripts);
+    push('F14', '--yaml 不带值按仓库默认清单解析（不得把布尔 true 传给 path.resolve）；空值返回 null',
+      typeof def === 'string' && def === path.resolve(scripts, '..', '..', '..', '..', 'benchmarks', 'projects.yaml')
+      && resolveYamlPathArg(false, scripts) === null && resolveYamlPathArg(null, scripts) === null
+      && resolveYamlPathArg('benchmarks/projects.yaml', scripts) === path.resolve('benchmarks/projects.yaml'),
+      JSON.stringify({ def, falsy: resolveYamlPathArg(false, scripts) }));
+  }
 
   const failed = results.filter((r) => !r.pass);
   return { schema: 'flutter-ohos-expert/benchmark_audit@1/self-test', total: results.length, pass: results.length - failed.length, fail: failed.length, failures: failed.map((r) => `${r.assertion}:${r.desc}`), results };
@@ -983,6 +993,18 @@ flutter:
 // ─────────────────────────────────────────────────────────────
 // 入口
 // ─────────────────────────────────────────────────────────────
+
+/**
+ * `--yaml` 不带值时 parseArgs 给的是布尔 true。
+ * 旧实现直接 path.resolve(true) → TypeError（实测：`node benchmark_audit.mjs --yaml`
+ * 报 "The \"paths[0]\" argument must be of type string. Received type boolean"）。
+ * 这里把 true 解释为仓库默认清单，其余原样按路径解析。
+ */
+export function resolveYamlPathArg(arg, scriptsDir) {
+  if (typeof arg === 'string' && arg.length > 0) return path.resolve(arg);
+  if (arg === true) return path.resolve(scriptsDir, '..', '..', '..', '..', 'benchmarks', 'projects.yaml');
+  return null;
+}
 
 async function mainFn() {
   const args = parseArgs();
@@ -1003,7 +1025,8 @@ async function mainFn() {
       }, { exitCode: 2 });
       return 2;
     }
-    const file = path.resolve(args.yaml);
+    const file = resolveYamlPathArg(args.yaml, import.meta.dirname);
+    if (!file) throw new Error('--snapshot 需要 --yaml <path>');
     if (!(await isFile(file))) throw new Error(`清单不存在：${file}`);
     const manifest = parseProjectsYaml(await readText(file));
     const base = path.dirname(file);
@@ -1078,7 +1101,8 @@ async function mainFn() {
   }
 
   if (args.yaml) {
-    const file = path.resolve(args.yaml);
+    const file = resolveYamlPathArg(args.yaml, import.meta.dirname);
+    if (!file) throw new Error('--yaml 需要路径');
     if (!(await isFile(file))) throw new Error(`清单不存在：${file}`);
     const manifest = parseProjectsYaml(await readText(file));
     const r = validateManifest(manifest);

@@ -22,8 +22,8 @@
  */
 
 import path from 'node:path';
-import { statSync } from 'node:fs';
-import { copyFile } from 'node:fs/promises';
+import { statSync, unlinkSync } from 'node:fs';
+import { copyFile, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import {
   ensureDir,
@@ -190,13 +190,53 @@ function relToRepo(p) {
   return rel.startsWith('..') ? abs : rel;
 }
 
+/**
+ * 结果目录互斥锁（P-173）。
+ *
+ * 实测事故：两个 run_pipeline 同时写同一个 --results 目录，后结束的进程用
+ * 自己的旧快照覆盖了先结束进程的 pipeline.json —— 磁盘上留下"7 个阶段全跑过"
+ * 的产物，配上"只跑了 build 就失败"的结论，两者互相矛盾且无法察觉。
+ * pipeline.json 是验收账本，绝不能由并发写入决定内容。
+ *
+ * 规则：O_EXCL 建锁；持锁进程仍存活且锁未超时 → 拒绝启动并报出持有者；
+ * 进程退出即删除锁；超过 6 小时的锁视为残留（进程被 kill -9 时的兜底）。
+ */
+const LOCK_TTL_MS = 6 * 3600 * 1000;
+
+function pidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try { process.kill(pid, 0); return true; } catch (e) { return e?.code === 'EPERM'; }
+}
+
+async function acquireResultsLock(dir, projectId) {
+  const lockPath = path.join(dir, '.pipeline.lock');
+  const body = JSON.stringify({ pid: process.pid, projectId, startedAt: new Date().toISOString() });
+  const write = () => writeFile(lockPath, body, { flag: 'wx' });
+  try {
+    await write();
+  } catch (e) {
+    if (e?.code !== 'EEXIST') throw e;
+    let info = null;
+    try { info = JSON.parse(await readFile(lockPath, 'utf8')); } catch { info = null; }
+    const ageMs = info?.startedAt ? Date.now() - Date.parse(info.startedAt) : Infinity;
+    if (info && pidAlive(info.pid) && ageMs < LOCK_TTL_MS) {
+      return { ok: false, holder: info, lockPath };
+    }
+    // 残留锁：覆盖并继续（覆盖前先删，wx 语义要求文件不存在）
+    try { unlinkSync(lockPath); } catch {}
+    await write();
+  }
+  process.on('exit', () => { try { unlinkSync(lockPath); } catch {} });
+  return { ok: true, lockPath };
+}
+
 async function mainFn() {
   const args = parseArgs();
 
   // 用法说明要先于工程校验给出：首次使用时最可能的动作就是 --help 或参数写错，
   // 此时回一句"不是 Flutter 工程"会把参数问题误导成工程问题。
   if (args['self-test'] === true) {
-    const cases = runPipelineSelfTest();
+    const cases = await runPipelineSelfTest();
     const ok = cases.every((c) => c.pass);
     console.log(JSON.stringify({
       schema: 'flutter-ohos-expert/pipeline-selftest@1',
@@ -253,6 +293,17 @@ async function mainFn() {
   const resultsDir = path.resolve(args.results);
   const outProjectDir = path.join(resultsDir, projectId);
   await ensureDir(outProjectDir);
+  const lock = await acquireResultsLock(resultsDir, projectId);
+  if (!lock.ok) {
+    console.log(JSON.stringify({
+      schema: 'flutter-ohos-expert/pipeline@1',
+      ok: false,
+      error: `结果目录已被另一个 run_pipeline 占用：${lock.lockPath}`,
+      holder: lock.holder,
+      fix: '等它结束再跑；若是被 kill -9 留下的残留锁，超过 6 小时后会自动忽略，或手工删除该锁文件',
+    }, null, 2));
+    return 2;
+  }
 
   const ohosStateDir = path.join(projectDir, '.flutter-ohos');
   const manifest = args.manifest ? path.resolve(args.manifest) : null;
@@ -329,9 +380,20 @@ async function mainFn() {
     // 产物收集：先记录期望与实际，再复制。复制失败不隐瞒。
     const artifacts = [];
     const missingArtifacts = [];
+    const staleArtifacts = [];
     for (const name of stage.artifacts) {
       const src = path.join(ohosStateDir, name);
       if (!(await isFile(src))) { missingArtifacts.push(name); continue; }
+      // ★ 产物新鲜度：上一轮遗留的同名报告不能当本轮的证据。
+      //   实测反例：同一结果目录重跑时，verify 阶段提前失败，目录里仍留着上一轮
+      //   的 verification-report.json，复制过去后看起来"验证跑过了"。
+      //   只认 mtime 不早于本阶段开始（容 1s 时钟粒度）的产物。
+      const mtimeMs = statSync(src).mtimeMs;
+      if (!isArtifactFresh(mtimeMs, startedAt)) {
+        staleArtifacts.push(`${name}（mtime ${new Date(mtimeMs).toISOString()} 早于本轮开始 ${new Date(startedAt).toISOString()}）`);
+        missingArtifacts.push(`${name}（上一轮遗留，未复制）`);
+        continue;
+      }
       const dst = path.join(outProjectDir, name);
       try {
         await copyFile(src, dst);
@@ -352,8 +414,10 @@ async function mainFn() {
       stdoutBytes: String(res.stdout ?? '').length,
       gate,
       parsed: parsed ? summarize(parsed) : null,
+      startedAt: new Date(startedAt).toISOString(),
       artifacts,
       missingArtifacts,
+      ...(staleArtifacts.length ? { staleArtifacts } : {}),
       // 失败时留原文尾巴：这是唯一能判断"是脚本 bug 还是环境问题"的信息
       stdoutTail: ok ? undefined : String(res.stdout ?? '').slice(-1500),
       stderrTail: ok ? undefined : String(res.stderr ?? '').slice(-1500),
@@ -369,8 +433,16 @@ async function mainFn() {
   }
 
   const evalStage = stages.find((s) => s.id === 'eval');
-  const evalJson = evalStage && evalStage.rc === 0
+  // ★ eval 以非零码退出（结论 reject）时它**仍然写了完整的 eval-report.json**。
+  //   早先只认 rc===0，导致"编译成功=true、人工修复=2"这些真实数字被丢成 null，
+  //   下游记分卡只能看到"没跑"，把编译成功漏算。这里只要报告是本轮产出就要取数；
+  //   accept 另由 failed.length===0 把关，不因为读到报告就变成通过。
+  const evalReportRaw = evalStage
     ? (await readJson(path.join(ohosStateDir, 'eval-report.json'))).value
+    : null;
+  const evalReportFresh = isFreshProof(evalReportRaw, evalStage);
+  const evalJson = evalStage?.parsed?.schema === 'flutter-ohos-expert/eval-report@1' && evalReportFresh
+    ? evalReportRaw
     : null;
 
   const payload = {
@@ -436,7 +508,27 @@ export function decideExitCode({ evalRan, accept, failed }) {
 }
 
 /** run_pipeline 自检：只测纯函数与参数校验，不真的跑子进程。 */
-export function runPipelineSelfTest() {
+/**
+ * 产物新鲜度：mtime 早于本阶段开始（容 1s 时钟粒度）判为上一轮遗留。
+ * 纯函数，供 P7 负向单测直接喂时间戳。
+ */
+export function isArtifactFresh(mtimeMs, stageStartedAtMs) {
+  if (!Number.isFinite(mtimeMs) || !Number.isFinite(stageStartedAtMs)) return false;
+  return mtimeMs + 1000 >= stageStartedAtMs;
+}
+
+/**
+ * 归档报告是否属于本轮：报告的 generatedAt 不早于该阶段开始时间。
+ * 少了这条，"上一轮 eval-report.json" 会在本轮 eval 提前崩溃时被当成本轮结论。
+ */
+export function isFreshProof(doc, stage) {
+  const gen = Date.parse(doc?.generatedAt ?? '');
+  const start = Date.parse(stage?.startedAt ?? '');
+  if (!Number.isFinite(gen) || !Number.isFinite(start)) return false;
+  return gen + 1000 >= start;
+}
+
+export async function runPipelineSelfTest() {
   const cases = [];
   const push = (id, name, pass, got) => cases.push({ id, name, pass, got: String(got) });
 
@@ -466,6 +558,47 @@ export function runPipelineSelfTest() {
     decideExitCode({ evalRan: false, accept: false, failed: null }) === 1
     && decideExitCode({ evalRan: false, accept: false, failed: undefined }) === 1,
     'null/undefined → 1');
+
+  // P6 ★ 负向：同一结果目录的第二个 run_pipeline 必须被锁拒绝
+  //    实测事故：两个进程写同一 --results，后结束者用旧快照覆盖了 pipeline.json，
+  //    磁盘上出现"产物是全跑的、结论只跑了 build"的自相矛盾账本。
+  {
+    const os = await import('node:os');
+    const fsp = await import('node:fs/promises');
+    const tmp = await fsp.mkdtemp(path.join(os.tmpdir(), 'pipeline-lock-'));
+    const first = await acquireResultsLock(tmp, 'p1');
+    const second = await acquireResultsLock(tmp, 'p1');
+    push('P6', '结果目录互斥：第二个并发进程必须被拒绝（负向）',
+      first.ok === true && second.ok === false,
+      `first=${first.ok} second=${second.ok}`);
+    try { unlinkSync(first.lockPath); } catch {}
+    try { await fsp.rm(tmp, { recursive: true, force: true }); } catch {}
+  }
+
+  // P7 ★ 产物新鲜度：上一轮遗留的同名报告不得算本轮产物（负向）
+  {
+    const stageStart = Date.parse('2026-11-25T01:31:00Z');
+    const staleMtime = Date.parse('2026-11-25T01:26:00Z');
+    const freshMtime = Date.parse('2026-11-25T01:31:00Z');
+    push('P7', '产物新鲜度：早于阶段开始的报告判为遗留（负向），本阶段新写的判为有效',
+      isArtifactFresh(staleMtime, stageStart) === false
+      && isArtifactFresh(freshMtime, stageStart) === true
+      && isArtifactFresh(NaN, stageStart) === false,
+      `stale=${isArtifactFresh(staleMtime, stageStart)} fresh=${isArtifactFresh(freshMtime, stageStart)} nan=${isArtifactFresh(NaN, stageStart)}`);
+  }
+
+  // P8 ★ 归档报告同源性：generatedAt 早于阶段开始 / 缺失时间戳都必须拒绝（负向）
+  {
+    const stage = { startedAt: '2026-11-25T01:31:00.000Z' };
+    const stale = { generatedAt: '2026-11-25T01:26:00.000Z' };
+    const fresh = { generatedAt: '2026-11-25T01:32:10.000Z' };
+    push('P8', 'eval 报告同源性：旧报告/无时间戳拒绝，本轮报告接受（负向）',
+      isFreshProof(stale, stage) === false
+      && isFreshProof(fresh, stage) === true
+      && isFreshProof({}, stage) === false
+      && isFreshProof(fresh, {}) === false,
+      `stale=${isFreshProof(stale, stage)} fresh=${isFreshProof(fresh, stage)} empty=${isFreshProof({}, stage)}`);
+  }
 
   return cases;
 }

@@ -85,3 +85,60 @@ node scripts/triage_plugins.mjs --graph .flutter-ohos/project-graph.json --out .
 
 `triage.json` 里每条要能回答"为什么判成这个类型"，而不只是看到一个 T 标签；
 `unresolved` 必须归零才算 Gate2 通过。T0 之后的三种接线形态见 `dependency-strategies.md`。
+
+## 七、鸿蒙不可达（`T-UNREACH`）：结论，不是"跳过"
+
+判型要求依赖树每个包都有结论，但"要不要鸿蒙化"这个问题**只对鸿蒙构建图里的包成立**。
+鸿蒙构建只注册 `platforms` 含 `ohos` 的插件实现，`*_android` / `*_ios` 实现包连同它们
+独占的子依赖根本不会进构建图。把这些包按普通插件去判，就会得到一个"要降级"的
+`T3` 或一个永远补不上的"待定"，把 Gate 2 卡死（实测 P-81：`path_provider_android`
+→`jni_flutter`）。
+
+判定链跑完后，`triage_plugins.mjs` 从**应用直接依赖**出发做一次 BFS：
+
+- 遍历时**跳过**"平台实现包且 `platforms` 不含 `ohos`"的节点（`T-PLAT`），
+  被挡住的路径记进 `blockedPaths`；
+- 到不了的条目按原判型改判：`T0 / T2 / T2? / T3` → `T-UNREACH`，
+  原判型与 `gap`/`blockers` 原样存进 `superseded`，引用链存进 `blockedPath`；
+- `T1`（结论与动作都是 no-op）与 `T-PLAT` / `T-NA` **不改类型**，只补
+  `ohosReachable: false` 标记 —— 它们的结论本来就不受可达性影响；
+- **边不全就不推断**：任一包 `pubspec.yaml` 读不到，或图里没有 `isDirect` 信息，
+  整轮不算可达性。缺一条边就可能把整棵子树误判成不可达，而 `T-UNREACH` 是结论，
+  判错的代价比"待定"更高。
+
+输出里对应 `reachability: { hasDirectInfo, edgesComplete, edgesMissing,
+reachable, reclassified, blocked }`，Gate 2 的 `reason` 会带上
+`鸿蒙不可达=N`。复核时先看 `blockedPath`：
+
+```bash
+node -e 'const t=require("./.flutter-ohos/triage.json");
+t.results.filter(r=>r.type==="T-UNREACH").forEach(r=>console.log(r.package, "<-", (r.blockedPath||[]).join(" → ")))'
+```
+
+链上每一跳都必须是"该包的依赖里确实有下一跳"，`T-UNREACH` 才成立；
+若链断在应用直接依赖上（说明这个包仍会被鸿蒙构建拉到），它就是真的待办，不许放行。
+
+## 八、适配面审计：T0 判完不等于能用
+
+T0 只回答"生态里有 `xxx_ohos` 适配包"，不回答"它覆盖了主包当前版本多少接口面"。
+版本号同样不能当判据（实测：跨 major 可用、同 major minor 落后却缺新 API）。
+所以 T0 之后必须跑一次只读审计：
+
+```bash
+node scripts/audit_adapter_surface.mjs --project <工程根> --out .flutter-ohos/adapter-audit.json
+```
+
+它对比主包与适配包（Dart 侧 + 适配包 `ohos/` 原生侧）的接口面：
+`PlatformInterface` 子类、`abstract base class`、MethodChannel / BasicMessageChannel /
+EventChannel，并把两侧对同一个 platform_interface 包的版本约束求交。五种 verdict：
+
+| verdict | 含义 | 下一步 |
+|---|---|---|
+| `interface-complete` | 主包暴露的抽象类适配包都有实现 | 可接 T0，进入阶段 3/4 |
+| `channel-compatible` | 无抽象类可分，但同名通道一致 | 可接 T0（battery_plus_ohos 实测） |
+| `surface-gap` | 缺接口面 | 缺失能力按 T2 自建，或换对齐版本；其余能力可用 |
+| `install-blocked` | 两侧依赖约束无交集 | 先解决安装冲突（覆盖/降主包），再谈能力 |
+| `unknown` | 无法解析出接口或通道 | **不算通过**，人工读源码补证据 |
+
+`surface-gap` / `install-blocked` / `unknown` 都不得写成"T0 已完成"。
+审计只读工程与 pub-cache，不写任何文件（阶段 2 约束）。

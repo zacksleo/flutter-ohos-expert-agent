@@ -15,7 +15,7 @@
 | # | 命令 | 通过判据 |
 |---|---|---|
 | 1.1 | `node .agents/skills/flutter-ohos-expert/scripts/doctor.mjs --project <工程>` | 退出码 0，stdout 是单个合法 JSON，含 `gate` 字段 |
-| 1.2 | `node scripts/selftest_all.mjs` | `ok=true` 且 `totalFail=0`，**合计 478 条** |
+| 1.2 | `node scripts/selftest_all.mjs` | `ok=true` 且 `totalFail=0`，**合计 645 条** |
 | 1.3 | `node scripts/benchmark_audit.mjs --yaml benchmarks/projects.yaml` | `problems` 为空 |
 | 1.4 | `node scripts/eval_report.mjs --dir <产物目录> --project <工程>` | 三个 `metrics` 各带 `source`；算不出来的显示「无法计算」而不是 0 |
 | 1.5 | `node scripts/run_evals.mjs` | `ok=true`，14 条用例全 PASS |
@@ -90,7 +90,7 @@ PY
 
 ```bash
 cd .agents/skills/flutter-ohos-expert
-node scripts/selftest_all.mjs          # 唯一事实源：scripts=18, totalAssertions=478
+node scripts/selftest_all.mjs          # 唯一事实源：scripts=19, totalAssertions=645
 node scripts/export_templates.mjs --check  # assets/templates 与内联模板逐字节一致
 node scripts/run_evals.mjs             # 用例集：14/14
 ```

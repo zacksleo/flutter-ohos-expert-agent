@@ -299,13 +299,25 @@ try {
 } on TimeoutException {
   throw StateError('静默挂起（6s 无返回）—— 错误未沿回传路径送达');
 } catch (_) {
-  await bad.dispose().catchError((_) {});
+  // 清理必须带超时：create 阶段抛错的控制器，dispose() 可能永久挂起（P-130）。
+  try {
+    await bad.dispose().timeout(const Duration(seconds: 2));
+  } catch (_) {}
   return '按预期失败（不存在的数据源未被当成成功）';
 }
 ```
 
 实测样本（P-18）：原生侧资源打开失败后错误未走 `wrapError → reply.reply` 回传，
 Dart 侧 await 永不完成，10s 超时——正向用例永远发现不了这条路径。
+
+**清理陷阱（P-130，video_player 2.14.1 实测）**：负向用例的 `catch` 块里如果直接
+`await bad.dispose()` 而不加超时，可能把"错误已正确快速抛出"误判成外层超时。
+根因在核心库：`initialize()` 里 `_playerId = await createWithOptions(...)` 抛异常时，
+下一行 `_creatingCompleter!.complete(null)` 不执行，而 `dispose()` 会
+`await _creatingCompleter!.future` 永久等待。判别：隔离跑单条错误用例时错误在几毫秒内
+就返回，但整轮里的同一条却是 TIMEOUT——差异只在 `finally/ catch` 是否对 dispose 加了超时。
+修法：探针侧 dispose 一律 `timeout(...)`；适配包侧按平台契约让 `create` 返回 playerId
+并经 event channel 发 `error` 事件，而不是在 `create` 里 throw。
 
 ### 通用编写纪律
 
@@ -385,6 +397,43 @@ on TimeoutException {
    → **归因为插件错误路径缺陷**（吞初始化异常 + 成功路径返回 null + 无 not-support 码），
    而不是宿主配置或平台能力缺失。
 
+
+### 10.5 采样流探针的三条硬约束（P-88 / P-89 / P-93）
+
+EventChannel 类探针最容易"假绿"。以下三条都是真机踩出来的，写探针时必须同时满足：
+
+1. **先确认权限前置**。system_grant 权限要在宿主 `module.json5` 声明并重装；
+   缺权限时 `sensors_plus` 的 EventChannel 直接 `Permission denied.`（P-88）。
+   宿主清单没改就调 API，编译与安装都不会报错。
+2. **错误要挂两条通路**。激活期错误走 `FlutterError.reportError`，
+   `stream.onError` 收不到；只在 `onError` 里判失败，会把
+   "权限被拒"记成 `OK events=0`（P-89）。做法：监听期间临时接管
+   `FlutterError.onError`，结束后恢复原值，把捕获到的异常当失败抛出。
+3. **多轮采样 + 数值类型**。`cast<double>()` 遇到整数元素直接抛
+   `_TypeError`，而"时间戳恰为整数微秒"是概率事件（P-93）。
+   单轮 2.5s 可能恰好不触发；探针应跑 3 轮以上，并在 ArkTS 侧
+   保证所有数值元素都是 double（时间戳用 `+0.5` 再 `toInt()`）。
+
+判失败的唯一口径：出现上述任一异常 → FAIL；三轮都拿到事件且无异常 → PASS；
+三轮 0 事件且无任何错误 → 按 10.1 的 SILENT-HANG 处理。
+
+### 10.6 平台分派类插件的"通道前"探针（P-94）
+
+主包在调用 MethodChannel 之前先做平台分派时，通道探针会直接抛
+`UnsupportedError`，看起来像"原生没实现"，其实是 Dart 层没放行。三步定位：
+
+1. **看栈顶是否在主包 Dart**。异常栈第一帧落在
+   `flutter_secure_storage.dart` / `open_filex.dart` 这类主包文件，
+   且没有 `MissingPluginException`，就是 P-94，不是桥接问题。
+2. **静态证据先行**。`node "$SKILL_DIR"/scripts/audit_adapter_surface.mjs --project <工程>`
+   输出 `dartPlatformGuards>0` 即可判定；不要靠反复重装碰运气。
+3. **修复后必须复跑同一探针**。只放行不验证等于没修：fork 主包加
+   `Platform.isOhos` 分支后，重跑真机探针，确认返回值类型正确
+   （存储要读回原值，`open` 要拿到明确的 `OpenResult`）。
+
+判定纪律：`UnsupportedError` 出现在主包 Dart 栈 = 平台白名单问题；
+`MissingPluginException` = 通道注册问题；`PlatformException` = 原生实现问题。
+三者修法完全不同，探针输出必须把异常类型打出来。
 
 ## 11. 接线与存储类用例的两条标准模板
 
@@ -539,6 +588,36 @@ return 'platformDefault=$a（已 await）';
 说明只跑到了契约内分支，**必须补声明重跑**，
 并加一条跨 API 一致性用例（id / 授权状态 / 限制状态不得自相矛盾）。
 
+### 权限分两级：`normal` 能 `atm perm -g`，`system_basic` 只能靠 ACL（P-131）
+
+`atm perm -g` 不是万能的，它有三道门，缺一道都白跑：
+
+```bash
+hdc shell "atm dump -d -p ohos.permission.READ_IMAGEVIDEO"   # ① 看级别
+openssl asn1parse -inform DER -in ~/.ohos/config/<profile>.p7b \
+  | grep -o '"acls":{[^}]*}'                                  # ② 看 profile 有没有 ACL
+hdc install -r build/ohos/hap/entry-default-signed.hap        # ③ 装不上就不是运行时问题
+```
+
+| 权限级别 | 同一份自动签名 profile 下的可行路径 |
+|---|---|
+| `normal`（`CAMERA`/`MICROPHONE`/`LOCATION`/`READ_MEDIA`） | 声明 + `atm perm -g -i <tokenId> -p <perm>` 预授权即可 |
+| `system_basic`（`READ_IMAGEVIDEO`/`WRITE_IMAGEVIDEO` 等） | 必须 profile 的 `acls.allowed-acls` 里有它；本地 `"acls":{}` 时**声明就装不上**（9568289），不声明则恒 `denied`（`atm perm -g` 也会回 `is not requested by the application`） |
+
+遇到 `system_basic` 时不要改插件代码试错，二选一：
+拿到 ACL（AGC 受限权限 / `devecocli auth login` 后重生成签名材料），
+或走不需要该权限的系统 Picker 路径。
+
+### 前置失败必须 `BLOCK`，不许让下游用例"自己失败"（P-133）
+
+权限/授权是**门**，不是**用例**。门没开时：
+
+- 门本身用 `needsAuth: false` 跑，失败要如实 `FAIL`；
+- 其余用例直接记 `BLOCK`（不计 ok、不计 fail），汇总单列 `blocked=N`；
+- 错误路径用例要显式排除前置类错误码，否则会出现
+  `OK :: PlatformException(code=no ohos.permission.WRITE_IMAGEVIDEO)` 这种假绿 ——
+  它证明的只是"没有权限"，不是"错误路径正确"。
+
 ### 接线补充：`platforms:` 不许清成空映射（P-35）
 
 裁剪 `default_package` 悬空引用后要检查 `platforms:` 是否还有平台声明；
@@ -591,3 +670,880 @@ node -e "const c=require('/tmp/itest/<id>/community-adaptation-search.json');
 ```
 
 注意 `pipeline.json` 写在 `--results` 那一层，各阶段产物写在 `--results/<id>/` 下，不是同一目录。
+
+## 14. 第十轮：通道三态归因、权限三态归因、桌面依赖泄漏
+
+这一轮（lab5/lab6）暴露的共同问题：**同一个"失败"表象背后是三种完全不同的机制**，
+只看探针红不红无法定位，必须先按现象分叉。
+
+### 14.1 通道调用三态：OK / MissingPluginException / TIMEOUT
+
+| 现象 | 机制 | 首选排查 |
+| --- | --- | --- |
+| 正常返回值 | 通道通、方法名对、codec 对 | 再验证业务语义（P-95/P-97/P-98） |
+| `MissingPluginException` | 方法名没被 ArkTS 处理，但 handler **有** `notImplemented()` 兜底 | 方法名代差（P-100）或联合插件版本不匹配 |
+| `TIMEOUT`（无任何通道异常日志） | 方法名没被处理且 handler **没有** `notImplemented()` | 先读 ArkTS `onMethodCall` 的 default 分支（P-101） |
+
+**硬约束：每个探针都必须带客户端超时**（本轮 `_probeTimeout = 20s`）。
+没有超时的通道探针遇到第三种情况会永久挂住，整轮测试表现为"卡在某个插件不动"，
+既拿不到 FAIL 也拿不到堆栈。
+
+静态预判（真机前就该跑）：
+
+```bash
+node "$SKILL_DIR"/scripts/audit_adapter_surface.mjs --project <工程> | \
+  node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);
+    console.log({ok:j.ok,drift:j.methodDrifts,gap:j.methodGaps,hang:j.methodHangs,leak:j.desktopLeaks})})"
+```
+
+lab5 实测 `{ok:false, hang:1}` 与真机 `TIMEOUT after 20s` 一一对应；
+lab4/lab6 实测 `{ok:true}` 与真机全绿一一对应。**这条对照本身就是审计准确性的证据。**
+
+### 14.2 授权三态：没声明 / 用户拒绝 / 需要 ACL
+
+| 现象 | 判别证据 | 处置 |
+| --- | --- | --- |
+| 完全没弹窗，插件自己打日志 "Please apply for ..." | hilog `[IsPermissionRequestedInHap]Can not find permission: X` | HAP `module.json5` 没声明（HAR 的声明不合并） |
+| 弹窗出现、用户点了拒绝 | `authResults[0] != 0`，且 hilog 无 `IsPermissionRequestedInHap` | 业务侧引导去设置页 |
+| 声明后 `hdc install` 失败 | `code:9568289 ... grant request permissions failed` | 该权限是 `system_basic`，要签名 profile 的 `acls` |
+
+**判别纪律**：先看有没有弹窗，再看 hilog 有没有 `IsPermissionRequestedInHap`，
+最后才看 `authResults`。三轮里最容易错的是把"没声明"记成"用户拒绝"。
+
+**更优解**：能不申请就不申请。相册读写用 `photoAccessHelper.PhotoViewPicker`，
+保存用安全控件（`SaveButton`），这些都不需要 `READ_IMAGEVIDEO`（P-102）。
+
+### 14.3 桌面依赖泄漏：编译期就该拦下
+
+`file_picker_ohos 1.0.1` 的 `if (dart.library.io)` 在鸿蒙为真 → 编进 Windows 实现 →
+`win32 4.1.4` → `'UnmodifiableUint8ListView' isn't a type`。
+
+判别命令（无需构建）：
+
+```bash
+node "$SKILL_DIR"/scripts/audit_adapter_surface.mjs --project <工程> | grep -E '"desktopLeaks": *[1-9]'
+```
+
+命中后不要试图升级 `win32`（4.x 全线依赖已删除的 API），直接 fork 适配包
+删掉桌面实现与依赖（P-99）。
+
+### 14.4 本轮真机结论（plugin_lab6 / plugin_lab5）
+
+| 插件 | 结论 | 关键证据 |
+| --- | --- | --- |
+| `gal 2.3.3 + gal_ohos 1.0.0` | OK | `hasAccess=true requestAccess=true saved=probe_lab6`；3.0.1 时 `MissingPluginException` |
+| `file_picker_ohos 1.0.1`（fork） | OK | `name=key.pem size=292 onDisk=292`，文件落在 `haps/entry/cache/file_picker/` |
+| `app_settings_ohos 1.0.4` | OK | 前台切到 `com.huawei.hmos.settings`，`pages/home/SettingsHome` |
+| `flutter_tts_ohos 4.2.5` / `receive_sharing_intent_ohos 1.0.0` | OK | `speak=1` / `initial=[] streamEvents=0` |
+| `screen_capture_event_ohos 1.0.0` | 部分 | `watch/isRecording` OK；`request_permission` 无兜底 → `TIMEOUT` |
+
+**验证方式说明**：全部用 `flutter run` / `hilog` / `uitest dumpLayout` 取值，
+不用截图——截图无法给出控件树与 bundleName，也无法被断言消费。
+
+---
+
+## 15. 第十一轮：插件实例当 Context、多 EventChannel 挂载、能力布尔值
+
+lab7（`screen_brightness 2.1.11 + screen_brightness_ohos 2.1.4` / `vibration 3.0.0 + vibration_ohos 0.0.3`）
+暴露的共同点：**通道层返回成功，业务层没有效果**。这类问题不会进任何编译错误，也不会抛 Dart 异常。
+
+### 15.1 NAPI Context 断言三态
+
+`getContext(this)` 在插件类里不是"拿到应用 Context"，而是把 FlutterPlugin 实例交给 NAPI，
+在 HarmonyOS PC 上直接触发：
+
+```text
+assertion (valueType == napi_object) failed: Wrong argument[0] type. Object expected.
+```
+
+对应 Dart 侧 `PlatformException(-9, value returns null)`。三态判别：
+
+| 写法 | 结果 | 判别 |
+| --- | --- | --- |
+| `getContext(this)`（this = 插件实例） | NAPI 断言，返回 null 或方法挂起 | hilog 有 `valueType == napi_object`；Dart 侧 `-9 value returns null` / TIMEOUT |
+| `getContext(ability)` | **同一断言**（Ability 不是 UI 组件） | 同上，别以为换成 Ability 就对了 |
+| `ability.context` / `binding.getAbility().context` | 正常 | 无断言，system 亮度可读 |
+
+静态预判：`audit_adapter_surface.mjs` 的 `plugin-context-misuse`（A43–A45）。
+第二处独立样本：lab5 的 `screen_capture_event_ohos 1.0.0` 同样在插件类里调
+`getContext(this)`（`prevent_screenshot` / `watch`），同一命令现在也会命中该 verdict。
+
+### 15.2 声明了 abilityPluginBinding 却没实现 onAttachedToAbility
+
+`screen_brightness_ohos 2.1.4` 在字段上引用 `abilityPluginBinding`，但类没有
+`implements AbilityAware`，也没有 `onAttachedToAbility()` —— binding 恒为 null。
+编译通过、注册成功，运行期所有依赖它的调用都是空操作。
+
+判别：
+
+```bash
+grep -n "implements.*AbilityAware\|onAttachedToAbility" <plugin>/ohos/src/main/ets/**/*.ets
+```
+
+缺一即 `ability-binding-unattached`。
+
+### 15.3 多 EventChannel 的 setStreamHandler 必须挂到对应实例
+
+同一个插件有两个 EventChannel（system / application）时，把两个 `setStreamHandler` 都挂在同一个
+handler 实例上，system 流永远没有生产者：Dart 订阅成功、不报错、永远 0 事件。
+判别：每个 EventChannel 构造后紧跟的 `setStreamHandler(...)` 参数必须与该通道语义一致（P-104）。
+
+### 15.4 set/reset 必须断言读回值，不是只看 Future 完成
+
+`setWindowBrightness(-1)` 没 await 时，reset 的 Future 先完成，读回 `application` 仍是上一次 set 值。
+PC 上 `getWindowProperties().brightness` 还会保留上次 set 值，不能拿它当"已回系统亮度"的证据。
+探针必须三步都断言：`set(x)` → 读回 ≈ x → `reset()` → 读回 ≈ system 值（P-105）。
+
+### 15.5 能力布尔值必须配一次真实操作
+
+`vibration_ohos.hasVibrator()` 在无马达 PC 上返回 `true`；`vibrate()` 才暴露真相：
+未声明 `ohos.permission.VIBRATE` 报 `201 Permission denied`，声明后报
+`14600101 Device operation failed`。能力查询与真实操作矛盾时，**以真实操作为准**，
+两个码必须分开记录（P-106）。
+
+### 15.6 本轮真机结论（plugin_lab7）
+
+| 插件 | 结论 | 关键证据 |
+| --- | --- | --- |
+| `screen_brightness 2.1.11 + screen_brightness_ohos 2.1.4` | PARTIAL → fork 后 OK | 原版 `-9 value returns null` + NAPI 断言；fork 后 system/application 均 0.498039，set 0.5 / reset 回 0.498039 |
+| `vibration 3.0.0 + vibration_ohos 0.0.3` | PARTIAL | `hasVibrator=true` 与 `14600101` 矛盾；PC 无马达，真实振动不可验证 |
+
+**验证方式**：`flutter run` 日志 + `hilog`，不截图；探针输出 `[PROBE] OK/FAIL` 可直接被断言消费。
+
+---
+
+## 16. 第十二轮：审计假阳性（Default\*Platform）、探针版本错配
+
+lab8（`share_plus 13.3.1 + share_plus_ohos 1.0.0` / `local_auth 3.0.2 + local_auth_ohos 1.0.0`）
+有两个教训，都不在适配包实现里，而在**判定工具与探针本身**。
+
+### 16.1 `Default*Platform` 是兜底实现，不是待实现接口
+
+`local_auth_platform_interface 1.1.0` 同时存在：
+
+```dart
+abstract class LocalAuthPlatform extends PlatformInterface { ... }        // 接口
+class DefaultLocalAuthPlatform extends LocalAuthPlatform { ... }          // 包自带默认 MethodChannel 实现
+static LocalAuthPlatform _instance = DefaultLocalAuthPlatform();           // instance 初值
+```
+
+审计按 `*Platform` 收接口名时会把这个兜底实现一起收进来，于是任何**正确**的适配包都被判
+`surface-gap`（`missingInterfaces=["DefaultLocalAuthPlatform"]`）——而它的方法面其实 0 drift。
+
+判别规则（只用结构证据，不用命名）：
+
+```text
+候选类 C 若 extends 的基类 B 本身也在候选集里 → C 是兜底实现，从接口面剔除
+```
+
+修复前后同一工程对比：
+
+| | 修复前 | 修复后 |
+| --- | --- | --- |
+| `ok` | `false` | `true` |
+| `gaps` | 1 | 0 |
+| `local_auth` | `surface-gap/high` | `interface-complete/high` |
+| `share_plus` | `interface-complete/high` | `interface-complete/high` |
+
+自检 A50–A52 三向锁定（真实形状 / 审计链路 / 反向不误删）。见 P-107。
+
+### 16.2 探针必须照锁定版本的源码写，不能照"最新文档"写
+
+`local_auth 3.0.2` 的公开面与它依赖的 `local_auth_platform_interface 1.1.0` **不同名**：
+
+| 层 | authenticate 形参 | 能力查询 |
+| --- | --- | --- |
+| `LocalAuthentication`（3.0.2） | `localizedReason:, biometricOnly:, persistAcrossBackgrounding:` | `canCheckBiometrics`（getter）/ `getAvailableBiometrics()` |
+| `LocalAuthPlatform`（1.1.0） | `authMessages:, options: AuthenticationOptions` | `deviceSupportsBiometrics()` / `getEnrolledBiometrics()` |
+
+照后者写探针，`flutter run` 直接死在 kernel 编译：
+
+```text
+Error: Couldn't find constructor 'AuthenticationOptions'.
+Error: The method 'deviceSupportsBiometrics' isn't defined for the type 'LocalAuthentication'.
+Target kernel_snapshot_program failed: Exception
+```
+
+这类**编译期类型错误**与适配包无关（ArkTS 还没被调用），必须先去
+`~/.pub-cache/hosted/*/<pkg>-<version>/lib/` 读锁定版本的公开面再写探针。
+见 P-108。
+
+### 16.3 本轮 lab8 结论
+
+| 插件 | 结论 | 关键证据 |
+| --- | --- | --- |
+| `share_plus 13.3.1 + share_plus_ohos 1.0.0` | PARTIAL（功能不可用） | `raw="SHARE_FAILED: 202: Called by non-system application."`；hilog `Is not system call`；`status=dismissed` 是插件吞异常后的假象 |
+| `local_auth 3.0.2 + local_auth_ohos 1.0.0` | PARTIAL（能力受限） | `isDeviceSupported=false`、`biometrics=[]`、`authenticate` 抛 `noCredentialsSet`；审计 `capability-swallow` 告警 |
+
+两条的共同点：**编译、安装、MethodChannel 全绿，问题只在真机操作阶段暴露**。
+`share_plus` 的 `status=dismissed` 与 `local_auth` 的全 false 都是"看起来正常"的返回值，
+必须靠 `raw` / 错误码 / hilog 才能判别。见 P-110、P-111。
+
+
+---
+
+## 17. 第十三轮：联邦实现的真伪、WebView attach 时序
+
+lab9（`webview_flutter 4.14.1 + webview_flutter_ohos 3.15.0` /
+`permission_handler 13.0.2 + permission_handler_ohos 0.0.8`）把两类
+"名字对得上、运行时对不上"的问题分开暴露：一类是**包装错了**（独立插件冒充联邦），
+一类是**调用早了**（WebView 未 attach）。
+
+### 17.1 `*_ohos` 是不是联邦实现，要三处并查
+
+`permission_handler_ohos` 名字与主包匹配，但 pubspec 没有
+`flutter.plugin.implements: permission_handler`，通道是
+`com.harmonycandies.permission_handler_ohos`，Dart 也不 `set...instance`。
+结果主包 API 完全走不通：
+
+```text
+[PROBE] FAIL permission_handler.main.cameraStatus ::
+MissingPluginException(No implementation found for method checkPermissionStatus
+on channel flutter.baseflow.com/permissions/methods)
+
+[PROBE] OK permission_handler_ohos.cameraStatus ::
+status=PermissionStatusOhos.denied value=-1
+```
+
+判别三步：① pubspec `implements:`；② Dart 是否 import 主包 platform interface；
+③ 通道名是否与主包一致。三者都不成立 → 独立插件，只能改业务 API 或补桥接层，
+**改通道名无效**。审计输出 `surface-gap` + `standalone-adapter` 告警。见 P-112。
+
+### 17.2 WebView 的 `channel-error` 多半是 attach 时序，不是注册问题
+
+首轮探针 `loadHtmlString` 未 `await` 就求值：
+
+```text
+PlatformException(channel-error, Unable to establish connection on channel., null, null)
+#0 WebViewHostApi.evaluateJavascript (package:webview_flutter_ohos/src/ohos_webview.g.dart:762)
+```
+
+`await loadHtmlString(...)` + 等 3 秒后同一工程通过：
+
+```text
+[PROBE] OK webview_flutter.htmlTitle :: title="probe_lab9" currentUrl=data:text/html;...
+[PROBE] OK webview_flutter.canGoBack :: canGoBack=false
+```
+
+`evaluateJavascript` 没像 `clearCache`/`scrollTo` 那样 `waitControllerAttached()`，
+Pigeon handler 也无 try/catch，同步异常逃出后原生不 reply，Dart 得到 `null` →
+"通道连不上"。判断口诀：**WebView JS 求值报 channel-error，先延迟重试，别先查注册。**
+见 P-115。
+
+### 17.3 本轮 lab9 结论
+
+| 插件 | 结论 | 关键证据 |
+| --- | --- | --- |
+| `webview_flutter 4.14.1 + webview_flutter_ohos 3.15.0` | OK（按正确 attach 时序） | 修正时序后 `title="probe_lab9"`、`canGoBack=false`；首轮 `channel-error` 是早于 attach |
+| `permission_handler 13.0.2 + permission_handler_ohos 0.0.8` | PARTIAL | 主包 `MissingPluginException`；适配包自有 API 三条 `denied(-1)`；非法权限名也 `denied(-1)`；适配包无 `implements`，是独立插件 |
+
+两条的共性：**它们在"插件是否注册成功"这一层都会骗人** ——
+一个用 `_ohos` 名字让人以为联邦已接上，一个用 `channel-error` 让人以为注册失败。
+都必须回到适配包源码结构与真实调用时序去判别。见 P-112、P-113、P-114、P-115。
+
+## 18. 第十四轮：录音权限的真实归因、运行时安全告警
+
+lab10（`record 6.2.1 + record_ohos 1.0.0`）的价值在于：上一轮看起来像
+"这台 PC 不支持录音"的失败，其实是一次**权限未授予**；而"插件说成功"
+与"文件真的有内容"是两件事。这一轮把「能力布尔值」从设计缺陷推进到
+可判别的运行时症状。
+
+### 18.1 `5400102` 不是"PC 不支持录音"，是 MICROPHONE 未授予
+
+授权前 `start` 在 Dart 侧返回成功，落盘 0 字节；hilog 里是真实失败：
+
+```text
+RecorderServiceProxy: #408 SetAudioSource failed, error: 201
+AVRecorderNapi: #252 failed to SetAudioSource, param audioSourceType, errCode = 331350054
+AVRecorderNapi: #272 errCode: 5400102,
+  errMsg: The operate SetAudioSource failed due to not permit in current state.
+```
+
+判别方法不是猜硬件，而是读 bundle 的权限状态：
+
+```text
+bm dump -n com.example.plugin_lab7
+reqPermissionStates = [0, -1]      # 0=已授予, -1=未授予（MICROPHONE 未给）
+```
+
+外部授权后再看同一字段并复跑同一份代码：
+
+```bash
+hdc -t <target> shell "atm perm -g -i <accessTokenId> -p ohos.permission.MICROPHONE"
+# reqPermissionStates 变为 [0, 0]
+```
+
+```text
+record.start :: started
+record.stop :: probe_lab10.m4a exists=true bytes=31593
+record.start.retry.wav :: isRecording=true
+record.stop.retry :: probe_lab10_retry.wav exists=true bytes=16579
+```
+
+结论：**AAC 31593 字节 / WAV 16579 字节**证明录音链路在 PC 上可用；
+`5400102` 的正确归因是权限，不是平台能力缺失。声明了 `ohos.permission.MICROPHONE`
+不等于安装后被授予，必须查 `reqPermissionStates`。
+
+### 18.2 `record_ohos` 的"成功"是三处硬编码 + 两处抛错叠出来的
+
+- `hasPermission` / `isEncoderSupported` 直接 `result.success(true)`，从不查
+  `abilityAccessCtrl`，所以业务侧看不到未授权，`start` 也在 `prepare` 回调前就
+  `result.success(null)`，异步失败只进 `console.error` → Dart 侧"成功但 0 字节"。
+- `isRecording` 对 `this.recorder!` 无 null 守卫，未 `start` 时调用直接
+  `Cannot read property isRecording of null`（`RecorderWrapper.ets:94:35`）。
+- `result.error(code, e.message, e.cause)` 把 `undefined` 当 details 编码，
+  Dart 只拿到 `Cannot read property __proto__ of undefined`，真实错误码全部丢失。
+
+所以本插件只能判 **PARTIAL**：授权后核心能力真实可用，但权限查询/申请、
+初始状态查询、错误透传三条都不成立。业务侧不能相信 `hasPermission()` 的布尔值。
+
+### 18.3 审计要区分"判死"和"运行期告警"
+
+`audit_adapter_surface` 初版对 lab10 给 `ok=false`，两处都是假阳性：
+主包 `ios.*` 方法被当成 ohos 缺口；孤立 `getContext(this)`（在走不到的分支里）
+被判死。修掉后同一工程 `ok=true`，但保留 **11 条 runtime warning** 覆盖上述
+三类真实缺陷。要点：**假阳性要修，真告警不能一起吞**——verdict 与 warning
+分开，`hardcoded-capability-true` / `unsafe-error-*` / `null-assert-deref`
+只告警不改 verdict，由真机证据决定最终结论。见 P-117~P-120。
+
+### 18.4 本轮 lab10 结论
+
+| 插件 | 结论 | 关键证据 |
+| --- | --- | --- |
+| `record 6.2.1 + record_ohos 1.0.0` | PARTIAL | 未授权时 `hasPermission=true`、0 字节、hilog 5400102；`atm` 授权后 AAC 31593B / WAV 16579B；`isRecording` 初始 null 解引用；`result.error` 裸参数致 `__proto__` 解码错误 |
+
+## 19. 第十五轮：`geolocator` 的接口版本漂移与 settings 子类断言
+
+工程 `plugin_lab11`，HarmonyOS PC 真机（127.0.0.1:38381），Flutter 3.50.0+ohos-1.3.2。
+
+### 19.1 先撞版本，再撞断言：两次失败分属两层
+
+| 组合 | `pub get` | `build hap` | 真机 |
+| --- | --- | --- | --- |
+| `geolocator 14.1.2 + geolocator_ohos 0.0.3`（无 override） | 成功 | **失败**（kernel: `DateTime?` → `DateTime`） | 未到设备 |
+| `geolocator 12.0.0 + geolocator_ohos 0.0.3` + override `platform_interface 4.1.1` | 成功 | 成功 | 18 项 17 过 |
+
+所以"最新主包 + 现成适配包"这个默认选择是错的：caret 约束 `^4.1.0` 放行 4.4.x，
+而 4.4.x 在 minor 内做了破坏性改动（`Position.timestamp` 收紧为非空）。见 P-121。
+
+### 19.2 授权链路与定位能力（真机实测）
+
+```text
+geolocator.isLocationServiceEnabled      :: enabled=true
+geolocator.checkPermission.initial       :: denied(0)
+geolocator.getLocationAccuracy.initial   :: unknown(2)
+geolocator.requestPermission             :: whileInUse(2)      # 系统弹窗，uitest uiInput click 本次使用允许
+geolocator.checkPermission.after         :: whileInUse(2)
+geolocator.getLocationAccuracy.after     :: reduced(0)         # bm dump reqPermissionStates=[0,0,-1]
+geolocator.getCurrentPosition.precise    :: lat=31.2550671 lon=120.7519144 acc=10.0   # [0,0,0]
+geolocator.getLastKnownPosition          :: lat=31.24650087 lon=120.78749992 acc=5000.0
+geolocator.positionStream                :: events=2
+geolocator.serviceStatusStream           :: status=enabled(1)
+geolocator.isGeocoderAvailable           :: true
+geolocator.getCountryCode                :: CN type=countryCodeFromLocation
+geolocator.getAddressesFromLocation      :: 江苏省苏州市吴中区水八仙路与金澄湖路交叉口西460米
+```
+
+要点：**"大致位置"与"精确位置"是两次独立授权**，`getLocationAccuracy` 从
+`reduced(0)` → `precise(1)` 恰好跟着 `bm dump` 的 `-1` → `0` 变化；
+不看系统权限状态就无法区分"定位精度差"和"没给精确位置"。
+
+### 19.3 应用层入口不可用：assert 收窄了公开参数类型
+
+`Geolocator.getCurrentPosition()` 主包构造基类 `LocationSettings`，适配包断言只接受
+`CurrentLocationSettingsOhos`，于是必然 `_AssertionError`（`ALL DONE results=18 fails=1`
+的唯一 FAIL）。`getPositionStream` 同样有一条 `is LocationSettingsOhos` 的断言。
+这属于**适配包 API 兼容缺陷**，不是权限问题 —— 权限已由 `bm dump` 独立确认。
+见 P-122。
+
+### 19.4 本轮 lab11 结论
+
+| 插件 | 结论 | 关键证据 |
+| --- | --- | --- |
+| `geolocator 12.0.0 + geolocator_ohos 0.0.3 + platform_interface 4.1.1` | PARTIAL | 大致/精确授权、定位、EventChannel、地理编码、逆地理编码真机可用；`Geolocator.getCurrentPosition()` 应用层入口因 settings 子类断言失败；`14.1.2` 与适配包源码不兼容（P-121/P-122） |
+
+审计侧：`audit_adapter_surface --project plugin_lab11` → `verdict=interface-complete`、
+`runtimeSafetyWarnings=3`（2 条 `strict-settings-subtype-assert` + 1 条
+`unsafe-error-detail`）。**注意**：lab11 是从 lab10 复制的工程，必须先重跑
+`scan_project.mjs` 刷新 `.flutter-ohos/project-graph.json`，否则审计到的是 record。
+
+## 20. 纯通道型插件的「两端通道名」核对（lab12，flutter_timezone）
+
+不涉及 platform interface 的插件（`flutter_timezone`、`open_file` 这类），
+审计能看到的唯一契约就是**通道名**，而适配包往往在 Dart 与 ArkTS 两侧各写一遍。
+核对顺序：
+
+1. 主包 Dart 的 `MethodChannel('...')` 名字（若主包还有 `_platform_interface`，
+   默认通道常住在接口包里，两个文件都要看）；
+2. 适配包 **Dart** 侧通道名（决定适配包自有 API 能不能用）；
+3. 适配包 **ArkTS** 侧 `new MethodChannel(binding.getBinaryMessenger(), '...')`
+   （决定主包 API 能不能用）；
+4. 三方比对：主包 ↔ ArkTS 相同 = 主包 API 可通；Dart ↔ ArkTS 相同 = 适配包
+   自有 API 可通；**两侧都要对齐，不能只改一边**。
+
+lab12 实测（HarmonyOS PC / API 26 / arm64）：
+
+```text
+原样依赖                 main.* 3 条 MissingPluginException，ohos.* 4 条 OK      ok=4/7
+只把 ArkTS 改成主包通道   main.* 3 条 OK，ohos.* 4 条 MissingPluginException      ok=3/7
+两端都改成主包通道        main.* + ohos.* 共 7 条全 OK                          ok=7/7
+```
+
+```text
+[PROBE] OK main.getLocalTimezone            :: identifier=Asia/Shanghai localizedName=null
+[PROBE] OK main.getLocalTimezone(locale=zh_CN) :: identifier=Asia/Shanghai localizedName=null
+[PROBE] OK main.getAvailableTimezones       :: count=473 first=Africa/Abidjan
+[PROBE] OK ohos.getLocalTimezone            :: identifier=Asia/Shanghai
+[PROBE] OK ohos.getAvailableTimezones       :: count=473 isList=true first5=Africa/Abidjan,...
+```
+
+要点：
+
+- `i18n.TimeZone.getAvailableIDs()` 的返回值装进 `@kit.ArkTS` 的 `List<String>`
+  再 `result.success(List)` 是可行的 —— 落地到 Dart 是真正的 `List`（473 条），
+  不必先转 `Array`；
+- 主包 `flutter_timezone 5.1.1` 对返回值宽容：`String` 直接包成
+  `TimezoneInfo(identifier: ...)`，`List<String>` 逐条映射，所以**载荷不需要改**；
+- 主包 API 通了不等于适配包 Dart API 也通：两者的通道名是两个独立常量。
+
+## 21. 「打开/跳转类」插件的判定：看前台 root 与 AMS 匹配日志，不信返回值（lab13，open_file）
+
+`open_file` 这类插件只是把 Want 交给系统，插件自己**没有能力**知道文件最终有没有被读。
+`done` 只代表 `startAbility` 这一步没抛错。判定必须三方对齐：
+
+1. **Dart 返回值**：`OpenResult.type`（`done` / `fileNotFound` / `noAppToOpen` / `error`）；
+2. **AMS 匹配日志**：`hdc shell hilog -x | grep -E "implicit_start_processor|IsSpecificMimeType|startAbilityInfo created"`；
+3. **前台 root**：`hdc shell uitest dumpLayout -p /data/local/tmp/x.json`，看顶层
+   `"type":"root"` 的 `bundleName`/`abilityName`（必要时 `hdc file recv` 拉回来解析）。
+
+只有三者同时成立才算"文件真的打开了"：返回值 `done` + 无匹配失败 + 前台 root 是目标应用。
+
+lab13 实测（HarmonyOS PC / API 26 / arm64，同一 HAP）：
+
+```text
+原样适配包, type=image/*  → done，但 AMS: specific mimeType not allow contains *
+                            前台 = 系统"选择打开方式"面板          → 假成功（P-124）
+原样适配包, .txt 推断类型 → done，前台 = com.huawei.hmos.hinotepad → 真成功
+fork + normalizeType      → image/* 收窄为 image/png，
+                            前台 = com.huawei.hmos.hipreview/MainAbility → 真成功
+```
+
+要点：
+
+- `startAbility()` 返回 `Promise`：**同步 try/catch 抓不到隐式 Want 匹配失败**（P-123）；
+  但改成 `.then/.catch` 也只覆盖"派发"，BMS 的匹配失败仍发生在 Promise resolve 之后；
+- `type` 不能带 `*`：`image/*`、`*/*` 会被 `default_app_mgr:IsSpecificMimeType`
+  直接拒绝，按扩展名收窄成 `image/png` 这类具体 MIME 才会真正匹配；
+- 探针里把"返回值符合预期"写成断言（`expected=... verdict=PASS/FAIL`），
+  否则"没抛异常"会被误报成全绿 —— lab13 原样 7/7 里就有 2 条是假的。
+
+## 22. 错误透传类插件的判定：看 `PlatformException` 的 code/message 是否带原始信息（lab14，flutter_image_compress）
+
+`flutter_image_compress` 的正向压缩用例首轮就能全绿，真正的问题只在**错误路径**：
+
+```text
+原样适配包, missing.file → CompressError(code=undefined)     hilog: code is undefined（P-125）
+原样适配包, corrupt.jpeg → CompressError(code=undefined)     hilog: raw=ctor=String（P-125）
+原样适配包, 任意错误     → message=compressWithFile   真实原因在 details 被丢弃（P-126）
+fork + 归一化 + 槽位纠正 → decode_failed + "Bad source..."   → 可用
+```
+
+要点：
+
+- **不要只看"抛没抛异常"**：两个错误用例都"抛了"，`ok=8/8`，但 `code=undefined`，
+  业务无法按错误类型分支，也看不到原因。判定要断言 `code` 和 `message` 的**内容**。
+- OHOS 媒体 API 的 Promise 可能**以裸字符串拒绝**（`createPixelMap` 实测 `ctor=String`），
+  所以 `catch (e) { e.code; e.message }` 在真机上会拿到两个 `undefined`。
+  归一化写成 `e?.message != null ? String(e.message) : String(e)`，并按阶段归类
+  （`decode_failed` / `encode_failed`）。
+- `result.error(code, message, details)` 的槽位有语义：Dart 适配层通常只读 `message`，
+  把方法名放 message、真实错误放 details，等于让真实错误对调用方不可见（P-126）。
+- 判定顺序：先 hilog 看 `code is undefined` / `ctor=String` 定位 P-125，再看 Dart 侧
+  `CompressError.message` 是否等于通道方法名定位 P-126；两者互相独立、可叠加。
+
+## 23. 缩略图/取帧类插件的判定：素材要多个关键帧，尺寸与时间点都要验（lab15，video_thumbnail）
+
+`video_thumbnail` 首轮的正向用例几乎全绿，问题只在**参数语义**上：
+
+```text
+原样适配包, maxWidth=480, maxHeight=0 → 1920x1080   一维为 0 两维都被忽略（P-127）
+原样适配包, NEXT_SYNC 请求 6000ms      → 3.003s 帧   SYNC 对齐到关键帧（P-128）
+原样适配包, 缺失/损坏/非法目录         → code=""      错误码全空（P-129）
+fork: 补维 + AV_IMAGE_QUERY_CLOSEST + 稳定错误码 → 30/30
+```
+
+四条必测：
+
+1. **尺寸**：`(480,0)`、`(0,270)`、`(640,360)` 三组都要跑，并读输出文件
+   （`decodeImage` 或解析 JPEG/PNG 头）拿到**实际像素**，不能只信返回值非空。
+   单维请求返回源分辨率即为 FAIL（P-127）。
+2. **时间点**：素材必须**多个关键帧 + 画面在动**（lab15 用 `butterfly.mp4`，
+   关键帧 `[0, 3.003, 6.006]s`）。做 0–7s 连续扫描，比对相邻帧字节差异；
+   整段相同或阶梯跳变 = SYNC 对齐（P-128）。**单关键帧素材不能用来判定时间点** ——
+   它每个时刻都返回同一帧，会把 P-128 完全掩盖（lab15 第一版探针就栽在这里）。
+3. **错误路径**：缺失文件 / 损坏文件 / 非法输出目录 / 空路径四条，断言
+   `PlatformException.code` 是稳定、可区分的非空串（P-129），并且 message 带原始原因。
+4. **重复性**：同一时间点连跑 3 次，输出字节必须一致；否则说明取帧不稳定。
+
+留证要点：把每帧的 `bytes` 长度、magic（`ffd8ff` / `89504e47`）、尺寸、
+与 t0 的差异百分比一起打进日志 —— 这样"画面确实变了"和"尺寸确实缩了"
+都能由日志复算，不依赖截图。
+
+## 24. T1 纯 Dart 图形/截图类包：解析成功 ≠ 渲染正确（lab19）
+
+`flutter_svg` / `lottie` / `screenshot` 没有任何 OHOS 原生代码，`pub get` + 编译通过
+只能证明"能在鸿蒙上加载"，不能证明**画出来是对的**。lab19 的验收口径：
+**每一类至少一次真实光栅化 + 像素读回**。
+
+```dart
+// ① 解码（SVG 用 vg.loadPicture，Lottie 用 fromByteData，截图用 instantiateImageCodec）
+final info = await vg.loadPicture(SvgStringLoader(src), null);
+final img = await info.picture.toImage(100, 100);
+// ② 必须读像素，不能只看"非空"
+final rgba = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
+expect(_px(rgba!, 100, 25, 50), isNear([255, 0, 0, 255]));  // 左半红
+expect(_px(rgba, 100, 75, 50), isNear([0, 0, 255, 255]));    // 右半蓝
+```
+
+lab19 实测（`/tmp/plugin_lab19_run3.log`，12/12）：
+
+| 用例 | 断言要点 | 实测 |
+|---|---|---|
+| S2 SVG 解码+光栅 | 尺寸 100x100 + 左红右蓝像素 | `left=[255,0,0,255] right=[0,0,255,255]` |
+| S3 SVG 组件挂载 | 挂 300ms 零 `FlutterError` | `mounted 300ms, flutterErrors=0` |
+| L2 Lottie 帧推进 | progress 0→1 时方块从 x=20 移到 x=80 | `f0@20=蓝, f30@20=透明, f30@80=蓝` |
+| P1 截图 | PNG 头 + 解回 100x100 + 像素左右色 | `png=334B 100x100` |
+| P2 pixelRatio=2 | 输出必须 200x200 | `200x200` |
+| P3 captureAndSave | 文件真实落盘 + 可解码 | `574B 175x175 dpr=1.75` |
+| P4 未挂载 controller | 必须回 `null`（不崩） | `returned null as documented` |
+| P5 captureFromWidget | 120x80 绿块中心像素 | `120x80 center=[0,204,0,255]` |
+
+四条纪律：
+
+1. **期望值先标定再断言**：lottie `endFrame = op - 0.01`、截图默认 `pixelRatio = dpr`。
+   凭直觉写 `30` / `100x100` 会得到 3 条假红（P-134）。
+2. **错误路径必须显式抛**：畸形 SVG → `XmlParserException`，畸形 JSON →
+   `JsonEncodingException`；"解析失败但返回空图"要在探针里判 FAIL。
+3. **动画要证明"帧变了"**：只断言 `endFrame` 不够，必须画两帧并比对像素位置。
+4. **不依赖截图判结论**：像素值以 `rawRgba` 打日志，截图只作辅助；
+   日志一行就能复算尺寸、颜色与 dpr。
+
+## 25. T1 剪贴板类包：`null` 先归因再判（lab20）
+
+`pasteboard` / `clipboard_watcher` / 任何"读写系统剪贴板"的包，在 OHOS 上要按
+**三条独立通道**分别验收，否则结论一定错：
+
+| 通道 | 谁实现 | 判据 |
+|---|---|---|
+| `Clipboard.getData / setData` | Flutter engine `SystemChannels.platform` | 读需 `READ_PASTEBOARD`（system_basic+user_grant，见 P-131/P-135）；未授权时 engine **静默 `success(null)`** |
+| `MethodChannel('pasteboard')` | `pasteboard` 包自带的 host 实现 | 无 OHOS 实现 → `MissingPluginException`（读）/ 静默 no-op（`writeImage`，P-136） |
+| 插件自有通道 | 如 `clipboard_watcher` 的 `start/stop + onClipboardChanged` | 需自建 ArkTS 桥接（`pasteboard.on('update')`），并验 stop 后 0 事件 |
+
+```dart
+// ① 读回 null 时先打 engine 通道做对照，再下结论
+final raw = await SystemChannels.platform.invokeMethod('Clipboard.getData', 'text/plain');
+// raw == null 且无异常 → SILENT_NULL(permission)，不是"剪贴板为空"
+// ② 每个 API 记录 throw / silent-noop / ok 三态，禁止用"unsupported ⇒ null"一把梭
+// ③ 事件类必须验"stop 之后写剪贴板 0 事件"，否则 start 的 OK 毫无意义
+```
+
+lab20 实测（`/tmp/plugin_lab20_run4.log`，`SUMMARY ok=11 fail=0`）：
+
+| 用例 | 断言要点 | 实测 |
+|---|---|---|
+| B0 engine 对照 | 直打 `Clipboard.getData` | `raw=null err=none` → 权限静默拒绝 |
+| B1/B2 text | 写成功 + 读 silent null（带归因） | `read=null silently (ACL empty, install 9568289)` |
+| B3 `files()` | 无桥接必须显式 `MissingPluginException` | `No implementation found for method files` |
+| B4 `image` | 显式 `MissingPluginException`（不是 null） | 包 API 与直连均为 `MissingPluginException` |
+| B5 `writeImage` | 静默 no-op，但读回必抛 | `png=222B silent no-op; image -> MissingPluginException` |
+| C1–C5 watcher | start → 2 事件 / stop 0 事件 / restart 1 事件 / 末次 stop 0 事件 | 全绿 |
+
+两条纪律：
+
+1. **`null` 不是结论，`null` 是线索**：必须用直连通道对照区分
+   "权限静默拒绝 / 平台未实现 / 剪贴板确实为空"。
+2. **事件监听要验负向**（stop 后不触发），并在 restart 后重新验正向，
+   否则 `off('update')` 没解绑也看不出来。
+
+## 26. 不用 `flutter run`：构建→安装→拉起→`hilog -x` 直采（lab22）
+
+真机迭代时最稳的闭环不是 `flutter run`，而是四步手工闭环——日志干净、无 attach 干扰、
+可反复重放，也不需要任何截图：
+
+```bash
+export HDC=<sdk>/toolchains/hdc
+flutter build hap --debug                     # 只重建增量，通常 20-30s
+$HDC install -r build/ohos/hap/entry-default-signed.hap
+$HDC shell "aa force-stop <bundle>"
+$HDC shell "hilog -r"                         # 清缓冲，之后的才是本轮
+$HDC shell "aa start -b <bundle> -a EntryAbility"
+sleep 8
+$HDC shell "hilog -x" | grep "flutter settings log message"
+```
+
+要点：
+
+| 事项 | 结论 |
+|---|---|
+| Dart `print()` 去哪了 | hilog 里 tag `A00000/<bundle>/XComFlutterOHOS_Native`，消息前缀 `flutter settings log message:` |
+| 为什么不用 `flutter run` | 它 attach 时会把**设备侧已有的日志**一起打印出来，于是日志里混进上一轮的 `PROBE` 行（连毫秒数都一样，且出现在 `Built ...` 之前）——拿它判定会得出「补丁没生效」的假结论 |
+| 探针怎么收尾 | 跑完 `exit(0)`，进程退出后通知/权限等状态仍留在系统里，方便二次核对 |
+| 构建产物没更新 | 只在 Dart 改了也会重打 hap；若改的是插件 `ohos/*.ets`，确认 `ohos/entry/oh_modules/<plugin>` 已指向你的 path 依赖，再 `flutter build hap` |
+| `install -r` 之后必须 `aa force-stop` 再 `aa start` | 覆盖安装不会杀掉正在跑的旧进程；不 force-stop 就直接 start，会复用旧进程旧代码，于是改了 `hilog -r` 也看不到新探针输出——这是「补丁没生效」的第二种假象 |
+
+**免截图的 UI 取证**：`hdc shell uitest dumpLayout -p /data/local/tmp/x.json` 后把 JSON 拉回本地，
+按 `attributes.bundleName` 过滤窗口、按 `attributes.text` 断言文案。截图无法被脚本断言，
+布局树可以——而且能精确定位可点节点坐标（`bounds`）。
+
+## 27. 通知类插件（lab22，flutter_local_notifications）：三段式验收
+
+| 段 | 断言 | 取证 |
+|---|---|---|
+| 授权 | `requestPermissions()` 返回 `true`；未点框时 **不许**把它当失败 | 布局树里的 `com.ohos.notificationdialog` + `Text('允许“…向你发送通知？')`（P-140） |
+| 投递 | `show(id)` 返回成功后，**通知中心里必须能读到该 title** | `uitest uiInput swipe 1400 3 1400 1200 600` 拉下通知中心 → dumpLayout → `text='OHOS-PROBE-2104, 刚刚, after cancelAll'` |
+| 撤销 | `cancel(id)` / `cancelAll()` 之后，通知中心里对应 title **消失** | 同一份布局树：2101/2103 全无，只剩 2104 |
+
+配套纪律：
+
+1. `show()` 返回成功 ≠ 通知真的出现——必须去通知中心读一次 title（同 P-134 的思路：返回值不是证据）。
+2. `cancel(id)` 抛 `ClassCastException` 时先查**两端参数形状**，别急着怀疑原生实现（P-139）。
+3. 未实现的方法要有**两条**独立证据：Dart 侧 `UnimplementedError` + 裸通道 `MissingPluginException`
+   （lab22 N6/N8/N9），只报一条容易把「fork 少实现」误记成「平台不支持」。
+
+lab22 实测（`/tmp/lab22_hilog5.txt`，`SUMMARY ok=12 fail=0`）：注册 / initialize（权限关 false→开后 true）/
+requestPermissions / show / cancel / cancelAll / 通知中心可见性 全绿；
+`pendingNotificationRequests` 与 `zonedSchedule` 为 Dart 侧 `UnimplementedError`，
+裸通道 `zonedSchedule` 为 `MissingPluginException`。
+
+## 28. 下载类插件（lab29，flutter_downloader）：本地可控服务 + fork 修复闭环
+
+**为什么不用公网 URL**：暂停/取消需要「还在跑」这个时间窗，公网小文件 700ms 就完成了；
+鉴权需要服务端能反向证明 header 真的到了。做法是在主机起一个限速 + 鉴权的 HTTP 服务，
+用**主机 LAN IP**（不是 `127.0.0.1`，见 P-151）让应用访问。
+
+```python
+# /big.bin: 2MiB 按 64KiB/120ms 分块写出（约 4s，pause 稳）
+# /auth.bin: 仅当 header x-probe: yes 返回 200，否则 403
+```
+
+验收矩阵（11 项，`/tmp/lab29_hilog5.log` `SUMMARY ok=11 fail=0`）：
+
+| # | 断言 | 关键证据 |
+|---|---|---|
+| T3 | 带 header 下载完成，且 `loadTasks().savedDir == 传入 savedDir`、字节数相等 | `savedDir=/data/storage/el2/base/files/flutter file=4096` |
+| T4 | 不带 header 必 failed | 服务端 403 → DB `status=4 progress=-1` |
+| T5 | pause 发生在 running 且 progress<100 | `progress=28 -> paused 43` |
+| T5b | resume 后完整 2MiB | `size=2097152` |
+| T6 | cancel 后状态**恒** canceled（不是只看 `cancel()` 返回） | 修 P-149 后 `status=canceled progress=-1` |
+| T7 | retry 生成新 taskId 并 complete | `新任务=57306875 size=2097152` |
+| T8 | loadTasks 行数与状态分布正确 | `4 条，3 complete + 1 failed` |
+| T10 | `showNotification:false` 被拒绝（负向） | `taskId=null`（错误码 8） |
+
+**fork 纪律**：适配包的坑优先在 fork 里修（`plugin_lab29/forks/flutter_downloader_ohos`），
+宿主 `pubspec.yaml` 用 `path:` 指过去，再用**同一份探针**复跑；报告里「原版现象」与「修后结果」
+必须分别是两条日志，不许用修后日志覆盖原版证据。
+
+## 29. 纯 Dart 批量探针（lab30）：`import` 成功 ≠ 能用，必须逐项调用并断言值
+
+**为什么要一批一起跑**：纯 Dart 包没有通道、没有 hilog 特征，失败往往只是一个
+`UnsupportedError` 或返回空值。六个包放进同一个 App、每项独立 try/catch，
+一次构建就能拿到一张"谁真能用"的表（`/tmp/lab30_hilog1.log` `SUMMARY ok=5 fail=1`）。
+
+验收原则：
+
+| 原则 | 反例（实测） |
+|---|---|
+| 每个包都要**真的算出结果并断言**，不能只 `import` + 构造 | `crypto` 必须比对 `sha256('abc')` 的标准值，不是只 new 一个 `Digest` |
+| 静态字段通过 ≠ 动态能力可用 | `system_info2` 的 `operatingSystemName` 能读，是因为 fork 修过；原版连静态字段都抛 `UnsupportedError` |
+| 动态 API 要**逐个** probe 并记录失败点 | `getTotalPhysicalMemory / getTotalStorage / userDirectory` 各自 try/catch，失败要打印具体方法名 |
+| 平台映射后的数值要标"可信度" | `system_info2` 在 OHOS 上 `freeStorage == totalStorage`（`stat -f` 在沙箱挂载点不可信），只断言"能读出来"，不断言精确容量 |
+| 网络类要打真实 endpoint | `internet_connection_checker_plus` 断言 `hasInternetAccess=true`，不是只构造对象 |
+
+**批量探针骨架**：
+
+```dart
+Future<void> t(String name, Future<void> Function() body) async {
+  try { await body(); _emit('$name PASS'); ok++; }
+  catch (e) { _emit('$name FAIL ${e.runtimeType}: $e'); fail++; }
+}
+// 每项内部：调用 → _emit 实际值 → _expect(符合预期)
+```
+
+**纯 Dart 包也要先扫源码**：判"免适配"之前，`grep -rn "switch *( *Platform\.operatingSystem" <包>/lib`
+必须为 0，或 case 里有 `'ohos'`/已映射到 `linux`（P-152）。判型脚本已把这一步做进 T1 必查项。
+
+## 30. 纯 Dart 聚合包 / 桌面 FFI 包（lab31）：传递依赖与动态库加载器
+
+**适用**：包自身没有 `android/ios/ohos` 目录、没有 MethodChannel，看起来"纯 Dart 免适配"，
+但会做文件下载/缓存/数据库/路径访问（如 `flutter_cache_manager`），或依赖 `sqflite_common_ffi` / `sqlite3`。
+
+**先分层探针，再判整包**：不要一上来就断言聚合包的功能，先分别打它的每个传递依赖：
+
+```dart
+await t('D1 getDatabasesPath', () async {
+  final p = await getDatabasesPath().timeout(const Duration(seconds: 8));
+  _emit('D1 path=$p');
+});
+await t('D3 getTemporaryDirectory', () async {
+  final d = await getTemporaryDirectory().timeout(const Duration(seconds: 8));
+  _emit('D3 temp=${d.path}');
+});
+```
+
+| 观测 | 结论 |
+|---|---|
+| `D3/D4` 抛 `MissingPluginException ... path_provider` | 缺 `path_provider_ohos`，加 `path_provider_ohos: 2.2.1`（P-154） |
+| 聚合包功能卡满 30s 超时、但服务端已收到 GET | 下游 Future 永不完成（多半是路径/DB 层没有实现），**不是网络问题**，按耗时逐层探针定位 |
+| `sqflite_common_ffi` 报 `Failed to load dynamic library 'libsqlite3.so'` + `ld-linux-aarch64.so.1` | 桌面 FFI 不可用，改 `sqflite_ohos`（P-153） |
+
+**关键陷阱**：
+- 补依赖后必须 `flutter pub get` 再 `flutter build hap`。只跑 build 不重解析，
+  `GeneratedPluginRegistrant.ets` 里不会出现新插件（本机实测：直接 build 只有 `SqflitePlugin`，
+  pub get 后才有 `PathProviderPlugin`）。
+- "超时"和"抛异常"是两种失败：缺 `path_provider` 在下载流里表现为超时，
+  日志里搜不到 `MissingPluginException`，别据此以为"没有插件问题"。
+
+**预期通过态**（lab31 `/tmp/lab31_hilog7.log`）：
+`D1 getDatabasesPath PASS` → `D2 openDatabase default sqflite PASS` →
+`D3 temp=/data/storage/el2/base/cache` → `E1 file=... size=65536` →
+`getFileFromCache=FileSource.Cache`。
+
+## 31. FFI / 预编译 core 型包（lab32）：错误形态是"符号/架构"，不是 `MissingPluginException`
+
+**适用**：`isar`、`super_clipboard`、`sqlite3`、`drift` 这类**不走 MethodChannel**的包 ——
+它们用 `dart:ffi` / native-assets 调原生符号，或直接随包分发预编译 `.so`。
+
+**第一原则：只 catch `MissingPluginException` 会把它们全放过。** 这四类错误必须分开记：
+
+| 错误指纹（hilog） | 含义 | 处置 |
+|---|---|---|
+| `do_dlsym failed: Symbol not found: <sym>` / `Failed to lookup symbol` | FFI 符号不在宿主进程里（`super_clipboard`） | 换库，或用 OHOS NDK 重编并导出符号（P-156） |
+| `Unsupported processor architecture "ohos_arm64"` | 预编译 core 没有 ohos 变体（`isar`） | 换存储或自编 core，`download:true` 无效（P-155） |
+| `Failed to load dynamic library 'libsqlite3.so'` + `ld-linux-aarch64.so.1` | 桌面 FFI 库（`sqlite3` / `drift NativeDatabase`） | 改 `sqflite_ohos`；系统 sqlite 也不能借（P-153） |
+| `Exception: No platform selected` / `Unsupported operation: isEnabled` | 包内平台断言走 noop（`hotkey_manager` / `launch_at_startup`） | 需自建桥接，Dart 侧要能力探测 |
+
+**探针模板**（一趟构建同时测 4 类）：
+
+```dart
+// 1) 真走 NativeDatabase（不要只测 sqlite3 原始 API —— 那只证明底层库，不证明 drift）
+final db = NativeDatabase.memory();
+await db.ensureOpen(_DriftUser()).timeout(const Duration(seconds: 15));
+final rows = await db.runSelect('SELECT 1 AS one', const []);
+
+// 2) 系统库 soname 扫描：别假设"系统自带 libsqlite 可以用"
+for (final name in ['libsqlite.z.so', 'libsqlite.so', 'libsqlite3.so']) {
+  try {
+    final lib = DynamicLibrary.open(name);
+    final ver = lib.lookupFunction<Pointer<ffi.Utf8> Function(),
+        Pointer<ffi.Utf8> Function()>('sqlite3_libversion');
+    _emit('$name=OK(ver=${ver().toDartString()})');
+  } catch (e) { _emit('$name=FAIL(${e.runtimeType})'); }
+}
+
+// 3) 构造不等于可用：super_clipboard 的 instance 非 null，首次 read 才炸
+final cb = SystemClipboard.instance;
+_emit('instance=${cb != null}');
+await cb!.read().timeout(const Duration(seconds: 10));
+```
+
+**lab32 实测结论**（`/tmp/lab32_hilog2.log`，`SUMMARY ok=2 fail=6`）：
+`multicast_dns PASS`（5 条 PTR 服务）、`isar/sqlite3/drift/super_clipboard/tray_manager/hotkey_manager` 全 FAIL，
+系统 sqlite 四个 soname 全不可 dlopen；`registrant` 为空属正常（这些包都没有 OHOS MethodChannel 实现）。
+`ping_discover_network 0.0.2` 不支持 null safety，Dart 3.14 下依赖无法解析 → 记 `BLOCKED`，不要写成"支持"。
+
+## 32. 联邦 `platform interface` 型与"静默 noop"型（lab33）：PASS 的两种假象
+
+**适用**：`flutter_blue_plus`、`audio_session`、`uni_links`、桌面类插件批量验收后，
+发现"有的抛异常、有的静默成功"，需要把**误判为 PASS** 的两类挑出来。
+
+**假象 A：`is unsupported on this platform`（联邦型）**
+
+```dart
+// 错误形态（无通道名，先 grep 定位再判断）
+UnsupportedError: Unsupported operation: flutter_blue_plus is unsupported on this platform
+```
+判别命令（比读包源码快）：
+```sh
+grep -rln "is unsupported on this platform" ~/.pub-cache/hosted/pub.dev/
+```
+命中 `*_platform_interface` 即说明：OHOS 构建没有任何子包注册，`XPlatform.instance` 为 null。
+处置：找 `<pkg>_ohos` endorsement；没有就是"要自建整套联邦子包"。
+
+**假象 B：`configure()` 返回成功但什么都没做（noop 型）**
+
+`audio_session 0.2.4` 的 `configure(music())` 在 OHOS 上正常返回、`isConfigured=true`，
+但源码 `core.dart:210-212` 在非 android/ios 平台直接 `// Unsupported platform - ignore.`。
+**这类 PASS 必须作废**，改成「API 可调用但功能未实现」。
+
+验收三步（对"无返回值 / `Future<void>` 的设置类 API"强制）：
+
+1. `grep -nE "Platform\.is|kIsWeb|defaultTargetPlatform" <pkg>/lib/src/*.dart` —— 平台分支有没有 ohos？
+2. `grep -nA6 "flutter:" <pkg>/pubspec.yaml` —— `plugin.platforms` 有没有 ohos？
+3. 断言**副作用**（原生回调/系统状态变化），不要只看 Future 完成。
+
+**lab33 结果对照**（`/tmp/lab33_hilog1.log`，`SUMMARY ok=1 fail=5`）：
+
+| 探针 | 现象 | 结论 |
+|---|---|---|
+| `T1 objectbox 4.3.1` | `Could not load ObjectBox dynamic database library. Platform: ohos` | 预编译 core 预检拒绝（P-155） |
+| `T2 flutter_blue_plus 1.36.8` | `is unsupported on this platform` | 联邦单例为空（P-157） |
+| `T3 audio_session 0.2.4` | 全绿，但 `configure` 从未进通道 | **假 PASS**，功能未实现（P-158） |
+| `T4/T5/T6 acrylic / uni_links / displaymode` | `MissingPluginException` | 通道型未适配（常规处置） |
+
+> 结论模板：`PASS` 只用于"副作用被观测到"；"没抛异常"最多算 `部分（API 可调用，功能未验证）`。
+
+## 33. FFI hang / Pigeon channel-error / 吞异常假默认值（lab34）
+
+lab34 八个插件全部无 OHOS 实现，但**失败形态有四种**，只按 `MissingPluginException` 判定会漏掉三种：
+
+| 插件 | 日志形态 | 类别 |
+|---|---|---|
+| `rive 0.13.20` | `TimeoutException: Future not completed`（20s，无异常） | FFI 初始化 hang（P-159） |
+| `pdfx 2.11.0` | `PlatformException(channel-error, Unable to establish connection on channel.)` | Pigeon BasicMessageChannel（P-160） |
+| `wifi_iot 0.3.19+3` | 返回 `false`；hilog 另有 `MissingPluginException : ...` | 吞异常返回默认值（P-161） |
+| `volume_controller` / `flutter_contacts` / `speech_to_text` / `torch_light` / `flutter_app_badger` | `MissingPluginException` | MethodChannel 型（常规） |
+
+**判定顺序（每轮探针固定执行）**：
+
+1. **先看返回值是否可能是默认值**：`false` / `null` / 空列表 / `0` 都不算 PASS，
+   必须找到正向副作用（真实状态变化、非默认数据、原生回调）。
+2. **再搜三种宽松失败信号**：
+   ```sh
+   grep -aE "MissingPluginException|channel-error|Unable to establish connection" hilog.log
+   grep -aE "Unsupported operation|is unsupported on this platform|Unsupported processor architecture|do_dlsym|Could not load" hilog.log
+   grep -aE "TimeoutException|Future not completed" hilog.log
+   ```
+3. **超时必须按插件独立计时**：rive 的 20s 超时是 FFI Completer 永不完成，
+   不是首帧慢；不能用"延长等待"掩盖。
+4. **源码交叉验证**（三条 grep）：
+   ```sh
+   grep -n "catch (MissingPluginException)" <pkg>/lib/*.dart        # 吞异常？
+   grep -rn "BasicMessageChannel" <pkg>/lib | head                  # Pigeon？
+   grep -n "platforms:" -A12 <dep>/pubspec.yaml                      # FFI core 有 ohos？
+   ```
+
+lab34 真正结果：`SUMMARY ok=0 fail=8`（原始 `ok=1` 因 wifi_iot 返回 false 被误计，审计后降为 0）。
+
+## 34. 设置回读 / 删除契约 / 适配包占位实现（lab36）
+
+lab36 六个插件在**同一 HAP 内**逐个独立超时执行，结果：
+
+| 插件 | 日志形态 | 判定 |
+|---|---|---|
+| `camera 0.12.2` | `MissingPluginException(No implementation found for method availableCameras on channel plugins.flutter.io/camera)` | FAIL（无 OHOS 实现） |
+| `sound_mode 3.1.1`（OHOS fork） | `set(silent)=silent`，立即 `get=normal` | FAIL（setter 回显入参，状态未变，P-164） |
+| `flutter_appauth 12.1.0`（OHOS fork） | `PlatformException(2300007, Failed to connect to the server)` | PARTIAL（通道已注册、原生发起网络请求；未完成 OAuth） |
+| `flutter_keychain 2.3.0`（OHOS fork） | put/get 回读一致，remove 后 get 为 null | OK |
+| `biometric_storage 5.0.1`（OHOS fork） | write/read 成功；delete 后 read 抛 `24000002 The asset is not found.` | PARTIAL（写读可用，删除后读违反 null 契约，P-165） |
+| `smart_auth 3.2.0`（OHOS fork） | 全部 Pigeon 回 `UNSUPPORTED / SMS Retriever is not available on OpenHarmony.` | FAIL（占位实现，P-166） |
+
+**固定判定动作**：
+
+1. **设置类 API 必须 `set → get` 回读**：返回值等于入参不算证据；
+   回读不变即 FAIL。不要只断言“没有异常”。
+2. **删除类 API 必须 `delete → read`**：契约若声明文件不存在返回 `null`，
+   抛 `NOT_FOUND` 就是缺陷；write/read 成功只能证明存储链路可用。
+3. **`hasAdaptation=true` 只代表存在适配仓库**：还要看 ArkTS 是否只是注册通道后固定回
+   `UNSUPPORTED` / noop。正向数据（非空签名、回读一致、真实 token/文件）才是 PASS。
+4. **PARTIAL 的边界**：有原生侧可观测副作用但业务闭环未完成（如 OAuth 未拿到 token、
+   删除语义有缺陷）才记 PARTIAL；只是“函数返回了”仍记 FAIL。

@@ -281,14 +281,33 @@ export async function recordProvenance(projectDir, outDir, entries) {
   const written = Array.isArray(prev.written) ? prev.written : [];
   const seen = new Set(written.map((w) => `${w.path}#${w.by}`));
   const added = [];
+  const now = new Date().toISOString();
+  let changed = false;
   for (const e of entries ?? []) {
     const key = `${e.path}#${e.by}`;
-    if (seen.has(key)) continue;
+    if (seen.has(key)) {
+      // 已登记过：保留唯一一条，但 allowedAdds/sha256 会随每轮内容变化，必须合并。
+      const hit = written.find((w) => `${w.path}#${w.by}` === key);
+      if (hit) {
+        hit.lastSeenAt = now;
+        if (Array.isArray(e.allowedAdds)) {
+          const merged = [...new Set([...(hit.allowedAdds ?? []), ...e.allowedAdds])];
+          if (merged.length !== (hit.allowedAdds ?? []).length) changed = true;
+          hit.allowedAdds = merged;
+        }
+        if (typeof e.sha256 === 'string' && e.sha256 && hit.sha256 !== e.sha256) {
+          hit.sha256 = e.sha256;
+          changed = true;
+        }
+      }
+      continue;
+    }
     seen.add(key);
-    written.push({ ...e, at: new Date().toISOString() });
+    written.push({ ...e, at: now });
     added.push(e.path);
+    changed = true;
   }
-  if (added.length) {
+  if (changed) {
     await ensureDir(dir);
     await writeJson(provPath, { ...prev, schema: 'flutter-ohos-expert/provenance@1', written });
   }
@@ -967,8 +986,9 @@ async function mainFn() {
   // 版本校准过程中产生的"必须让人看见"的告警，最后并入 payload.warnings。
   const versionWarnings = [];
 
-  // ── 步骤 1.5：T0 未整合式联邦插件 —— 自动追加 ohos 实现包依赖 ──
-  // 手动实例：shared_preferences 主包 platforms 无 ohos，需工程依赖 shared_preferences_ohos。
+  // ── 步骤 1.5：T0 适配包（未整合式联邦 / 非联合）—— 自动追加 ohos 实现包依赖 ──
+  // 手动实例：shared_preferences 主包 platforms 无 ohos，需工程依赖 shared_preferences_ohos；
+  // battery_plus（非联合）同样只在宿主 pubspec 加 battery_plus_ohos，不改 pub-cache 主包。
   // 这里把 triage 的 patch-main-pubspec 动作自动落地，消除手工改 pubspec。
   let workingPubspec = pubspec;
   const triageLoaded = triagePath && await isFile(triagePath)
@@ -1000,12 +1020,15 @@ async function mainFn() {
         reason: injected.length
           ? `注入 ${injected.length} 个 T0 ohos 依赖`
           : `确认 ${t0Deps.length} 个 T0 依赖已就位（本轮未改写）`,
+        // ★ 行级白名单：同一个 pubspec 里还可能有手工升级/override。
+        //   只凭"工具写过这个文件"会把人工改动一并吞掉（l1_ollama 实测）。
+        allowedAdds: t0Deps.map((d) => `  ${d.dependency}: ${d.version}`),
       }]);
     } catch { /* 旁证丢失时 eval 会保守按人工计，不静默免检 */ }
   }
   steps.push({
     step: 't0-ohos-deps',
-    action: '按 triage 追加联邦插件 ohos 依赖',
+    action: '按 triage 追加 T0 适配包依赖（未整合式/非联合）',
     ok: true,
     detail: injected.length
       ? `注入 ${injected.length} 个：${injected.join('；')}${doWrite ? '' : '（dry-run，未写盘，加 --write 生效）'}`
@@ -1731,12 +1754,14 @@ export async function runPatchSelfTest() {
   // P26 provenance 追加必须幂等：同一 (path, by) 重复登记不产生第二条
   {
     const tmp = await mkdtemp(path.join(os.tmpdir(), 'foa-prov-'));
-    const e = [{ path: 'pubspec.yaml', by: 'patch_ohos/t0-ohos-deps', reason: '注入依赖' }];
+    const e = [{ path: 'pubspec.yaml', by: 'patch_ohos/t0-ohos-deps', reason: '注入依赖', allowedAdds: ['  a: 1.0.0'] }];
     const r1 = await recordProvenance(tmp, '.flutter-ohos', e);
-    const r2 = await recordProvenance(tmp, '.flutter-ohos', e);
+    const r2 = await recordProvenance(tmp, '.flutter-ohos', [{ ...e[0], allowedAdds: ['  b: 2.0.0'] }]);
     const prov = (await readJson(path.join(tmp, '.flutter-ohos/provenance.json'))).value;
-    const pass = r1.added.length === 1 && r2.added.length === 0 && prov.written.length === 1;
-    cases.push({ id: 'P26', name: 'provenance 重复登记不重复写入（幂等）', pass, got: `first=${r1.added.length} second=${r2.added.length} total=${prov.written.length}` });
+    const allows = prov.written[0]?.allowedAdds ?? [];
+    const pass = r1.added.length === 1 && r2.added.length === 0 && prov.written.length === 1
+      && allows.length === 2 && allows.includes('  a: 1.0.0') && allows.includes('  b: 2.0.0');
+    cases.push({ id: 'P26', name: 'provenance 重复登记幂等，且 allowedAdds 增量合并', pass, got: `first=${r1.added.length} second=${r2.added.length} total=${prov.written.length} allows=${JSON.stringify(allows)}` });
     await rm(tmp, { recursive: true, force: true });
   }
 

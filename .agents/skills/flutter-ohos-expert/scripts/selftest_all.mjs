@@ -31,6 +31,7 @@ export const SCRIPT_LIST = [
   'eval_report.mjs',
   'build_api_index.mjs',
   'scan_project.mjs',
+  'audit_adapter_surface.mjs',
   'doctor.mjs',
   'build.mjs',
   'audit_ohos_plugins.mjs',

@@ -29,6 +29,7 @@
  */
 
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import {
   ARTIFACTS,
@@ -42,6 +43,7 @@ import {
   run,
   writeJson,
 } from './shared/utils.mjs';
+import { classifyAdmission } from './parse_errors.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -202,6 +204,127 @@ export function isOwnRepo(toplevel, projectDir) {
 }
 
 /**
+ * 工具生成物判定（纯函数，供自检与主流程共用）。
+ *
+ * 只收"人或迁移者不会手写"的路径，宁窄勿宽：
+ *   · .metadata / generated_plugin_registrant / generated_plugins.cmake 由 flutter create / pub get 改写
+ *   · lib/l10n/gen 由 flutter gen-l10n 生成
+ *   · lock 文件、构建目录、oh_modules 由 pub/ohpm/build 改写
+ *
+ * analysis_options.yaml **不在**这里：它可能被脚手架生成，也可能被人手动加规则。
+ * 把它一概忽略会把真实人工改动放走，因此只有 provenance 明确登记时才归因给工具。
+ */
+export function isGeneratedArtifact(file) {
+  const f = String(file ?? '').replace(/\\/g, '/').replace(/^\.\//, '');
+  const patterns = [
+    /(^|\/)oh_modules\//,
+    /(^|\/)build\//,
+    /(^|\/)\.dart_tool\//,
+    /(^|\/)\.flutter-ohos\//,
+    /(^|\/)pubspec\.lock$/,
+    /(^|\/)oh-package-lock\.json5$/,
+    /(^|\/)\.metadata$/,
+    /(^|\/)lib\/l10n\/gen\//,
+    /(^|\/)generated_plugin_registrant\.[A-Za-z0-9]+$/,
+    /(^|\/)generated_plugins\.cmake$/,
+    /(^|\/)\.flutter-plugins(-dependencies)?$/,
+    /(^|\/)GeneratedPluginRegistrant\.[A-Za-z0-9]+$/,
+  ];
+  return patterns.some((re) => re.test(f));
+}
+
+/**
+ * 合并两处 provenance 的写盘路径：工程内 `.flutter-ohos/` 与结果目录归档。
+ *
+ * 实测事故：patch_ohos 把 provenance 写在 `<project>/.flutter-ohos/provenance.json`，
+ * 而 eval_report 只读 `<results>/<id>/provenance.json`；run_pipeline 又是在 eval
+ * **之后**才复制归档。结果 eval 永远看不到工具写盘记录，把 T0 注入的 pubspec.yaml
+ * 也算成人工修复。两处都读、按相对路径去重，才不会让证据链断在最后一步。
+ */
+export function mergeProvenanceMap(projectDir, values) {
+  const out = new Map();
+  for (const v of values ?? []) {
+    for (const entry of v?.written ?? []) {
+      const raw = typeof entry === 'string' ? entry : entry?.path;
+      if (!raw) continue;
+      let f = String(raw).replace(/\\/g, '/').replace(/^\.\//, '');
+      if (path.isAbsolute(f)) f = path.relative(projectDir, f).replace(/\\/g, '/');
+      if (!f || f.startsWith('..')) continue;
+      if (!out.has(f)) out.set(f, []);
+      out.get(f).push(typeof entry === 'string' ? { path: entry } : entry);
+    }
+  }
+  return out;
+}
+
+export function mergeProvenancePaths(projectDir, values) {
+  return new Set(mergeProvenanceMap(projectDir, values).keys());
+}
+
+/** 从 unified=0 diff 里抽新增/删除行（纯函数，供自检）。 */
+export function diffChangedLines(diffText) {
+  const added = [];
+  const removed = [];
+  for (const line of String(diffText ?? '').split('\n')) {
+    if (line.startsWith('+++') || line.startsWith('---')) continue;
+    if (line.startsWith('+')) added.push(line.slice(1));
+    else if (line.startsWith('-')) removed.push(line.slice(1));
+  }
+  return { added, removed };
+}
+
+/**
+ * flutter pub get 会在 analysis_options.yaml 里自动追加平台目录 exclude
+ * （实测输出：Upgrading analysis_options.yaml to exclude build and platform directories）。
+ *
+ * 这不是人工修复，但也不能把整个文件忽略 —— 人可能同时加了 linter 规则。
+ * 所以只在 diff **恰好只有平台目录 exclude 的新增行、且没有删除行**时才归因给工具。
+ */
+const PUBGET_EXCLUDE_LINE = /^\s*-\s*["']?(build|android|ios|web|windows|macos|linux)\/\*\*["']?\s*$/;
+// 文件原本没有 analyzer 段时，pub get 会连 "analyzer:" / "exclude:" 两行一起加
+const PUBGET_STRUCT_LINE = /^\s*(analyzer:|exclude:)\s*$/;
+
+export function isPubGetExcludeOnlyDiff(diffText) {
+  const { added, removed } = diffChangedLines(diffText);
+  return removed.length === 0 && added.length > 0
+    && added.every((l) => PUBGET_EXCLUDE_LINE.test(l) || PUBGET_STRUCT_LINE.test(l));
+}
+
+/**
+ * 文件级归属：provenance 说"工具写过这个文件"还不够 —— 工具只插入 7 行 T0 依赖，
+ * 人又在同一文件里手改了 2 处时，整文件归给工具会把人工修复吞掉（实测发生过）。
+ *
+ * 三种证据，从严到宽：
+ *   ① entry.sha256：当前文件哈希必须等于工具写完时的哈希；
+ *   ② entry.allowedAdds：git diff 的**新增行**必须全部落在白名单内，且没有任何删除行；
+ *   ③ 只有路径（旧 provenance）：沿用文件级归因，但在 detail 里标 legacy。
+ */
+async function attributedByProvenance(projectDir, file, entries) {
+  const list = Array.isArray(entries) ? entries : [];
+  if (!list.length) return { attributed: false, reason: 'no-provenance' };
+  let legacy = false;
+  for (const e of list) {
+    if (typeof e.sha256 === 'string' && e.sha256) {
+      const text = await readText(path.join(projectDir, file));
+      const got = text == null ? null : createHash('sha256').update(text, 'utf8').digest('hex');
+      if (got && got === e.sha256) return { attributed: true, reason: 'sha256' };
+      continue;
+    }
+    if (Array.isArray(e.allowedAdds) && e.allowedAdds.length) {
+      const d = await run('git', ['-C', projectDir, 'diff', '--unified=0', '--no-color', '--', file], { timeoutMs: 30_000 });
+      if (!d.ok) continue;
+      const { added, removed } = diffChangedLines(d.stdout);
+      const allow = new Set(e.allowedAdds.map((x) => String(x).trimEnd()));
+      const allAllowed = added.every((x) => allow.has(String(x).trimEnd()));
+      if (allAllowed && removed.length === 0) return { attributed: true, reason: 'allowed-adds' };
+      return { attributed: false, reason: 'unattributed-hunks' };
+    }
+    legacy = true;
+  }
+  return { attributed: legacy, reason: legacy ? 'legacy-path-only' : 'unmatched' };
+}
+
+/**
  * 人工修复数：git 快照对比。
  *
  * 判定"是不是 agent 产出的变更"靠 .flutter-ohos/provenance.json —— 由各阶段脚本写盘时追加。
@@ -209,10 +332,19 @@ export function isOwnRepo(toplevel, projectDir) {
  * 宁可把 agent 的变更误判成人工，也不能把人工的变更算成 agent 的。
  */
 async function countManualEdits(projectDir, outDir) {
-  const provPath = path.join(outDir, 'provenance.json');
-  const prov = await readJson(provPath);
-  const known = new Set((prov.value?.written ?? []).map((w) => w.path ?? w));
-  const hasProv = Boolean(prov.value);
+  // ★ 两处都读：写盘方在工程内 `.flutter-ohos/` 记录，run_pipeline 归档到结果目录。
+  //   只读结果目录时，eval 阶段还没发生复制 → 永远读不到 → 工具改动全算人工。
+  const provFiles = [
+    path.join(projectDir, '.flutter-ohos', 'provenance.json'),
+    path.join(outDir, 'provenance.json'),
+  ];
+  const provValues = [];
+  for (const p of provFiles) {
+    const r = await readJson(p);
+    if (r.value) provValues.push(r.value);
+  }
+  const known = mergeProvenanceMap(projectDir, provValues);
+  const hasProv = provValues.length > 0;
 
   // ★ 必须先确认审计对象是"工程自己的仓库"，否则这个数字毫无意义。
   //   实测事故：工程目录 `benchmarks/_cache/l1_ollama` 被外层仓库 gitignore，
@@ -251,20 +383,25 @@ async function countManualEdits(projectDir, outDir) {
   //   oh_modules 下的符号链接、构建改 build/ —— 这些每次跑管线都会变，人却没动过一行。
   //   实测：不排除时该指标报 6 处，全部是生成物；排除后只剩真正手写的测试脚手架。
   //   规则只收"人不会手写"的路径，宁窄勿宽 —— 放宽会把真实人工改动也放走。
-  const GENERATED = [
-    /(^|\/)oh_modules\//,
-    /(^|\/)build\//,
-    /(^|\/)\.dart_tool\//,
-    /(^|\/)\.flutter-ohos\//,
-    /(^|\/)pubspec\.lock$/,
-    /(^|\/)oh-package-lock\.json5$/,
-  ];
-  const isGenerated = (f) => GENERATED.some((re) => re.test(f));
+  const isGenerated = isGeneratedArtifact;
 
-  const untrackedByAgent = changed.filter(
-    (f) => known.has(f) || f.startsWith('ohos/') || isGenerated(f),
-  );
-  const manual = changed.filter((f) => !untrackedByAgent.includes(f));
+  const attributed = [];
+  const manual = [];
+  let pubGetAnalysis = false;
+  for (const f of changed) {
+    if (isGenerated(f) || f.startsWith('ohos/')) { attributed.push(f); continue; }
+    // flutter pub get 的平台目录 exclude 是工具自动改的，按行判定后再归因，
+    // 避免"工具改了文件"被算成人改（实测：l1_ollama 因此多报 1 处）。
+    if (f === 'analysis_options.yaml') {
+      const d = await run('git', ['-C', projectDir, 'diff', '--unified=0', '--no-color', '--', 'analysis_options.yaml'], { timeoutMs: 30_000 });
+      if (d.ok && isPubGetExcludeOnlyDiff(d.stdout)) { attributed.push(f); pubGetAnalysis = true; continue; }
+      // diff 里还有别的内容 → 落到 provenance/人工判定，不在这里放行
+    }
+    const a = await attributedByProvenance(projectDir, f, known.get(f));
+    if (a.attributed) attributed.push(f);
+    else manual.push(f);
+  }
+  const untrackedByAgent = attributed;
 
   return {
     count: manual.length,
@@ -273,10 +410,11 @@ async function countManualEdits(projectDir, outDir) {
     attributedToAgent: untrackedByAgent.length,
     ignoredGenerated: changed.filter(isGenerated).length,
     manualFiles: manual.slice(0, 30),
+    pubGetAnalysisExcludeAttributed: pubGetAnalysis,
     note: hasProv
       ? `provenance.json 记录 ${known.size} 个 agent 写盘路径；`
         + `已排除 ${changed.filter(isGenerated).length} 个工具生成物；`
-        + '未记录且非生成物的改动才判为人工修复'
+        + '有 allowedAdds/sha256 的按行/哈希核验，未记录或核验不符的改动判为人工修复'
       : '没有 provenance.json —— 所有改动都按人工修复计（不能因为缺少记录就免检）',
   };
 }
@@ -518,6 +656,57 @@ async function mainFn() {
         pass, `${manifestKind(probe)}/${manifestKind(expect)}/${manifestKind(empty)}/${manifestKind(null)}`);
     }
 
+    // E17 工具生成物必须排除，但 analysis_options/pubspec/main.dart 不得误排除
+    {
+      const generated = [
+        '.metadata',
+        'lib/l10n/gen/app_localizations.dart',
+        'linux/flutter/generated_plugin_registrant.cc',
+        'windows/flutter/generated_plugins.cmake',
+        'ios/Runner/GeneratedPluginRegistrant.m',
+      ];
+      const kept = ['analysis_options.yaml', 'pubspec.yaml', 'lib/main.dart', 'lib/l10n/app_en.arb'];
+      const pass = generated.every(isGeneratedArtifact) && kept.every((f) => !isGeneratedArtifact(f));
+      push('E17', 'flutter 工具生成物排除，人工可改文件不误排除', pass,
+        JSON.stringify({ generated, kept }));
+    }
+
+    // E18 负向：只读结果目录会漏掉工程内 provenance；两处合并后必须能归因
+    {
+      const projectDir = '/tmp/proj';
+      const fromProject = { written: [{ path: 'pubspec.yaml', by: 'patch_ohos' }, { path: './ohos/entry/src/main/ets/EntryAbility.ets' }] };
+      const fromResults = { written: [{ path: 'pubspec.yaml', by: 'patch_ohos' }, { path: 'custom.g.dart' }] };
+      const onlyResults = mergeProvenancePaths(projectDir, [fromResults]);
+      const both = mergeProvenancePaths(projectDir, [fromProject, fromResults]);
+      const pass = !onlyResults.has('ohos/entry/src/main/ets/EntryAbility.ets')
+        && both.has('ohos/entry/src/main/ets/EntryAbility.ets')
+        && both.has('pubspec.yaml') && both.size === 3;
+      push('E18', '负向：只读结果目录漏 provenance；工程内+归档合并后去重归因', pass,
+        JSON.stringify({ onlyResults: [...onlyResults], both: [...both] }));
+    }
+
+    // E19 工具只插入白名单行 → 归属工具；多出未登记新增行 → 必须判人工
+    {
+      const diffOk = 'diff --git a/pubspec.yaml b/pubspec.yaml\n--- a/pubspec.yaml\n+++ b/pubspec.yaml\n@@ -1,0 +2,2 @@\n+  shared_preferences_ohos: 2.2.0\n+  url_launcher_ohos: 6.3.0\n';
+      const diffBad = diffOk + '@@ -30,1 +30,1 @@\n-  simple_icons: ^14.6.1\n+  simple_icons: ^16.23.0\n';
+      const ok = diffChangedLines(diffOk);
+      const bad = diffChangedLines(diffBad);
+      const allow = new Set(['  shared_preferences_ohos: 2.2.0', '  url_launcher_ohos: 6.3.0']);
+      const passOk = ok.added.every((x) => allow.has(x)) && ok.removed.length === 0;
+      const passBad = bad.added.every((x) => allow.has(x)) && bad.removed.length === 0;
+      push('E19', 'pubspec 混合改动：白名单新增行可归因，混入手改的行必须判人工', passOk && !passBad,
+        JSON.stringify({ added: bad.added.length, removed: bad.removed.length }));
+    }
+
+    // E20 负向：只有路径的 legacy provenance 不得被当成"按行核验通过"
+    {
+      const m = mergeProvenanceMap('/tmp/proj', [{ written: [{ path: 'pubspec.yaml', by: 'patch_ohos' }] }]);
+      const entries = m.get('pubspec.yaml');
+      const hasRich = Array.isArray(entries) && entries.some((e) => e.sha256 || Array.isArray(e.allowedAdds));
+      push('E20', 'legacy provenance 只有路径时标记为未按行核验（不冒充强证据）', !hasRich,
+        JSON.stringify(entries));
+    }
+
     // E17 审计对象：toplevel 必须等于工程目录；外层仓库/无仓库都不算（负向）
     {
       const ok = isOwnRepo('/work/proj', '/work/proj');
@@ -526,6 +715,39 @@ async function mainFn() {
       const pass = ok === true && outer === false && none === false;
       push('E17', '审计对象：toplevel==工程目录才算可审计；外层仓库或非仓库必须拒绝（负向）',
         pass, `ok=${ok} outer=${outer} none=${none}`);
+    }
+
+    // E21 flutter pub get 的平台目录 exclude 只算工具改动（正向）
+    {
+      const diff = `diff --git a/analysis_options.yaml b/analysis_options.yaml
+--- a/analysis_options.yaml
++++ b/analysis_options.yaml
+@@ -1,0 +1,4 @@
++analyzer:
++  exclude:
++    - build/**
++    - android/**
+`;
+      push('E21', 'flutter pub get 自动追加的平台目录 exclude 归因给工具', isPubGetExcludeOnlyDiff(diff) === true,
+        JSON.stringify(isPubGetExcludeOnlyDiff(diff)));
+    }
+
+    // E22 负向：同一文件里混进人工 linter 规则 → 必须判人工
+    {
+      const diff = `diff --git a/analysis_options.yaml b/analysis_options.yaml
+--- a/analysis_options.yaml
++++ b/analysis_options.yaml
+@@ -1,0 +1,3 @@
++analyzer:
++  exclude:
++    - build/**
++    - web/**
+@@ -10,0 +11,2 @@
++linter:
++  rules:
+`;
+      push('E22', '负向：analysis_options 混入人工规则时不得被工具改动规则放走', isPubGetExcludeOnlyDiff(diff) === false,
+        JSON.stringify(isPubGetExcludeOnlyDiff(diff)));
     }
 
     const failed = results.filter((r) => !r.pass);
@@ -661,6 +883,10 @@ async function mainFn() {
         detail: manual,
         source: { file: 'git status --porcelain + provenance.json', field: '未被 provenance 记录且被改动的文件' },
       },
+      // ★ 这不是第四个验收指标，是**分母归因**：
+      //   上游源码自身在当前 Dart/SDK 上就不成立时，不能把这次失败算到"鸿蒙适配能力"头上。
+      //   但它仍留在原始分母里，由 scorecard 单列，不偷偷把成功率改高。
+      admission: classifyAdmission(build.value ?? null),
     },
 
     gates,

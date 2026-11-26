@@ -1,0 +1,28 @@
+schema: flutter-ohos-expert/capability-family@1
+family: device.toast
+canonical: device
+aliases:
+  - ui-toast
+flutter_packages:
+  - fluttertoast
+flutter_need: "fluttertoast —— 显示短时浮层提示（showToast）"
+ohos:
+  - module: promptAction
+    kit: ArkUI
+    syscap: SystemCapability.ArkUI.ArkUI.Full
+    symbols: 31
+    note: "promptAction.openToast(options) 返回 toastId；当前适配包用 openToast（不是 showToast），失败时回 false 而不是抛异常"
+evidence:
+  kind: code
+  detail:
+    - "fluttertoast_ohos 9.0.0/ohos/src/main/ets/components/plugin/FluttertoastPlugin.ets:26-52 → case 'showToast' 调 promptAction.openToast，成功回调 result.success(true)"
+    - "同文件 :12 → 通道名 PonnamKarthik/fluttertoast，与主包 fluttertoast 9.0.0 一致"
+  runtime:
+    device: "OpenHarmony-7.0.0.109（API 26，MNTXM-24B，ohos-arm64）"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_d_20261127"
+    packages: "fluttertoast 9.0.0 + fluttertoast_ohos 9.0.0（release/AOT）"
+    observed:
+      - "PROBE_D::toast::showToast returned=true ms=3"
+confidence: high
+gaps:
+  - "只验证 MethodChannel 返回 true，未用截图/视频证明 toast 在屏幕上实际可见；长文本、gravity、背景色未单独验证"

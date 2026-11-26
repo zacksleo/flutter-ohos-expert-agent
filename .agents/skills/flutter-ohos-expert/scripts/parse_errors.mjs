@@ -188,6 +188,14 @@ const PATTERNS = [
     fix: '给传给 flutterCompute / FlutterIsolate.spawn 的顶层或 static 回调加 @pragma("vm:entry-point")，再跑 release 探针验证。见 P-256。',
   },
   {
+    id: 'runtime-share-plus-system-app-required',
+    stage: 'runtime',
+    re: /SHARE_FAILED:\s*202:\s*Called by non-system application/i,
+    filePattern: '.log',
+    cause: 'share_plus_ohos 1.0.0 调用 HMS systemShare.ShareController.show；HarmonyOS PC / API 26 上普通应用被系统以 202 Called by non-system application 拒绝。通道本身可用（收到 SHARE_FAILED 回包），不是 MissingPluginException。',
+    fix: '先确认设备形态与系统版本；当前 PC/API 26 上不把系统分享面板算作可用能力，应用内提供复制/保存替代路径，并在 capability gaps 标注。见 P-258。',
+  },
+  {
     id: 'dart-missing-plugin',
     stage: 'runtime',
     re: /MissingPluginException/,
@@ -1242,6 +1250,27 @@ export function runSelfTest() {
       name: 'AOT isolate 回调被裁剪命中专用指纹，普通 getter 错误不被抢走',
       pass: ids.real === 'runtime-isolate-callback-tree-shaken'
         && ids.noise !== 'runtime-isolate-callback-tree-shaken',
+      got: Object.entries(ids).map(([k, v]) => `${k}=${v ?? '(未分类)'}`).join(' '),
+    });
+  }
+
+  // P26 ★ 实测 bundle_probe_d(API 26 PC)：share_plus_ohos 1.0.0 拉起 systemShare
+  //      被系统以 202 拒绝；别的分享错误（无上下文 / 用户取消）不得被抢走。
+  {
+    const real = 'PROBE_D::share::status=dismissed raw=SHARE_FAILED: 202: Called by non-system application. ms=6';
+    const noiseContext = 'PROBE_D::share::ERROR PlatformException(SHARE_FAILED, -1: no context, null, null)';
+    const noiseCancel = 'PROBE_D::share::status=dismissed raw=share canceled by user';
+    const ids = {
+      real: classify(real, null).pattern?.id,
+      noiseContext: classify(noiseContext, null).pattern?.id,
+      noiseCancel: classify(noiseCancel, null).pattern?.id,
+    };
+    cases.push({
+      id: 'P26',
+      name: 'systemShare 非系统应用 202 命中专用指纹，其他分享失败不被抢走',
+      pass: ids.real === 'runtime-share-plus-system-app-required'
+        && ids.noiseContext !== 'runtime-share-plus-system-app-required'
+        && ids.noiseCancel !== 'runtime-share-plus-system-app-required',
       got: Object.entries(ids).map(([k, v]) => `${k}=${v ?? '(未分类)'}`).join(' '),
     });
   }

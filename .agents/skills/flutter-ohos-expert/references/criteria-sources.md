@@ -2981,7 +2981,7 @@
   与 `core.scan.detectBarcode`（8 符号），kit=`ScanKit`，
   syscap=`SystemCapability.Multimedia.Scan.ScanBarcode`。
 - **复跑命令**：`node "$SKILL_DIR"/scripts/capability_map_audit.mjs --api-index references/capability-map/api-index`，
-  期望 `ok=true`、`warns=[]`、`stats.files=28`、`byConfidence.high=27`、`syscaps=38`、`apiIndex=47/47`。
+  期望 `ok=true`、`stats.files=32`、`byConfidence.high=31`、`syscaps=40`、`apiIndex=55/55`。
 - **已知限制**：该适配包 `environment.sdk` 为 `>=2.19.6 <3.0.0`，Dart 3.x 无法解析；
   映射结论成立但安装需同代适配包或手写桥接，已写入 `gaps`。
 
@@ -3254,3 +3254,58 @@
   path_provider 的 support/documents 关系与源码 `PathUtils.getFilesDir/getDataDirectory` 的调用链一致。
 - **未闭环**：Vibration 在 PC 上无法证明马达可用；TTS 未验证出声；WebView 未验证网络与
   JS Channel；这些留在 capability gaps，不写成“已支持”。
+
+### P-257 `open_filex` 主包平台白名单 + 适配包 URI/路径混用
+
+- **一手依据**（运行时行为）：`bundle_probe_d_20261127` release/AOT。修复前
+  `UnsupportedError: Unsupported operation`；只修主包后
+  `ResultType.fileNotFound` / `the file://data/... file does not exists`；
+  两处都修后 `type=done`，系统文本编辑器实际打开文件（`logs/shot_05_viewer.jpeg`）。
+- **第二处证据**（代码级契约）：主包 `lib/src/platform/open_filex.dart:17` 白名单缺 `isOhos`；
+  适配包 `OpenFilePlugin.ets:113-127` 把 `processPath()` 的结果交给 `fileIo.openSync`。
+- **复现命令**：`scripts/run_links.sh` 不覆盖 openFile，单独冷启动探针即可；
+  日志 `logs/hilog_run3.txt`。
+- **结论**：新增 P-257；拆成 `open_filex@4.7.0`（Dart 平台守卫）与
+  `open_filex_ohos@4.7.0`（OHOS 桥接）两个版本锁定资产，A9 从 6 个资产扩到 8 个。
+
+### P-258 `share_plus_ohos` 在 PC 上 systemShare 返回 202
+
+- **一手依据**（运行时行为）：`SharePlus.share()` 6ms 返回
+  `SHARE_FAILED: 202: Called by non-system application`；原生层
+  `CheckAndParseShowParams# Is not system call` / `ShowCallback# failed`。
+- **第二处证据**（代码级契约）：`SharePlusOhosPlugin.ets:180-198` 直接调用
+  `systemShare.ShareController.show` 并透传 `err.code/err.message`；
+  `@hms.collaboration.systemShare.d.ts` 无 `@systemapi` 标注，无法静态预判该限制。
+- **复现日志**：`logs/hilog_run2.txt`、`logs/shot_01_share.jpeg`。
+- **结论**：新增 P-258 与指纹 `runtime-share-plus-system-app-required`；
+  `device.share` 的真机观察记录该失败并保留 gap，不把“通道能通”写成“能力可用”。
+
+### P-259 深链探针假阴性
+
+- **一手依据**（运行时行为）：同一条 `probed://demo/amp?a=1&b=2` 用双层引号重跑后
+  `units=25` 完整到达；`%26` 编码 `units=27` 原样保留；
+  清缓冲后无 `-A` 的暖启动同样收到事件（`logs/links_warm_noaction.txt`）。
+- **第二处证据**（工具行为）：`hilog -x` 输出整个环形缓冲；未 `hilog -r` 时
+  `/tmp/warm.txt` 混入 11-21 的 init 日志，直接导致“没有事件”的假结论。
+- **复现命令**：`scripts/run_links.sh`（清缓冲 → 冷启动 → 按 bundle 过滤）。
+- **结论**：新增 P-259；深链结论只接受清缓冲后的日志，且以 `units=` 长度交叉验证。
+
+### P-260 `screen_brightness_ohos` 的 PC 能力边界
+
+- **一手依据**（运行时行为）：`applicationBefore=0.0509…`、`system=PlatformException(-9, value returns null)`、
+  `set0.6=ok after=0.6 reset=ok appAfterReset=0.6`，下一次进程启动仍为 0.6。
+- **第二处证据**（代码级契约）：系统 getter 走 `settings.getValueSync(...SCREEN_BRIGHTNESS_STATUS)`
+  （`ScreenBrightnessOhosPlugin.ets:112-119`）；系统 setter 固定返回 `-1`（`:125-127`）。
+- **复现日志**：`logs/links_single.txt` / `logs/links_amp.txt` / `logs/links_enc.txt`。
+- **结论**：新增 P-260；`device.screen-brightness` 只把“应用级设置”记为可用，
+  system 读取、system 设置、reset 恢复三项写入 gaps。
+
+### 第三批（Probe D）五个插件的能力族运行时证据
+
+- `device.toast`：`fluttertoast 9.0.0 + fluttertoast_ohos 9.0.0`，
+  `showToast returned=true ms=3`；未做视觉持久证据，gaps 保留“未证明可见”。
+- `device.screen-brightness`：见 P-260；应用级可用，系统级不可用。
+- `device.app-links`：冷启动 `initial` 与 `stream` 都收到同一 URI；暖启动带/不带
+  `-A` 都能收到；query 完整（含 `&` 与 `%26`）。集成注意：两条路径同时使用时需去重。
+- `device.open-with-system`：见 P-257；`ResultType.done` + 系统编辑器截图。
+- `device.share`：见 P-258；PC/API 26 上不可用，保留失败证据。

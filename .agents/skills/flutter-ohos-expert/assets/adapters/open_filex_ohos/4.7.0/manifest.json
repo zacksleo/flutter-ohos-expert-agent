@@ -1,0 +1,20 @@
+{
+  "schema": "flutter-ohos-expert/adapter-asset@1",
+  "package": "open_filex_ohos",
+  "version": "4.7.0",
+  "kind": "ohos-bridge",
+  "capability": "open_filex",
+  "pluginPlatforms": null,
+  "files": [
+    {
+      "path": "ohos/src/main/ets/com/crazecoder/openfile/OpenFilePlugin.ets",
+      "sha256": "d208edb1fe680baab220bd5b12eae6c9476c092374aed7a4848b2d03bbd08443",
+      "bytes": 7379
+    }
+  ],
+  "notes": "原实现先把本地路径转成 file: URI，再拿该 URI 去 fileIo.openSync 做存在性检查，绝对路径必然 fileNotFound；改为原始本地路径做存在性检查、fileUri.getUriFromPath 生成标准 URI、兼容 toLocalPath、startAbility 拒绝走 catch、错误码比较修正 ===。真机打开系统文本编辑器成功。",
+  "verified": {
+    "device": "OpenHarmony-7.0.0.109（API 26，MNTXM-24B，ohos-arm64）",
+    "evidence": "/storage/Users/currentUser/probes/bundle_probe_d_20261127/logs/hilog_run3.txt + shot_05_viewer.jpeg"
+  }
+}

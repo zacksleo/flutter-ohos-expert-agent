@@ -1,0 +1,20 @@
+{
+  "schema": "flutter-ohos-expert/adapter-asset@1",
+  "package": "open_filex",
+  "version": "4.7.0",
+  "kind": "dart-platform-guard",
+  "capability": "open_filex",
+  "pluginPlatforms": null,
+  "files": [
+    {
+      "path": "lib/src/platform/open_filex.dart",
+      "sha256": "c9d607e6047ea04c3f4e813e7c9d3438b29ac7581da7aaadeffc1f6cef306647",
+      "bytes": 1692
+    }
+  ],
+  "notes": "宿主平台判定把鸿蒙归入桌面分支：open_filex 4.7.0 只放行 iOS/Android，其余走 dart:io desktop 分支并在非 macOS/Windows/Linux 上抛 UnsupportedError。资产在平台白名单补 Platform.isOhos，保留原有通道调用（open_file）。",
+  "verified": {
+    "device": "OpenHarmony-7.0.0.109（API 26，MNTXM-24B，ohos-arm64）",
+    "evidence": "/storage/Users/currentUser/probes/bundle_probe_d_20261127/logs/hilog_run3.txt + shot_05_viewer.jpeg"
+  }
+}

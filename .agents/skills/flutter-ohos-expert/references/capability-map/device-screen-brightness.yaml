@@ -1,0 +1,37 @@
+schema: flutter-ohos-expert/capability-family@1
+family: device.screen-brightness
+canonical: device
+aliases:
+  - screen-brightness
+flutter_packages:
+  - screen_brightness
+flutter_need: "screen_brightness —— 读取/设置应用窗口亮度与系统亮度"
+ohos:
+  - module: window
+    kit: ArkUI
+    syscap: SystemCapability.WindowManager.WindowManager.Core
+    symbols: 102
+    note: "Window.setWindowBrightness + getWindowProperties().brightness 提供应用级亮度；PC 上 reset 后读回不恢复"
+  - module: settings
+    kit: BasicServicesKit
+    syscap: SystemCapability.Applications.Settings.Core
+    symbols: 111
+    note: "SCREEN_BRIGHTNESS_STATUS / AUTO_SCREEN_BRIGHTNESS 读系统亮度；PC/API 26 上 getValueSync 返回 null，实测 -9"
+evidence:
+  kind: code
+  detail:
+    - "screen_brightness_ohos 2.1.4/ohos/src/main/ets/com/aaassseee/screen_brightness_ohos/ScreenBrightnessOhosPlugin.ets:112-119 → settings.getValueSync(SCREEN_BRIGHTNESS_STATUS)"
+    - "同文件 :125-127 → setSystemScreenBrightness 固定 result.error('-1', ...)；:129-134 应用亮度读 mainWindow.getWindowProperties().brightness"
+  runtime:
+    device: "OpenHarmony-7.0.0.109（API 26，MNTXM-24B，ohos-arm64）"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_d_20261127"
+    packages: "screen_brightness 2.1.12 + screen_brightness_ohos 2.1.4（release/AOT）"
+    observed:
+      - "applicationBefore=0.050980392156862744 system=ERR(PlatformException(-9, value returns null, null, null))"
+      - "set0.6=ok after=0.6000000238418579 reset=ok appAfterReset=0.6"
+      - "下一次进程启动 applicationBefore=0.6（reset 后跨进程仍保留）"
+confidence: high
+gaps:
+  - "系统亮度 getter 在 HarmonyOS PC / API 26 抛 PlatformException(-9, value returns null)，不能作为可用能力"
+  - "系统亮度 setter 在适配包内固定返回 -1（不支持）"
+  - "resetApplicationScreenBrightness 返回 ok 但读回仍为 0.6；应用需自行保存原值并显式恢复"

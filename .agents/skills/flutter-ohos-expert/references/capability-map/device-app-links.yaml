@@ -1,0 +1,37 @@
+schema: flutter-ohos-expert/capability-family@1
+family: device.app-links
+canonical: device
+aliases:
+  - app-links
+  - deep-links
+flutter_packages:
+  - app_links
+flutter_need: "app_links —— 接收冷启动/暖启动深链（getInitialLink + uriLinkStream）"
+ohos:
+  - module: ability.ability
+    kit: AbilityKit
+    syscap: SystemCapability.Ability.AbilityRuntime.FAModel
+    symbols: 7
+    note: "AbilityPluginBinding.getAbility().launchWant 取冷启动 URI；addOnNewWantListener 收暖启动 Want"
+  - module: app.ability.wantConstant
+    kit: AbilityKit
+    syscap: SystemCapability.Ability.AbilityBase
+    symbols: 4
+    note: "manifest 的 skills 用 entity.system.browsable + ohos.want.action.viewData 声明 scheme/host 路由"
+evidence:
+  kind: code
+  detail:
+    - "app_links_ohos 0.2.0/ohos/src/main/ets/components/plugin/AppLinksOhosPlugin.ets:60-65 → onAttachedToAbility 读取 launchWant 并注册 NewWantListener"
+    - "同文件 :72-80 → onListen 在首个订阅者到来时补发 initialLink；:90-105 → handleWant 同时更新 initialLink/latestLink 并推送事件"
+  runtime:
+    device: "OpenHarmony-7.0.0.109（API 26，MNTXM-24B，ohos-arm64）"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_d_20261127"
+    packages: "app_links 6.4.0 + app_links_ohos 0.2.0（release/AOT）"
+    observed:
+      - "冷启动 initial=probed://demo/amp?a=1&b=2（units=25），stream 收到同一 URI"
+      - "暖启动 stream=probed://demo/warm2?x=9；无 -A action 的 warm3 同样收到"
+      - "编码 %26 原样保留：initial=probed://demo/enc?a=1%26b=2（units=27）"
+confidence: high
+gaps:
+  - "冷启动时 getInitialLink 与 uriLinkStream 都会收到同一条链接；同时使用两条路径的业务需要按 URI 去重，否则可能重复导航"
+  - "只验证自定义 scheme probed://；https App Links 需要域名校验（assetlinks 等价配置）与系统浏览器实测，未验证"

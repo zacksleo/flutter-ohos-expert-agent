@@ -1,0 +1,42 @@
+schema: flutter-ohos-expert/capability-family@1
+family: device.open-with-system
+canonical: device
+aliases:
+  - open-file
+  - open-with-system
+flutter_packages:
+  - open_filex
+flutter_need: "open_filex —— 用系统已安装应用打开本地文件（文本/图片/PDF 等）"
+ohos:
+  - module: ability.ability
+    kit: AbilityKit
+    syscap: SystemCapability.Ability.AbilityRuntime.FAModel
+    symbols: 7
+    note: "context.startAbility(want) 拉起匹配 MIME/URI 的外部应用；返回值只代表请求被接受"
+  - module: file.fileuri
+    kit: CoreFileKit
+    syscap: SystemCapability.FileManagement.AppFileService
+    symbols: 2
+    note: "fileUri.getUriFromPath 生成带 bundle 的 file URI；本地路径与 URI 不能混用"
+  - module: app.ability.wantConstant
+    kit: AbilityKit
+    syscap: SystemCapability.Ability.AbilityBase
+    symbols: 4
+    note: "FLAG_AUTH_READ_URI_PERMISSION / FLAG_AUTH_WRITE_URI_PERMISSION 授权接收方读取沙箱文件"
+evidence:
+  kind: code
+  detail:
+    - "open_filex_ohos 4.7.0/ohos/src/main/ets/com/crazecoder/openfile/OpenFilePlugin.ets:113-127 → 本地路径做 fileIo.openSync 存在性检查"
+    - "同文件 :149-155 → fileUri.getUriFromPath；:171-190 → startAbility 带读写 URI 授权"
+  runtime:
+    device: "OpenHarmony-7.0.0.109（API 26，MNTXM-24B，ohos-arm64）"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_d_20261127"
+    packages: "open_filex 4.7.0 + open_filex_ohos 4.7.0（release/AOT，双资产修复后）"
+    observed:
+      - "openFile::path=/data/storage/el2/base/cache/probe_d_doc.txt exists=true bytes=27"
+      - "openFile::type=ResultType.done message=done ms=5"
+      - "系统文本编辑器实际打开 probe_d_doc.txt（logs/shot_05_viewer.jpeg）"
+confidence: high
+gaps:
+  - "只验证纯文本 .txt；图片/PDF/无匹配应用（noAppToOpen）与只读沙箱外的用户文件未验证"
+  - "ResultType.done 仅代表 startAbility 被接受；可见性由截图证明，不能用返回值单独宣称已打开"

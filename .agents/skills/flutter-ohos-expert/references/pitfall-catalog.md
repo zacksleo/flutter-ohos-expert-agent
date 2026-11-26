@@ -6120,3 +6120,113 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   release `square(12345)=152399025 (44ms)`，debug `square(12345)=152399025 (389ms)`。
   对照：未加注解时 release 报 `NoSuchMethodError`，debug 30s TIMEOUT。
 - **可自动化**：否 —— 静态扫描只能提示"回调缺注解"，最终仍需 release 构建后跑一次 isolate 探针。
+
+### P-257 【真机】`open_filex 4.7.0` 双重阻断：主包不放行 `Platform.isOhos`，适配包又把 file URI 当本地路径做存在性检查
+
+- **现象**：`OpenFilex.open('/data/storage/el2/base/cache/probe_d_doc.txt')` 先抛
+  `UnsupportedError: Unsupported operation`；只修主包后变成
+  `ResultType.fileNotFound`，消息 `the file://data/storage/el2/base/cache/probe_d_doc.txt file does not exists`
+  —— 文件明明存在（`File.exists()=true`、27 字节）。
+- **复现条件**：`open_filex 4.7.0 + open_filex_ohos 4.7.0`，OpenHarmony 7.0.0.109 / API 26 /
+  ohos-arm64（PC），release/AOT。
+- **根因**：
+  1. 主包 `lib/src/platform/open_filex.dart:17` 的平台白名单只有 iOS/Android，
+     鸿蒙落进 desktop 分支，非 macOS/Windows/Linux 直接 `throw UnsupportedError`。
+  2. 适配包 `OpenFilePlugin.ets:113-127` 先 `processPath()` 把本地路径转成 `file:` URI，
+     再拿这个 URI 去 `fileIo.openSync()` 做存在性检查，绝对路径必然 `fileNotFound`。
+- **判别**：
+  ```bash
+  grep -n "isIOS.*isAndroid" lib/src/platform/open_filex.dart        # 没有 isOhos 即中招
+  grep -n "processPath\|openSync" ohos/src/main/ets/com/crazecoder/openfile/OpenFilePlugin.ets
+  hdc shell hilog -x | grep -F "file does not exists"
+  ```
+- **修法**（两个包都要改，缺一不可）：
+  ```dart
+  if (!Platform.isIOS && !Platform.isAndroid && !Platform.isOhos) { ... }
+  ```
+  ```ts
+  const localPath = this.toLocalPath(path);   // 原始本地路径做存在性检查
+  this.filePath = this.processPath(localPath); // URI 只进 Want
+  file = fileIo.openSync(localPath, fileIo.OpenMode.READ_ONLY);
+  return fileUri.getUriFromPath(path);         // 标准 file URI
+  ```
+  另把 `if (e.code = ...)` 改为 `===`，并给 `startAbility().catch()` 补日志。
+- **实测**：修复后 `openFile::type=ResultType.done message=done ms=5`，系统文本编辑器
+  实际打开 `probe_d_doc.txt`（截图 `logs/shot_05_viewer.jpeg`），日志 `logs/hilog_run3.txt`。
+  资产：`assets/adapters/open_filex/4.7.0` + `assets/adapters/open_filex_ohos/4.7.0`。
+- **可自动化**：部分 —— `audit_adapter_surface` 的 A21–A27 已能静态检出 Dart 平台白名单缺 `isOhos`；
+  “URI 被当作本地路径”尚无静态规则，暂由真机探针的 `exists=true → type=done` 断言覆盖。
+
+### P-258 【真机】`share_plus_ohos 1.0.0` 在 HarmonyOS PC / API 26 拉起系统分享面板被拒：`SHARE_FAILED: 202: Called by non-system application`
+
+- **现象**：`SharePlus.instance.share(ShareParams(text: ...))` 立即返回
+  `status=dismissed raw=SHARE_FAILED: 202: Called by non-system application.`（6ms），
+  原生层同时出现 `CheckAndParseShowParams# Is not system call`、`ShowCallback# failed`。
+- **复现条件**：`share_plus 13.3.1 + share_plus_ohos 1.0.0`，OpenHarmony 7.0.0.109 / API 26 / PC，
+  release/AOT；纯文本分享。
+- **根因**：插件调用 HMS `systemShare.ShareController.show()`
+  （`SharePlusOhosPlugin.ets:180-198`），PC/API 26 的系统服务对普通应用返回 202。
+  插件只是透传 `err.code/err.message`，通道本身是通的（不是 `MissingPluginException`）。
+  SDK 的 `@hms.collaboration.systemShare.d.ts` 没有 `@systemapi` 标注，所以这个限制
+  **只能靠运行时判定**，不能从类型声明预判。
+- **判别**：
+  ```bash
+  hdc shell hilog -x | grep -E "SHARE_FAILED: 202|Called by non-system application"
+  ```
+- **修法**：应用内提供降级路径（复制到剪贴板、保存文件、自建分享面板），
+  不要把 `dismissed` 当成“用户取消”；换成手机形态设备需重新验证后再宣称可用。
+- **实测**：`logs/hilog_run2.txt`、`logs/shot_01_share.jpeg`；`capability-map/device-share.yaml`
+  的 runtime 记录该失败并写入 gaps，不计为“已支持”。
+- **可自动化**：是 —— 指纹 `runtime-share-plus-system-app-required`（parse_errors 自检 P26）。
+
+### P-259 【真机】深链探针的三类假阴性：`&` 被外层 shell 截断、`hilog -x` 混入旧日志、误以为 `-A action` 必需
+
+- **现象**：
+  1. 传 `probed://demo/hello?a=1&b=2`，Dart 只收到 `?a=1`，看起来像插件丢 query；
+  2. 暖启动一度“收不到事件”，并据此得出“必须带 `-A ohos.want.action.viewData`”的结论；
+  3. 事后在 `/tmp/warm.txt` 里发现 11-21 的 init 日志，证明当时根本没清缓冲。
+- **复现条件**：`hdc shell aa start -U '...' ...` 从 bash 经 `hdc shell` 二次转义；
+  以及未执行 `hdc shell hilog -r` 就读 `hilog -x`。
+- **根因**：`&` 在第一次 shell 展开时被当成后台命令分隔符；`hilog -x` dump 的是整个环形缓冲，
+  不清空就会把几天前的日志一起读出来，`grep` 不到新行时会误判为“没有事件”。
+  action 并非必需：清缓冲后 `aa start -U 'probed://demo/warm3?x=10'`（无 `-A`）
+  同样收到 `stream=probed://demo/warm3?x=10`。
+- **判别**：同一条 URI 用双层引号重跑，并比对 `units=` 长度（`a=1&b=2` 应为 25，
+  `%26` 编码为 27）；每次采集前确认 `hilog -r` 执行成功。
+- **修法**：
+  ```bash
+  hdc shell hilog -r
+  hdc shell "aa start -U 'probed://demo/amp?a=1&b=2' -A ohos.want.action.viewData \
+    -b com.example.bundle_probe_d_20261127 -a EntryAbility"
+  ```
+  探针脚本 `scripts/run_links.sh` 固化了“清缓冲 → 冷启动 → 抓 bundle 行”的顺序。
+- **实测**：`logs/links_amp.txt`（`?a=1&b=2` 完整，units=25）、
+  `logs/links_enc.txt`（`%26` 原样保留，units=27）、`logs/links_warm.txt`、
+  `logs/links_warm_noaction.txt`（无 action 也收到）。
+- **可自动化**：是 —— 探针脚本已固化清缓冲与长度断言；不要在未清缓冲的日志上做结论。
+
+### P-260 【真机】`screen_brightness_ohos 2.1.4` 在 PC 上：应用级亮度可设，系统亮度读取抛 `-9`，`reset` 返回 ok 但亮度不恢复
+
+- **现象**（同一份 release/AOT 探针）：
+  ```text
+  applicationBefore=0.050980392156862744
+  system=ERR(PlatformException(-9, value returns null, null, null))
+  set0.6=ok  after=0.6000000238418579
+  reset=ok  appAfterReset=0.6
+  下一次进程启动 applicationBefore=0.6
+  ```
+- **复现条件**：`screen_brightness 2.1.12 + screen_brightness_ohos 2.1.4`，
+  OpenHarmony 7.0.0.109 / API 26 / PC。
+- **根因**：
+  1. 系统亮度 getter 走 `settings.getValueSync(..., settings.display.SCREEN_BRIGHTNESS_STATUS)`
+     （`ScreenBrightnessOhosPlugin.ets:112-119`），PC 上该键返回 null，最终冒泡成 `-9`；
+  2. 系统亮度 setter 在适配包里是显式不支持（`:125-127` 固定 `result.error("-1", ...)`）；
+  3. `resetApplicationScreenBrightness()` 返回 ok，但 PC 上读回仍是 0.6，且跨进程保留 ——
+     不能假设 reset 恢复了初始值。
+- **判别**：探针同时打印 `applicationBefore / after / appAfterReset` 三个值；
+  只比较 after 会把“reset 无效”漏掉。
+- **修法**：应用只使用 application 级亮度；进入页面前保存原值，退出时用
+  `setApplicationScreenBrightness(原值)` 显式恢复并读回校验；不要依赖 system getter/setter。
+- **实测**：`logs/links_single.txt`、`logs/links_amp.txt`、`logs/links_enc.txt`
+  均复现同一组数值；`capability-map/device-screen-brightness.yaml` 把 system 亮度写入 gaps。
+- **可自动化**：是 —— 探针断言 `abs(appAfterReset - applicationBefore) < 0.02`，否则判 reset 未生效。

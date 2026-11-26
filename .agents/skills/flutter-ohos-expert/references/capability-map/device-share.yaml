@@ -22,7 +22,15 @@ evidence:
   detail:
     - "share_plus_ohos-1.0.0/ohos/src/main/ets/plugins/SharePlusOhosPlugin.ets:26-27 → systemShare + uniformTypeDescriptor"
     - "同文件 :102 → SharedRecord { utd: UniformDataType.PLAIN_TEXT }"
+  runtime:
+    device: "OpenHarmony-7.0.0.109（API 26，MNTXM-24B，ohos-arm64）"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_d_20261127"
+    packages: "share_plus 13.3.1 + share_plus_ohos 1.0.0（release/AOT）"
+    observed:
+      - "PROBE_D::share::status=dismissed raw=SHARE_FAILED: 202: Called by non-system application. ms=6"
+      - "原生层 CheckAndParseShowParams# Is not system call / ShowCallback# failed"
 confidence: high
 gaps:
   - "systemShare 只能拉起系统面板，无法指定目标应用；share_plus 的 sharePositionOrigin 在鸿蒙上无对应语义"
   - "share_plus_ohos 1.0.0 依赖 share_plus_platform_interface ^7.0.0，只适用于 share_plus >=13；宿主停在 ^12 时代次不兼容，只能保留主包、放弃 OHOS 实现（P-229）"
+  - "HarmonyOS PC / API 26：普通应用调用 systemShare 被系统以 202 Called by non-system application 拒绝；该形态不提供系统分享面板，应用需降级为复制/保存/自建面板（P-258）"

@@ -1,0 +1,35 @@
+schema: flutter-ohos-expert/capability-family@1
+family: media.camera
+canonical: media
+aliases:
+  - camera
+  - camera-capture
+flutter_packages:
+  - camerawesome
+flutter_need: "camerawesome —— 相机预览、拍照、录像、前后摄切换、对焦与闪光灯控制"
+ohos:
+  - module: multimedia.camera
+    kit: CameraKit
+    syscap: SystemCapability.Multimedia.Camera.Core
+    symbols: 119
+    note: "getCameraManager / createCameraInput / createSession(SceneMode.NORMAL_PHOTO|NORMAL_VIDEO) / createPreviewOutput / createPhotoOutput / createVideoOutput"
+  - module: multimedia.media
+    kit: MediaKit
+    syscap: SystemCapability.Multimedia.Media.AVRecorder
+    symbols: 119
+    note: "录像链路用 createAVRecorder 与 VideoOutput 同步 start/stop"
+permission:
+  - ohos.permission.CAMERA
+  - ohos.permission.MICROPHONE
+evidence:
+  kind: code
+  detail:
+    - "camerawesome_ohos 1.0.0 ohos/src/main/ets/components/plugin/CameraAwesomeX.ets:44 → import { camera } from '@kit.CameraKit'；:150 camera.Photo 回调；:223 camera.FocusMode.FOCUS_MODE_AUTO"
+    - "同上 cameraX/CameraState.ets:51 session: camera.PhotoSession | camera.VideoSession；:180-188 getSupportedSceneModes / getSupportedOutputCapability；:287 / :289 createSession；:305-362 beginConfig / addInput / addOutput / commitConfig；:370 start()"
+    - "同上 CameraState.ets:208 / :246 createPreviewOutput / createPhotoOutput；:506 createVideoOutput；:629 camera.getCameraManager(context)；:493 media.createAVRecorder；:549-550 VideoOutput 与 AVRecorder 同步 start"
+    - "api-index/by-module.json: multimedia.camera（kit=CameraKit，119 符号，含 CameraManager / SceneMode / PhotoSession / VideoSession / PreviewOutput / PhotoOutput / VideoOutput）；multimedia.media 含 AVRecorder"
+confidence: high
+gaps:
+  - "camerawesome_ohos 1.0.0 的 pubspec 声明 ohos.pluginClass=CamerawesomePlugin，但 ArkTS 默认导出为 CameraAwesomeX（CameraAwesomeX.ets:50），注册前必须对齐，否则 GeneratedPluginRegistrant 找不到类"
+  - "该包是 camerawesome 的整包 fork（无 implements: camerawesome），宿主需替换依赖而非追加适配包"
+  - "预览 PlatformView 合成、前后摄切换与闪光灯未真机验证"

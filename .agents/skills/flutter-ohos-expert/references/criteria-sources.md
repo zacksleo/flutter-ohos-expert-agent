@@ -2946,3 +2946,23 @@
   期望 `ok=true`、`warns=[]`、`stats.files=26`、`byConfidence.high=25`、`syscaps=37`、`apiIndex=43/43`。
 - **结论**：播放内核走 `AVPlayer`，系统媒体控制走 `AVSession`，与 just_audio 的播放/播放列表/媒体键面一一对应；
   gapless 与倍速组合、锁屏与耳机按键分发仍需真机回归，已记入 `gaps`。
+
+## 能力族 media.camera（camerawesome）新增并以 high 入库
+
+- **一手依据**（代码级契约，`camerawesome_ohos` 1.0.0 本地 pub-cache 核对 / 2026-11-26）：
+  `ohos/src/main/ets/components/plugin/CameraAwesomeX.ets:44` → `import { camera } from '@kit.CameraKit'`；
+  `:150` `camera.Photo` 回调；`:223` `camera.FocusMode.FOCUS_MODE_AUTO`。
+  `cameraX/CameraState.ets:51` `session: camera.PhotoSession | camera.VideoSession`；
+  `:180-188` `getSupportedSceneModes` / `getSupportedOutputCapability`；`:287` / `:289` `createSession`；
+  `:305-362` `beginConfig` / `addInput` / `addOutput` / `commitConfig`；`:370` `start()`；
+  `:208` / `:246` `createPreviewOutput` / `createPhotoOutput`；`:506` `createVideoOutput`；
+  `:629` `camera.getCameraManager(context)`；`:493` `media.createAVRecorder`；`:549-550`
+  `VideoOutput` 与 `AVRecorder` 同步 start。
+- **第二处证据**（SDK 索引）：`api-index/by-module.json` 的 `multimedia.camera`
+  为 kit=`CameraKit`、119 符号，含 `CameraManager` / `SceneMode` / `PhotoSession` /
+  `VideoSession` / `PreviewOutput` / `PhotoOutput` / `VideoOutput`；`multimedia.media` 含 `AVRecorder`。
+- **复跑命令**：`node "$SKILL_DIR"/scripts/capability_map_audit.mjs --api-index references/capability-map/api-index`，
+  期望 `ok=true`、`warns=[]`、`stats.files=27`、`byConfidence.high=26`、`syscaps=37`、`apiIndex=45/45`。
+- **已知限制**：该包 `pubspec.yaml` 的 `ohos.pluginClass` 声明为 `CamerawesomePlugin`，但 ArkTS
+  默认导出类是 `CameraAwesomeX`（`CameraAwesomeX.ets:50`），注册前必须对齐；且它是整包 fork、
+  没有 `implements: camerawesome`，宿主应替换依赖而非追加适配包。两条均已写入 `gaps`。

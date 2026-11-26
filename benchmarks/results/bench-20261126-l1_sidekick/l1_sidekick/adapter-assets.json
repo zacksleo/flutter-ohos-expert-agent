@@ -1,0 +1,183 @@
+{
+  "schema": "flutter-ohos-expert/adapter-asset@1",
+  "ok": true,
+  "generatedAt": "2026-11-26T05:29:20.777Z",
+  "assetDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters",
+  "projectDir": "/tmp/cand/p7/app",
+  "write": true,
+  "summary": {
+    "assets": 5,
+    "matched": 2,
+    "applied": 0,
+    "unchanged": 2,
+    "wouldApply": 0,
+    "skipped": 3
+  },
+  "packages": [
+    {
+      "package": "flutter_acrylic",
+      "version": "1.1.4",
+      "installedVersion": "1.1.4",
+      "status": "unchanged",
+      "reason": null,
+      "pluginDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_acrylic-1.1.4",
+      "resolvedBy": "package-config",
+      "evidence": [
+        "package_config: /tmp/cand/p7/app/.dart_tool/package_config.json → flutter_acrylic=/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_acrylic-1.1.4",
+        "plugin pubspec version=1.1.4",
+        "asset flutter_acrylic/1.1.4/manifest.json files=6 sha256 校验=6/6",
+        "external-patch: /storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_acrylic-1.1.4（工程外，不参与项目 git 归属统计）"
+      ],
+      "fileChecks": [
+        {
+          "path": "ohos/build-profile.json5",
+          "ok": true,
+          "expected": "2fce80329ac6b6f805f8fd9640031fb67739de2e4e7362c0816e870cdfe189d3",
+          "actual": "2fce80329ac6b6f805f8fd9640031fb67739de2e4e7362c0816e870cdfe189d3",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/flutter_acrylic/1.1.4/files/ohos/build-profile.json5"
+        },
+        {
+          "path": "ohos/hvigorfile.ts",
+          "ok": true,
+          "expected": "92ff4d030c41710517bfc5188f9d64d431cd747129032084da3c892d19e359ce",
+          "actual": "92ff4d030c41710517bfc5188f9d64d431cd747129032084da3c892d19e359ce",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/flutter_acrylic/1.1.4/files/ohos/hvigorfile.ts"
+        },
+        {
+          "path": "ohos/index.ets",
+          "ok": true,
+          "expected": "9867bee6ded0d347d4685ba7525efef2c41ec58561a3841cc89ab1d1a717ae4d",
+          "actual": "9867bee6ded0d347d4685ba7525efef2c41ec58561a3841cc89ab1d1a717ae4d",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/flutter_acrylic/1.1.4/files/ohos/index.ets"
+        },
+        {
+          "path": "ohos/oh-package.json5",
+          "ok": true,
+          "expected": "37191c7a5eb22436a62b04a6e32278bc2b16a5dda675e136375cadaefb004a59",
+          "actual": "37191c7a5eb22436a62b04a6e32278bc2b16a5dda675e136375cadaefb004a59",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/flutter_acrylic/1.1.4/files/ohos/oh-package.json5"
+        },
+        {
+          "path": "ohos/src/main/ets/components/plugin/FlutterAcrylicPlugin.ets",
+          "ok": true,
+          "expected": "9753070b78cbe35d4cadc062308af7fad9e194ff9d45e4712fda29173cce395d",
+          "actual": "9753070b78cbe35d4cadc062308af7fad9e194ff9d45e4712fda29173cce395d",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/flutter_acrylic/1.1.4/files/ohos/src/main/ets/components/plugin/FlutterAcrylicPlugin.ets"
+        },
+        {
+          "path": "ohos/src/main/module.json5",
+          "ok": true,
+          "expected": "9e061f5519d9515960ee95c8883f7f00245d371b5c721943cc7dea051cdfa268",
+          "actual": "9e061f5519d9515960ee95c8883f7f00245d371b5c721943cc7dea051cdfa268",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/flutter_acrylic/1.1.4/files/ohos/src/main/module.json5"
+        }
+      ],
+      "written": [],
+      "unchanged": [
+        "ohos/build-profile.json5",
+        "ohos/hvigorfile.ts",
+        "ohos/index.ets",
+        "ohos/oh-package.json5",
+        "ohos/src/main/ets/components/plugin/FlutterAcrylicPlugin.ets",
+        "ohos/src/main/module.json5"
+      ],
+      "pubspec": {
+        "changed": false,
+        "inserted": true,
+        "reason": "ohos 平台块已就位"
+      }
+    },
+    {
+      "package": "flutter_install_referrer",
+      "version": "2.1.1",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "permission_handler_ohos",
+      "version": "0.0.8",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "speech_to_text",
+      "version": "7.5.0",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "window_manager",
+      "version": "0.5.2",
+      "installedVersion": "0.5.2",
+      "status": "unchanged",
+      "reason": null,
+      "pluginDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/window_manager-0.5.2",
+      "resolvedBy": "package-config",
+      "evidence": [
+        "package_config: /tmp/cand/p7/app/.dart_tool/package_config.json → window_manager=/storage/Users/currentUser/.pub-cache/hosted/pub.dev/window_manager-0.5.2",
+        "plugin pubspec version=0.5.2",
+        "asset window_manager/0.5.2/manifest.json files=6 sha256 校验=6/6",
+        "external-patch: /storage/Users/currentUser/.pub-cache/hosted/pub.dev/window_manager-0.5.2（工程外，不参与项目 git 归属统计）"
+      ],
+      "fileChecks": [
+        {
+          "path": "ohos/build-profile.json5",
+          "ok": true,
+          "expected": "2fce80329ac6b6f805f8fd9640031fb67739de2e4e7362c0816e870cdfe189d3",
+          "actual": "2fce80329ac6b6f805f8fd9640031fb67739de2e4e7362c0816e870cdfe189d3",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/window_manager/0.5.2/files/ohos/build-profile.json5"
+        },
+        {
+          "path": "ohos/hvigorfile.ts",
+          "ok": true,
+          "expected": "92ff4d030c41710517bfc5188f9d64d431cd747129032084da3c892d19e359ce",
+          "actual": "92ff4d030c41710517bfc5188f9d64d431cd747129032084da3c892d19e359ce",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/window_manager/0.5.2/files/ohos/hvigorfile.ts"
+        },
+        {
+          "path": "ohos/index.ets",
+          "ok": true,
+          "expected": "d7c7c5548a0a5b2aa609062c01b6f021a10a8db0617d04970ae9f375235748a9",
+          "actual": "d7c7c5548a0a5b2aa609062c01b6f021a10a8db0617d04970ae9f375235748a9",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/window_manager/0.5.2/files/ohos/index.ets"
+        },
+        {
+          "path": "ohos/oh-package.json5",
+          "ok": true,
+          "expected": "93108820736faf3f3c174d87a15b576bfe128265a87bd63a609ca5cd7569dae1",
+          "actual": "93108820736faf3f3c174d87a15b576bfe128265a87bd63a609ca5cd7569dae1",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/window_manager/0.5.2/files/ohos/oh-package.json5"
+        },
+        {
+          "path": "ohos/src/main/ets/components/plugin/WindowManagerPlugin.ets",
+          "ok": true,
+          "expected": "4dd4527989223c415bb8e6da3c0b25a1e17a47f5946877d562aa84fb1c9d55c5",
+          "actual": "4dd4527989223c415bb8e6da3c0b25a1e17a47f5946877d562aa84fb1c9d55c5",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/window_manager/0.5.2/files/ohos/src/main/ets/components/plugin/WindowManagerPlugin.ets"
+        },
+        {
+          "path": "ohos/src/main/module.json5",
+          "ok": true,
+          "expected": "b1489569f5e292f95e4da36147b17b7ed4d79ca516f9ef4bf00ee39b098f2efb",
+          "actual": "b1489569f5e292f95e4da36147b17b7ed4d79ca516f9ef4bf00ee39b098f2efb",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/window_manager/0.5.2/files/ohos/src/main/module.json5"
+        }
+      ],
+      "written": [],
+      "unchanged": [
+        "ohos/build-profile.json5",
+        "ohos/hvigorfile.ts",
+        "ohos/index.ets",
+        "ohos/oh-package.json5",
+        "ohos/src/main/ets/components/plugin/WindowManagerPlugin.ets",
+        "ohos/src/main/module.json5"
+      ],
+      "pubspec": {
+        "changed": false,
+        "inserted": true,
+        "reason": "ohos 平台块已就位"
+      }
+    }
+  ],
+  "skippedManifests": []
+}

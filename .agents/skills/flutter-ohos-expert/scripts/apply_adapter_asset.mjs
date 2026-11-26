@@ -304,14 +304,14 @@ export async function runSelfTest(assetDir = DEFAULT_ASSET_DIR) {
   {
     const reg = await loadAssetRegistry(assetDir);
     const names = reg.assets.map((a) => `${a.manifest.package}@${a.manifest.version}`);
-    const expected = ['flutter_install_referrer@2.1.1', 'speech_to_text@7.5.0', 'permission_handler_ohos@0.0.8'];
+    const expected = ['flutter_install_referrer@2.1.1', 'speech_to_text@7.5.0', 'permission_handler_ohos@0.0.8', 'window_manager@0.5.2', 'flutter_acrylic@1.1.4'];
     const missing = expected.filter((e) => !names.includes(e));
     let corrupt = [];
     for (const a of reg.assets) {
       const checks = await verifyAssetFiles(a);
       corrupt.push(...checks.filter((c) => !c.ok).map((c) => `${a.manifest.package}:${c.path}`));
     }
-    push('A9', '资产库：3 个已实测资产齐全且文件哈希自洽', missing.length === 0 && corrupt.length === 0 && reg.skipped.length === 0, `missing=${missing.join(',')} corrupt=${corrupt.join(',')} skipped=${reg.skipped.length}`);
+    push('A9', '资产库：5 个已实测资产齐全且文件哈希自洽', missing.length === 0 && corrupt.length === 0 && reg.skipped.length === 0, `missing=${missing.join(',')} corrupt=${corrupt.join(',')} skipped=${reg.skipped.length}`);
   }
 
   const ok = cases.every((c) => c.pass);

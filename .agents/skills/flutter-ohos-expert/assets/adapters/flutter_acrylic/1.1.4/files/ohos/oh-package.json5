@@ -1,0 +1,11 @@
+{
+  "name": "flutter_acrylic",
+  "version": "1.1.4",
+  "description": "flutter_acrylic 的鸿蒙化实现：Initialize 成功应答；Mica/Acrylic 无对应系统能力时为显式 no-op；全屏走 @ohos.window",
+  "main": "index.ets",
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@ohos/flutter_ohos": "file:./har/flutter.har"
+  }
+}

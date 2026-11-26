@@ -1,0 +1,11 @@
+{
+  "name": "window_manager",
+  "version": "0.5.2",
+  "description": "window_manager 的鸿蒙化实现：MethodChannel('window_manager') → @ohos.window 窗口操作",
+  "main": "index.ets",
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@ohos/flutter_ohos": "file:./har/flutter.har"
+  }
+}

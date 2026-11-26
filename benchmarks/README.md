@@ -58,6 +58,28 @@ REPORT.md                     ← 人读版：结论 / 环境事实 / 走查表 
 > `eval_report.mjs --dir benchmarks/results/<run-id>/<id> --project <工程目录>`
 > 即可，不需要重跑构建与设备验证。
 
+## 功能清单字段（`feature-manifest@1`）
+
+清单是**验收分母**，不是提示词。`verify_device.mjs` 只执行清单里写死的步骤，测试脚本不读业务源码、不改业务代码。
+
+| 字段 | 作用 | 口径 |
+|---|---|---|
+| `homeTexts` | 应用内 E2E 探针判断「已回到首页」的文本标记 | 由 `e2e_probe.mjs` 生成的 Dart 探针读取；每页必须真实存在 |
+| `home.textExists` / `home.typeExists` | 外部 uitest 探针判断首页的标记 | 由 `verify_device.mjs` 的 `classifyScreen` 读取；与 `homeTexts` 各管一个后端，不能只写一个 |
+| `dismissButtons` | 首启阻断页（兼容性检查、引导页）的按钮文案 | 探针最多点 6 轮并重 dump；仍可见则整轮 SKIP；点击轨迹写入 `features.json.dismissTrail` 与 V10 evidence |
+| `probeBackend` | 功能测量由谁负责：`uitest` 或 `e2e` | `uitest` 时 e2e 阶段停用、V10 保持 critical；缺省按 e2e |
+
+步骤只有两种动作：`click` 与 `assert`。
+
+- `locator` 支持 `text` / `textContains` / `type` / `position` / `coords`，条件取交集；
+- `position` 取 `topLeft` / `topRight` / `bottomLeft` / `bottomRight`，
+  按**窗口内相对象限**判定（多窗口下窗口原点非零，不能拿桌面绝对坐标直接比）；
+- `expect` 支持 `textExists` / `textNotExists` / `textContains` / `nodeCountMin`。
+
+选择后端的唯一依据是**该应用实测**：同一命令 `uitest dumpLayout` 后数 XComponent 内业务文本，
+大于 0 走 `uitest`，等于 0 才退回应用内 E2E。不得写死「PC 读不到语义树」。
+现成样例见 `benchmarks/features/l1_sidekick.json`（9 个功能点，uitest 后端，首启 Ignore 阻断页）。
+
 ## 人工修复数怎么审计（口径写死，避免自欺）
 
 `eval_report.mjs` 用 `git status` 判定人工修复数，因此有两道前置：

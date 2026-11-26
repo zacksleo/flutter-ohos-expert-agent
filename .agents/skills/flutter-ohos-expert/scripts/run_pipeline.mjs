@@ -144,6 +144,43 @@ const STAGES = [
     gateOf: (j) => (j && typeof j.ok === 'boolean' ? { id: 'enum-dep', open: j.ok } : null),
   },
   {
+    id: 'platform-gate',
+    label: '阶段 4 修复算子 平台门禁补丁',
+    script: 'patch_platform_gate.mjs',
+    timeoutMs: 60_000,
+    // ★ 和 enum-dep 同类：纯 Dart 源码里的确定性缺口，必须在 build 之前补。
+    //   实测 sidekick：lib/main.dart 用 `!(Platform.isWindows||isLinux||isMacOS)` 做整机
+    //   门禁，OHOS 上直接 exit(0)，runApp 永不执行；进程仍被 Ability 托管存活，
+    //   只看进程/截图会误判通过。算子只补"否定式平台白名单 + exit"这一个形态。
+    artifacts: ['platform-gate-patch.json'],
+    argv: (ctx) => ['--project', ctx.projectDir, '--apply'],
+    gateOf: (j) => (j && typeof j.ok === 'boolean' ? { id: 'platform-gate', open: j.ok } : null),
+  },
+  {
+    id: 'platform-os-alias',
+    label: '阶段 4 修复算子 纯 Dart 平台 OS 别名',
+    script: 'patch_platform_os_alias.mjs',
+    timeoutMs: 120_000,
+    // ★ 必须在 build 之前：system_info2 的 getRawKernelArchitecture 按
+    //   Platform.operatingSystem 做白名单，OHOS 直接抛 Unsupported operating system，
+    //   Sidekick 的 Explore 页 provider 进 error 后整页空白。只补调用方点名的函数。
+    artifacts: ['platform-os-alias.json'],
+    argv: (ctx) => ['--project', ctx.projectDir, '--apply'],
+    gateOf: (j) => (j && typeof j.ok === 'boolean' ? { id: 'platform-os-alias', open: j.ok } : null),
+  },
+  {
+    id: 'desktop-window',
+    label: '阶段 4 修复算子 桌面窗口实现',
+    script: 'patch_desktop_window.mjs',
+    timeoutMs: 120_000,
+    // ★ 必须在 build 之前：bitsdojo_window 0.1.6 不认 OHOS，退到只实现 dragAppWindow
+    //   的默认通道类，appWindow 在标题栏 build 时抛 UnimplementedError。fork 内新增的
+    //   Dart 实现复用 window_manager 通道，不注册第二个原生插件。
+    artifacts: ['desktop-window.json'],
+    argv: (ctx) => ['--project', ctx.projectDir, '--apply'],
+    gateOf: (j) => (j && typeof j.ok === 'boolean' ? { id: 'desktop-window', open: j.ok } : null),
+  },
+  {
     id: 'build',
     label: '阶段 4 构建 S1–S8',
     script: 'build.mjs',
@@ -179,8 +216,10 @@ const STAGES = [
     argv: (ctx) => ['--project', ctx.projectDir, '--features', ctx.manifest,
       '--out', ctx.ohosStateDir, '--device', ctx.device, '--apply'],
     // 无功能清单时跳过：E2E 的输入就是功能清单，没有清单就无法执行（不是失败）。
-    enabled: (ctx) => Boolean(ctx.manifest),
-    skipReason: '未提供 --manifest（功能清单），应用内 E2E 无输入',
+    // probeBackend=uitest 的清单把功能测量交给 verify 的外部探针，e2e 不跑：
+    // 两条探针对同一功能点重复测量会互相覆盖 features.json，后跑的赢。
+    enabled: (ctx) => Boolean(ctx.manifest) && ctx.probeBackend !== 'uitest',
+    skipReason: '未提供 --manifest，或清单声明 probeBackend=uitest（由外部探针负责测量）',
     // ok=false 表示有功能点没测到/状态未知；FAIL 仍是有效测量，由 eval 的完备度判定。
     gateOf: (j) => (j && typeof j.ok === 'boolean' ? { id: 'e2e-probe', open: j.ok } : null),
   },
@@ -441,6 +480,9 @@ async function mainFn() {
 
   const ohosStateDir = path.join(projectDir, '.flutter-ohos');
   const manifest = args.manifest ? path.resolve(args.manifest) : null;
+  // 清单可声明 probeBackend=uitest：由 verify 的外部探针提供功能测量，e2e 让位。
+  const manifestDoc = manifest ? await readJson(manifest) : { value: null };
+  const probeBackend = manifestDoc?.value?.probeBackend ?? null;
   const hapArg = args.hap ? path.resolve(args.hap) : null;
   const device = args.device ? String(args.device) : 'ohos-local';
   const keepGoing = args['keep-going'] === true;
@@ -492,6 +534,7 @@ async function mainFn() {
     projectDir,
     ohosStateDir,
     manifest,
+    probeBackend,
     // 只有本轮真的会跑 e2e 时才允许 verify 降级 V10；--only verify 不含 e2e 时
     // 仍按 critical 处理，避免"没测=放行"。
     e2eScheduled: !only || only.includes('e2e'),
@@ -753,7 +796,12 @@ export function pipelineOrderOk(ids) {
  * 三个条件缺一不可：有功能清单、本轮确实会跑 e2e、e2e 在 verify 之后紧接着执行。
  * --only 分段跑（例如只跑 verify）时 e2e 不在计划内 —— 此时降级就是无替代放行。
  */
-export function shouldDeferFeatures({ manifest, e2eScheduled } = {}) {
+export function shouldDeferFeatures({ manifest, e2eScheduled, probeBackend } = {}) {
+  // ★ probeBackend=uitest：功能测量由 verify 的外部 uitest 探针完成，
+  //   e2e 阶段会被跳过（见 STAGES.e2e.enabled）。此时若继续降级 V10，
+  //   等于"两个人都不测"—— V10 非关键 + e2e 跳过 = 功能完备度无人负责。
+  //   因此 uitest 后端必须让 V10 保持 critical，全 SKIP 照常关门。
+  if (probeBackend === 'uitest') return false;
   return Boolean(manifest) && e2eScheduled === true;
 }
 
@@ -1017,11 +1065,12 @@ export async function runPipelineSelfTest() {
 
   // P13 ★ 没有 e2e 接管时不得降级 V10（负向：--only verify 也降级即红）
   {
-    push('P13', 'V10 降级必须同时满足有清单 + 本轮跑 e2e（负向：只跑 verify 也降级即红）',
+    push('P13', 'V10 降级必须同时满足有清单 + 本轮跑 e2e + 非 uitest 后端（负向：只跑 verify 或 uitest 后端也降级即红）',
       shouldDeferFeatures({ manifest: 'm.json', e2eScheduled: true }) === true
       && shouldDeferFeatures({ manifest: 'm.json', e2eScheduled: false }) === false
-      && shouldDeferFeatures({ manifest: null, e2eScheduled: true }) === false,
-      'true/false/false');
+      && shouldDeferFeatures({ manifest: null, e2eScheduled: true }) === false
+      && shouldDeferFeatures({ manifest: 'm.json', e2eScheduled: true, probeBackend: 'uitest' }) === false,
+      'true/false/false/uitest=false');
   }
 
   // P14 ★ 工具链版本必须进账本，且解析不出来时给 null 而不是空串/猜测

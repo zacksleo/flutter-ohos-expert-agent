@@ -1,0 +1,85 @@
+{
+  "schema": "flutter-ohos-expert/provenance@1",
+  "updatedAt": "2026-11-26T05:29:22.047Z",
+  "written": [
+    {
+      "path": "pubspec.yaml",
+      "by": "patch_ohos/t0-ohos-deps",
+      "reason": "注入 5 个 T0 ohos 依赖",
+      "allowedAdds": [
+        "  url_launcher_ohos: 6.3.0",
+        "  shared_preferences_ohos: 2.2.0",
+        "  path_provider_ohos: 2.2.1",
+        "  open_file_ohos: 1.0.0",
+        "  file_selector_ohos: 0.5.0+2"
+      ],
+      "at": "2026-11-26T05:10:40.602Z"
+    },
+    {
+      "path": "test/widget_test.dart",
+      "by": "patch_ohos/flutter-create",
+      "reason": "flutter create 补默认脚手架文件",
+      "sha256": "9aee85c005e4b2213263f22bb6edbb7b3bd06d5115aac123e6dcafe0b7acb693",
+      "at": "2026-11-26T05:10:56.335Z"
+    },
+    {
+      "phase": "patch-enum-dep",
+      "path": "/tmp/cand/p7/app/pubspec_overrides.yaml",
+      "firstSeenAt": "2026-11-26T05:10:58.256Z",
+      "lastSeenAt": "2026-11-26T05:29:21.050Z"
+    },
+    {
+      "phase": "patch-enum-dep",
+      "path": "/tmp/cand/p7/app/.flutter-ohos/forks/cupertino_ui/.enum-patch.json",
+      "firstSeenAt": "2026-11-26T05:10:58.256Z",
+      "lastSeenAt": "2026-11-26T05:29:21.050Z"
+    },
+    {
+      "phase": "patch-enum-dep",
+      "path": "/tmp/cand/p7/app/.flutter-ohos/forks/material_ui/.enum-patch.json",
+      "firstSeenAt": "2026-11-26T05:10:58.256Z",
+      "lastSeenAt": "2026-11-26T05:29:21.050Z"
+    },
+    {
+      "path": "lib/main.dart",
+      "by": "patch_platform_gate",
+      "sha256": "7274a4e156060ff165634d2558c85eec90b3cf0318b0e9213bcc831188ff86bf",
+      "at": "2026-11-26T05:10:58.621Z"
+    },
+    {
+      "path": ".flutter-ohos/platform-gate-patch.json",
+      "by": "patch_platform_gate",
+      "at": "2026-11-26T05:10:58.621Z"
+    },
+    {
+      "phase": "patch_platform_os_alias",
+      "path": ".flutter-ohos/forks/system_info2/lib/src/platform/kernel.dart",
+      "firstSeenAt": "2026-11-26T05:10:58.955Z",
+      "lastSeenAt": "2026-11-26T05:29:21.717Z"
+    },
+    {
+      "phase": "patch_platform_os_alias",
+      "path": "pubspec_overrides.yaml",
+      "firstSeenAt": "2026-11-26T05:10:58.955Z",
+      "lastSeenAt": "2026-11-26T05:29:21.717Z"
+    },
+    {
+      "phase": "patch_desktop_window",
+      "path": ".flutter-ohos/forks/bitsdojo_window/lib/src/app_window.dart",
+      "firstSeenAt": "2026-11-26T05:10:59.318Z",
+      "lastSeenAt": "2026-11-26T05:29:22.047Z"
+    },
+    {
+      "phase": "patch_desktop_window",
+      "path": ".flutter-ohos/forks/bitsdojo_window/lib/src/ohos_window.dart",
+      "firstSeenAt": "2026-11-26T05:10:59.318Z",
+      "lastSeenAt": "2026-11-26T05:29:22.047Z"
+    },
+    {
+      "phase": "patch_desktop_window",
+      "path": "pubspec_overrides.yaml",
+      "firstSeenAt": "2026-11-26T05:10:59.318Z",
+      "lastSeenAt": "2026-11-26T05:29:22.047Z"
+    }
+  ]
+}

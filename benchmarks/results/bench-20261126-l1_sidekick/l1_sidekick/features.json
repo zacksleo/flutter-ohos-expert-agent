@@ -1,0 +1,157 @@
+{
+  "schema": "flutter-ohos-expert/features@2",
+  "generatedAt": "2026-11-26T05:31:51.578Z",
+  "source": "外部探针（uitest 控件树 + 坐标注入；非应用 [E2E] 自报）",
+  "total": 9,
+  "passed": 9,
+  "failed": 0,
+  "unsupported": 0,
+  "skipped": 0,
+  "dismissTrail": [
+    "click(Ignore,1760,1301) rc=0"
+  ],
+  "features": [
+    {
+      "id": "F01",
+      "name": "冷启动进入主界面（Sidekick 标题 + 导航三栏同时在场）",
+      "category": "launch",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 5007,
+      "detail": "ok",
+      "steps": [
+        "blocker: click(Ignore,1760,1301) rc=0",
+        "goHome=true",
+        "click(797,718) rc=0",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F02",
+      "name": "标题栏渲染应用名与版本号",
+      "category": "launch",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 5043,
+      "detail": "ok",
+      "steps": [
+        "blocker: click(Ignore,1760,1301) rc=0",
+        "goHome=true",
+        "click(797,718) rc=0",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F03",
+      "name": "Projects 页空状态文案（未添加项目提示）",
+      "category": "content",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 5031,
+      "detail": "ok",
+      "steps": [
+        "blocker: click(Ignore,1760,1301) rc=0",
+        "goHome=true",
+        "click(797,795) rc=0",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F04",
+      "name": "Projects 工具栏三按钮（FVM Only / Refresh / Add Project）",
+      "category": "content",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 4962,
+      "detail": "ok",
+      "steps": [
+        "blocker: click(Ignore,1760,1301) rc=0",
+        "goHome=true",
+        "click(797,795) rc=0",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F05",
+      "name": "Explore 页非空白（Releases 与 Master 通道同时渲染）",
+      "category": "launch",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 5018,
+      "detail": "ok",
+      "steps": [
+        "blocker: click(Ignore,1760,1301) rc=0",
+        "goHome=true",
+        "click(797,872) rc=0",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F06",
+      "name": "Explore 页版本区块在场（Versions 选版本按钮）",
+      "category": "content",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 5045,
+      "detail": "ok",
+      "steps": [
+        "blocker: click(Ignore,1760,1301) rc=0",
+        "goHome=true",
+        "click(797,872) rc=0",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F07",
+      "name": "Explore 切回 Dashboard 后 Releases 内容退出",
+      "category": "navigation",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 8656,
+      "detail": "ok",
+      "steps": [
+        "blocker: click(Ignore,1760,1301) rc=0",
+        "goHome=true",
+        "click(797,872) rc=0",
+        "assert: 断言满足",
+        "click(797,718) rc=0",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F08",
+      "name": "Projects → Explore → Projects 往返内容保持",
+      "category": "navigation",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 12369,
+      "detail": "ok",
+      "steps": [
+        "blocker: click(Ignore,1760,1301) rc=0",
+        "goHome=true",
+        "click(797,795) rc=0",
+        "assert: 断言满足",
+        "click(797,872) rc=0",
+        "assert: 断言满足",
+        "click(797,795) rc=0",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F09",
+      "name": "Projects 页点击 Refresh 后空状态不变（交互不崩）",
+      "category": "interaction",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 7575,
+      "detail": "ok",
+      "steps": [
+        "blocker: click(Ignore,1760,1301) rc=0",
+        "goHome=true",
+        "click(797,795) rc=0",
+        "click(1716,716) rc=0",
+        "assert: 断言满足"
+      ]
+    }
+  ]
+}

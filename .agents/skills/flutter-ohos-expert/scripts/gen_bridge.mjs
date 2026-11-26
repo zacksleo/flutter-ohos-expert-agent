@@ -2030,20 +2030,44 @@ export function patchPubspec(text, { pluginClass, packageName, protocol = null }
   const lines = text.split(/\r?\n/);
   const indentOf = (s) => s.match(/^\s*/)[0].length;
 
-  // ── 1) 定位 platforms 段 ──
-  let platformsIndent = -1;
-  let platformsStart = -1;
-  for (let i = 0; i < lines.length; i += 1) {
-    if (/^\s*platforms\s*:/.test(lines[i])) {
-      platformsIndent = indentOf(lines[i]);
-      platformsStart = i;
-      break;
+  // ── 1) 定位 flutter.plugin.platforms 段（必须逐层限定，不能只找 platforms:）──
+  //
+  // ★ P-211：只按 `^\s*platforms\s*:` 找第一个命中，会把 ohos 块写进 pub.dev
+  //   的**顶层 platforms 元数据**（`platforms:\n  linux:\n  macos:`），而不是
+  //   `flutter.plugin.platforms`。实测 window_manager 0.5.2 就有顶层 platforms，
+  //   补丁后 pubspec 里多了一个顶层 `ohos:` —— 语法合法、flutter 工具完全不认，
+  //   于是插件不入 GeneratedPluginRegistrant → 运行时仍 MissingPluginException。
+  //   所以必须 flutter: → plugin: → platforms: 三层定位。
+  const subtreeEndOf = (start) => {
+    const base = indentOf(lines[start]);
+    for (let i = start + 1; i < lines.length; i += 1) {
+      if (lines[i].trim() === '') continue;
+      if (indentOf(lines[i]) <= base) return i;
     }
-  }
+    return lines.length;
+  };
+  const findChildKey = (parentIdx, key) => {
+    if (parentIdx < 0) return -1;
+    const parentIndent = indentOf(lines[parentIdx]);
+    const end = subtreeEndOf(parentIdx);
+    for (let i = parentIdx + 1; i < end; i += 1) {
+      const line = lines[i];
+      if (line.trim() === '') continue;
+      if (indentOf(line) <= parentIndent) break;
+      const m = line.match(/^(\s*)([A-Za-z0-9_.-]+)\s*:/);
+      if (m && m[2] === key) return i;
+    }
+    return -1;
+  };
+  const flutterIdx = lines.findIndex((l) => /^flutter\s*:(?:\s*#.*)?$/.test(l));
+  const pluginIdx = flutterIdx >= 0 ? findChildKey(flutterIdx, 'plugin') : -1;
+  const platformsStart = pluginIdx >= 0 ? findChildKey(pluginIdx, 'platforms') : -1;
   if (platformsStart < 0) {
-    // 没有 platforms 段说明这压根不是插件包（或是模板还没长出来），不改。
+    // 没有 flutter.plugin.platforms 段说明这压根不是通道插件包（或是模板还没长出来），不改。
+    // 顶层 platforms:（pub.dev 元数据）不算数 —— 写进去工具链不认（P-211）。
     return { text, inserted: false, alreadyPresent: false, reason: '无 flutter.plugin.platforms 段' };
   }
+  const platformsIndent = indentOf(lines[platformsStart]);
 
   // ── 2) platforms 段边界 ──
   let platformsEnd = lines.length;
@@ -3188,6 +3212,64 @@ class DynamicColorPlugin {
     }
     bad += provCases.filter((c) => !c.pass).length;
 
+    // ── PUB：pubspec 平台段定位（P-211 回归锁）──
+    // 实测 window_manager 0.5.2：顶层 platforms:（pub.dev 元数据）先于
+    // flutter.plugin.platforms 出现；旧实现只找第一个 platforms:，ohos 块被写进顶层，
+    // flutter 工具不认 → 插件不入注册表 → 运行时 MissingPluginException。
+    const pubCases = [];
+    {
+      const wm = 'name: wm\nversion: 1.0.0\nplatforms:\n  linux:\n  windows:\n\ntopics:\n  - x\n\nflutter:\n  plugin:\n    platforms:\n      linux:\n        pluginClass: W\n      windows:\n        pluginClass: W\n';
+      const r = patchPubspec(wm, { pluginClass: 'WindowManagerPlugin', packageName: 'com.example.wm' });
+      pubCases.push({
+        id: 'PUB1',
+        name: '正向：flutter.plugin.platforms 下生成 ohos 段（package+pluginClass）',
+        pass: r.inserted
+          && /flutter:\n  plugin:\n    platforms:\n      ohos:\n        package: com\.example\.wm\n        pluginClass: WindowManagerPlugin\n/.test(r.text)
+          && (r.text.match(/^      ohos:/gm) ?? []).length === 1,
+        got: r.text,
+      });
+      const head = r.text.slice(0, r.text.indexOf('\nflutter:\n'));
+      pubCases.push({
+        id: 'PUB2',
+        name: '反证：顶层 platforms:（pub.dev 元数据）一个字节都不许改（P-211）',
+        pass: head === wm.slice(0, wm.indexOf('\nflutter:\n')),
+        got: head,
+      });
+      const r2 = patchPubspec(r.text, { pluginClass: 'WindowManagerPlugin', packageName: 'com.example.wm' });
+      pubCases.push({
+        id: 'PUB3',
+        name: '幂等：再跑一次文本逐字节不变',
+        pass: r2.text === r.text && r2.alreadyPresent,
+        got: `equal=${r2.text === r.text} alreadyPresent=${r2.alreadyPresent}`,
+      });
+      const r3 = patchPubspec(r.text, { pluginClass: 'RenamedPlugin', packageName: 'com.example.wm' });
+      pubCases.push({
+        id: 'PUB4',
+        name: '原地更新已有 ohos 段的 pluginClass（不追加第二个 ohos）',
+        pass: r3.replaced && r3.dropped === 0
+          && (r3.text.match(/^      ohos:/gm) ?? []).length === 1
+          && r3.text.includes('pluginClass: RenamedPlugin'),
+        got: `replaced=${r3.replaced} dropped=${r3.dropped}`,
+      });
+      const pure = 'name: pure\nversion: 1.0.0\n\nplatforms:\n  linux:\n  windows:\n';
+      const rp = patchPubspec(pure, { pluginClass: 'X', packageName: 'y' });
+      pubCases.push({
+        id: 'PUB5',
+        name: '反证：没有 flutter.plugin.platforms 的纯 Dart 包不得写入顶层 platforms',
+        pass: !rp.inserted && rp.text === pure,
+        got: `inserted=${rp.inserted}`,
+      });
+      const ffi = 'name: f\nflutter:\n  plugin:\n    platforms:\n      ohos:\n        pluginClass: Legacy\n      android:\n        ffiPlugin: true\n';
+      const rf = patchPubspec(ffi, { pluginClass: 'Ignored', packageName: 'ignored', protocol: 'ffi' });
+      pubCases.push({
+        id: 'PUB6',
+        name: '反证：FFI 只写 ffiPlugin，不写 package/pluginClass',
+        pass: rf.text.includes('ffiPlugin: true') && !rf.text.includes('pluginClass:') && !rf.text.includes('package:'),
+        got: rf.text,
+      });
+    }
+    bad += pubCases.filter((c) => !c.pass).length;
+
     // ★★ assertions 必须统计**所有能让自检判红的检查**，不能只报锚表条数。
     //
     //   此前 `assertions: results.length` 只数锚表（35），而 bind/variant/code/surface
@@ -3199,7 +3281,7 @@ class DynamicColorPlugin {
     const allChecks = results.length
       + bindCases.length + variantCases.length + codeCases.length + surfaceCases.length
       + runtimeCases.length
-      + pathCases.length + provCases.length;
+      + pathCases.length + provCases.length + pubCases.length;
 
     await emit({
       schema: 'flutter-ohos-expert/gen-bridge-selftest@1',
@@ -3216,6 +3298,7 @@ class DynamicColorPlugin {
         runtime: runtimeCases.length,
         path: pathCases.length,
         provenance: provCases.length,
+        pubspec: pubCases.length,
       },
       failed: bad,
       // 失败的必须一眼看到 —— 锚表写错会让整个映射层变成噪音源
@@ -3256,6 +3339,11 @@ class DynamicColorPlugin {
         pass: provCases.filter((c) => c.pass).length,
         total: provCases.length,
         failures: provCases.filter((c) => !c.pass),
+      },
+      pubspecSelfTest: {
+        pass: pubCases.filter((c) => c.pass).length,
+        total: pubCases.length,
+        failures: pubCases.filter((c) => !c.pass),
       },
       results,
     }, { exitCode: (bad === 0 && bindCases.every((c) => c.pass)) ? 0 : 2 });

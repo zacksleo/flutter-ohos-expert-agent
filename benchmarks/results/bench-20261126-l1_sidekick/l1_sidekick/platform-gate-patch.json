@@ -1,0 +1,18 @@
+{
+  "schema": "flutter-ohos-expert/patch-platform-gate@1",
+  "generatedAt": "2026-11-26T05:29:21.407Z",
+  "scannedFiles": 129,
+  "changedFiles": 0,
+  "insertions": 0,
+  "alreadyApplied": true,
+  "skipped": [
+    {
+      "file": "lib/main.dart",
+      "line": 52,
+      "form": "negated-disjunction",
+      "reason": "already-ohos",
+      "condition": "!(Platform.isWindows || Platform.isLinux || Platform.isMacOS || Platform.isOhos)"
+    }
+  ],
+  "files": []
+}

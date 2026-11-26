@@ -1,0 +1,277 @@
+{
+  "schema": "flutter-ohos-expert/feature-manifest@1",
+  "project": "l1_sidekick",
+  "description": "l1_sidekick（Sidekick 1.1.2，Flutter 桌面工具）在 HarmonyOS PC / API 26 上的功能清单。文本取自真机 uitest dumpLayout（Dashboard/Projects/Explore 三页）与应用内 WidgetTester 复核。首启兼容性检查页（缺 Git）由 dismissButtons 的 Ignore 走应用自身流程跳过，不改业务代码。",
+  "homeTexts": [
+    "Dashboard",
+    "Projects",
+    "Explore"
+  ],
+  "dismissButtons": [
+    "Ignore"
+  ],
+  "features": [
+    {
+      "id": "F01",
+      "name": "冷启动进入主界面（Sidekick 标题 + 导航三栏同时在场）",
+      "category": "launch",
+      "steps": [
+        {
+          "action": "click",
+          "locator": {
+            "textContains": "Dashboard",
+            "position": "topLeft"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "Sidekick",
+              "Dashboard",
+              "Projects",
+              "Explore"
+            ],
+            "nodeCountMin": 30
+          }
+        }
+      ]
+    },
+    {
+      "id": "F02",
+      "name": "标题栏渲染应用名与版本号",
+      "category": "launch",
+      "steps": [
+        {
+          "action": "click",
+          "locator": {
+            "textContains": "Dashboard",
+            "position": "topLeft"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "Sidekick",
+              "1.1.2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F03",
+      "name": "Projects 页空状态文案（未添加项目提示）",
+      "category": "content",
+      "steps": [
+        {
+          "action": "click",
+          "locator": {
+            "textContains": "Projects",
+            "position": "topLeft"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textContains": "No Flutter projects have been added yet.",
+            "nodeCountMin": 25
+          }
+        }
+      ]
+    },
+    {
+      "id": "F04",
+      "name": "Projects 工具栏三按钮（FVM Only / Refresh / Add Project）",
+      "category": "content",
+      "steps": [
+        {
+          "action": "click",
+          "locator": {
+            "textContains": "Projects",
+            "position": "topLeft"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "FVM Only",
+              "Refresh",
+              "Add Project"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F05",
+      "name": "Explore 页非空白（Releases 与 Master 通道同时渲染）",
+      "category": "launch",
+      "steps": [
+        {
+          "action": "click",
+          "locator": {
+            "textContains": "Explore",
+            "position": "topLeft"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "Releases",
+              "Master"
+            ],
+            "textContains": "tip-of-tree",
+            "nodeCountMin": 30
+          }
+        }
+      ]
+    },
+    {
+      "id": "F06",
+      "name": "Explore 页版本区块在场（Versions 选版本按钮）",
+      "category": "content",
+      "steps": [
+        {
+          "action": "click",
+          "locator": {
+            "textContains": "Explore",
+            "position": "topLeft"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textContains": "Versions"
+          }
+        }
+      ]
+    },
+    {
+      "id": "F07",
+      "name": "Explore 切回 Dashboard 后 Releases 内容退出",
+      "category": "navigation",
+      "steps": [
+        {
+          "action": "click",
+          "locator": {
+            "textContains": "Explore",
+            "position": "topLeft"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "Releases"
+            ]
+          }
+        },
+        {
+          "action": "click",
+          "locator": {
+            "textContains": "Dashboard",
+            "position": "topLeft"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "Dashboard",
+              "Projects",
+              "Explore"
+            ],
+            "textNotExists": [
+              "Releases"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F08",
+      "name": "Projects → Explore → Projects 往返内容保持",
+      "category": "navigation",
+      "steps": [
+        {
+          "action": "click",
+          "locator": {
+            "textContains": "Projects",
+            "position": "topLeft"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textContains": "No Flutter projects"
+          }
+        },
+        {
+          "action": "click",
+          "locator": {
+            "textContains": "Explore",
+            "position": "topLeft"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textContains": "tip-of-tree"
+          }
+        },
+        {
+          "action": "click",
+          "locator": {
+            "textContains": "Projects",
+            "position": "topLeft"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textContains": "No Flutter projects"
+          }
+        }
+      ]
+    },
+    {
+      "id": "F09",
+      "name": "Projects 页点击 Refresh 后空状态不变（交互不崩）",
+      "category": "interaction",
+      "steps": [
+        {
+          "action": "click",
+          "locator": {
+            "textContains": "Projects",
+            "position": "topLeft"
+          }
+        },
+        {
+          "action": "click",
+          "locator": {
+            "text": "Refresh"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textContains": "No Flutter projects have been added yet.",
+            "nodeCountMin": 25
+          }
+        }
+      ]
+    }
+  ],
+  "probeBackend": "uitest",
+  "home": {
+    "textExists": [
+      "Dashboard",
+      "Projects",
+      "Explore"
+    ]
+  }
+}

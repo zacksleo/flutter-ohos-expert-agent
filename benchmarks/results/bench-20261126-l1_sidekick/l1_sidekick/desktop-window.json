@@ -1,0 +1,42 @@
+{
+  "schema": "flutter-ohos-expert/patch-desktop-window@1",
+  "ok": true,
+  "dryRun": false,
+  "project": "/tmp/cand/p7/app",
+  "packages": [
+    {
+      "package": "bitsdojo_window",
+      "ok": true,
+      "evidence": {
+        "package": "bitsdojo_window",
+        "status": "patchable",
+        "version": "0.1.6",
+        "resolvedFrom": "upstream:pub-cache:pub.dev",
+        "file": "lib/src/app_window.dart",
+        "generated": "lib/src/ohos_window.dart",
+        "reason": null,
+        "patch": {
+          "import": "import 'ohos_window.dart';",
+          "branchAfter": "Platform.isLinux",
+          "branch": "else if (Platform.isOhos) { BitsdojoWindowPlatform.instance = BitsdojoWindowOhos(); }"
+        },
+        "sha256": {
+          "before": "f98a1437958e8d6651080ed8c88d3e1b12f6eb5d279cfc3829b2cf741c765650",
+          "after": "71215e52a0188cc91b4f8f89312930898f8b07054dee0fca719ec8f4fec73bd9"
+        },
+        "fork": ".flutter-ohos/forks/bitsdojo_window",
+        "overridesAction": "unchanged",
+        "upstreamOverridesAdded": []
+      },
+      "fork": ".flutter-ohos/forks/bitsdojo_window"
+    }
+  ],
+  "summary": {
+    "total": 1,
+    "patchable": 1,
+    "alreadyPatched": 0,
+    "notPresent": 0,
+    "failed": 0
+  },
+  "note": "fork 已写入 .flutter-ohos/forks/bitsdojo_window，复用 window_manager 通道"
+}

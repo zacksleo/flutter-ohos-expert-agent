@@ -1,0 +1,51 @@
+{
+  "schema": "flutter-ohos-expert/adapter-asset@1",
+  "package": "flutter_acrylic",
+  "version": "1.1.4",
+  "kind": "ohos-bridge",
+  "capability": "flutter_acrylic",
+  "pluginPlatforms": {
+    "ohos": {
+      "package": "com.alexmercerind.flutter_acrylic",
+      "pluginClass": "FlutterAcrylicPlugin"
+    }
+  },
+  "files": [
+    {
+      "path": "ohos/build-profile.json5",
+      "sha256": "2fce80329ac6b6f805f8fd9640031fb67739de2e4e7362c0816e870cdfe189d3",
+      "bytes": 109
+    },
+    {
+      "path": "ohos/hvigorfile.ts",
+      "sha256": "92ff4d030c41710517bfc5188f9d64d431cd747129032084da3c892d19e359ce",
+      "bytes": 160
+    },
+    {
+      "path": "ohos/index.ets",
+      "sha256": "9867bee6ded0d347d4685ba7525efef2c41ec58561a3841cc89ab1d1a717ae4d",
+      "bytes": 127
+    },
+    {
+      "path": "ohos/oh-package.json5",
+      "sha256": "37191c7a5eb22436a62b04a6e32278bc2b16a5dda675e136375cadaefb004a59",
+      "bytes": 350
+    },
+    {
+      "path": "ohos/src/main/ets/components/plugin/FlutterAcrylicPlugin.ets",
+      "sha256": "9753070b78cbe35d4cadc062308af7fad9e194ff9d45e4712fda29173cce395d",
+      "bytes": 3706
+    },
+    {
+      "path": "ohos/src/main/module.json5",
+      "sha256": "9e061f5519d9515960ee95c8883f7f00245d371b5c721943cc7dea051cdfa268",
+      "bytes": 131
+    }
+  ],
+  "notes": "Initialize 成功应答保证 runApp 前不抛 MissingPluginException；Mica/Acrylic 无系统能力，显式 no-op；全屏走 @ohos.window",
+  "verified": {
+    "device": "HarmonyOS 7.0.0.109 (API 26) ohos-arm64",
+    "verifiedAt": "2026-11-26",
+    "evidence": "2026-11-26 真机 HarmonyOS 7.0.0.109 / API 26：l1_sidekick 冷启不阻塞首帧，同一清单 9 PASS / 0 FAIL；GeneratedPluginRegistrant.ets:25 为 new FlutterAcrylicPlugin()；仅背景色与装饰可见性经实测，模糊效果未验证"
+  }
+}

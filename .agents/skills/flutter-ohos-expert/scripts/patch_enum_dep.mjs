@@ -43,7 +43,7 @@ import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/pr
 import { tmpdir } from 'node:os';
 import { existsSync } from 'node:fs';
 import {
-  emit, main, parseArgs, readJson, readText, recordProvenance, writeJson, isFile, sha1,
+  emit, main, parseArgs, readJson, readText, recordProvenance, writeJson, isFile, isCliEntry, sha1,
 } from './shared/utils.mjs';
 
 const SCHEMA = 'flutter-ohos-expert/patch-enum-dep@1';
@@ -71,8 +71,10 @@ const FORK_COPY = ['lib', 'shaders', 'assets', 'fonts', 'pubspec.yaml', 'LICENSE
 export const ENUM_BLOCKERS = [
   {
     name: 'material_ui',
-    brokenFrom: '1.10.0',
-    evidence: 'flutter build bundle → 66 处 TargetPlatform 穷尽 switch 报错（material_ui 1.10.0/1.11.1 均复现，1.10.0 降级不是解法）',
+    // 从 1.0.0 起就没有 ohos 分支：1.5.0（sidekick 实测 6 处）与 1.10.0/1.11.1（66 处）都中招，
+    // 说明这不是"某版本回归"，而是整条版本线都缺；brokenFrom 必须取首版，否则低版本会被漏放。
+    brokenFrom: '1.0.0',
+    evidence: 'flutter build hap → material_ui 1.5.0 报 6 处 TargetPlatform 穷尽 switch（sidekick 2026-11-26）；material_ui 1.10.0/1.11.1 报 66 处；降级不是解法',
   },
   {
     name: 'cupertino_ui',
@@ -200,6 +202,94 @@ export function readExistingPathOverride(text, name) {
     return { found: true, path: p, blockStart: i, blockEnd };
   }
   return { found: false };
+}
+
+/**
+ * 从 `pubspec.yaml` 文本里取出顶层 `dependency_overrides` 段，按包名切成文本块。
+ *
+ * ★ 为什么必须这么做（实测根因，不是推测）：
+ *   pub 的 `pubspec_overrides.yaml` **整体替换**（不是合并）pubspec.yaml 的
+ *   `dependency_overrides`。pub 自己的测试用例名字就叫
+ *   "pubspec_overrides.yaml shadows overrides from pubspec.yaml"。
+ *   于是本算子只写一条 `material_ui: path:` 时，工程里原有的
+ *   `dependency_overrides: {intl: ^0.20.2}` 会一起失效 —— 实测 sidekick 项目：
+ *   `fvm ^4.3.1 → dart_console ^1.2.0 → intl ^0.18.0` 与直接依赖 `intl ^0.20.3`
+ *   立刻求解冲突，`flutter pub get` 失败，整个基准判 build 不通过。
+ *   工程能解出来的前提恰恰是它自己的那条 intl override，被我们静默抹掉了。
+ *
+ * 返回 Map<包名, 原始行数组>（含该键上方的注释行），顺序与源文件一致。
+ */
+export function upstreamOverrideBlocks(pubspecText) {
+  const lines = String(pubspecText ?? '').split(/\r?\n/);
+  const start = lines.findIndex((l) => /^dependency_overrides:[ \t]*(#.*)?$/.test(l));
+  if (start < 0) return new Map();
+  let end = lines.length;
+  for (let i = start + 1; i < lines.length; i += 1) {
+    const t = lines[i].trim();
+    if (t !== '' && !t.startsWith('#') && !/^[ \t]/.test(lines[i])) { end = i; break; }
+  }
+  const indentOf = (l) => l.match(/^[ \t]*/)[0].length;
+  // 一级子键的缩进取段内首个非空非注释行的缩进（标准是 2，但别写死）
+  let baseIndent = null;
+  for (let i = start + 1; i < end; i += 1) {
+    const t = lines[i].trim();
+    if (t === '' || t.startsWith('#')) continue;
+    baseIndent = indentOf(lines[i]);
+    break;
+  }
+  const blocks = new Map();
+  if (baseIndent == null) return blocks;
+  let key = null;
+  let pending = [];
+  for (let i = start + 1; i < end; i += 1) {
+    const line = lines[i];
+    const t = line.trim();
+    if (t === '') continue;
+    // 注释行挂到**下一个**键上（它描述的是下面那条 override），不挂在已开头的块尾
+    if (t.startsWith('#')) { pending.push(line); continue; }
+    const indent = indentOf(line);
+    const m = indent === baseIndent ? line.match(/^[ \t]*([A-Za-z0-9_]+):/) : null;
+    if (m) {
+      key = m[1];
+      blocks.set(key, [...pending, line]);
+      pending = [];
+      continue;
+    }
+    if (key) blocks.get(key).push(line);
+  }
+  return blocks;
+}
+
+/**
+ * 把 pubspec.yaml 的 `dependency_overrides` 补进 `pubspec_overrides.yaml`（纯函数）。
+ *
+ * 语义：overrides 文件里**已有的键不覆盖**（调用方/用户显式写入的优先），
+ * 只补 pubspec.yaml 里有、overrides 文件里缺的键；同输入两次调用逐字节相同。
+ * 返回 { text, added }，added 是补进去的包名列表（空数组 = 无需改动）。
+ */
+export function mergeUpstreamOverrides(yamlText, pubspecText) {
+  const text = String(yamlText ?? '');
+  const blocks = upstreamOverrideBlocks(pubspecText);
+  if (!blocks.size) return { text, added: [] };
+  const sec = findOverridesSection(text);
+  const existing = new Set();
+  if (sec.start >= 0) {
+    for (let i = sec.start + 1; i < sec.end; i += 1) {
+      const m = sec.lines[i].match(/^[ \t]+([A-Za-z0-9_]+):/);
+      if (m) existing.add(m[1]);
+    }
+  }
+  const added = [...blocks.keys()].filter((k) => !existing.has(k));
+  if (!added.length) return { text, added: [] };
+  const blockLines = added.flatMap((k) => blocks.get(k));
+  if (sec.start < 0) {
+    const head = text.length === 0 ? '' : (text.endsWith('\n') ? '\n' : '\n\n');
+    return { text: `${text}${head}dependency_overrides:\n${blockLines.join('\n')}\n`, added };
+  }
+  let insertAt = sec.end;
+  while (insertAt > sec.start + 1 && sec.lines[insertAt - 1].trim() === '') insertAt -= 1;
+  const next = [...sec.lines.slice(0, insertAt), ...blockLines, ...sec.lines.slice(insertAt)];
+  return { text: next.join('\n'), added };
 }
 
 /**
@@ -416,6 +506,14 @@ export async function runApply({ projectDir, include = [], projectLib = false })
 
   const overridesPath = path.join(projectDir, OVERRIDES_FILE);
   let yaml = existsSync(overridesPath) ? await readText(overridesPath) : '';
+  // ★ P-208：pubspec_overrides.yaml 整体替换 pubspec.yaml 的 dependency_overrides。
+  //   不把工程原有的 override 抄过去，就等于静默删掉它们（实测 sidekick 的 intl
+  //   override 一消失，fvm/intl 立刻求解冲突）。
+  const pubspecPath = path.join(projectDir, 'pubspec.yaml');
+  const merged = existsSync(pubspecPath)
+    ? mergeUpstreamOverrides(yaml, await readText(pubspecPath))
+    : { text: yaml, added: [] };
+  yaml = merged.text;
   const applied = [];
   for (const pkg of targets) {
     const { relPath, manifest, reused } = await applyToPackage({ projectDir, pkg, includeList: include });
@@ -432,7 +530,7 @@ export async function runApply({ projectDir, include = [], projectLib = false })
     ]);
   }
   const project = projectLib ? await applyProjectLib(projectDir) : null;
-  return { applied, overridesPath, targets, project };
+  return { applied, overridesPath, targets, project, overridesMerged: merged.added };
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -467,7 +565,8 @@ export async function runSelfTest() {
   check('局部性（负向）：不含 TargetPlatform 的 switch 一个字节不动', r4.text === unrelated && r4.counts.caseInserted === 0, JSON.stringify(r4.counts));
 
   check('版本闸门：1.10.0 达 brokenFrom 判受害（降级不是解法）', isEnumBlocked('material_ui', '1.10.0') === true, 'material_ui@1.10.0');
-  check('版本闸门（负向）：1.9.x 未达 brokenFrom 不判受害', isEnumBlocked('material_ui', '1.9.2') === false, 'material_ui@1.9.2');
+  check('版本闸门：1.5.0 也判受害（真机实测 6 处，低版本不是安全区）', isEnumBlocked('material_ui', '1.5.0') === true, 'material_ui@1.5.0');
+  check('版本闸门（负向）：未登记包任意版本都不判受害', isEnumBlocked('cupertino_ui_x', '1.0.0') === false, 'cupertino_ui_x@1.0.0');
   check('版本闸门：1.11.0/1.11.1 判受害', isEnumBlocked('material_ui', '1.11.0') && isEnumBlocked('material_ui', '1.11.1'), 'material_ui@1.11.1');
   check('版本闸门（负向）：未登记包不判受害', isEnumBlocked('flutter_riverpod', '3.5.0') === false, 'flutter_riverpod@3.5.0');
   check('版本比较：1.9.0 < 1.11.0（字符串比较会判反）', compareVersions('1.9.0', '1.11.0') === -1, '1.9.0 vs 1.11.0');
@@ -483,6 +582,61 @@ export async function runSelfTest() {
   const appended = applyPathOverride(empty.text, 'cupertino_ui', '.flutter-ohos/forks/cupertino_ui');
   check('overrides 追加：第二个包进同一段', appended.action === 'inserted'
     && (appended.text.match(/^ {2}\w+:/gm) ?? []).length === 2, appended.text.replace(/\n/g, '\\n'));
+
+  // ── P-208：pubspec_overrides.yaml 整体替换 pubspec.yaml 的 dependency_overrides ──
+  {
+    const pubspec = [
+      'name: sidekick',
+      'dependencies:',
+      '  intl: ^0.20.3',
+      'dependency_overrides:',
+      '  cli_util: ^0.4.0',
+      '  # fvm 的 dart_console 只要 intl ^0.18.0，但只用 DateFormat',
+      '  intl: ^0.20.2',
+      '',
+      'sidekick:',
+      '  banner: ""',
+      '',
+    ].join('\n');
+    const blocks = upstreamOverrideBlocks(pubspec);
+    check('P-208 正向：从 pubspec.yaml 取出一级键（含上方注释），不越过段落边界',
+      blocks.size === 2 && blocks.has('cli_util') && blocks.has('intl')
+      && blocks.get('intl').some((l) => l.includes('dart_console'))
+      && !JSON.stringify([...blocks.values()]).includes('banner'),
+      JSON.stringify([...blocks.keys()]));
+
+    const first = mergeUpstreamOverrides('', pubspec);
+    check('P-208 正向：空 overrides 文件补出 dependency_overrides 全段（顺序与源一致）',
+      first.added.join(',') === 'cli_util,intl'
+      && /^dependency_overrides:\n {2}cli_util: \^0\.4\.0\n/m.test(first.text)
+      && first.text.includes('  intl: ^0.20.2'),
+      first.added.join(','));
+
+    const withFork = applyPathOverride(first.text, 'material_ui', '.flutter-ohos/forks/material_ui').text;
+    const second = mergeUpstreamOverrides(withFork, pubspec);
+    check('P-208 幂等（负向）：已有全部键时不再追加、逐字节不变',
+      second.added.length === 0 && second.text === withFork, JSON.stringify(second.added));
+
+    const forkFirst = applyPathOverride('', 'material_ui', '.flutter-ohos/forks/material_ui').text;
+    const mergedIntoFork = mergeUpstreamOverrides(forkFirst, pubspec);
+    check('P-208 回归（负向）：fork 覆盖不丢，缺失的 intl 被补进来',
+      mergedIntoFork.added.join(',') === 'cli_util,intl'
+      && mergedIntoFork.text.includes('.flutter-ohos/forks/material_ui')
+      && (mergedIntoFork.text.match(/^ {2}material_ui:$/gm) ?? []).length === 1,
+      mergedIntoFork.text.replace(/\n/g, '\\n'));
+
+    const userOverride = 'dependency_overrides:\n  intl: 0.18.0\n';
+    const keepUser = mergeUpstreamOverrides(userOverride, pubspec);
+    check('P-208 显式优先（负向）：overrides 文件里已有的键不得被 pubspec.yaml 覆盖',
+      keepUser.added.join(',') === 'cli_util' && keepUser.text.includes('  intl: 0.18.0')
+      && keepUser.text.split('\n').filter((l) => /^ {2}intl:/.test(l)).length === 1,
+      keepUser.text.replace(/\n/g, '\\n'));
+
+    const noOverrides = 'name: plain\ndependencies:\n  intl: ^0.20.3\n';
+    const untouched = mergeUpstreamOverrides('', noOverrides);
+    check('P-208 无副作用（负向）：pubspec.yaml 没有 dependency_overrides 时一个字节不写',
+      untouched.added.length === 0 && untouched.text === '', JSON.stringify(untouched.added));
+  }
 
   // ── 工程 lib/ 作用域（真落盘，临时目录）──
   {
@@ -576,8 +730,11 @@ async function runCli(args) {
   const projectLib = Boolean(args['include-project']);
 
   if (args.apply) {
-    const { applied, overridesPath, project } = await runApply({ projectDir, include, projectLib });
+    const { applied, overridesPath, project, overridesMerged } = await runApply({ projectDir, include, projectLib });
     const lines = applied.map((a) => `${a.name}@${a.version} → ${a.fork}（插入 ${a.insertions.caseInserted} case / ${a.insertions.orInserted} or / ${a.insertions.exprDuplicated} expr，改 ${a.filesChanged} 文件）`);
+    if (overridesMerged.length) {
+      lines.push(`overrides 合并：从 pubspec.yaml 抄入 ${overridesMerged.join(', ')}（pubspec_overrides.yaml 会整体替换 dependency_overrides，漏抄即丢约束）`);
+    }
     if (project && project.filesChanged.length) lines.push(`工程 lib/：改 ${project.filesChanged.length} 文件，插入 ${project.counts.caseInserted} case / ${project.counts.orInserted} or / ${project.counts.exprDuplicated} expr`);
     return {
       schema: SCHEMA,
@@ -586,6 +743,7 @@ async function runCli(args) {
       projectDir,
       overridesFile: overridesPath,
       applied,
+      overridesMerged,
       projectLib: project,
       evidence: lines.length
         ? lines.join('\n')
@@ -622,9 +780,13 @@ async function runCli(args) {
   };
 }
 
-main('patch_enum_dep', async () => {
-  const args = parseArgs();
-  if (args['self-test']) { emit(await runSelfTest()); return; }
-  const result = await runCli(args);
-  emit(result, { exitCode: result.ok ? 0 : 1 });
-});
+// ★ 只在作为 CLI 直接执行时跑 main：本模块的 applyPathOverride / mergeUpstreamOverrides
+//   被其它算子 import 复用；无条件执行会解析对方的 --self-test 参数并打印本脚本结果。
+if (isCliEntry(import.meta.url)) {
+  main('patch_enum_dep', async () => {
+    const args = parseArgs();
+    if (args['self-test']) { emit(await runSelfTest()); return; }
+    const result = await runCli(args);
+    emit(result, { exitCode: result.ok ? 0 : 1 });
+  });
+}

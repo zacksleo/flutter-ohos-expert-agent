@@ -401,13 +401,23 @@ Future<void> _guarded(Future<void> Function() body) {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   final m = jsonDecode(_manifest) as Map<String, dynamic>;
+  _declaredHome = ((m['homeTexts'] as List?) ?? const []).map((x) => x.toString()).toList();
+  _dismissButtons = ((m['dismissButtons'] as List?) ?? const []).map((x) => x.toString()).toList();
   final feats = (m['features'] as List).cast<Map<String, dynamic>>();
   testWidgets('flutter_ohos_e2e_features', (WidgetTester tester) async {
     await _guarded(() async {
     // 只挂载一次（见文件头 ②）。之后每个 feature 前用 _reset 回到首页。
     app.main();
+    await _waitFirstFrame(tester);
     await _settle(tester);
     await _ensureHome(tester);
+    // App.main() 在 runApp 之前抛出的平台异常发生在 feature 循环之前。
+    // 旧实现进入循环第一件事就是 _asyncErrors.clear()，把启动失败证据清掉，
+    // 于是只能看到"Test starting..."，看不到真正的 MissingPluginException。
+    final startupErrors = <String>[..._asyncErrors];
+    if (startupErrors.isNotEmpty) {
+      debugPrint('[E2E] startup-async-errors: ' + startupErrors.join(' | '));
+    }
     for (final f in feats) {
       final id = _s(f['id']);
       final name = _s(f['name']);
@@ -442,6 +452,12 @@ void main() {
         reason = 'E_ASYNC_PLATFORM';
         detail = '异步平台异常: ' + _asyncErrors.join(' | ');
       }
+      final errs = <String>[...startupErrors, ..._asyncErrors];
+      if (errs.isNotEmpty && status == 'FAIL') {
+        // 步骤失败时也把异步平台异常附上：否则只能看到"缺少文本"，
+        // 看不到 App.main() 在 runApp 之前就被 MissingPluginException 打断。
+        detail = detail + ' || 异步平台异常: ' + errs.join(' | ');
+      }
       sw.stop();
       final body = status == 'PASS' ? notes.join(' ; ') : detail;
       final meta = reason.isEmpty
@@ -456,11 +472,30 @@ void main() {
 }
 
 Future<void> _ensureHome(WidgetTester t) async {
-  // 欢迎引导页（ScreenWelcome）只有图片 + 右下角 FAB，没有 Text。
-  // 新装/清数据后 welcomeFinished=false 会先落在这里，主界面功能全部找不到控件。
-  // 按 App 自己的流程点 FAB 前进 3 页 -> 置 welcomeFinished -> 进 MainApp（不直接改业务）。
-  for (var i = 0; i < 5; i += 1) {
+  // ★ 启动阻断页优先于 AppBar 判定（真机实测 sidekick）：
+  //   compatibility check 页（缺少 Git 等组件）自带 AppBar，但它是**阻断页**，
+  //   不是首页。旧实现看到 AppBar 就 return，后续每个 feature 都找不到
+  //   Dashboard/Projects/Explore，整轮被判业务缺失。
+  //   清单里的 dismissButtons 是真实用户路径上的按钮（Ignore / Skip / 忽略），
+  //   点击由被测应用自己的 onPressed 推进状态，不改业务代码。
+  for (var i = 0; i < 6; i += 1) {
+    var dismissed = false;
+    for (final label in _dismissButtons) {
+      final b = _findText(label);
+      if (b.evaluate().isNotEmpty) {
+        await t.tap(b.first);
+        await _pumpSafe(t, const Duration(milliseconds: 350));
+        await _pumpSafe(t, const Duration(milliseconds: 350));
+        _drainAsync(t);
+        dismissed = true;
+        break;
+      }
+    }
+    if (dismissed) continue;
     if (find.byType(AppBar).evaluate().isNotEmpty) return;
+    // 欢迎引导页（ScreenWelcome）只有图片 + 右下角 FAB，没有 Text。
+    // 新装/清数据后 welcomeFinished=false 会先落在这里，主界面功能全部找不到控件。
+    // 按 App 自己的流程点 FAB 前进 3 页 -> 置 welcomeFinished -> 进 MainApp（不直接改业务）。
     final fab = find.byType(FloatingActionButton);
     if (fab.evaluate().isEmpty) break;
     await t.tap(fab.first);
@@ -470,13 +505,24 @@ Future<void> _ensureHome(WidgetTester t) async {
   await _settle(t);
 }
 
-/// 是否已回到主菜单：三列分类标题同时在场才算（详情页只有模式名）。
+/// 清单声明的首页文本：全部在场才算回到首页。
+/// 为空时退化为"没有应用内返回控件即根页" —— 桌面 App（NavigationRail）没有
+/// BackButton，硬编码某个 App 的分类标题会把第二个 App 的根页永远判成"不在首页"，
+/// 于是每条 feature 结束都按系统返回，把 Ability 收到后台。
+List<String> _declaredHome = <String>[];
+
+/// 启动阻断页上的关闭按钮文案（清单声明，例如 sidekick 的 compatibility check「Ignore」）。
+/// 必须在内置 AppBar 判定之前点击，否则阻断页会被当成首页（见 _ensureHome）。
+List<String> _dismissButtons = <String>[];
+
 bool _atHome() {
-  var cards = 0;
-  for (final s0 in const ['Creational', 'Structural', 'Behavioral']) {
-    if (find.text(s0).evaluate().isNotEmpty) cards += 1;
+  if (_declaredHome.isNotEmpty) {
+    for (final s0 in _declaredHome) {
+      if (find.text(s0).evaluate().isEmpty) return false;
+    }
+    return true;
   }
-  return cards >= 3;
+  return _backAffordance() == null;
 }
 
 /// 找应用内的返回控件（真实用户路径）。
@@ -550,6 +596,21 @@ Future<void> _reset(WidgetTester t) async {
   try {
     await _settle(t);
   } catch (_) {}
+}
+
+/// 等异步 main() 完成第一帧（最多 6s）。
+/// 实测 sidekick：main() 是 async，要先 await Hive 初始化再 runApp；
+/// 固定 pump 11 次只有 ~1.7s，慢设备上会在"测试起始页"就断言，误报成业务缺失。
+Future<void> _waitFirstFrame(WidgetTester t) async {
+  for (var i = 0; i < 60; i += 1) {
+    // flutter_test 在 test 开始时会 runApp 一个 "Test starting..." 占位树；
+    // 只有 App 真正 runApp 之后它才会消失。控件数量会骗人（占位树自身就有节点），
+    // 文案不会。最多等 9s。
+    final placeholder = find.text('Test starting...').evaluate().isNotEmpty;
+    if (!placeholder && t.allWidgets.length > 6) return;
+    await _pumpSafe(t, const Duration(milliseconds: 150));
+    _drainAsync(t);
+  }
 }
 
 Future<void> _settle(WidgetTester t) async {
@@ -776,6 +837,20 @@ async function runSelfTest() {
       && src.includes('takeException()') && !/pumpAndSettle\s*\(/.test(src),
       'zone=' + src.includes('runZonedGuarded') + ' drain=' + src.includes('_drainAsync(t)')
       + ' settleCall=' + /pumpAndSettle\s*\(/.test(src));
+  }
+
+  // T16 ★ 启动阻断页：compatibility check 自带 AppBar，"看到 AppBar 就当首页"
+  //    会让后续 feature 全部找不到控件（真机 sidekick）。清单声明的 dismissButtons
+  //    必须在 AppBar 判定之前点击；未声明时不得硬编码任何按钮文案。
+  {
+    const withBtns = renderProbe({ features: [{ id: 'X', steps: [] }], dismissButtons: ['Ignore'] }, 'package:d/main.dart');
+    const without = renderProbe({ features: [{ id: 'X', steps: [] }] }, 'package:d/main.dart');
+    const home = withBtns.slice(withBtns.indexOf('Future<void> _ensureHome'));
+    const iTap = home.indexOf('_findText(label)');
+    const iAppbar = home.indexOf('find.byType(AppBar)');
+    push('T22', '启动阻断页：dismissButtons 在 AppBar 判定前点击（负向：未声明时不硬编码 Ignore）',
+      withBtns.includes('"Ignore"') && iTap > 0 && iAppbar > iTap && !without.includes('"dismissButtons"'),
+      JSON.stringify({ iTap, iAppbar }));
   }
 
   // T9 中止原因提取：Flutter 会把通道名折到下一行，压平后必须带出完整通道名。

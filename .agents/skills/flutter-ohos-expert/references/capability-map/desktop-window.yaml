@@ -1,0 +1,39 @@
+schema: flutter-ohos-expert/capability-family@1
+family: device.desktop-window
+canonical: device
+aliases:
+  - desktop-window
+  - window-manager
+flutter_packages:
+  - window_manager
+  - flutter_acrylic
+flutter_need: "window_manager / flutter_acrylic —— 桌面窗口装饰、尺寸限制、背景色与最大化状态，Sidekick 冷启动第一处 await 即 windowManager.ensureInitialized()"
+ohos:
+  - module: window
+    syscap: SystemCapability.Window.SessionManager
+    kit: ArkUI
+    symbols: 8
+    note: "getLastWindow / setWindowDecorVisible / setWindowTitle / setWindowLimits / setWindowBackgroundColor / getWindowStatus / maximize / minimize"
+  - module: window
+    syscap: SystemCapability.WindowManager.WindowManager.Core
+    kit: ArkUI
+    symbols: 4
+    note: "窗口状态与避让区：WindowStatusType、AvoidAreaType、setWindowLayoutFullScreen"
+  - module: display
+    syscap: SystemCapability.Window.SessionManager
+    kit: ArkUI
+    symbols: 3
+    note: "getDefaultDisplay / Display.width / densityPixels —— 多窗口下的屏幕尺寸与像素比基准"
+evidence:
+  kind: code
+  detail:
+    - "$SKILL_DIR/assets/adapters/window_manager/0.5.2/files/ohos/src/main/ets/components/plugin/WindowManagerPlugin.ets:117-134 → window.getLastWindow(uiContext) + window.Window"
+    - "$SKILL_DIR/assets/adapters/flutter_acrylic/1.1.4/files/ohos/src/main/ets/components/plugin/FlutterAcrylicPlugin.ets:72 → window.getLastWindow(uiContext)"
+    - "真机（2026-11-26，HarmonyOS 7.0.0.109 / API 26）：l1_sidekick 冷启 38–39 节点 / 5 条业务文本，F01–F09 全 PASS；GeneratedPluginRegistrant.ets:25,30 含 FlutterAcrylicPlugin / WindowManagerPlugin"
+    - "api-index/by-module.json: window.kit=ArkUI, syscap=[SessionManager, WindowManager.Core]；display 同两 syscap"
+confidence: high
+gaps:
+  - "hide / focus / blur / 透明度与阴影未实现，显式返回 notImplemented，不伪装成功"
+  - "acrylic 仅映射到背景色与装饰可见性，真实模糊效果在 API 26 未验证"
+  - "多显示器与窗口跨屏移动未测"
+  - "HarmonyOS 6.0 上 Window.SessionManager 的可用子集未验证"

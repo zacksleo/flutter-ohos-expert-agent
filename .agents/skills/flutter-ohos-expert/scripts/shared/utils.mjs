@@ -408,6 +408,24 @@ export async function resolvePackageSourceDir(projectDir, name, version, opts = 
   return findPubCachePackageDir(name, version, opts);
 }
 
+/**
+ * 解析包的**上游**源码目录，排除工程自己的 fork。
+ *
+ * 为什么需要：一旦 pubspec_overrides.yaml 指向 .flutter-ohos/forks/<pkg>，
+ * 下一次 `pub get` 后 package_config.json 也会指向 fork。若再按 package_config
+ * 重新 fork，就会"从 fork 复制到 fork"——先删目标再读源，直接把 fork 弄丢。
+ * 所以：package_config 命中 forks 目录时，回退到 pub cache 的上游副本。
+ */
+export async function resolveUpstreamPackageSourceDir(projectDir, name, version, opts = {}) {
+  const found = await resolvePackageSourceDir(projectDir, name, version, opts);
+  const forksRoot = projectDir ? path.join(projectDir, '.flutter-ohos', 'forks') + path.sep : null;
+  const inForks = Boolean(found.dir && forksRoot && (found.dir + path.sep).startsWith(forksRoot));
+  if (found.dir && !inForks) return { ...found, isFork: false };
+  const cache = await findPubCachePackageDir(name, version, opts);
+  if (cache.dir) return { ...cache, by: `upstream:${cache.by}`, isFork: false };
+  return { ...found, isFork: inForks };
+}
+
 /** 读文件；不存在返回 null 而非抛异常（探针里大量"存在才读"的场景）。 */
 export async function readText(p) {
   try { return await readFile(p, 'utf8'); } catch { return null; }

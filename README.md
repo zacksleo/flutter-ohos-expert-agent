@@ -9,7 +9,7 @@
 ## 当前基线
 
 - 测试宿主：**HarmonyOS PC 真机**，直接 `flutter build hap`、签名、安装、冷启，不使用模拟器。
-- 验收基线：**HarmonyOS 7.0.0.115（API 26）/ ohos-arm64**，Flutter `3.50.0+ohos-1.3.2` / Dart `3.14.0`。
+- 验收基线：**HarmonyOS 7.0.0.109（API 26）/ ohos-arm64**，Flutter `3.50.0+ohos-1.3.2` / Dart `3.14.0`。
 - **HarmonyOS 6.0 尚未验证**：先冻结 API 26 结论，再做 6.0 专项。
 
 ---
@@ -19,29 +19,27 @@
 | 指标 | 当前值 | 复算入口 |
 |---|---|---|
 | 验收记分卡（工程准备度） | **76.9%（80/104）** | `acceptance_scorecard.mjs` |
-| 编译成功率（严格口径 / 全量分母） | **1/10（10%，已尝试 1；准入归一 1/1）** | 同上 |
-| 功能完备度 | **1 项目 8/8 = 100%**（`l1_patterns`，完整流水线内的 E2E） | `eval_report.mjs` |
-| 人工修复（严格口径） | **0 处（1/10 项目已测）** | `acceptance_scorecard.mjs` |
-| 已 accept 项目 | **1/10**（`l1_patterns`，完整 `pipeline.json`，11 阶段全 pass） | 同上 |
+| 编译成功率（严格口径 / 全量分母） | **2/10（20%，已尝试 2；准入归一 2/2）** | 同上 |
+| 功能完备度 | **2 项目 = 100%**（`l1_patterns` 8/8 E2E、`l1_sidekick` 9/9 uitest） | `eval_report.mjs` |
+| 人工修复（严格口径） | **0 处（2/10 项目已测）** | `acceptance_scorecard.mjs` |
+| 已 accept 项目 | **2/10**（`l1_patterns`、`l1_sidekick`，完整 `pipeline.json`） | 同上 |
 | 基准集 | **10 个**（L1/L2/L3/L4 = 3/4/2/1），9 个上游实测 loc 中位 **18,056** 行 | `benchmark_audit.mjs` |
 | 测试友好度 | **9/9 上游成员 = strong**（≥9/11） | `benchmark_audit.mjs` |
-| 能力族 | 21 个，6/6 canonical，19 high / 2 medium / 0 low | `capability_map_audit.mjs` |
-| 能力映射 SDK 对照 | 33/33（module / syscap 全命中本地 `api-index`） | `capability_map_audit.mjs --api-index` |
-| 全量自检 | **835 条 / 24 脚本，0 失败** | `selftest_all.mjs` |
+| 能力族 | 22 个，6/6 canonical，20 high / 2 medium / 0 low | `capability_map_audit.mjs` |
+| 能力映射 SDK 对照 | 36/36（module / syscap 全命中本地 `api-index`） | `capability_map_audit.mjs --api-index` |
+| 全量自检 | **882 条 / 27 脚本，0 失败** `selftest_all.mjs` |
 
 > **记分卡测的是工程准备度，不是验收达成率。** 分母固定为基准集 10 个项目，没跑、没冻结、
 > 没有产物一律计 0，不给「未涉及」豁免。
 >
 > **三条现状必须说清，不许混淆：**
-> 1. `l1_patterns` 的 accept 来自**完整 `pipeline.json`**（11 个阶段全 pass、`missingStages=[]`，
->    e2e 140.9s、8/8 功能点、人工 0 处），证据在 `benchmarks/results/bench-run-20261126-l1_patterns/`；
->    分段产物不算 accept，`run_pipeline` 会对 `--only` 的账本强制 `accept=false`。
-> 2. 跑 `e2e` 前必须**先解锁并覆盖息屏时间**：HarmonyOS PC 静置数分钟即自动锁屏，
->    而构建就要 4–6 分钟——锁屏发生在 `e2e` 的 preflight 之前，表现为「应用启动后立即退出」的假失败。
->    `run_pipeline` 在第一个阶段之前自动完成 `timeout -o 3600000` + `wakeup`，锁屏时再按回车
->    （`uitest uiInput keyEvent 2054`）并**重读窗口表复核**（`ZOrd` 回 `-1` 才算解锁）；
->    `e2e_probe` preflight 走同一实现，单跑 `--only e2e` 也会自愈。
-> 3. 其余 9 个项目尚未跑完整流水线：按规则计为「未测」，既不算通过也不算 0 处修复。
+> 1. 两个 accept 都来自**完整 `pipeline.json`**（`missingStages=[]`）：
+>    `l1_patterns` 8/8（应用内 E2E）、`l1_sidekick` 9/9（外部 uitest），人工修复均为 0。
+>    证据分别在 `benchmarks/results/bench-run-20261126-l1_patterns/` 与
+>    `benchmarks/results/bench-20261126-l1_sidekick/`；分段产物不算 accept。
+> 2. 设备侧结论：构建期间 HarmonyOS PC 会自动锁屏，`run_pipeline` 在开跑前覆盖息屏时间，
+>    锁屏时按回车并重读窗口表复核（`ZOrd` 回 `-1` 才算解锁），用于避免「启动即退出」的假失败。
+> 3. 其余 8 个项目尚未跑完整流水线：按规则计为「未测」，既不算通过也不算 0 处修复。
 
 ---
 
@@ -49,9 +47,9 @@
 
 | 指标 | 口径 | 当前 |
 |---|---|---|
-| **构建成功率** | `flutter build hap --release --no-tree-shake-icons` 退出码 0 且签名校验通过，分母 = 基准集 10 | **1/10（10%）** |
-| **功能完备度** | （已确认可用 + 已显式降级）/ 功能清单总数，不允许「未知」残留 | **1 项目 8/8 = 100%** |
-| **人工修复数** | 全流程人工改动行数，目标 0 | **0 处（1/10 已测）** |
+| **构建成功率** | `flutter build hap --release --no-tree-shake-icons` 退出码 0 且签名校验通过，分母 = 基准集 10 | **2/10（20%）** |
+| **功能完备度** | （已确认可用 + 已显式降级）/ 功能清单总数，不允许「未知」残留 | **2 项目 = 100%（8/8 + 9/9）** |
+| **人工修复数** | 全流程人工改动行数，目标 0 | **0 处（2/10 已测）** |
 
 三条都要能被第三方按 `evidence` 逐项复算；未实测的项目按「未完成」计，不按 0 处、100% 或 null 以外的值计入。
 
@@ -80,7 +78,7 @@ G7 blocker 分散：同一上游 blocker 在分母里最多 1 个未修复成员
 | 顺序 | 项目 | 层 | lib codeLines | 直接插件 | 友好度 | 备注 |
 |---|---|---|---|---|---|---|
 | 1 | `l1_patterns` | L1 | 6,673 | 1 | **11 strong** | 已真机 E2E 8/8，最小闭环 |
-| 2 | `l1_sidekick` | L1 | 10,641 | 11 | **11 strong** | 轻量 + 插件面 |
+| 2 | `l1_sidekick` | L1 | 10,641 | 11 | **11 strong** | 已真机 uitest 9/9（window_manager + flutter_acrylic） |
 | 3 | `l1_xiaozhi` | L1 | 11,006 | 14 | **11 strong** | 轻量 + 插件面 |
 | 4 | `l2_rain` | L2 | 18,056 | 15 | **11 strong** | 中等规模 |
 | 5 | `l2_v2ex` | L2 | 19,398 | 15 | **11 strong** | 中等规模 |
@@ -132,13 +130,15 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
 
 ## 已实测适配资产
 
-`assets/adapters/` 收录 3 个在 API 26 真机跑通的插件实现，按「包名 + 版本」锁定并逐文件校验 sha256：
+`assets/adapters/` 收录 5 个在 API 26 真机跑通的插件实现，按「包名 + 版本」锁定并逐文件校验 sha256：
 
 | 包 | 版本 | 作用 |
 |---|---|---|
 | `flutter_install_referrer` | 2.1.1 | 补齐 ohos/ 实现，保持原 MethodChannel 契约 |
 | `speech_to_text` | 7.5.0 | 语音识别桥接；未迁移能力返回可诊断的 `UnimplementedError` |
 | `permission_handler_ohos` | 0.0.8 | 补齐主包使用的 `flutter.baseflow.com/permissions/methods` 通道 |
+| `window_manager` | 0.5.2 | 桌面窗口装饰 / 尺寸限制 / 背景色 / 最大化状态；Sidekick 首帧依赖 |
+| `flutter_acrylic` | 1.1.4 | 窗口背景色与装饰可见性；模糊效果未验证，显式不伪装 |
 
 ```bash
 node "$SKILL_DIR"/scripts/apply_adapter_asset.mjs --project . --write
@@ -155,14 +155,14 @@ node "$SKILL_DIR"/scripts/apply_adapter_asset.mjs --project . --write
 
 | 指标 | 当前值 | 说明 |
 |---|---|---|
-| 能力族文件 | 21 | `*.yaml`（另有 `_index.md` / `_schema.md`） |
+| 能力族文件 | 22 | `*.yaml`（另有 `_index.md` / `_schema.md`） |
 | canonical 覆盖 | 6/6 | storage / path / device / network / media / permission |
-| 映射 Flutter 包 | 23 | 每个都写明 module / syscap / kit / evidence |
-| 映射 syscap | 29 | 全部经本地 `api-index` 核对 |
-| 高置信度 | 19（90.5%） | 有适配包源码行号，或「文档 + API 索引」两处独立证据 |
+| 映射 Flutter 包 | 25 | 每个都写明 module / syscap / kit / evidence |
+| 映射 syscap | 31 | 全部经本地 `api-index` 核对 |
+| 高置信度 | 20（90.9%） | 有适配包源码行号，或「文档 + API 索引」两处独立证据 |
 | 中置信度 | 2 | `text-to-speech` / `file-picker`：仅 SDK 索引，未做代码级核对 |
-| 已知缺口 | 29 | 见各文件 `gaps`，每条写明下一步核实方式 |
-| SDK 索引对照 | 33/33 | `--api-index` 逐条校验 module / syscap |
+| 已知缺口 | 33 | 见各文件 `gaps`，每条写明下一步核实方式 |
+| SDK 索引对照 | 36/36 | `--api-index` 逐条校验 module / syscap |
 
 **质量下限已写成断言**：`capability_map_audit.mjs` 的 CM1–CM14 锁结构（canonical、alias 去重、
 evidence、syscap 非空、confidence 合法、索引与 schema 一致、high 不得只靠 api-index-only），
@@ -172,9 +172,9 @@ CM15–CM19 锁真实索引对照与 high 置信度下限（≥8）。未提供 
 **继续提分的方案（按收益排序）**：
 
 1. 把 2 个 medium 升 high：读 `flutter_tts_ohos`、`file_picker_ohos` 适配包源码，补类名/方法/行号级证据。
-2. 扩能力族：优先补 `camera` / `geolocation` / `webview` / `in-app-purchase` / `audio-session`，
+2. 扩能力族：桌面窗口已补（`device.desktop-window`）；继续补 `camera` / `geolocation` / `webview` / `in-app-purchase` / `audio-session`，
    每加一族都要求映射数 ≥1、syscap 经索引核对，不凑数。
-3. 消化 29 条 gaps：能写成真机探针的转成 `verify_device` 用例，不能验证的降级为明确「不支持」并给替代方案。
+3. 消化 33 条 gaps：能写成真机探针的转成 `verify_device` 用例，不能验证的降级为明确「不支持」并给替代方案。
 
 ---
 
@@ -217,7 +217,7 @@ node .agents/skills/flutter-ohos-expert/scripts/triage_plugins.mjs \
 
 # 全量流水线（一条命令跑完 doctor→…→eval）
 node .agents/skills/flutter-ohos-expert/scripts/run_pipeline.mjs \
-  --project . --features benchmarks/features/l1_patterns.json --out benchmarks/results/<run>
+  --project . --manifest benchmarks/features/l1_patterns.json --results benchmarks/results/<run>
 ```
 
 前置条件：Node ≥ 22、DevEco Studio（含 SDK）、ohos 版 Flutter SDK（`flutter --version` 含 `ohos` 标识）。
@@ -264,34 +264,37 @@ node scripts/acceptance_scorecard.mjs
 ## 断言分布
 
 <details>
-<summary>835 条断言的分布（24 个脚本，0 失败）</summary>
+<summary>882 条断言的分布（27 个脚本，0 失败）</summary>
 
 | 脚本 | 条数 |
 |---|---|
+| `gen_bridge` | 108 |
 | `triage_plugins` | 106 |
-| `gen_bridge` | 102 |
 | `audit_adapter_surface` | 89 |
 | `shared/utils` | 86 |
 | `benchmark_audit` | 68 |
-| `patch_ohos` | 35 |
+| `patch_ohos` | 37 |
+| `verify_device` | 31 |
 | `scan_project` | 31 |
-| `verify_device` | 29 |
+| `patch_enum_dep` | 29 |
 | `build` | 27 |
 | `eval_report` | 26 |
+| `e2e_probe` | 24 |
 | `acceptance_scorecard` | 23 |
-| `patch_enum_dep` | 22 |
-| `e2e_probe` | 23 |
 | `doctor` | 20 |
 | `search_ohos_adaptation` | 20 |
 | `apply_community_override` | 20 |
 | `capability_map_audit` | 19 |
-| `parse_errors` | 17 |
 | `run_pipeline` | 19 |
+| `parse_errors` | 17 |
 | `audit_ohos_plugins` | 15 |
 | `runtime_matrix` | 13 |
+| `patch_platform_os_alias` | 11 |
 | `build_api_index` | 10 |
+| `patch_platform_gate` | 10 |
 | `apply_adapter_asset` | 9 |
+| `patch_desktop_window` | 7 |
 | `run_evals` | 6 |
-| **合计** | **835** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
+| **合计** | **882** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
 
 </details>

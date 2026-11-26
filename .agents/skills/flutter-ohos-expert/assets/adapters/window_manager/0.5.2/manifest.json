@@ -1,0 +1,51 @@
+{
+  "schema": "flutter-ohos-expert/adapter-asset@1",
+  "package": "window_manager",
+  "version": "0.5.2",
+  "kind": "ohos-bridge",
+  "capability": "window_manager",
+  "pluginPlatforms": {
+    "ohos": {
+      "package": "com.leanflutter.window_manager",
+      "pluginClass": "WindowManagerPlugin"
+    }
+  },
+  "files": [
+    {
+      "path": "ohos/build-profile.json5",
+      "sha256": "2fce80329ac6b6f805f8fd9640031fb67739de2e4e7362c0816e870cdfe189d3",
+      "bytes": 109
+    },
+    {
+      "path": "ohos/hvigorfile.ts",
+      "sha256": "92ff4d030c41710517bfc5188f9d64d431cd747129032084da3c892d19e359ce",
+      "bytes": 160
+    },
+    {
+      "path": "ohos/index.ets",
+      "sha256": "d7c7c5548a0a5b2aa609062c01b6f021a10a8db0617d04970ae9f375235748a9",
+      "bytes": 124
+    },
+    {
+      "path": "ohos/oh-package.json5",
+      "sha256": "93108820736faf3f3c174d87a15b576bfe128265a87bd63a609ca5cd7569dae1",
+      "bytes": 306
+    },
+    {
+      "path": "ohos/src/main/ets/components/plugin/WindowManagerPlugin.ets",
+      "sha256": "4dd4527989223c415bb8e6da3c0b25a1e17a47f5946877d562aa84fb1c9d55c5",
+      "bytes": 11944
+    },
+    {
+      "path": "ohos/src/main/module.json5",
+      "sha256": "b1489569f5e292f95e4da36147b17b7ed4d79ca516f9ef4bf00ee39b098f2efb",
+      "bytes": 130
+    }
+  ],
+  "notes": "MethodChannel(window_manager) → @ohos.window；Sidekick 启动第一处 await 是 windowManager.ensureInitialized()，缺实现即整页白屏",
+  "verified": {
+    "device": "HarmonyOS 7.0.0.109 (API 26) ohos-arm64",
+    "verifiedAt": "2026-11-26",
+    "evidence": "2026-11-26 真机 HarmonyOS 7.0.0.109 / API 26：l1_sidekick 冷启 38–39 节点 / 5 条业务文本，按 benchmarks/features/l1_sidekick.json 跑 verify_device 得 9 PASS / 0 FAIL（V10 pass）；GeneratedPluginRegistrant.ets:30 为 new WindowManagerPlugin()"
+  }
+}

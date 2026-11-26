@@ -4890,3 +4890,95 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   语义从「不早于本阶段开始」改为「不早于整轮开始」，跨阶段产物正常复制。
 - **实测**：修复后同一命令重跑，`provenance.json` 被复制进结果目录，`staleArtifacts` 不再出现。
 - **可自动化**：是（run_pipeline P7：早于整轮起点→stale；整轮内跨阶段 mtime→fresh；NaN→stale）。
+
+### P-208 【真机】integration_test 的 hap 覆盖正式产物，后续冷启只剩标题栏白屏
+
+- **现象**：e2e 探针跑完后直接执行 `verify_device`，V3 报「已安装 entry-default-signed.hap」、V7 报「22 个节点，含 XComponent」，
+  但 V10 全 SKIP（XComponent 内非空文本 0 条），设备截图为只有标题栏 `sidekick` 的纯白窗口。
+- **复现条件**：先跑 `e2e_probe --apply`（内部 `flutter test -d ohos-local`），它把 integration_test 入口
+  构建成 hap 写到 `build/ohos/hap/entry-default-signed.hap`；紧接着不重新构建就跑 `verify_device`。
+- **判别**（两条独立读数）：
+  1. `build-artifacts.json` 声明 31,803,523 字节，磁盘上同名 hap 实为 170,978,799 字节；
+  2. `GeneratedPluginRegistrant.ets` 含 `IntegrationTestPlugin`，且窗口树只有 22 节点 / 1 条文本（窗口标题）。
+  正常 release 产物重装后同一页面为 38 节点 / 5 条文本。
+- **根因**：`flutter test -d` 与 `flutter build hap` 共用同一产物路径，但入口是测试 harness；
+  测试在 FVM 权限异常处中止后不会回落到正式 UI，窗口停在空帧。产物路径相同掩盖了"装错了包"。
+- **修法**：e2e 之后必须重新 `build.mjs` 再验证；更彻底的是清单声明 `probeBackend=uitest` 时 e2e 不跑（P-212），
+  从流程上消灭"测试产物回流到验收"的路径。
+- **实测**：重跑 `build.mjs`（hap 回到 31,058KB）后同一 `verify_device` 命令 9/9 PASS（`/tmp/p6-verify3.log`）。
+- **可自动化**：部分是（已由 `probeBackend=uitest` 在流程上排除 e2e 产物回流；V3 的「bytes 与 `build-artifacts.json` 比对」尚未实现）。
+
+### P-209 【真机】多窗口桌面下窗口原点非零：拿绝对 x2/y2 当宽高，所有 topLeft 定位必失败
+
+- **现象**：Sidekick 语义树已可读（38 节点 / 5 文本），但 F01–F09 全部 `点击定位失败：{"textContains":"Dashboard","position":"topLeft"}`；
+  控件确实在，文本也匹配，只有象限判定不成立。
+- **复现条件**：窗口 bounds `[740,523][2140,1398]`，导航 Dashboard `[740,679][853,756]`（中心 796,717）。
+  旧实现把 `screenSizeOf` 写成 `{w: x2, h: y2}`，于是中点变成 (1070,699)：
+  796 < 1070 判左、717 > 699 判 **bottom**Left，与 topLeft 不符。
+- **判别**：`regionOf(bounds, x2, y2)` 与 `regionOf(bounds, x2-x1, y2-y1, x1, y1)` 结果不同即成立；
+  用改后的相对坐标（中点为 740+700, 523+437.5）判 topLeft。
+- **根因**：uitest 的 bounds 与点击坐标都是**桌面全局坐标**，窗口可以不在原点。
+  只减宽高、不减原点（或反过来）都会把"窗口在右下、控件在窗口左上"判错。
+- **修法**：`screenSizeOf` 返回 `{x1,y1,w,h}`；`regionOf`/`locateNode` 增加原点参数，比较 `origin + size/2`。
+- **实测**：修正后同一命令 F01–F09 全 PASS（`/tmp/p6-verify3.log`；修正前 `/tmp/p6-verify2.log` 全 FAIL）。
+- **可自动化**：是（verify_device S15b：带原点判 topLeft，不传原点必须判成 bottomLeft —— 负向锁死）。
+
+### P-210 【真机】首启阻断页（Ignore）必须先解除再断言，文本非空不等于进了首页
+
+- **现象**：全新安装（数据目录 12:58 重建）后首屏是兼容性检查页，只有一个 `Ignore` 按钮；
+  直接按文本断言会拿这一页的文案当功能结论，按 Back 则会把 Ability 收到后台。
+- **复现条件**：`bm install` 覆盖安装会清空 `/data/app/el2/100/base/<bundle>`（实测目录 mtime 与安装时刻一致），
+  下一次冷启必然回到阻断页；点击 `Ignore`（中心 1760,1301）后才是 Dashboard。
+- **判别**：收敛后的被测窗口里仍能按 `dismissButtons` 文本命中节点 → 阻断页未解除；
+  点掉后同一断言返回 null。之后的窗口树从 0 条业务文本变成 5 条（Sidekick/1.1.2/三个导航项）。
+- **根因**：阻断页由应用自身渲染，也是 Flutter 语义树的一部分，"有文本"无法区分首页与阻断页；
+  用 Back 结束阻断页等于退出应用（Ability onBackground），后续所有功能点都会以 goHome 失败收场。
+- **修法**：清单声明 `dismissButtons`；探针在文本可用性判定前最多 6 轮点击并重 dump，
+  仍可见则整轮 SKIP 且在 detail 里写「阻断页未解除」；处置轨迹 `dismissTrail` 写进 features.json 与 V10 evidence。
+- **实测**：2026-11-26 覆盖安装后 `dismissTrail=["click(Ignore,1760,1301) rc=0"]`，随后 9/9 PASS。
+- **可自动化**：是（verify_device S29 正负例；阻断页未解除时禁止进入功能点循环）。
+
+### P-211 【真机】FVM 缓存目录 group 缺读权限：Sidekick 的 watcher 抛 PathAccessException
+
+- **现象**：e2e 探针在应用内执行到 FVM 模块时抛
+  `PathAccessException: Directory listing failed, path = '/storage/Users/currentUser/fvm/versions/' (OS Error: Operation not permitted, errno = 1)`，
+  栈顶为 `_PollingDirectoryWatcher._poll`（package:watcher），调用方 `FvmCacheProvider`。
+- **复现条件**：HarmonyOS PC 上 `/storage/Users/currentUser/fvm/versions` 权限为 `drwxrws--x`（2751）：
+  group 有执行位却没有读位；当前用户靠 group 成员身份访问目录，`readdir` 被内核拒绝。
+- **判别**：`ls -ld` 第四位（group）无 `r` 且 `id` 显示当前用户不在 owner 组即成立；
+  `node -e "fs.readdirSync(...)"` 与 Dart 的 `Directory.list` 同时报 errno=1（与插件无关）。
+- **根因**：这是宿主环境权限，不是 Flutter/插件适配缺陷；但它在应用启动路径上，表现成"应用崩溃/白屏"，
+  极易被误归因成插件未实现。
+- **修法**：`chmod g+r /storage/Users/currentUser/fvm/versions`；迁移/验收机器准备脚本应显式检查该目录可读。
+- **实测**：修复后同一 FVM 扫描不再抛异常（`stat` 为 2755，readdir 返回版本目录列表）。
+- **可自动化**：否（权限归环境所有；探针只能检测并给出 chmod 命令，不能替用户改权限）。
+
+### P-212 【自检/审计】uitest 与 e2e 双探针同时启用：features.json 互相覆盖，V10 降级成"两人都不测"
+
+- **现象**：清单声明 `probeBackend=uitest` 后，pipeline 仍按「有 --manifest 就跑 e2e」执行，
+  e2e 写出的 features.json 覆盖了 verify 的 uitest 结果；而 verify 又因 `--defer-features` 把 V10 降为非关键。
+  一旦 e2e 跳过（例如 uitest 模式），V10 非关键 + e2e 未跑 = 功能完备度无人负责。
+- **复现条件**：`run_pipeline --manifest <uitest 清单>`；检查 `summary.gates.deviceGate` 与 `e2eGate`，
+  以及 `features.json.source` 是否与清单声明的后端一致。
+- **判别**：V10 的 critical 与 e2e 是否启用必须由同一个 `probeBackend` 决定：
+  uitest → e2e disabled 且 V10 critical；e2e → V10 才可降级。
+- **根因**：后端选择是清单的属性，编排层此前只判断"有没有清单"，把两个互斥探针当成可叠加。
+- **修法**：`shouldDeferFeatures` 增加 `probeBackend` 条件；`STAGES.e2e.enabled` 排除 uitest；
+  P13 负向断言「uitest + e2eScheduled 仍不得降级」。
+- **实测**：`run_pipeline --self-test` 19/19 通过；uitest 清单全量跑时 e2e 阶段 `skipped`，
+  `features.json.source` 为「外部探针」。
+- **可自动化**：是（P13 四条正负例）。
+
+### P-213 【真机】"HarmonyOS PC 读不到 Flutter 语义树"不是全局事实：必须按应用实测
+
+- **现象**：早期 l1_patterns 在 PC 上 dumpLayout 只看到 XComponent（业务文本 0 条），据此写成"PC 语义树不可见"；
+  但同一台机器上的 Sidekick 读到了 38 节点 / 5 条业务文本，三个导航项都能按文本点击。
+- **复现条件**：同一命令 `uitest dumpLayout`，分别对两个应用执行；Sidekick 窗口内
+  `Sidekick`、`1.1.2`、`Dashboard\nTab 1 of 3`、`Projects`、`Explore` 全部可读。
+- **判别**：`flutterContentTextCount(scopeTree)` 按**被测应用**计数；
+  0 条才退回应用内 E2E，>0 条直接走外部探针。不得在流程里写死"PC 一律不可读"。
+- **根因**：语义树是否暴露取决于 Flutter 版本、应用是否启用无障碍语义与窗口状态，不是平台常量；
+  把一次观测提升成全局判据，会让本可外部测量的应用被无谓降级。
+- **修法**：V10 先测量再选后端；只有该应用文本为 0 时才 skip 并说明改用 E2E。
+- **实测**：Sidekick 走 uitest 9/9 PASS；l1_patterns 仍按文本为 0 走应用内 E2E。
+- **可自动化**：是（S26/S26b 已锁 `flutterContentTextCount` 只数 XComponent 内文本）。

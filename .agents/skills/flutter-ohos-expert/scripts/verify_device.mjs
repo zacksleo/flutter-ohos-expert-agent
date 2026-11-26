@@ -436,6 +436,16 @@ async function mainFn() {
         regionOf('[14,150][182,318]', 1280, 2832) === 'topLeft'
         && regionOf('[1112,150][1280,318]', 1280, 2832) === 'topRight',
         'region ok');
+      // 负向：窗口不在原点时，绝对坐标不能直接当宽高用
+      //   实测 Sidekick 窗口 [740,523][2140,1398]，导航中心 (796,717)：
+      //   不传原点会算成 bottomLeft，传原点才是 topLeft。
+      push('S15b 窗口有原点偏移时象限按窗口内相对位置判定（负向：忽略原点即红）',
+        regionOf('[740,679][853,756]', 1400, 875, 740, 523) === 'topLeft'
+        && regionOf('[740,679][853,756]', 2140, 1398) === 'bottomLeft',
+        JSON.stringify({
+          withOrigin: regionOf('[740,679][853,756]', 1400, 875, 740, 523),
+          withoutOrigin: regionOf('[740,679][853,756]', 2140, 1398),
+        }));
 
       const byText = locateNode(flat, { text: '设置' }, 1280, 2832);
       const byRegion = locateNode(flat, { type: 'Button', position: 'topLeft' }, 1280, 2832);
@@ -605,6 +615,22 @@ async function mainFn() {
             notInstalled: v2cVerdict({ v2bStatus: 'skip', installed: false }).decide(1).status,
             v2bPass: off.applicable, v2bFail: bad.applicable }));
       }
+      // 29) 首启阻断页：文案仍在 = 未解除，不得继续断言（负向：把阻断页当首页）
+      {
+        const blocked = mkTree(['Ignore', 'Dashboard', 'Projects', 'Explore']);
+        const cleared = mkTree(['Dashboard', 'Projects', 'Explore']);
+        push('S29 blockerStillVisible 只按 dismissButtons 判定：仍可见返回标签，消失/未声明返回 null（负向）',
+          blockerStillVisible(blocked, ['Ignore']) === 'Ignore'
+          && blockerStillVisible(cleared, ['Ignore']) === null
+          && blockerStillVisible(cleared, []) === null
+          && blockerStillVisible(cleared, null) === null,
+          JSON.stringify({
+            blocked: blockerStillVisible(blocked, ['Ignore']),
+            cleared: blockerStillVisible(cleared, ['Ignore']),
+            none: blockerStillVisible(cleared, null),
+          }));
+      }
+
     } finally {
       try { await rm(tmp, { recursive: true, force: true }); } catch { /* 忽略 */ }
     }
@@ -1233,6 +1259,7 @@ async function mainFn() {
         failed,
         unsupported,
         skipped,
+        dismissTrail: probeFeatures.dismissTrail ?? [],
         features: probeFeatures,
       };
       await ensureDir(outDir);
@@ -1252,7 +1279,10 @@ async function mainFn() {
           + (skipped ? ` / SKIP ${skipped}` : '')
           + (failed ? `；失败：${probeFeatures.filter((f) => f.status === 'FAIL').map((f) => f.id).join('、')}` : '')
           + (v10.deferred ? `；已交由 ${v10.deferred} 复核` : ''),
-        evidence: probeFeatures.map((f) => `${f.id} ${f.status}${f.logClean ? '' : ' [日志不干净]'} ${f.ms}ms :: ${f.detail}`).join('\n'),
+        evidence: [
+          ...(probeFeatures.dismissTrail ?? []).map((t) => `阻断页处置：${t}`),
+          ...probeFeatures.map((f) => `${f.id} ${f.status}${f.logClean ? '' : ' [日志不干净]'} ${f.ms}ms :: ${f.detail}`),
+        ].join('\n'),
       });
     }
   }
@@ -1344,6 +1374,24 @@ export function flutterContentTextCount(tree) {
   return semanticTextCount(xc);
 }
 
+/**
+ * 收敛后的窗口树里是否仍能看到阻断页按钮文案。
+ *
+ * ★ 首启 compatibility check 页（缺 Git 等组件）本身就是 Flutter 语义树的一部分，
+ *   文本节点数不为 0，所以"有文本"不能证明已经进了首页。dismissButtons 点击后必须
+ *   重新确认它确实消失；仍是可见时继续跑功能点，等于拿阻断页的文案做断言 ——
+ *   那是"量具卡在错误的页面上"，不是迁移质量结论。
+ */
+export function blockerStillVisible(tree, dismissLabels) {
+  if (!Array.isArray(dismissLabels) || dismissLabels.length === 0) return null;
+  const flat = flattenNodes(tree);
+  for (const label of dismissLabels) {
+    const hit = flat.find((n) => String(n.attributes?.text ?? '').includes(String(label)));
+    if (hit) return String(label);
+  }
+  return null;
+}
+
 /** 功能清单是否依赖文本选择器（textExists / locator.text）。 */
 export function manifestUsesText(manifest) {
   const walk = (steps) => (steps ?? []).some((st) => {
@@ -1378,11 +1426,18 @@ export function flattenNodes(node, acc = []) {
 }
 
 /** 按节点中心所在象限返回区域标签（屏幕中线切四块）。 */
-export function regionOf(bounds, screenW, screenH) {
+export function regionOf(bounds, screenW, screenH, originX = 0, originY = 0) {
   const b = parseBounds(bounds);
   if (!b) return null;
-  const col = b.cx < screenW / 2 ? 'L' : 'R';
-  const row = b.cy < screenH / 2 ? 'top' : 'bottom';
+  // ★ 坐标是**全局**的（多窗口桌面上窗口不在原点）。用绝对 x2/y2 当宽高会把
+  //   "窗口在右下角 + 控件在窗口左上" 判成 bottomRight —— 实测 Sidekick 窗口
+  //   [740,523][2140,1398]，导航 Dashboard 中心 (796,717) 被判成 bottomLeft，
+  //   于是所有 position=topLeft 的选择器全部定位失败。
+  //   必须把窗口原点加回来再比中点。
+  const midX = originX + screenW / 2;
+  const midY = originY + screenH / 2;
+  const col = b.cx < midX ? 'L' : 'R';
+  const row = b.cy < midY ? 'top' : 'bottom';
   return `${row}${col === 'L' ? 'Left' : 'Right'}`;
 }
 
@@ -1390,7 +1445,7 @@ export function regionOf(bounds, screenW, screenH) {
  * 按 locator 在扁平节点里找节点。
  * 支持 text / textContains / type / position / coords；条件取交集。
  */
-export function locateNode(nodes, locator, screenW, screenH) {
+export function locateNode(nodes, locator, screenW, screenH, originX = 0, originY = 0) {
   if (!locator || typeof locator !== 'object') return null;
   if (Array.isArray(locator.coords)) {
     return { attributes: { bounds: `[0,0][0,0]`, _synthetic: true }, _coords: locator.coords };
@@ -1401,7 +1456,7 @@ export function locateNode(nodes, locator, screenW, screenH) {
     const text = String(a.text ?? '');
     if (locator.text !== undefined && text !== locator.text) continue;
     if (locator.textContains !== undefined && !text.includes(locator.textContains)) continue;
-    if (locator.position && regionOf(a.bounds, screenW, screenH) !== locator.position) continue;
+    if (locator.position && regionOf(a.bounds, screenW, screenH, originX, originY) !== locator.position) continue;
     return n;
   }
   return null;
@@ -1473,9 +1528,16 @@ async function captureLayout(hdc, projectDir) {
   try { return JSON.parse(cat.stdout); } catch { return null; }
 }
 
+/**
+ * 被测窗口的尺寸与原点。
+ * ★ 返回 w/h 是**宽高**（x2-x1 / y2-y1），不是右/下边界值：多窗口桌面上窗口
+ *   原点不是 (0,0)，拿 x2/y2 当宽高会同时算错尺寸和象限（见 regionOf）。
+ */
 function screenSizeOf(tree) {
   const b = parseBounds(tree?.attributes?.bounds);
-  return b ? { w: b.x2, h: b.y2 } : { w: 1280, h: 2832 };
+  return b
+    ? { x1: b.x1, y1: b.y1, w: b.x2 - b.x1, h: b.y2 - b.y1 }
+    : { x1: 0, y1: 0, w: 1280, h: 2832 };
 }
 
 /**
@@ -1574,6 +1636,10 @@ async function goHome(hdc, projectDir, manifest = null) {
  */
 export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
   const results = [];
+  // 阻断页处置轨迹：无论 SKIP 还是正常执行都要落进结果，否则复核时看不到
+  // "为什么这次能进首页"。数组额外挂一个同名属性，随 features.json 一起归档。
+  const dismissTrail = [];
+  const withTrail = (steps) => [...dismissTrail.map((t) => `blocker: ${t}`), ...steps];
 
   // ★ 先判定"这个应用的控件树能不能被外部探针读"（P-169/P-170）。
   //   Flutter 的语义节点走 ArkUI_AccessibilityProvider（虚拟无障碍节点），
@@ -1582,10 +1648,14 @@ export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
   //   但红的原因是**量具读不到**，不是功能坏了 —— 把这种情况记成 FAIL 等于用
   //   量具缺陷给迁移质量扣分。正确做法：逐条记 SKIP（无结论、剔出分母），
   //   并在 detail 里指明要改用应用内 [E2E] 探针。
-  const skipAll = (reason) => (manifest.features ?? []).map((f) => ({
-    id: f.id, name: f.name, category: f.category,
-    status: 'SKIP', logClean: true, ms: 0, detail: reason, steps: [],
-  }));
+  const skipAll = (reason) => {
+    const rows = (manifest.features ?? []).map((f) => ({
+      id: f.id, name: f.name, category: f.category,
+      status: 'SKIP', logClean: true, ms: 0, detail: reason, steps: withTrail([]),
+    }));
+    rows.dismissTrail = [...dismissTrail];
+    return rows;
+  };
 
   const preTree = await captureLayout(hdc, projectDir);
   if (!preTree) return skipAll('控件树抓取失败（dumpLayout 无返回）—— 无法执行外部探针，不计入分母');
@@ -1595,7 +1665,39 @@ export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
       .map((w) => `win=${w.hostWindowId || '-'}(${w.bundles.join(',') || '?'},${w.nodes}节点)`).join('；');
     return skipAll(`控件树里找不到被测应用窗口（${preScope.reason}）；窗口清单：${inv}`);
   }
-  const textNodes = flutterContentTextCount(preScope.tree);
+  // ★ 首启阻断页优先于能力判定（真机实测 sidekick）：
+  //   compatibility check 页（缺 Git 等组件）也是 Flutter 语义树的一部分，
+  //   文本节点数不为 0，但它**不是首页**。清单里的 dismissButtons 是真实
+  //   用户路径上的按钮（Ignore / Skip），点击由被应用自己的 onPressed 推进状态，
+  //   不改业务代码；绝不能用 Back —— 那会在阻断页把 Ability 直接收到后台。
+  let scopeTree = preScope.tree;
+  const dismissLabels = Array.isArray(manifest.dismissButtons) ? manifest.dismissButtons : [];
+  for (let round = 0; round < 6 && dismissLabels.length; round += 1) {
+    const flat = flattenNodes(scopeTree);
+    const hit = dismissLabels
+      .map((label) => ({ label, node: flat.find((n) => String(n.attributes?.text ?? '').includes(String(label))) }))
+      .find((x) => x.node);
+    if (!hit) break;
+    const b = parseBounds(hit.node.attributes.bounds);
+    if (!b) break;
+    const r = await run(hdc, ['shell', 'uitest', 'uiInput', 'click', String(b.cx), String(b.cy)],
+      { cwd: projectDir, timeoutMs: 30_000 });
+    dismissTrail.push(`click(${hit.label},${b.cx},${b.cy}) rc=${r.code}`);
+    await sleep(900);
+    const fresh = await captureLayout(hdc, projectDir);
+    if (!fresh) { dismissTrail.push('redump-failed'); break; }
+    const sc = scopeTreeToBundle(fresh, bundle);
+    if (!sc.matched) { dismissTrail.push('scope-lost'); break; }
+    scopeTree = sc.tree;
+  }
+
+  const stillBlocked = blockerStillVisible(scopeTree, dismissLabels);
+  if (stillBlocked) {
+    return skipAll(`首启阻断页未解除（仍可见「${stillBlocked}」）：`
+      + `${dismissTrail.join(' → ') || '未执行 dismiss 点击'}；功能点未执行，不计入分母`);
+  }
+
+  const textNodes = flutterContentTextCount(scopeTree);
   if (manifestUsesText(manifest) && textNodes === 0) {
     return skipAll('被测窗口的 Flutter 语义节点未进入 uitest 控件树（非空文本 0 条），'
       + '文本选择器在该应用上不可用 —— 改用应用内 [E2E] 探针；本次不计入分母');
@@ -1635,11 +1737,12 @@ export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
           break;
         }
         const tree = sc.tree;
-        const { w, h } = screenSizeOf(tree);
+        const screen = screenSizeOf(tree);
+        const { w, h } = screen;
         const flat = flattenNodes(tree);
 
         if (step.action === 'click') {
-          const node = locateNode(flat, step.locator, w, h);
+          const node = locateNode(flat, step.locator, w, h, screen.x1, screen.y1);
           if (!node) { status = 'FAIL'; failDetail = `点击定位失败：${JSON.stringify(step.locator)}`; break; }
           const c = node._coords ?? (() => { const b = parseBounds(node.attributes.bounds); return [b.cx, b.cy]; })();
           const r = await run(hdc, ['shell', 'uitest', 'uiInput', 'click', String(c[0]), String(c[1])],
@@ -1658,7 +1761,7 @@ export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
           for (let attempt = 1; attempt <= 3 && !typed; attempt += 1) {
             const treeNow = await captureLayout(hdc, projectDir);
             if (!treeNow) { lastRc = 'dump-failed'; break; }
-            const nodeNow = locateNode(flattenNodes(treeNow), step.locator, w, h);
+            const nodeNow = locateNode(flattenNodes(treeNow), step.locator, w, h, screen.x1, screen.y1);
             if (!nodeNow) { lastRc = 'locate-failed'; break; }
             const b = parseBounds(nodeNow.attributes.bounds);
             const r = await run(hdc, ['shell', 'uitest', 'uiInput', 'inputText',
@@ -1719,9 +1822,10 @@ export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
       logClean,
       ms: Date.now() - t0,
       detail: failDetail || 'ok',
-      steps: stepLog,
+      steps: withTrail(stepLog),
     });
   }
+  results.dismissTrail = [...dismissTrail];
   return results;
 }
 

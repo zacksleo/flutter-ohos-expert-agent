@@ -1,6 +1,6 @@
 # capability-map 索引
 
-共 22 个能力族文件，覆盖 6/6 canonical family；映射 25 个 Flutter 包、31 个 syscap。
+共 23 个能力族文件，覆盖 6/6 canonical family；映射 26 个 Flutter 包、32 个 syscap。
 
 ## 按 canonical 族
 
@@ -9,22 +9,22 @@
 | `storage` | `storage-preferences.yaml` / `storage-secure.yaml` / `storage-database.yaml` / `file-picker.yaml` | shared_preferences / flutter_secure_storage / sqflite / file_selector / file_picker | Preferences.Core / CryptoFramework.Cipher / RelationalStore.Core / UserFileService | high / high / medium / high |
 | `path` | `file-paths.yaml` | path_provider | AbilityRuntime.Core | high |
 | `device` | `device-identity.yaml` / `app-launch.yaml` / `device-battery.yaml` / `device-sensors.yaml` / `device-vibration.yaml` / `device-package-info.yaml` / `device-share.yaml` / `desktop-window.yaml` | device_identity_plus / device_info_plus / url_launcher / battery_plus / sensors_plus / vibration / package_info_plus / share_plus / window_manager / flutter_acrylic | Advertising.OAID / AbilityRuntime.FAModel / PowerManager.BatteryManager.Core / Sensors.Sensor / Sensors.MiscDevice / BundleManager.BundleFramework.Core / Collaboration.SystemShare / Window.SessionManager / WindowManager.WindowManager.Core | high |
-| `network` | `network-connectivity.yaml` / `network-wifi-info.yaml` | connectivity_plus / network_info_plus | NetManager.Core / WiFi.STA | high / high |
-| `media` | `text-to-speech.yaml` / `media-video-playback.yaml` / `media-audio-recording.yaml` / `media-image-compress.yaml` / `media-image-picker.yaml` | flutter_tts / video_player / record / flutter_image_compress / image_picker | AI.TextToSpeech / Multimedia.Media.AVPlayer / Multimedia.Media.AVRecorder / Multimedia.Image.ImagePacker / PhotoAccessHelper.Core / Multimedia.Camera.Core | medium / high / high / high / high |
+| `network` | `network-connectivity.yaml` / `network-wifi-info.yaml` / `network-webview.yaml` | connectivity_plus / network_info_plus / webview_flutter | NetManager.Core / WiFi.STA / Web.Webview.Core | high / high / high |
+| `media` | `text-to-speech.yaml` / `media-video-playback.yaml` / `media-audio-recording.yaml` / `media-image-compress.yaml` / `media-image-picker.yaml` | flutter_tts / video_player / record / flutter_image_compress / image_picker | AI.TextToSpeech / Multimedia.Media.AVPlayer / Multimedia.Media.AVRecorder / Multimedia.Image.ImagePacker / PhotoAccessHelper.Core / Multimedia.Camera.Core | high / high / high / high / high |
 | `permission` | `permission-acl.yaml` / `permission-biometric.yaml` | permission_handler / local_auth | Security.AccessToken / UserIAM.UserAuth.Core | high / high |
 
 ## 置信度与缺口
 
 | 指标 | 当前值 | 口径 |
 |---|---|---|
-| 能力族文件 | 22 | `*.yaml`，不含 `_index.md` / `_schema.md` |
+| 能力族文件 | 23 | `*.yaml`，不含 `_index.md` / `_schema.md` |
 | canonical 覆盖 | 6/6 | 设计固定六族，不新增第七族 |
-| high 置信度 | 20 | 有适配包源码行号，或文档 + API 索引两处独立证据 |
-| medium 置信度 | 2 | 只有 SDK 索引，未做代码级核对 |
+| high 置信度 | 22 | 有适配包源码行号，或文档 + API 索引两处独立证据 |
+| medium 置信度 | 1 | 只有 SDK 索引，未做代码级核对 |
 | 低置信度 | 0 | — |
 | 未覆盖 high 的 canonical | 无 | 六族均至少有一个 high |
-| 已知缺口 | 34 条 | 见各文件 `gaps`，每条写明下一步核实方式 |
-| SDK 索引对照 | 36/36 | module / syscap / kit 全部命中真实 API 索引 |
+| 已知缺口 | 36 条 | 见各文件 `gaps`，每条写明下一步核实方式 |
+| SDK 索引对照 | 37/37 | module / syscap / kit 全部命中真实 API 索引 |
 
 ## 复核
 

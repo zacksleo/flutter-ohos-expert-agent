@@ -8,14 +8,19 @@ flutter_packages:
 flutter_need: "flutter_tts —— 文本转语音合成与播报"
 ohos:
   - module: ai.textToSpeech
+    kit: CoreSpeechKit
     syscap: SystemCapability.AI.TextToSpeech
     symbols: 17
-    note: "createEngine / speak / stop / isSpeaking"
+    note: "createEngine / speak / stop / pause / isSpeaking；另含 synthesizeToFile 与 awaitSynthCompletion"
 evidence:
-  kind: api-index-only
+  kind: code
   detail:
-    - "api-index/by-module.json: ai.textToSpeech（17 个符号，syscap SystemCapability.AI.TextToSpeech）"
-confidence: medium
+    - "flutter_tts_ohos 4.2.5 ohos/src/main/ets/components/plugin/FlutterTtsPlugin.ets:12 → import { textToSpeech } from '@kit.CoreSpeechKit'；:21 engine 类型 textToSpeech.TextToSpeechEngine"
+    - "同上 :64 → new MethodChannel(binding.getBinaryMessenger(), \"flutter_tts\")；:92 → this.engine = await textToSpeech.createEngine(createParams)"
+    - "同上 :170–229 switch(call.method) 逐条覆盖 speak/awaitSpeakCompletion/stop/pause/setLanguage/setSpeechRate/setVolume/setPitch/getLanguages/getVoices/setVoice/clearVoice/isLanguageAvailable/synthesizeToFile"
+    - "同上 :103–143 SpeakListener 回调 onStart/onData/onStop/onComplete/onError 映射为 speak.onStart / speak.onCancel / speak.onComplete / speak.onError 事件"
+    - "api-index/by-module.json: ai.textToSpeech（kit=CoreSpeechKit，syscap=SystemCapability.AI.TextToSpeech，17 个符号）"
+confidence: high
 gaps:
-  - "本机未安装 flutter_tts 的 ohos 实现到 entry/oh_modules（走 pub-cache git path），只有索引级证据，未做代码级核对"
-  - "引擎离线包是否预置决定 speak 是否静默失败，需真机验证"
+  - "适配包依赖系统预置的 TTS 引擎；引擎缺失时 speak 可能静默失败，需真机确认已装中文引擎"
+  - "setVoice/clearVoice 与 onData 自定义音频流尚未在真机逐项验证"

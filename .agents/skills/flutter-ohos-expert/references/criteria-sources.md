@@ -2854,3 +2854,35 @@
   `run_pipeline` 查看 S5 `hapArtifacts` 是否包含 `.ohos/entry/build/.../entry-default-signed.hap`。
 - **结论**：S5 扫描 roots 与 `guessHap`/`guessHapPath` 候选都要覆盖 `.ohos/`；
   精确候选 `.ohos/entry/build/default/outputs/default/entry-default-signed.hap` 优先。
+
+## 能力族 media.tts（flutter_tts）置信度 medium → high
+
+- **一手依据**（代码级契约，`flutter_tts_ohos` 4.2.5 / 2026-11-26 本地解包核对）：
+  `ohos/src/main/ets/components/plugin/FlutterTtsPlugin.ets:12` →
+  `import { textToSpeech } from '@kit.CoreSpeechKit'`；`:21` engine 类型
+  `textToSpeech.TextToSpeechEngine`；`:64` 建 `MethodChannel(..., "flutter_tts")`；
+  `:92` `await textToSpeech.createEngine(createParams)`；`:170–229` `switch(call.method)`
+  逐条覆盖 speak/stop/pause/setLanguage/setSpeechRate/setVolume/setPitch/getLanguages/
+  getVoices/setVoice/clearVoice/isLanguageAvailable/synthesizeToFile。
+- **第二处证据**（SDK 索引）：`api-index/by-module.json` 的 `ai.textToSpeech`
+  为 kit=`CoreSpeechKit`、syscap=`SystemCapability.AI.TextToSpeech`、17 个符号，
+  与适配包 import 的 kit 一致。
+- **复跑命令**：`node "$SKILL_DIR"/scripts/capability_map_audit.mjs --api-index references/capability-map/api-index`，
+  期望 `ok=true`、`warns=[]`、`stats.byConfidence.high=21`、`quality.highConfidenceShare=0.955`。
+- **结论**：有适配包源码行号 + SDK 索引两处独立证据，满足 `_schema.md` 的 high 口径；
+  唯一 medium 变为 `storage-database`（sqflite，无 OHOS 侧适配包源码可核）。
+
+## 能力族 network.webview（webview_flutter）新增并以 high 入库
+
+- **一手依据**（代码级契约，`webview_flutter_ohos` 3.15.0 本地 pub-cache 核对 / 2026-11-26）：
+  `ohos/src/main/ets/io.flutter.plugins/webview_flutter/OhosWebView.ets:5` →
+  `import web_webview from '@ohos.web.webview'`；`:20` `web_webview.WebviewController`；
+  `:37` / `:113` `Web({ src, controller })`；`WebViewHostApiImpl.ets:834–836`
+  `WebviewController.initializeWebEngine()`；`WebViewFlutterPlugin.ets:83` 注册
+  `PlatformViewFactory("plugins.flutter.io/webview")`、`:98` `WebViewHostApi.setup(...)`。
+- **第二处证据**（SDK 索引）：`api-index/by-module.json` 的 `web.webview`
+  为 kit=`ArkWeb`、syscap=`SystemCapability.Web.Webview.Core`、86 个符号。
+- **复跑命令**：`node "$SKILL_DIR"/scripts/capability_map_audit.mjs --api-index references/capability-map/api-index`，
+  期望 `ok=true`、`warns=[]`、`stats.files=23`、`byConfidence.high=22`、`apiIndex=37/37`。
+- **结论**：ArkUI `Web` 组件 + `WebviewController` 与 Flutter 平台视图工厂一一对应，映射成立；
+  平台视图合成/手势竞态与 JS 通道/Cookie 仍需真机回归，已记入该族 `gaps`，不因此抬高置信度。

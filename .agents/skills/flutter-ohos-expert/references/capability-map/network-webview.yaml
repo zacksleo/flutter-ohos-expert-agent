@@ -1,0 +1,25 @@
+schema: flutter-ohos-expert/capability-family@1
+family: network.webview
+canonical: network
+aliases:
+  - webview
+flutter_packages:
+  - webview_flutter
+flutter_need: "webview_flutter —— 内嵌 WebView 渲染网页，含 JS 通道、Cookie 与文件选择回调"
+ohos:
+  - module: web.webview
+    kit: ArkWeb
+    syscap: SystemCapability.Web.Webview.Core
+    symbols: 86
+    note: "ArkUI Web 组件 + WebviewController（loadUrl / loadData / evaluateJavascript / CookieManager / initializeWebEngine）"
+evidence:
+  kind: code
+  detail:
+    - "webview_flutter_ohos 3.15.0 ohos/src/main/ets/io.flutter.plugins/webview_flutter/OhosWebView.ets:5 → import web_webview from '@ohos.web.webview'；:37 / :113 → Web({ src, controller })"
+    - "同上 WebViewHostApiImpl.ets:296 controller: web_webview.WebviewController；:834–836 WebviewController.initializeWebEngine() / getDefaultUserAgent()"
+    - "同上 WebViewFlutterPlugin.ets:83 注册 PlatformViewFactory（\"plugins.flutter.io/webview\"）；:98 WebViewHostApi.setup(binaryMessenger, ...)"
+    - "api-index/by-module.json: web.webview（kit=ArkWeb，syscap=SystemCapability.Web.Webview.Core，86 个符号）"
+confidence: high
+gaps:
+  - "平台视图（PlatformView）在鸿蒙上的合成、手势与滚动竞态尚未真机验证"
+  - "JS 通道、Cookie 持久化、文件选择回调需真机逐项回归"

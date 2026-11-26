@@ -1,0 +1,112 @@
+{
+  "schema": "flutter-ohos-expert/features@2",
+  "generatedAt": "2026-11-26T09:51:37.280Z",
+  "source": "外部探针（uitest 控件树 + 坐标注入；非应用 [E2E] 自报）",
+  "total": 7,
+  "passed": 7,
+  "failed": 0,
+  "unsupported": 0,
+  "skipped": 0,
+  "dismissTrail": [],
+  "features": [
+    {
+      "id": "F01",
+      "name": "清数据后冷启动落到 onboarding 第 1 页（标题 + 引导文案 + 页码 + Next）",
+      "category": "launch",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 1423,
+      "detail": "ok",
+      "steps": [
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F02",
+      "name": "点 3 次 Next 走完 onboarding 进入首页（主菜单入口 + 首个 wonder）",
+      "category": "navigation",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 8531,
+      "detail": "ok",
+      "steps": [
+        "click(1549,874) rc=0",
+        "click(1549,874) rc=0",
+        "click(1549,874) rc=0",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F03",
+      "name": "首页点「打开主菜单」进入主菜单（8 个 wonder + 3 个全局入口同时在场）",
+      "category": "navigation",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 7481,
+      "detail": "ok",
+      "steps": [
+        "goHome=true",
+        "click(199,320) rc=0",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F04",
+      "name": "主菜单进「世界历史年表」（标题 + 史前时代 + 时间轴滚动条）",
+      "category": "navigation",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 12163,
+      "detail": "ok",
+      "steps": [
+        "goHome=true",
+        "click(199,320) rc=0",
+        "click(1094,1112) rc=0",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F05",
+      "name": "主菜单进「收藏」页（标题 + 已发现进度 0/24）",
+      "category": "navigation",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 14548,
+      "detail": "ok",
+      "steps": [
+        "goHome=true",
+        "click(199,320) rc=0",
+        "click(1094,1237) rc=0",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F06",
+      "name": "首页进万里长城详情页（4 个分区标签 + 标题区 + 返回 Wonder 选择）",
+      "category": "navigation",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 12397,
+      "detail": "ok",
+      "steps": [
+        "goHome=true",
+        "click(1094,1373) rc=0",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F07",
+      "name": "force-stop 后冷启回到首页且不再出现 onboarding（onboarding 状态已落盘）",
+      "category": "lifecycle",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 13552,
+      "detail": "ok",
+      "steps": [
+        "goHome=true",
+        "restart",
+        "assert: 断言满足"
+      ]
+    }
+  ]
+}

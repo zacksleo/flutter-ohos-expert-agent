@@ -1,0 +1,4038 @@
+{
+  "schema": "flutter-ohos-expert/triage@1",
+  "ok": true,
+  "generatedAt": "2026-11-26T12:31:32.470Z",
+  "source": "/storage/Users/currentUser/.cache/foh-bench/l2_rain/.flutter-ohos/project-graph.json",
+  "project": "rain",
+  "offline": false,
+  "runtimeErrors": [],
+  "degraded": [
+    {
+      "package": "workmanager",
+      "decidedBy": "hub-surface-unresolved",
+      "assertion": "N10"
+    }
+  ],
+  "neverAssertions": [
+    {
+      "id": "N1",
+      "rule": "禁止用「包名像已适配」判定 T0",
+      "why": "包名像\"已适配\"但 platforms 里没有 ohos 的包不少；加了依赖却完全不生效",
+      "correct": "T0 判定必须落到 pubspec.yaml 的实际字段：platforms.ohos.pluginClass 存在 → 整合式"
+    },
+    {
+      "id": "N2",
+      "rule": "禁止用 atomgit 页面 HTTP 状态码判断仓库是否存在",
+      "why": "atomgit 是 SPA，对任何 URL 都返回 200；状态码不携带\"存在性\"信息",
+      "correct": "走 API：GET /api/v5/repos/<owner>/<repo>，以 404 与 200 的 JSON 区分"
+    },
+    {
+      "id": "N3",
+      "rule": "禁止用 pub.dev 的 platforms 字段判断是否支持鸿蒙",
+      "why": "鸿蒙适配库该字段常为 {} —— pubspec 里没有标准 ohos 平台声明时就留空",
+      "correct": "读该包 pubspec.yaml 的 flutter.plugin.platforms.ohos，或看包里是否有 ohos/ 目录"
+    },
+    {
+      "id": "N4",
+      "rule": "禁止用 flutter_<库名> 去找鸿蒙兼容包",
+      "why": "CPF 的命名约定是 fluttertpc_<库名>，不是 flutter_<库名>",
+      "correct": "按 fluttertpc_<name> 与 <name>_ohos 两种形态查"
+    },
+    {
+      "id": "N5",
+      "rule": "禁止用 atomgit raw URL 直接取文件内容",
+      "why": "raw URL 返回的是 SPA 的 HTML 壳，不是文件内容",
+      "correct": "走 API contents 接口，返回体是 base64，需解码"
+    },
+    {
+      "id": "N6",
+      "rule": "禁止用 versions 字段的顺序判断\"最新可用版本\"",
+      "why": "预发布版（dev/beta）会排在正式版前面，而 dev 版可能指向失效源",
+      "correct": "过滤预发布标记后取最高稳定版；并核对 repositoryUrl 是否 HTTPS"
+    },
+    {
+      "id": "N7",
+      "rule": "禁止把单个组织的检索结果当作生态全貌",
+      "why": "同一能力可能被多个组织适配过；只搜一个组织会漏判成\"无适配\"",
+      "correct": "全站搜（CPF 组织 + 关键字 + pub.dev 同族），交叉验证"
+    },
+    {
+      "id": "N8",
+      "rule": "禁止把\"没搜到\"等同于\"不存在\"",
+      "why": "检索失败、离线、网络受限都会导致没搜到，但包可能真实存在",
+      "correct": "区分三态：confirmed-exists / confirmed-absent / unknown。unknown 不得判 T3"
+    },
+    {
+      "id": "N9",
+      "rule": "禁止用候选适配包（<name>_ohos）的 platforms 判断主包是否\"整合式\"",
+      "why": "候选包自己的 platforms 里必然有 ohos —— 拿它当依据，integrated-union 恒成立，未整合式分支永远不可达。真实后果是把\"需要改主包 pubspec 才能生效\"的包判成\"零改动\"，编译通过、运行时 MissingPluginException。",
+      "correct": "只读**主包自己**的 flutter.plugin.platforms.ohos 是否存在"
+    },
+    {
+      "id": "N10",
+      "rule": "禁止因联邦插件主包自身没有原生代码就判 T3",
+      "why": "联邦插件的原生实现在 default_package 指向的子包里，主包目录下没有 android/ios 是**正常结构**，不是\"没有原生实现\"。据空 surface 判 T3，会把一个完全可适配的插件判成\"鸿蒙没有这个能力\"，直接放弃桥接。",
+      "correct": "联邦主包必须先把 surface 提取落到 default_package 子包；子包也空才算真的无原生面"
+    }
+  ],
+  "reachability": {
+    "hasDirectInfo": false,
+    "edgesComplete": false,
+    "edgesMissing": [
+      "flutter_localizations"
+    ],
+    "reachable": 0,
+    "reclassified": [],
+    "blocked": []
+  },
+  "summary": {
+    "total": 52,
+    "T0": 10,
+    "T1": 35,
+    "T2": 4,
+    "T3": 1,
+    "T-NA": 0,
+    "T-PLAT": 0,
+    "T-UNREACH": 0,
+    "unresolved": 2,
+    "coverage": 0.9615384615384616
+  },
+  "gate": {
+    "id": "Gate2",
+    "name": "形态判定",
+    "open": false,
+    "emptyScan": false,
+    "reason": "当前运行时（Dart 3.14.0 / Flutter 3.50.0+ohos-1.3.2）已满足工程约束 sdk=>=3.14.0 <4.0.0 flutter=^3.50.0 —— 冲突不是版本带错，换运行时不会改变 SDK 侧的钉死版本，应改库版本；2 个依赖未判定：flutter_localizations, workmanager",
+    "nextAction": "把冲突的构建器/分析器包整体升到 analyzer 13 世代（例如 dart_mappable_builder ≥4.9.1、freezed ≥4.0.1），而不是换 Flutter 版本；升级后用 node scripts/runtime_matrix.mjs --match --pubspec <pubspec> 复核",
+    "dependencyResolution": {
+      "kind": "dependency-conflict",
+      "upstream": false,
+      "reason": "当前运行时（Dart 3.14.0 / Flutter 3.50.0+ohos-1.3.2）已满足工程约束 sdk=>=3.14.0 <4.0.0 flutter=^3.50.0 —— 冲突不是版本带错，换运行时不会改变 SDK 侧的钉死版本，应改库版本",
+      "evidenceLine": "Because rain depends on material_ui from path which doesn't exist (could not find package material_ui at \".flutter-ohos/forks/material_ui\"), version solving failed.",
+      "nextAction": "把冲突的构建器/分析器包整体升到 analyzer 13 世代（例如 dart_mappable_builder ≥4.9.1、freezed ≥4.0.1），而不是换 Flutter 版本；升级后用 node scripts/runtime_matrix.mjs --match --pubspec <pubspec> 复核",
+      "runtimeAssessment": {
+        "constraint": {
+          "sdk": ">=3.14.0 <4.0.0",
+          "flutter": "^3.50.0"
+        },
+        "current": {
+          "ohosTag": null,
+          "frameworkVersion": "3.50.0",
+          "dartVersion": "3.14.0"
+        },
+        "decision": "library-swap-required",
+        "reason": "当前运行时（Dart 3.14.0 / Flutter 3.50.0+ohos-1.3.2）已满足工程约束 sdk=>=3.14.0 <4.0.0 flutter=^3.50.0 —— 冲突不是版本带错，换运行时不会改变 SDK 侧的钉死版本，应改库版本",
+        "sdkSatisfied": true,
+        "flutterSatisfied": true,
+        "candidates": []
+      }
+    }
+  },
+  "packages": [
+    {
+      "package": "flutter_localizations",
+      "version": null,
+      "type": "T?",
+      "typeLabel": "待定（源码不可见）",
+      "confidence": "none",
+      "decidedBy": "evidence-incomplete",
+      "chain": [
+        {
+          "step": "PRE",
+          "question": "能否看到该包的源码？",
+          "answer": "不能",
+          "reasons": [
+            "源码目录未定位（pubspec 约束=?）。按纪律，看不到源码不得判 T1——必须标记为待定",
+            "三处并查（pubspec.platforms / android|ios 目录 / Dart 侧通道）全部无法执行",
+            "结论：看不到源码 ≠ 没有原生实现。不得判 T1。"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "locate-source",
+          "note": "先跑一次 flutter pub get 让包落到 pub cache，或确认 PUB_CACHE 环境变量指向正确的缓存目录"
+        }
+      ],
+      "gap": {
+        "kind": "evidence-incomplete",
+        "note": "看不到源码时不得判 T1（假 T1 是运行期崩溃的头号来源）"
+      },
+      "blockers": [],
+      "unresolved": true,
+      "summary": "T? 待定：源码目录未定位，无法执行三处并查（不得判 T1）"
+    },
+    {
+      "package": "flutter_riverpod",
+      "version": "^3.5.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "go_router",
+      "version": "^18.1.4",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "dio",
+      "version": "^5.11.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "dio_cache_interceptor",
+      "version": "^4.0.7",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "http_cache_file_store",
+      "version": "^2.0.2",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "internet_connection_checker_plus",
+      "version": "^3.1.2",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "connectivity_plus",
+      "version": "^7.3.1",
+      "type": "T0",
+      "typeLabel": "生态已适配（非联合插件）",
+      "confidence": "high",
+      "decidedBy": "pubspec-platforms-field",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android",
+                "ios",
+                "linux",
+                "macos",
+                "windows"
+              ]
+            },
+            {
+              "site": "dir.android",
+              "hit": true
+            },
+            {
+              "site": "dir.ios",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "confirmed-exists",
+          "reasons": [
+            "fluttertpc_connectivity_plus: exists=false hasOhos=? (pub-api-status)",
+            "connectivity_plus_ohos: exists=true hasOhos=true (pub-api-pubspec)",
+            "connectivity_plus_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
+            "connectivity_plus_harmonyos: exists=true hasOhos=true (pub-api-pubspec)"
+          ],
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
+        },
+        {
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "connectivity_plus_ohos@0.0.3（first-usable-by-search-order）",
+          "reasons": [
+            "主包 connectivity_plus@^7.3.1 的 major=null",
+            "connectivity_plus_harmonyos@7.3.2：检索顺序靠后"
+          ],
+          "evidence": {
+            "mainVersion": "^7.3.1",
+            "mainMajor": null,
+            "picked": "connectivity_plus_ohos",
+            "pickedVersion": "0.0.3",
+            "reason": "first-usable-by-search-order",
+            "considered": [
+              {
+                "name": "fluttertpc_connectivity_plus",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "connectivity_plus_ohos",
+                "version": "0.0.3",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "connectivity_plus_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "connectivity_plus_harmonyos",
+                "version": "7.3.2",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "connectivity_plus_harmonyos@7.3.2：检索顺序靠后"
+            ]
+          }
+        },
+        {
+          "step": "B→T0",
+          "question": "T0 的哪种形态？",
+          "answer": "non-union",
+          "reasons": [
+            "主包 connectivity_plus 自带 android/ios 原生目录，不是联合插件",
+            "宿主 pubspec 追加适配包 connectivity_plus_ohos 依赖；主包 connectivity_plus 继续调用默认 MethodChannel，适配包在 ArkTS 侧注册同名通道，前提是 audit_adapter_surface 判 channel-compatible"
+          ],
+          "evidence": {
+            "decidedBy": "pubspec-platforms-field",
+            "mainPackage": {
+              "name": "connectivity_plus",
+              "version": "^7.3.1",
+              "platforms": [
+                "android",
+                "ios",
+                "linux",
+                "macos",
+                "web",
+                "windows"
+              ],
+              "ohos": null
+            },
+            "candidatePackage": {
+              "name": "connectivity_plus_ohos",
+              "version": "0.0.3",
+              "hasOhosPlatform": true
+            }
+          }
+        }
+      ],
+      "actions": [
+        {
+          "op": "patch-main-pubspec",
+          "dependency": "connectivity_plus_ohos",
+          "version": "0.0.3",
+          "note": "宿主 pubspec 追加依赖 connectivity_plus_ohos: 0.0.3；主包 connectivity_plus 的 Dart 代码保持不动，它继续调用默认 MethodChannel/平台接口。前提是 audit_adapter_surface 判定通道兼容或接口覆盖完整。",
+          "nextStep": null
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "summary": "T0 引入适配包（connectivity_plus_ohos@0.0.3）· non-union"
+    },
+    {
+      "package": "isar_community",
+      "version": "^3.4.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 需补 ohos 分支（编译通过但行为可能错误）",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "有 6 处",
+          "reasons": [
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/isar_community-3.4.1/lib/src/native/isar_core.dart:67 Platform.isAndroid",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/isar_community-3.4.1/lib/src/native/isar_core.dart:60 Platform.isIOS",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/isar_community-3.4.1/lib/src/native/isar_core.dart:67 Platform.isIOS",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/isar_community-3.4.1/lib/src/native/isar_core.dart:89 Platform.isIOS",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/isar_community-3.4.1/lib/src/native/isar_core.dart:91 Platform.isMacOS",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/isar_community-3.4.1/lib/src/native/isar_core.dart:144 Platform.isWindows"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "add-ohos-branch",
+          "target": "不改包本身，仅在调用侧补 ohos 分支",
+          "sites": [
+            {
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/isar_community-3.4.1/lib/src/native/isar_core.dart",
+              "line": 67,
+              "kind": "Platform.isAndroid"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/isar_community-3.4.1/lib/src/native/isar_core.dart",
+              "line": 60,
+              "kind": "Platform.isIOS"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/isar_community-3.4.1/lib/src/native/isar_core.dart",
+              "line": 67,
+              "kind": "Platform.isIOS"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/isar_community-3.4.1/lib/src/native/isar_core.dart",
+              "line": 89,
+              "kind": "Platform.isIOS"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/isar_community-3.4.1/lib/src/native/isar_core.dart",
+              "line": 91,
+              "kind": "Platform.isMacOS"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/isar_community-3.4.1/lib/src/native/isar_core.dart",
+              "line": 144,
+              "kind": "Platform.isWindows"
+            }
+          ],
+          "note": "纯 Dart，已检查平台分支：发现 6 处裸分支，鸿蒙上会落到 else 分支",
+          "suggestedRewrite": "defaultTargetPlatform == TargetPlatform.ohos（需 ohos 版 SDK） 或 Platform.operatingSystem == 'ohos'（保持双 SDK 可编译）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（6 处裸分支需补 ohos 分支）"
+    },
+    {
+      "package": "isar_community_flutter_libs",
+      "version": "^3.4.1",
+      "type": "T3",
+      "typeLabel": "无法自动覆盖 · 显式降级",
+      "confidence": "high",
+      "decidedBy": "no-capability",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android",
+                "ios",
+                "macos",
+                "linux",
+                "windows"
+              ]
+            },
+            {
+              "site": "dir.android",
+              "hit": true
+            },
+            {
+              "site": "dir.ios",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "confirmed-absent",
+          "reasons": [
+            "fluttertpc_isar_community_flutter_libs: exists=false hasOhos=? (pub-api-status)",
+            "isar_community_flutter_libs_ohos: exists=false hasOhos=? (pub-api-status)",
+            "isar_community_flutter_libs_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
+            "isar_community_flutter_libs_harmonyos: exists=false hasOhos=? (pub-api-status)"
+          ],
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
+        },
+        {
+          "step": "C",
+          "question": "鸿蒙有没有对应能力？",
+          "answer": "未提取到系统 API",
+          "reasons": []
+        },
+        {
+          "step": "C→T3",
+          "question": "无对应能力，判 T3？",
+          "answer": "是",
+          "reasons": [
+            "android-only-native: Android Gradle 仓库",
+            "prebuilt-so: Android 预编译 .so，鸿蒙无法直接加载；需找 OHOS 侧等价实现"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "generate-degraded-stub",
+          "requirement": "生成可诊断空实现：抛 UnimplementedError 并带能力名，**不得**让它静默炸成 MissingPluginException",
+          "note": "同时进功能清单缺口表，供 device-verifier 逐条确认"
+        }
+      ],
+      "gap": {
+        "kind": "capability-unavailable",
+        "capability": "isar_community_flutter_libs",
+        "blockers": [
+          {
+            "package": "isar_community_flutter_libs",
+            "kind": "android-only-native",
+            "file": "android/build.gradle",
+            "why": "Android Gradle 仓库",
+            "severity": "high"
+          },
+          {
+            "package": "isar_community_flutter_libs",
+            "kind": "prebuilt-so",
+            "file": [
+              "android/src/main/jniLibs/arm64-v8a/libisar.so",
+              "android/src/main/jniLibs/armeabi-v7a/libisar.so",
+              "android/src/main/jniLibs/x86/libisar.so",
+              "android/src/main/jniLibs/x86_64/libisar.so"
+            ],
+            "count": 4,
+            "why": "Android 预编译 .so，鸿蒙无法直接加载；需找 OHOS 侧等价实现",
+            "severity": "high"
+          }
+        ],
+        "note": "T3 的承诺是\"可诊断 + 可降级 + 可统计\"，不是\"能跑\""
+      },
+      "blockers": [
+        {
+          "package": "isar_community_flutter_libs",
+          "kind": "android-only-native",
+          "file": "android/build.gradle",
+          "why": "Android Gradle 仓库",
+          "severity": "high"
+        },
+        {
+          "package": "isar_community_flutter_libs",
+          "kind": "prebuilt-so",
+          "file": [
+            "android/src/main/jniLibs/arm64-v8a/libisar.so",
+            "android/src/main/jniLibs/armeabi-v7a/libisar.so",
+            "android/src/main/jniLibs/x86/libisar.so",
+            "android/src/main/jniLibs/x86_64/libisar.so"
+          ],
+          "count": 4,
+          "why": "Android 预编译 .so，鸿蒙无法直接加载；需找 OHOS 侧等价实现",
+          "severity": "high"
+        }
+      ],
+      "surface": {
+        "package": "isar_community_flutter_libs",
+        "channels": [],
+        "nativeCalls": [],
+        "permissions": [],
+        "scannedDirs": [
+          "isar_community_flutter_libs"
+        ]
+      },
+      "summary": "T3 显式降级（2 个阻塞项）"
+    },
+    {
+      "package": "path_provider",
+      "version": "^2.1.6",
+      "type": "T0",
+      "typeLabel": "生态已适配（未整合式联合插件）",
+      "confidence": "high",
+      "decidedBy": "pubspec-platforms-field",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android",
+                "ios",
+                "linux",
+                "macos",
+                "windows"
+              ]
+            }
+          ]
+        },
+        {
+          "step": "A→FED",
+          "question": "原生代码在主包自身还是委派给子包？",
+          "answer": "委派给子包（联邦插件主包）",
+          "reasons": [
+            "platforms 中 android/ios/linux/macos/windows 均带 default_package → path_provider_android, path_provider_foundation, path_provider_linux, path_provider_windows",
+            "主包目录下 android=false ios=false → 自身无原生目录",
+            "后续判定：surface 提取落到子包；T0 形态看主包 platforms 而非候选包"
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "confirmed-exists",
+          "reasons": [
+            "fluttertpc_path_provider: exists=false hasOhos=? (pub-api-status)",
+            "path_provider_ohos: exists=true hasOhos=true (pub-api-pubspec)",
+            "path_provider_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
+            "path_provider_harmonyos: exists=true hasOhos=true (pub-api-pubspec)"
+          ],
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
+        },
+        {
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "path_provider_ohos@2.2.1（first-usable-by-search-order）",
+          "reasons": [
+            "主包 path_provider@^2.1.6 的 major=null",
+            "path_provider_harmonyos@2.1.6：检索顺序靠后"
+          ],
+          "evidence": {
+            "mainVersion": "^2.1.6",
+            "mainMajor": null,
+            "picked": "path_provider_ohos",
+            "pickedVersion": "2.2.1",
+            "reason": "first-usable-by-search-order",
+            "considered": [
+              {
+                "name": "fluttertpc_path_provider",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "path_provider_ohos",
+                "version": "2.2.1",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "path_provider_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "path_provider_harmonyos",
+                "version": "2.1.6",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "path_provider_harmonyos@2.1.6：检索顺序靠后"
+            ]
+          }
+        },
+        {
+          "step": "B→T0",
+          "question": "T0 的哪种形态？",
+          "answer": "unintegrated-union",
+          "reasons": [
+            "主包 path_provider 的 platforms 只有 android/ios/linux/macos/windows，**没有 ohos**",
+            "主包是联邦插件（android/ios 委派给 android/ios/linux/macos/windows），自身无原生目录",
+            "存在独立适配包 path_provider_ohos@2.2.1，但主包没声明它 → 未整合式",
+            "宿主 pubspec 追加适配包依赖即可：适配包自己的 platforms.ohos（dartPluginClass/pluginClass）会进入 GeneratedPluginRegistrant，Dart 侧平台实例由注册器设置；不要改 pub-cache 里的主包"
+          ],
+          "evidence": {
+            "decidedBy": "pubspec-platforms-field",
+            "mainPackage": {
+              "name": "path_provider",
+              "version": "^2.1.6",
+              "platforms": [
+                "android",
+                "ios",
+                "linux",
+                "macos",
+                "windows"
+              ],
+              "ohos": null
+            },
+            "candidatePackage": {
+              "name": "path_provider_ohos",
+              "version": "2.2.1",
+              "hasOhosPlatform": true
+            }
+          }
+        }
+      ],
+      "actions": [
+        {
+          "op": "patch-main-pubspec",
+          "dependency": "path_provider_ohos",
+          "version": "2.2.1",
+          "note": "宿主 pubspec 追加依赖 path_provider_ohos: 2.2.1；不要改 pub-cache 里的主包。适配包的 platforms.ohos（dartPluginClass/pluginClass）会进入生成注册项，Dart 侧平台实例由注册器设置。",
+          "nextStep": null
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "summary": "T0 引入适配包（path_provider_ohos@2.2.1）· unintegrated-union"
+    },
+    {
+      "package": "freezed_annotation",
+      "version": "^3.1.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "json_annotation",
+      "version": "^4.12.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "intl",
+      "version": "^0.20.3",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "slang",
+      "version": "^4.19.2",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "slang_flutter",
+      "version": "^4.19.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "geolocator",
+      "version": "^14.1.2",
+      "type": "T0",
+      "typeLabel": "生态已适配（未整合式联合插件）",
+      "confidence": "high",
+      "decidedBy": "pubspec-platforms-field",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android",
+                "ios",
+                "macos",
+                "windows",
+                "linux"
+              ]
+            }
+          ]
+        },
+        {
+          "step": "A→FED",
+          "question": "原生代码在主包自身还是委派给子包？",
+          "answer": "委派给子包（联邦插件主包）",
+          "reasons": [
+            "platforms 中 android/ios/macos/web/windows/linux 均带 default_package → geolocator_android, geolocator_apple, geolocator_web, geolocator_windows, geolocator_linux",
+            "主包目录下 android=false ios=false → 自身无原生目录",
+            "后续判定：surface 提取落到子包；T0 形态看主包 platforms 而非候选包"
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "confirmed-exists",
+          "reasons": [
+            "fluttertpc_geolocator: exists=false hasOhos=? (pub-api-status)",
+            "geolocator_ohos: exists=true hasOhos=true (pub-api-pubspec)",
+            "geolocator_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
+            "geolocator_harmonyos: exists=false hasOhos=? (pub-api-status)"
+          ],
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
+        },
+        {
+          "step": "B→T0",
+          "question": "T0 的哪种形态？",
+          "answer": "unintegrated-union",
+          "reasons": [
+            "主包 geolocator 的 platforms 只有 android/ios/macos/web/windows/linux，**没有 ohos**",
+            "主包是联邦插件（android/ios 委派给 android/ios/macos/web/windows/linux），自身无原生目录",
+            "存在独立适配包 geolocator_ohos@0.0.3，但主包没声明它 → 未整合式",
+            "宿主 pubspec 追加适配包依赖即可：适配包自己的 platforms.ohos（dartPluginClass/pluginClass）会进入 GeneratedPluginRegistrant，Dart 侧平台实例由注册器设置；不要改 pub-cache 里的主包"
+          ],
+          "evidence": {
+            "decidedBy": "pubspec-platforms-field",
+            "mainPackage": {
+              "name": "geolocator",
+              "version": "^14.1.2",
+              "platforms": [
+                "android",
+                "ios",
+                "macos",
+                "web",
+                "windows",
+                "linux"
+              ],
+              "ohos": null
+            },
+            "candidatePackage": {
+              "name": "geolocator_ohos",
+              "version": "0.0.3",
+              "hasOhosPlatform": true
+            }
+          }
+        }
+      ],
+      "actions": [
+        {
+          "op": "patch-main-pubspec",
+          "dependency": "geolocator_ohos",
+          "version": "0.0.3",
+          "note": "宿主 pubspec 追加依赖 geolocator_ohos: 0.0.3；不要改 pub-cache 里的主包。适配包的 platforms.ohos（dartPluginClass/pluginClass）会进入生成注册项，Dart 侧平台实例由注册器设置。",
+          "nextStep": null
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "summary": "T0 引入适配包（geolocator_ohos@0.0.3）· unintegrated-union"
+    },
+    {
+      "package": "geocoding",
+      "version": "^5.0.1",
+      "type": "T0",
+      "typeLabel": "生态已适配（未整合式联合插件）",
+      "confidence": "high",
+      "decidedBy": "pubspec-platforms-field",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android",
+                "ios",
+                "macos"
+              ]
+            }
+          ]
+        },
+        {
+          "step": "A→FED",
+          "question": "原生代码在主包自身还是委派给子包？",
+          "answer": "委派给子包（联邦插件主包）",
+          "reasons": [
+            "platforms 中 android/ios/macos 均带 default_package → geocoding_android, geocoding_darwin",
+            "主包目录下 android=false ios=false → 自身无原生目录",
+            "后续判定：surface 提取落到子包；T0 形态看主包 platforms 而非候选包"
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "confirmed-exists",
+          "reasons": [
+            "fluttertpc_geocoding: exists=false hasOhos=? (pub-api-status)",
+            "geocoding_ohos: exists=true hasOhos=true (pub-api-pubspec)",
+            "geocoding_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
+            "geocoding_harmonyos: exists=false hasOhos=? (pub-api-status)"
+          ],
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
+        },
+        {
+          "step": "B→T0",
+          "question": "T0 的哪种形态？",
+          "answer": "unintegrated-union",
+          "reasons": [
+            "主包 geocoding 的 platforms 只有 android/ios/macos，**没有 ohos**",
+            "主包是联邦插件（android/ios 委派给 android/ios/macos），自身无原生目录",
+            "存在独立适配包 geocoding_ohos@1.0.0，但主包没声明它 → 未整合式",
+            "宿主 pubspec 追加适配包依赖即可：适配包自己的 platforms.ohos（dartPluginClass/pluginClass）会进入 GeneratedPluginRegistrant，Dart 侧平台实例由注册器设置；不要改 pub-cache 里的主包"
+          ],
+          "evidence": {
+            "decidedBy": "pubspec-platforms-field",
+            "mainPackage": {
+              "name": "geocoding",
+              "version": "^5.0.1",
+              "platforms": [
+                "android",
+                "ios",
+                "macos"
+              ],
+              "ohos": null
+            },
+            "candidatePackage": {
+              "name": "geocoding_ohos",
+              "version": "1.0.0",
+              "hasOhosPlatform": true
+            }
+          }
+        }
+      ],
+      "actions": [
+        {
+          "op": "patch-main-pubspec",
+          "dependency": "geocoding_ohos",
+          "version": "1.0.0",
+          "note": "宿主 pubspec 追加依赖 geocoding_ohos: 1.0.0；不要改 pub-cache 里的主包。适配包的 platforms.ohos（dartPluginClass/pluginClass）会进入生成注册项，Dart 侧平台实例由注册器设置。",
+          "nextStep": null
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "summary": "T0 引入适配包（geocoding_ohos@1.0.0）· unintegrated-union"
+    },
+    {
+      "package": "latlong2",
+      "version": "^0.10.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "lat_lng_to_timezone",
+      "version": "^0.2.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "timezone",
+      "version": "^0.11.2",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "flutter_timezone",
+      "version": "^5.1.1",
+      "type": "T0",
+      "typeLabel": "生态已适配（非联合插件）",
+      "confidence": "high",
+      "decidedBy": "pubspec-platforms-field",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android",
+                "ios",
+                "linux",
+                "macos",
+                "windows"
+              ]
+            },
+            {
+              "site": "dir.android",
+              "hit": true
+            },
+            {
+              "site": "dir.ios",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "confirmed-exists",
+          "reasons": [
+            "fluttertpc_flutter_timezone: exists=false hasOhos=? (pub-api-status)",
+            "flutter_timezone_ohos: exists=true hasOhos=true (pub-api-pubspec)",
+            "flutter_timezone_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
+            "flutter_timezone_harmonyos: exists=false hasOhos=? (pub-api-status)"
+          ],
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
+        },
+        {
+          "step": "B→T0",
+          "question": "T0 的哪种形态？",
+          "answer": "non-union",
+          "reasons": [
+            "主包 flutter_timezone 自带 android/ios 原生目录，不是联合插件",
+            "宿主 pubspec 追加适配包 flutter_timezone_ohos 依赖；主包 flutter_timezone 继续调用默认 MethodChannel，适配包在 ArkTS 侧注册同名通道，前提是 audit_adapter_surface 判 channel-compatible"
+          ],
+          "evidence": {
+            "decidedBy": "pubspec-platforms-field",
+            "mainPackage": {
+              "name": "flutter_timezone",
+              "version": "^5.1.1",
+              "platforms": [
+                "android",
+                "ios",
+                "linux",
+                "macos",
+                "windows",
+                "web"
+              ],
+              "ohos": null
+            },
+            "candidatePackage": {
+              "name": "flutter_timezone_ohos",
+              "version": "1.0.0",
+              "hasOhosPlatform": true
+            }
+          }
+        }
+      ],
+      "actions": [
+        {
+          "op": "patch-main-pubspec",
+          "dependency": "flutter_timezone_ohos",
+          "version": "1.0.0",
+          "note": "宿主 pubspec 追加依赖 flutter_timezone_ohos: 1.0.0；主包 flutter_timezone 的 Dart 代码保持不动，它继续调用默认 MethodChannel/平台接口。前提是 audit_adapter_surface 判定通道兼容或接口覆盖完整。",
+          "nextStep": null
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "summary": "T0 引入适配包（flutter_timezone_ohos@1.0.0）· non-union"
+    },
+    {
+      "package": "flutter_map",
+      "version": "^8.3.2",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 需补齐传递依赖（缺 ohos 实现）",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1→DEP",
+          "question": "（T1 必查）传递依赖里的原生插件有没有 ohos 实现？",
+          "answer": "缺：path_provider",
+          "reasons": [
+            "path_provider：pluginPlatforms 无 ohos，且图中无 pluginImplements=path_provider 的 ohos 子包"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "add-transitive-ohos-impl",
+          "target": "为传递依赖 path_provider 补 ohos 实现（如 path_provider → path_provider_ohos）",
+          "note": "纯 Dart 聚合包自身无原生代码，但传递依赖是原生插件；缺 ohos 实现会在运行时 MissingPluginException 或静默挂起"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，但传递依赖 path_provider 缺 ohos 实现，需补齐（否则运行时 MissingPluginException/挂起）"
+    },
+    {
+      "package": "flutter_map_cache",
+      "version": "^2.1.2",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 需补齐传递依赖（缺 ohos 实现）",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1→DEP",
+          "question": "（T1 必查）传递依赖里的原生插件有没有 ohos 实现？",
+          "answer": "缺：path_provider",
+          "reasons": [
+            "path_provider：pluginPlatforms 无 ohos，且图中无 pluginImplements=path_provider 的 ohos 子包"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "add-transitive-ohos-impl",
+          "target": "为传递依赖 path_provider 补 ohos 实现（如 path_provider → path_provider_ohos）",
+          "note": "纯 Dart 聚合包自身无原生代码，但传递依赖是原生插件；缺 ohos 实现会在运行时 MissingPluginException 或静默挂起"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，但传递依赖 path_provider 缺 ohos 实现，需补齐（否则运行时 MissingPluginException/挂起）"
+    },
+    {
+      "package": "flutter_map_animations",
+      "version": "^0.11.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 需补齐传递依赖（缺 ohos 实现）",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1→DEP",
+          "question": "（T1 必查）传递依赖里的原生插件有没有 ohos 实现？",
+          "answer": "缺：path_provider",
+          "reasons": [
+            "path_provider：pluginPlatforms 无 ohos，且图中无 pluginImplements=path_provider 的 ohos 子包"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "add-transitive-ohos-impl",
+          "target": "为传递依赖 path_provider 补 ohos 实现（如 path_provider → path_provider_ohos）",
+          "note": "纯 Dart 聚合包自身无原生代码，但传递依赖是原生插件；缺 ohos 实现会在运行时 MissingPluginException 或静默挂起"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，但传递依赖 path_provider 缺 ohos 实现，需补齐（否则运行时 MissingPluginException/挂起）"
+    },
+    {
+      "package": "home_widget",
+      "version": "^0.10.0",
+      "type": "T2",
+      "typeLabel": "需生成桥接",
+      "confidence": "medium",
+      "decidedBy": "native-surface-extracted",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android",
+                "ios"
+              ]
+            },
+            {
+              "site": "dir.android",
+              "hit": true
+            },
+            {
+              "site": "dir.ios",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "confirmed-absent",
+          "reasons": [
+            "fluttertpc_home_widget: exists=false hasOhos=? (pub-api-status)",
+            "home_widget_ohos: exists=false hasOhos=? (pub-api-status)",
+            "home_widget_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
+            "home_widget_harmonyos: exists=false hasOhos=? (pub-api-status)"
+          ],
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
+        },
+        {
+          "step": "C",
+          "question": "鸿蒙有没有对应能力？",
+          "answer": "提取到 10 处系统 API 调用",
+          "reasons": [
+            "android:WorkManager.getInstance",
+            "android:Build.VERSION.SDK_INT",
+            "android:AppWidgetManager.getInstance",
+            "android:Build.VERSION.SDK_INT",
+            "android:Build.VERSION_CODES.O",
+            "android:WidgetManager.requestPinAppWidget",
+            "android:WidgetManager.getInstalledProvidersForPackage",
+            "android:WidgetManager.getAppWidgetIds"
+          ]
+        },
+        {
+          "step": "C→T2",
+          "question": "是否判定为 T2 生成桥接？",
+          "answer": "是",
+          "reasons": [
+            "提取到 10 处系统 API 调用，需逐条查 api-index 做语义映射",
+            "未从 manifest 反推出权限",
+            "通道：未扫到字面量通道名（可能动态拼接，需人工确认）"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "generate-bridge",
+          "note": "进入阶段 3：提取 → 映射 → 生成"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "surface": {
+        "package": "home_widget",
+        "channels": [],
+        "nativeCalls": [
+          {
+            "platform": "android",
+            "line": 120,
+            "api": "WorkManager.getInstance",
+            "text": "WorkManager.getInstance(context)",
+            "from": "home_widget",
+            "file": "android/src/main/kotlin/es/antonborri/home_widget/HomeWidgetBackgroundWorker.kt"
+          },
+          {
+            "platform": "android",
+            "line": 24,
+            "api": "Build.VERSION.SDK_INT",
+            "text": "if (Build.VERSION.SDK_INT >= 23) {",
+            "from": "home_widget",
+            "file": "android/src/main/kotlin/es/antonborri/home_widget/HomeWidgetIntent.kt"
+          },
+          {
+            "platform": "android",
+            "line": 112,
+            "api": "AppWidgetManager.getInstance",
+            "text": "AppWidgetManager.getInstance(context.applicationContext)",
+            "from": "home_widget",
+            "file": "android/src/main/kotlin/es/antonborri/home_widget/HomeWidgetPlugin.kt"
+          },
+          {
+            "platform": "android",
+            "line": 181,
+            "api": "Build.VERSION.SDK_INT",
+            "text": "if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {",
+            "from": "home_widget",
+            "file": "android/src/main/kotlin/es/antonborri/home_widget/HomeWidgetPlugin.kt"
+          },
+          {
+            "platform": "android",
+            "line": 181,
+            "api": "Build.VERSION_CODES.O",
+            "text": "if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {",
+            "from": "home_widget",
+            "file": "android/src/main/kotlin/es/antonborri/home_widget/HomeWidgetPlugin.kt"
+          },
+          {
+            "platform": "android",
+            "line": 203,
+            "api": "WidgetManager.requestPinAppWidget",
+            "text": "appWidgetManager.requestPinAppWidget(myProvider, null, null)",
+            "from": "home_widget",
+            "file": "android/src/main/kotlin/es/antonborri/home_widget/HomeWidgetPlugin.kt"
+          },
+          {
+            "platform": "android",
+            "line": 234,
+            "api": "WidgetManager.getInstalledProvidersForPackage",
+            "text": "appWidgetManager.getInstalledProvidersForPackage(context.packageName, null)",
+            "from": "home_widget",
+            "file": "android/src/main/kotlin/es/antonborri/home_widget/HomeWidgetPlugin.kt"
+          },
+          {
+            "platform": "android",
+            "line": 241,
+            "api": "WidgetManager.getAppWidgetIds",
+            "text": "val widgetIds = appWidgetManager.getAppWidgetIds(provider.provider)",
+            "from": "home_widget",
+            "file": "android/src/main/kotlin/es/antonborri/home_widget/HomeWidgetPlugin.kt"
+          },
+          {
+            "platform": "android",
+            "line": 243,
+            "api": "WidgetManager.getAppWidgetInfo",
+            "text": "val widgetInfo = appWidgetManager.getAppWidgetInfo(widgetId)",
+            "from": "home_widget",
+            "file": "android/src/main/kotlin/es/antonborri/home_widget/HomeWidgetPlugin.kt"
+          },
+          {
+            "platform": "android",
+            "line": 252,
+            "api": "Build.VERSION_CODES.LOLLIPOP",
+            "text": "if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {",
+            "from": "home_widget",
+            "file": "android/src/main/kotlin/es/antonborri/home_widget/HomeWidgetPlugin.kt"
+          }
+        ],
+        "permissions": [],
+        "scannedDirs": [
+          "home_widget"
+        ]
+      },
+      "summary": "T2 生成桥接（0 通道 / 10 处系统 API）"
+    },
+    {
+      "package": "workmanager",
+      "version": "^0.10.10",
+      "type": "T2?",
+      "typeLabel": "待定（联邦子包原生面未定位）",
+      "confidence": "none",
+      "decidedBy": "hub-surface-unresolved",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android",
+                "ios",
+                "macos"
+              ]
+            }
+          ]
+        },
+        {
+          "step": "A→FED",
+          "question": "原生代码在主包自身还是委派给子包？",
+          "answer": "委派给子包（联邦插件主包）",
+          "reasons": [
+            "platforms 中 android/ios/macos/web 均带 default_package → workmanager_android, workmanager_apple, workmanager_web",
+            "主包目录下 android=false ios=false → 自身无原生目录",
+            "后续判定：surface 提取落到子包；T0 形态看主包 platforms 而非候选包"
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "confirmed-absent",
+          "reasons": [
+            "fluttertpc_workmanager: exists=false hasOhos=? (pub-api-status)",
+            "workmanager_ohos: exists=false hasOhos=? (pub-api-status)",
+            "workmanager_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
+            "workmanager_harmonyos: exists=false hasOhos=? (pub-api-status)"
+          ],
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
+        },
+        {
+          "step": "C",
+          "question": "鸿蒙有没有对应能力？",
+          "answer": "联邦主包，原生面在子包 workmanager_android/workmanager_apple/workmanager_web 中",
+          "reasons": [
+            "判定 A 命中的\"原生实现\"来自 android/ios/macos/web 的 default_package 委派，主包自身无原生目录",
+            "实际扫描目录：workmanager"
+          ]
+        },
+        {
+          "step": "C→?",
+          "question": "联邦主包空 surface 能否判 T3？",
+          "answer": "不能（N10）",
+          "reasons": [
+            "主包自身无原生目录是联邦插件的正常结构",
+            "未定位到 default_package 子包原生面 = 证据不完备，不等于平台无此能力"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "locate-federated-child",
+          "note": "解析 default_package 指向的子包重新提取 surface，或人工确认子包确无原生代码"
+        }
+      ],
+      "gap": {
+        "kind": "unknown-hub-surface",
+        "note": "N10：不得据联邦主包空 surface 判 T3"
+      },
+      "blockers": [],
+      "surface": {
+        "package": "workmanager",
+        "channels": [],
+        "nativeCalls": [],
+        "permissions": [],
+        "scannedDirs": [
+          "workmanager"
+        ]
+      },
+      "unresolved": true,
+      "neverViolation": {
+        "id": "N10",
+        "rule": "禁止因联邦插件主包自身没有原生代码就判 T3"
+      },
+      "summary": "T2? 待定：联邦子包原生面未定位（N10），不得判 T3"
+    },
+    {
+      "package": "flutter_local_notifications",
+      "version": "^23.0.3",
+      "type": "T2",
+      "typeLabel": "需生成桥接",
+      "confidence": "medium",
+      "decidedBy": "native-surface-extracted",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android",
+                "ios",
+                "macos",
+                "linux",
+                "windows"
+              ]
+            },
+            {
+              "site": "dir.android",
+              "hit": true
+            },
+            {
+              "site": "dir.ios",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "confirmed-absent",
+          "reasons": [
+            "fluttertpc_flutter_local_notifications: exists=false hasOhos=? (pub-api-status)",
+            "flutter_local_notifications_ohos: exists=false hasOhos=? (pub-api-status)",
+            "flutter_local_notifications_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
+            "flutter_local_notifications_harmonyos: exists=false hasOhos=? (pub-api-status)"
+          ],
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
+        },
+        {
+          "step": "C",
+          "question": "鸿蒙有没有对应能力？",
+          "answer": "提取到 16 处系统 API 调用",
+          "reasons": [
+            "android:Build.VERSION",
+            "android:Build.VERSION_CODES",
+            "android:getSystemService(Context.NOTIFICATION_SERVICE)",
+            "android:Build.VERSION.SDK_INT",
+            "android:Build.VERSION_CODES.S",
+            "android:RingtoneManager.getDefaultUri",
+            "android:getSystemService(Context.ALARM_SERVICE)",
+            "android:Build.VERSION_CODES.TIRAMISU"
+          ]
+        },
+        {
+          "step": "C→T2",
+          "question": "是否判定为 T2 生成桥接？",
+          "answer": "是",
+          "reasons": [
+            "提取到 16 处系统 API 调用，需逐条查 api-index 做语义映射",
+            "权限：ohos.permission.NOTIFICATION_CONTROLLER, ohos.permission.VIBRATE",
+            "通道：未扫到字面量通道名（可能动态拼接，需人工确认）"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "generate-bridge",
+          "note": "进入阶段 3：提取 → 映射 → 生成"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "surface": {
+        "package": "flutter_local_notifications",
+        "channels": [],
+        "nativeCalls": [
+          {
+            "platform": "android",
+            "line": 26,
+            "api": "Build.VERSION",
+            "text": "import android.os.Build.VERSION;",
+            "from": "flutter_local_notifications",
+            "file": "android/src/main/java/com/dexterous/flutterlocalnotifications/FlutterLocalNotificationsPlugin.java"
+          },
+          {
+            "platform": "android",
+            "line": 27,
+            "api": "Build.VERSION_CODES",
+            "text": "import android.os.Build.VERSION_CODES;",
+            "from": "flutter_local_notifications",
+            "file": "android/src/main/java/com/dexterous/flutterlocalnotifications/FlutterLocalNotificationsPlugin.java"
+          },
+          {
+            "platform": "android",
+            "line": 483,
+            "api": "getSystemService(Context.NOTIFICATION_SERVICE)",
+            "text": "(NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);",
+            "from": "flutter_local_notifications",
+            "file": "android/src/main/java/com/dexterous/flutterlocalnotifications/FlutterLocalNotificationsPlugin.java"
+          },
+          {
+            "platform": "android",
+            "line": 802,
+            "api": "Build.VERSION.SDK_INT",
+            "text": "if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {",
+            "from": "flutter_local_notifications",
+            "file": "android/src/main/java/com/dexterous/flutterlocalnotifications/FlutterLocalNotificationsPlugin.java"
+          },
+          {
+            "platform": "android",
+            "line": 802,
+            "api": "Build.VERSION_CODES.S",
+            "text": "if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {",
+            "from": "flutter_local_notifications",
+            "file": "android/src/main/java/com/dexterous/flutterlocalnotifications/FlutterLocalNotificationsPlugin.java"
+          },
+          {
+            "platform": "android",
+            "line": 1300,
+            "api": "RingtoneManager.getDefaultUri",
+            "text": "uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);",
+            "from": "flutter_local_notifications",
+            "file": "android/src/main/java/com/dexterous/flutterlocalnotifications/FlutterLocalNotificationsPlugin.java"
+          },
+          {
+            "platform": "android",
+            "line": 1314,
+            "api": "getSystemService(Context.ALARM_SERVICE)",
+            "text": "return (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);",
+            "from": "flutter_local_notifications",
+            "file": "android/src/main/java/com/dexterous/flutterlocalnotifications/FlutterLocalNotificationsPlugin.java"
+          },
+          {
+            "platform": "android",
+            "line": 1933,
+            "api": "Build.VERSION_CODES.TIRAMISU",
+            "text": "if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {",
+            "from": "flutter_local_notifications",
+            "file": "android/src/main/java/com/dexterous/flutterlocalnotifications/FlutterLocalNotificationsPlugin.java"
+          },
+          {
+            "platform": "android",
+            "line": 2394,
+            "api": "Build.VERSION_CODES.O",
+            "text": "if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {",
+            "from": "flutter_local_notifications",
+            "file": "android/src/main/java/com/dexterous/flutterlocalnotifications/FlutterLocalNotificationsPlugin.java"
+          },
+          {
+            "platform": "android",
+            "line": 17,
+            "api": "Build.VERSION.SDK_INT",
+            "text": "if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {",
+            "from": "flutter_local_notifications",
+            "file": "android/src/main/java/com/dexterous/flutterlocalnotifications/ForegroundService.java"
+          },
+          {
+            "platform": "android",
+            "line": 17,
+            "api": "Build.VERSION_CODES.TIRAMISU",
+            "text": "if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {",
+            "from": "flutter_local_notifications",
+            "file": "android/src/main/java/com/dexterous/flutterlocalnotifications/ForegroundService.java"
+          },
+          {
+            "platform": "android",
+            "line": 31,
+            "api": "Build.VERSION_CODES.Q",
+            "text": "&& Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {",
+            "from": "flutter_local_notifications",
+            "file": "android/src/main/java/com/dexterous/flutterlocalnotifications/ForegroundService.java"
+          },
+          {
+            "platform": "android",
+            "line": 36,
+            "api": "Build.VERSION.SDK_INT",
+            "text": "if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {",
+            "from": "flutter_local_notifications",
+            "file": "android/src/main/java/com/dexterous/flutterlocalnotifications/ScheduledNotificationReceiver.java"
+          },
+          {
+            "platform": "android",
+            "line": 36,
+            "api": "Build.VERSION_CODES.TIRAMISU",
+            "text": "if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {",
+            "from": "flutter_local_notifications",
+            "file": "android/src/main/java/com/dexterous/flutterlocalnotifications/ScheduledNotificationReceiver.java"
+          },
+          {
+            "platform": "android",
+            "line": 4,
+            "api": "Build.VERSION",
+            "text": "import android.os.Build.VERSION;",
+            "from": "flutter_local_notifications",
+            "file": "android/src/main/java/com/dexterous/flutterlocalnotifications/models/NotificationDetails.java"
+          },
+          {
+            "platform": "android",
+            "line": 5,
+            "api": "Build.VERSION_CODES",
+            "text": "import android.os.Build.VERSION_CODES;",
+            "from": "flutter_local_notifications",
+            "file": "android/src/main/java/com/dexterous/flutterlocalnotifications/models/NotificationDetails.java"
+          }
+        ],
+        "permissions": [
+          "ohos.permission.NOTIFICATION_CONTROLLER",
+          "ohos.permission.VIBRATE"
+        ],
+        "scannedDirs": [
+          "flutter_local_notifications"
+        ]
+      },
+      "summary": "T2 生成桥接（0 通道 / 16 处系统 API）"
+    },
+    {
+      "package": "gap",
+      "version": "^3.1.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "shimmer",
+      "version": "^4.0.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "google_fonts",
+      "version": "^9.0.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 需补齐传递依赖（缺 ohos 实现）",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "有 2 处",
+          "reasons": [
+            "../../../.pub-cache/hosted/pub.dev/google_fonts-8.2.1/lib/src/file_io_desktop_and_mobile.dart:14 Platform.isAndroid",
+            "../../../.pub-cache/hosted/pub.dev/google_fonts-8.2.1/lib/src/file_io_desktop_and_mobile.dart:11 Platform.isMacOS"
+          ]
+        },
+        {
+          "step": "A→T1→DEP",
+          "question": "（T1 必查）传递依赖里的原生插件有没有 ohos 实现？",
+          "answer": "缺：path_provider",
+          "reasons": [
+            "path_provider：pluginPlatforms 无 ohos，且图中无 pluginImplements=path_provider 的 ohos 子包"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "add-ohos-branch",
+          "target": "不改包本身，仅在调用侧补 ohos 分支",
+          "sites": [
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/google_fonts-8.2.1/lib/src/file_io_desktop_and_mobile.dart",
+              "line": 14,
+              "kind": "Platform.isAndroid"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/google_fonts-8.2.1/lib/src/file_io_desktop_and_mobile.dart",
+              "line": 11,
+              "kind": "Platform.isMacOS"
+            }
+          ],
+          "note": "纯 Dart，已检查平台分支：发现 2 处裸分支，鸿蒙上会落到 else 分支",
+          "suggestedRewrite": "defaultTargetPlatform == TargetPlatform.ohos（需 ohos 版 SDK） 或 Platform.operatingSystem == 'ohos'（保持双 SDK 可编译）"
+        },
+        {
+          "op": "add-transitive-ohos-impl",
+          "target": "为传递依赖 path_provider 补 ohos 实现（如 path_provider → path_provider_ohos）",
+          "note": "纯 Dart 聚合包自身无原生代码，但传递依赖是原生插件；缺 ohos 实现会在运行时 MissingPluginException 或静默挂起"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，但传递依赖 path_provider 缺 ohos 实现，需补齐（否则运行时 MissingPluginException/挂起）"
+    },
+    {
+      "package": "dynamic_color",
+      "version": "^2.1.0",
+      "type": "T0",
+      "typeLabel": "整合式联合插件（主包已声明 ohos）",
+      "confidence": "high",
+      "decidedBy": "main-package-declares-ohos",
+      "chain": [
+        {
+          "step": "PRE0.6",
+          "question": "主包是否已声明 ohos 实现？",
+          "answer": "是",
+          "reasons": [
+            "pubspec 的 flutter.plugin.platforms.ohos 已存在：{\"package\":\"io.material.plugins.dynamic_color\",\"pluginClass\":\"DynamicColorPlugin\"}",
+            "加依赖即注册，无需检索候选适配包，也无需生成主包桥接"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "none",
+          "note": "零改动：主包 platforms.ohos 已声明，pub get 后自动注册"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T0 整合式：dynamic_color 主包已声明 ohos 实现"
+    },
+    {
+      "package": "material_color_utilities",
+      "version": "^0.13.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "iconsax_plus",
+      "version": "^1.0.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "line_awesome_flutter",
+      "version": "^3.0.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "reorderables",
+      "version": "^0.6.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "scrollable_positioned_list",
+      "version": "^0.3.8",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "flutter_expandable_fab",
+      "version": "^3.0.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "flutter_hsvcolor_picker",
+      "version": "^1.5.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "material_ui",
+      "version": "^1.11.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 需 fork（TargetPlatform.ohos 未覆盖，编译失败）",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "有 136 处",
+          "reasons": [
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/about.dart:504 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/action_buttons.dart:95 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/action_buttons.dart:138 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/adaptive_text_selection_toolbar.dart:208 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/adaptive_text_selection_toolbar.dart:262 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/adaptive_text_selection_toolbar.dart:312 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app.dart:808 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app.dart:809 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app.dart:810 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app.dart:813 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app.dart:814 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app.dart:815 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app.dart:828 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app_bar.dart:809 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app_bar.dart:1074 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/bottom_sheet.dart:726 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/calendar_date_picker.dart:332 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/calendar_date_picker.dart:397 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/checkbox.dart:514 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/checkbox.dart:515 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/checkbox.dart:516 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/checkbox.dart:517 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/checkbox.dart:519 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/checkbox.dart:520 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/date_picker.dart:2128 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dialog.dart:901 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dialog.dart:1386 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dialog.dart:827 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dialog.dart:1056 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dialog.dart:1347 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dialog.dart:1799 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/drawer.dart:267 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/drawer.dart:693 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/drawer.dart:729 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dropdown_menu.dart:1351 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dropdown_menu.dart:909 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/expansion_tile.dart:582 defaultTargetPlatform ==",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/expansion_tile.dart:695 defaultTargetPlatform ==",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/expansion_tile.dart:606 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/flexible_space_bar.dart:199 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/flexible_space_bar.dart:303 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/icons.dart:21 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/magnifier.dart:40 defaultTargetPlatform ==",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/magnifier.dart:47 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/menu_anchor.dart:2736 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/menu_anchor.dart:2751 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/menu_anchor.dart:2770 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/menu_anchor.dart:2784 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/menu_anchor.dart:4075 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page.dart:121 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page_transitions_theme.dart:952 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page_transitions_theme.dart:953 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page_transitions_theme.dart:954 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page_transitions_theme.dart:955 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page_transitions_theme.dart:956 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page_transitions_theme.dart:1069 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/popup_menu.dart:1207 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/progress_indicator.dart:1250 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/progress_indicator.dart:1251 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/progress_indicator.dart:1253 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/progress_indicator.dart:1254 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/progress_indicator.dart:1255 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/progress_indicator.dart:1256 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/radio.dart:494 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/radio.dart:495 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/radio.dart:496 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/radio.dart:497 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/radio.dart:499 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/radio.dart:500 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/range_slider.dart:1448 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/refresh_indicator.dart:742 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/refresh_indicator.dart:743 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/refresh_indicator.dart:744 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/refresh_indicator.dart:745 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/refresh_indicator.dart:747 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/refresh_indicator.dart:748 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/reorderable_list.dart:418 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/scaffold.dart:3377 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/scrollbar.dart:180 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/scrollbar.dart:357 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/search.dart:620 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/search_anchor.dart:662 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/selectable_text.dart:629 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/selectable_text.dart:705 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/selection_area.dart:140 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart:857 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart:858 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart:859 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart:860 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart:862 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart:863 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart:985 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart:1545 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:603 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:604 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:605 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:606 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:608 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:609 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:737 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:738 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:739 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:740 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:742 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:743 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:811 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:812 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:813 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:814 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:822 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:823 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:911 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:912 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:913 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:914 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:917 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:918 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart:1877 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/text_field.dart:974 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/text_field.dart:1466 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/text_field.dart:1478 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/text_field.dart:1603 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/text_field.dart:1629 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/theme_data.dart:508 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/theme_data.dart:479 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/theme_data.dart:3375 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/time_picker.dart:799 defaultTargetPlatform ==",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/time_picker.dart:800 defaultTargetPlatform ==",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/time_picker.dart:2964 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/tooltip.dart:451 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/tooltip.dart:458 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/tooltip.dart:469 switch (TargetPlatform)",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/typography.dart:118 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/typography.dart:147 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/typography.dart:200 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/typography.dart:252 switch (TargetPlatform)"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "add-ohos-branch",
+          "target": "fork 包本身：把 ohos 映射到 linux 分支（或给每个 switch 补 case）",
+          "sites": [
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/about.dart",
+              "line": 504,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/action_buttons.dart",
+              "line": 95,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/action_buttons.dart",
+              "line": 138,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/adaptive_text_selection_toolbar.dart",
+              "line": 208,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/adaptive_text_selection_toolbar.dart",
+              "line": 262,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/adaptive_text_selection_toolbar.dart",
+              "line": 312,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app.dart",
+              "line": 808,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app.dart",
+              "line": 809,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app.dart",
+              "line": 810,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app.dart",
+              "line": 813,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app.dart",
+              "line": 814,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app.dart",
+              "line": 815,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app.dart",
+              "line": 828,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app_bar.dart",
+              "line": 809,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/app_bar.dart",
+              "line": 1074,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/bottom_sheet.dart",
+              "line": 726,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/calendar_date_picker.dart",
+              "line": 332,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/calendar_date_picker.dart",
+              "line": 397,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/checkbox.dart",
+              "line": 514,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/checkbox.dart",
+              "line": 515,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/checkbox.dart",
+              "line": 516,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/checkbox.dart",
+              "line": 517,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/checkbox.dart",
+              "line": 519,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/checkbox.dart",
+              "line": 520,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/date_picker.dart",
+              "line": 2128,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dialog.dart",
+              "line": 901,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dialog.dart",
+              "line": 1386,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dialog.dart",
+              "line": 827,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dialog.dart",
+              "line": 1056,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dialog.dart",
+              "line": 1347,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dialog.dart",
+              "line": 1799,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/drawer.dart",
+              "line": 267,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/drawer.dart",
+              "line": 693,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/drawer.dart",
+              "line": 729,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dropdown_menu.dart",
+              "line": 1351,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/dropdown_menu.dart",
+              "line": 909,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/expansion_tile.dart",
+              "line": 582,
+              "kind": "defaultTargetPlatform =="
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/expansion_tile.dart",
+              "line": 695,
+              "kind": "defaultTargetPlatform =="
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/expansion_tile.dart",
+              "line": 606,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/flexible_space_bar.dart",
+              "line": 199,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/flexible_space_bar.dart",
+              "line": 303,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/icons.dart",
+              "line": 21,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/magnifier.dart",
+              "line": 40,
+              "kind": "defaultTargetPlatform =="
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/magnifier.dart",
+              "line": 47,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/menu_anchor.dart",
+              "line": 2736,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/menu_anchor.dart",
+              "line": 2751,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/menu_anchor.dart",
+              "line": 2770,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/menu_anchor.dart",
+              "line": 2784,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/menu_anchor.dart",
+              "line": 4075,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page.dart",
+              "line": 121,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page_transitions_theme.dart",
+              "line": 952,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page_transitions_theme.dart",
+              "line": 953,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page_transitions_theme.dart",
+              "line": 954,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page_transitions_theme.dart",
+              "line": 955,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page_transitions_theme.dart",
+              "line": 956,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/page_transitions_theme.dart",
+              "line": 1069,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/popup_menu.dart",
+              "line": 1207,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/progress_indicator.dart",
+              "line": 1250,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/progress_indicator.dart",
+              "line": 1251,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/progress_indicator.dart",
+              "line": 1253,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/progress_indicator.dart",
+              "line": 1254,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/progress_indicator.dart",
+              "line": 1255,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/progress_indicator.dart",
+              "line": 1256,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/radio.dart",
+              "line": 494,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/radio.dart",
+              "line": 495,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/radio.dart",
+              "line": 496,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/radio.dart",
+              "line": 497,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/radio.dart",
+              "line": 499,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/radio.dart",
+              "line": 500,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/range_slider.dart",
+              "line": 1448,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/refresh_indicator.dart",
+              "line": 742,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/refresh_indicator.dart",
+              "line": 743,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/refresh_indicator.dart",
+              "line": 744,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/refresh_indicator.dart",
+              "line": 745,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/refresh_indicator.dart",
+              "line": 747,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/refresh_indicator.dart",
+              "line": 748,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/reorderable_list.dart",
+              "line": 418,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/scaffold.dart",
+              "line": 3377,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/scrollbar.dart",
+              "line": 180,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/scrollbar.dart",
+              "line": 357,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/search.dart",
+              "line": 620,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/search_anchor.dart",
+              "line": 662,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/selectable_text.dart",
+              "line": 629,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/selectable_text.dart",
+              "line": 705,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/selection_area.dart",
+              "line": 140,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart",
+              "line": 857,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart",
+              "line": 858,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart",
+              "line": 859,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart",
+              "line": 860,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart",
+              "line": 862,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart",
+              "line": 863,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart",
+              "line": 985,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/slider.dart",
+              "line": 1545,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 603,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 604,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 605,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 606,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 608,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 609,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 737,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 738,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 739,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 740,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 742,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 743,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 811,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 812,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 813,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 814,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 822,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 823,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 911,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 912,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 913,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 914,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 917,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 918,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/switch.dart",
+              "line": 1877,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/text_field.dart",
+              "line": 974,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/text_field.dart",
+              "line": 1466,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/text_field.dart",
+              "line": 1478,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/text_field.dart",
+              "line": 1603,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/text_field.dart",
+              "line": 1629,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/theme_data.dart",
+              "line": 508,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/theme_data.dart",
+              "line": 479,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/theme_data.dart",
+              "line": 3375,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/time_picker.dart",
+              "line": 799,
+              "kind": "defaultTargetPlatform =="
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/time_picker.dart",
+              "line": 800,
+              "kind": "defaultTargetPlatform =="
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/time_picker.dart",
+              "line": 2964,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/tooltip.dart",
+              "line": 451,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/tooltip.dart",
+              "line": 458,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/tooltip.dart",
+              "line": 469,
+              "kind": "switch (TargetPlatform)"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/typography.dart",
+              "line": 118,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/typography.dart",
+              "line": 147,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/typography.dart",
+              "line": 200,
+              "kind": "TargetPlatform.xxx"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/material_ui-1.11.1/lib/src/typography.dart",
+              "line": 252,
+              "kind": "switch (TargetPlatform)"
+            }
+          ],
+          "note": "纯 Dart，已检查平台分支：57 处 switch(TargetPlatform) 未覆盖 TargetPlatform.ohos（OHOS SDK 下编译失败） → 必须 fork 包本身或换用已在 switch 中覆盖 ohos 的版本",
+          "suggestedRewrite": "defaultTargetPlatform == TargetPlatform.ohos（需 ohos 版 SDK） 或 Platform.operatingSystem == 'ohos'（保持双 SDK 可编译）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（57 处 switch(TargetPlatform) 穷尽匹配未覆盖 TargetPlatform.ohos，OHOS SDK 下编译失败，需 fork）"
+    },
+    {
+      "package": "url_launcher",
+      "version": "^6.3.3",
+      "type": "T0",
+      "typeLabel": "生态已适配（未整合式联合插件）",
+      "confidence": "high",
+      "decidedBy": "pubspec-platforms-field",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android",
+                "ios",
+                "linux",
+                "macos",
+                "windows"
+              ]
+            }
+          ]
+        },
+        {
+          "step": "A→FED",
+          "question": "原生代码在主包自身还是委派给子包？",
+          "answer": "委派给子包（联邦插件主包）",
+          "reasons": [
+            "platforms 中 android/ios/linux/macos/web/windows 均带 default_package → url_launcher_android, url_launcher_ios, url_launcher_linux, url_launcher_macos, url_launcher_web, url_launcher_windows",
+            "主包目录下 android=false ios=false → 自身无原生目录",
+            "后续判定：surface 提取落到子包；T0 形态看主包 platforms 而非候选包"
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "confirmed-exists",
+          "reasons": [
+            "fluttertpc_url_launcher: exists=false hasOhos=? (pub-api-status)",
+            "url_launcher_ohos: exists=true hasOhos=true (pub-api-pubspec)",
+            "url_launcher_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
+            "url_launcher_harmonyos: exists=true hasOhos=true (pub-api-pubspec)"
+          ],
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
+        },
+        {
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "url_launcher_ohos@6.3.0（first-usable-by-search-order）",
+          "reasons": [
+            "主包 url_launcher@^6.3.3 的 major=null",
+            "url_launcher_harmonyos@6.3.3：检索顺序靠后"
+          ],
+          "evidence": {
+            "mainVersion": "^6.3.3",
+            "mainMajor": null,
+            "picked": "url_launcher_ohos",
+            "pickedVersion": "6.3.0",
+            "reason": "first-usable-by-search-order",
+            "considered": [
+              {
+                "name": "fluttertpc_url_launcher",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "url_launcher_ohos",
+                "version": "6.3.0",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "url_launcher_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "url_launcher_harmonyos",
+                "version": "6.3.3",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "url_launcher_harmonyos@6.3.3：检索顺序靠后"
+            ]
+          }
+        },
+        {
+          "step": "B→T0",
+          "question": "T0 的哪种形态？",
+          "answer": "unintegrated-union",
+          "reasons": [
+            "主包 url_launcher 的 platforms 只有 android/ios/linux/macos/web/windows，**没有 ohos**",
+            "主包是联邦插件（android/ios 委派给 android/ios/linux/macos/web/windows），自身无原生目录",
+            "存在独立适配包 url_launcher_ohos@6.3.0，但主包没声明它 → 未整合式",
+            "宿主 pubspec 追加适配包依赖即可：适配包自己的 platforms.ohos（dartPluginClass/pluginClass）会进入 GeneratedPluginRegistrant，Dart 侧平台实例由注册器设置；不要改 pub-cache 里的主包"
+          ],
+          "evidence": {
+            "decidedBy": "pubspec-platforms-field",
+            "mainPackage": {
+              "name": "url_launcher",
+              "version": "^6.3.3",
+              "platforms": [
+                "android",
+                "ios",
+                "linux",
+                "macos",
+                "web",
+                "windows"
+              ],
+              "ohos": null
+            },
+            "candidatePackage": {
+              "name": "url_launcher_ohos",
+              "version": "6.3.0",
+              "hasOhosPlatform": true
+            }
+          }
+        }
+      ],
+      "actions": [
+        {
+          "op": "patch-main-pubspec",
+          "dependency": "url_launcher_ohos",
+          "version": "6.3.0",
+          "note": "宿主 pubspec 追加依赖 url_launcher_ohos: 6.3.0；不要改 pub-cache 里的主包。适配包的 platforms.ohos（dartPluginClass/pluginClass）会进入生成注册项，Dart 侧平台实例由注册器设置。",
+          "nextStep": null
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "summary": "T0 引入适配包（url_launcher_ohos@6.3.0）· unintegrated-union"
+    },
+    {
+      "package": "restart_app",
+      "version": "^1.10.2",
+      "type": "T2",
+      "typeLabel": "需生成桥接",
+      "confidence": "medium",
+      "decidedBy": "native-surface-extracted",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android",
+                "ios",
+                "linux",
+                "macos",
+                "windows"
+              ]
+            },
+            {
+              "site": "dir.android",
+              "hit": true
+            },
+            {
+              "site": "dir.ios",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "confirmed-absent",
+          "reasons": [
+            "fluttertpc_restart_app: exists=false hasOhos=? (pub-api-status)",
+            "restart_app_ohos: exists=false hasOhos=? (pub-api-status)",
+            "restart_app_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
+            "restart_app_harmonyos: exists=false hasOhos=? (pub-api-status)"
+          ],
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
+        },
+        {
+          "step": "C",
+          "question": "鸿蒙有没有对应能力？",
+          "answer": "提取到 2 处系统 API 调用",
+          "reasons": [
+            "android:Build.VERSION.SDK_INT",
+            "android:Build.VERSION_CODES.LOLLIPOP"
+          ]
+        },
+        {
+          "step": "C→T2",
+          "question": "是否判定为 T2 生成桥接？",
+          "answer": "是",
+          "reasons": [
+            "提取到 2 处系统 API 调用，需逐条查 api-index 做语义映射",
+            "未从 manifest 反推出权限",
+            "通道：未扫到字面量通道名（可能动态拼接，需人工确认）"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "generate-bridge",
+          "note": "进入阶段 3：提取 → 映射 → 生成"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "surface": {
+        "package": "restart_app",
+        "channels": [],
+        "nativeCalls": [
+          {
+            "platform": "android",
+            "line": 119,
+            "api": "Build.VERSION.SDK_INT",
+            "text": "?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {",
+            "from": "restart_app",
+            "file": "android/src/main/kotlin/gabrimatic/info/restart/RestartPlugin.kt"
+          },
+          {
+            "platform": "android",
+            "line": 119,
+            "api": "Build.VERSION_CODES.LOLLIPOP",
+            "text": "?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {",
+            "from": "restart_app",
+            "file": "android/src/main/kotlin/gabrimatic/info/restart/RestartPlugin.kt"
+          }
+        ],
+        "permissions": [],
+        "scannedDirs": [
+          "restart_app"
+        ]
+      },
+      "summary": "T2 生成桥接（0 通道 / 2 处系统 API）"
+    },
+    {
+      "package": "flutter_displaymode",
+      "version": "^0.7.0",
+      "type": "T2",
+      "typeLabel": "需生成桥接",
+      "confidence": "medium",
+      "decidedBy": "native-surface-extracted",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android"
+              ]
+            },
+            {
+              "site": "dir.android",
+              "hit": true
+            },
+            {
+              "site": "dir.ios",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "confirmed-absent",
+          "reasons": [
+            "fluttertpc_flutter_displaymode: exists=false hasOhos=? (pub-api-status)",
+            "flutter_displaymode_ohos: exists=false hasOhos=? (pub-api-status)",
+            "flutter_displaymode_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
+            "flutter_displaymode_harmonyos: exists=false hasOhos=? (pub-api-status)"
+          ],
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
+        },
+        {
+          "step": "C",
+          "question": "鸿蒙有没有对应能力？",
+          "answer": "提取到 4 处系统 API 调用",
+          "reasons": [
+            "android:Build.VERSION.SDK_INT",
+            "android:Build.VERSION_CODES.M",
+            "android:Build.VERSION_CODES.R",
+            "android:getSystemService(Context.WINDOW_SERVICE)"
+          ]
+        },
+        {
+          "step": "C→T2",
+          "question": "是否判定为 T2 生成桥接？",
+          "answer": "是",
+          "reasons": [
+            "提取到 4 处系统 API 调用，需逐条查 api-index 做语义映射",
+            "未从 manifest 反推出权限",
+            "通道：未扫到字面量通道名（可能动态拼接，需人工确认）"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "generate-bridge",
+          "note": "进入阶段 3：提取 → 映射 → 生成"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "surface": {
+        "package": "flutter_displaymode",
+        "channels": [],
+        "nativeCalls": [
+          {
+            "platform": "android",
+            "line": 42,
+            "api": "Build.VERSION.SDK_INT",
+            "text": "if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {",
+            "from": "flutter_displaymode",
+            "file": "android/src/main/java/com/ajinasokan/flutterdisplaymode/DisplayModePlugin.java"
+          },
+          {
+            "platform": "android",
+            "line": 42,
+            "api": "Build.VERSION_CODES.M",
+            "text": "if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {",
+            "from": "flutter_displaymode",
+            "file": "android/src/main/java/com/ajinasokan/flutterdisplaymode/DisplayModePlugin.java"
+          },
+          {
+            "platform": "android",
+            "line": 73,
+            "api": "Build.VERSION_CODES.R",
+            "text": "if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {",
+            "from": "flutter_displaymode",
+            "file": "android/src/main/java/com/ajinasokan/flutterdisplaymode/DisplayModePlugin.java"
+          },
+          {
+            "platform": "android",
+            "line": 76,
+            "api": "getSystemService(Context.WINDOW_SERVICE)",
+            "text": "final WindowManager windowManager = (WindowManager) activity.getSystemService(Context.WINDOW_SERVICE);",
+            "from": "flutter_displaymode",
+            "file": "android/src/main/java/com/ajinasokan/flutterdisplaymode/DisplayModePlugin.java"
+          }
+        ],
+        "permissions": [],
+        "scannedDirs": [
+          "flutter_displaymode"
+        ]
+      },
+      "summary": "T2 生成桥接（0 通道 / 4 处系统 API）"
+    },
+    {
+      "package": "device_info_plus",
+      "version": "^13.3.0",
+      "type": "T0",
+      "typeLabel": "生态已适配（非联合插件）",
+      "confidence": "high",
+      "decidedBy": "pubspec-platforms-field",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android",
+                "ios",
+                "linux",
+                "macos",
+                "windows"
+              ]
+            },
+            {
+              "site": "dir.android",
+              "hit": true
+            },
+            {
+              "site": "dir.ios",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "confirmed-exists",
+          "reasons": [
+            "fluttertpc_device_info_plus: exists=false hasOhos=? (pub-api-status)",
+            "device_info_plus_ohos: exists=true hasOhos=true (pub-api-pubspec)",
+            "device_info_plus_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
+            "device_info_plus_harmonyos: exists=true hasOhos=true (pub-api-pubspec)"
+          ],
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
+        },
+        {
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "device_info_plus_ohos@0.0.8（first-usable-by-search-order）",
+          "reasons": [
+            "主包 device_info_plus@^13.3.0 的 major=null",
+            "device_info_plus_harmonyos@13.3.0：检索顺序靠后"
+          ],
+          "evidence": {
+            "mainVersion": "^13.3.0",
+            "mainMajor": null,
+            "picked": "device_info_plus_ohos",
+            "pickedVersion": "0.0.8",
+            "reason": "first-usable-by-search-order",
+            "considered": [
+              {
+                "name": "fluttertpc_device_info_plus",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "device_info_plus_ohos",
+                "version": "0.0.8",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "device_info_plus_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "device_info_plus_harmonyos",
+                "version": "13.3.0",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "device_info_plus_harmonyos@13.3.0：检索顺序靠后"
+            ]
+          }
+        },
+        {
+          "step": "B→T0",
+          "question": "T0 的哪种形态？",
+          "answer": "non-union",
+          "reasons": [
+            "主包 device_info_plus 自带 android/ios 原生目录，不是联合插件",
+            "宿主 pubspec 追加适配包 device_info_plus_ohos 依赖；主包 device_info_plus 继续调用默认 MethodChannel，适配包在 ArkTS 侧注册同名通道，前提是 audit_adapter_surface 判 channel-compatible"
+          ],
+          "evidence": {
+            "decidedBy": "pubspec-platforms-field",
+            "mainPackage": {
+              "name": "device_info_plus",
+              "version": "^13.3.0",
+              "platforms": [
+                "android",
+                "ios",
+                "linux",
+                "web",
+                "macos",
+                "windows"
+              ],
+              "ohos": null
+            },
+            "candidatePackage": {
+              "name": "device_info_plus_ohos",
+              "version": "0.0.8",
+              "hasOhosPlatform": true
+            }
+          }
+        }
+      ],
+      "actions": [
+        {
+          "op": "patch-main-pubspec",
+          "dependency": "device_info_plus_ohos",
+          "version": "0.0.8",
+          "note": "宿主 pubspec 追加依赖 device_info_plus_ohos: 0.0.8；主包 device_info_plus 的 Dart 代码保持不动，它继续调用默认 MethodChannel/平台接口。前提是 audit_adapter_surface 判定通道兼容或接口覆盖完整。",
+          "nextStep": null
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "summary": "T0 引入适配包（device_info_plus_ohos@0.0.8）· non-union"
+    },
+    {
+      "package": "package_info_plus",
+      "version": "^10.2.2",
+      "type": "T0",
+      "typeLabel": "生态已适配（非联合插件）",
+      "confidence": "high",
+      "decidedBy": "pubspec-platforms-field",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "pubspec.platforms",
+              "hit": [
+                "android",
+                "ios",
+                "linux",
+                "macos",
+                "windows"
+              ]
+            },
+            {
+              "site": "dir.android",
+              "hit": true
+            },
+            {
+              "site": "dir.ios",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "confirmed-exists",
+          "reasons": [
+            "fluttertpc_package_info_plus: exists=false hasOhos=? (pub-api-status)",
+            "package_info_plus_ohos: exists=true hasOhos=true (pub-api-pubspec)",
+            "package_info_plus_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
+            "package_info_plus_harmonyos: exists=true hasOhos=true (pub-api-pubspec)"
+          ],
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
+        },
+        {
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "package_info_plus_ohos@0.0.7（first-usable-by-search-order）",
+          "reasons": [
+            "主包 package_info_plus@^10.2.2 的 major=null",
+            "package_info_plus_harmonyos@10.2.2：检索顺序靠后"
+          ],
+          "evidence": {
+            "mainVersion": "^10.2.2",
+            "mainMajor": null,
+            "picked": "package_info_plus_ohos",
+            "pickedVersion": "0.0.7",
+            "reason": "first-usable-by-search-order",
+            "considered": [
+              {
+                "name": "fluttertpc_package_info_plus",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "package_info_plus_ohos",
+                "version": "0.0.7",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "package_info_plus_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "package_info_plus_harmonyos",
+                "version": "10.2.2",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "package_info_plus_harmonyos@10.2.2：检索顺序靠后"
+            ]
+          }
+        },
+        {
+          "step": "B→T0",
+          "question": "T0 的哪种形态？",
+          "answer": "non-union",
+          "reasons": [
+            "主包 package_info_plus 自带 android/ios 原生目录，不是联合插件",
+            "宿主 pubspec 追加适配包 package_info_plus_ohos 依赖；主包 package_info_plus 继续调用默认 MethodChannel，适配包在 ArkTS 侧注册同名通道，前提是 audit_adapter_surface 判 channel-compatible"
+          ],
+          "evidence": {
+            "decidedBy": "pubspec-platforms-field",
+            "mainPackage": {
+              "name": "package_info_plus",
+              "version": "^10.2.2",
+              "platforms": [
+                "android",
+                "ios",
+                "linux",
+                "macos",
+                "web",
+                "windows"
+              ],
+              "ohos": null
+            },
+            "candidatePackage": {
+              "name": "package_info_plus_ohos",
+              "version": "0.0.7",
+              "hasOhosPlatform": true
+            }
+          }
+        }
+      ],
+      "actions": [
+        {
+          "op": "patch-main-pubspec",
+          "dependency": "package_info_plus_ohos",
+          "version": "0.0.7",
+          "note": "宿主 pubspec 追加依赖 package_info_plus_ohos: 0.0.7；主包 package_info_plus 的 Dart 代码保持不动，它继续调用默认 MethodChannel/平台接口。前提是 audit_adapter_surface 判定通道兼容或接口覆盖完整。",
+          "nextStep": null
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "summary": "T0 引入适配包（package_info_plus_ohos@0.0.7）· non-union"
+    },
+    {
+      "package": "build_runner",
+      "version": "^2.16.2",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 需补 ohos 分支（编译通过但行为可能错误）",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "有 8 处",
+          "reasons": [
+            "../../../.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/bootstrap/high_resolution_mtime.dart:118 Platform.isMacOS",
+            "../../../.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/bootstrap/high_resolution_mtime.dart:119 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/bootstrap/high_resolution_mtime.dart:117 Platform.isLinux",
+            "../../../.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/bootstrap/processes.dart:186 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/build_runner_command_line.dart:540 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/build_runner_command_line.dart:341 Platform.isLinux",
+            "../../../.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/commands/test_command.dart:128 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/commands/watch/build_packages_watcher.dart:170 Platform.isWindows"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "add-ohos-branch",
+          "target": "不改包本身，仅在调用侧补 ohos 分支",
+          "sites": [
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/bootstrap/high_resolution_mtime.dart",
+              "line": 118,
+              "kind": "Platform.isMacOS"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/bootstrap/high_resolution_mtime.dart",
+              "line": 119,
+              "kind": "Platform.isWindows"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/bootstrap/high_resolution_mtime.dart",
+              "line": 117,
+              "kind": "Platform.isLinux"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/bootstrap/processes.dart",
+              "line": 186,
+              "kind": "Platform.isWindows"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/build_runner_command_line.dart",
+              "line": 540,
+              "kind": "Platform.isWindows"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/build_runner_command_line.dart",
+              "line": 341,
+              "kind": "Platform.isLinux"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/commands/test_command.dart",
+              "line": 128,
+              "kind": "Platform.isWindows"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/build_runner-2.17.1/lib/src/commands/watch/build_packages_watcher.dart",
+              "line": 170,
+              "kind": "Platform.isWindows"
+            }
+          ],
+          "note": "纯 Dart，已检查平台分支：发现 8 处裸分支，鸿蒙上会落到 else 分支",
+          "suggestedRewrite": "defaultTargetPlatform == TargetPlatform.ohos（需 ohos 版 SDK） 或 Platform.operatingSystem == 'ohos'（保持双 SDK 可编译）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（8 处裸分支需补 ohos 分支）"
+    },
+    {
+      "package": "freezed",
+      "version": "^4.0.3",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "json_serializable",
+      "version": "^6.15.2",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "isar_community_generator",
+      "version": "^3.4.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "flutter_lints",
+      "version": "^6.0.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "flutter_native_splash",
+      "version": "^2.4.8",
+      "type": "T0",
+      "typeLabel": "生态已适配（非联合插件）",
+      "confidence": "high",
+      "decidedBy": "pubspec-platforms-field",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "有",
+          "reasons": [
+            {
+              "site": "dir.android",
+              "hit": true
+            },
+            {
+              "site": "dir.ios",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "step": "B",
+          "question": "生态里有没有已适配的鸿蒙版本？",
+          "answer": "confirmed-exists",
+          "reasons": [
+            "fluttertpc_flutter_native_splash: exists=false hasOhos=? (pub-api-status)",
+            "flutter_native_splash_ohos: exists=true hasOhos=true (pub-api-pubspec)",
+            "flutter_native_splash_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
+            "flutter_native_splash_harmonyos: exists=false hasOhos=? (pub-api-status)"
+          ],
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
+        },
+        {
+          "step": "B→T0",
+          "question": "T0 的哪种形态？",
+          "answer": "non-union",
+          "reasons": [
+            "主包 flutter_native_splash 自带 android/ios 原生目录，不是联合插件",
+            "宿主 pubspec 追加适配包 flutter_native_splash_ohos 依赖；主包 flutter_native_splash 继续调用默认 MethodChannel，适配包在 ArkTS 侧注册同名通道，前提是 audit_adapter_surface 判 channel-compatible"
+          ],
+          "evidence": {
+            "decidedBy": "pubspec-platforms-field",
+            "mainPackage": {
+              "name": "flutter_native_splash",
+              "version": "^2.4.8",
+              "platforms": [
+                "web"
+              ],
+              "ohos": null
+            },
+            "candidatePackage": {
+              "name": "flutter_native_splash_ohos",
+              "version": "1.0.0",
+              "hasOhosPlatform": true
+            }
+          }
+        }
+      ],
+      "actions": [
+        {
+          "op": "patch-main-pubspec",
+          "dependency": "flutter_native_splash_ohos",
+          "version": "1.0.0",
+          "note": "宿主 pubspec 追加依赖 flutter_native_splash_ohos: 1.0.0；主包 flutter_native_splash 的 Dart 代码保持不动，它继续调用默认 MethodChannel/平台接口。前提是 audit_adapter_surface 判定通道兼容或接口覆盖完整。",
+          "nextStep": null
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "summary": "T0 引入适配包（flutter_native_splash_ohos@1.0.0）· non-union"
+    },
+    {
+      "package": "flutter_launcher_icons",
+      "version": "^0.14.4",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    }
+  ]
+}

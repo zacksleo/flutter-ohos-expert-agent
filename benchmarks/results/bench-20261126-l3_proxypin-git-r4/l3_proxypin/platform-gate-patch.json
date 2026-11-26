@@ -1,0 +1,25 @@
+{
+  "schema": "flutter-ohos-expert/patch-platform-gate@1",
+  "generatedAt": "2026-11-26T12:16:27.337Z",
+  "scannedFiles": 321,
+  "changedFiles": 0,
+  "insertions": 0,
+  "alreadyApplied": false,
+  "skipped": [
+    {
+      "file": "lib/mcp/capture/cert_status.dart",
+      "line": 27,
+      "form": "negated-conjunction",
+      "reason": "no-exit-body",
+      "condition": "!Platform.isMacOS && !Platform.isWindows && !Platform.isLinux"
+    },
+    {
+      "file": "lib/ui/launch/launch.dart",
+      "line": 172,
+      "form": "negated-conjunction",
+      "reason": "no-exit-body",
+      "condition": "!Platform.isWindows && !Platform.isLinux"
+    }
+  ],
+  "files": []
+}

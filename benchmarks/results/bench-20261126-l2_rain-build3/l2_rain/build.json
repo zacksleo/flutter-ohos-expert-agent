@@ -1,0 +1,244 @@
+{
+  "schema": "flutter-ohos-expert/build@1",
+  "generatedAt": "2026-11-26T12:46:39.601Z",
+  "platform": {
+    "platform": "openharmony",
+    "arch": "arm64",
+    "isMac": false,
+    "isWin": false,
+    "isLinux": false,
+    "isOhosHost": true,
+    "nativeDeviceHost": true,
+    "emulatorSupported": false,
+    "emulatorNote": null
+  },
+  "project": "/storage/Users/currentUser/.cache/foh-bench/l2_rain",
+  "mode": "release",
+  "targetPlatform": null,
+  "dryRun": false,
+  "tools": {
+    "flutter": {
+      "command": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter",
+      "resolved": true,
+      "source": "PATH"
+    },
+    "ohpm": {
+      "command": "/storage/Users/currentUser/command-line-tools/ohpm/bin/ohpm",
+      "resolved": true
+    }
+  },
+  "buildSdkHome": {
+    "path": "/storage/Users/currentUser/command-line-tools/sdk",
+    "source": "env:DEVECO_SDK_HOME"
+  },
+  "flutterVersion": "Flutter 3.50.0+ohos-1.3.2 • channel [user-branch] • git@atomgit.com:oh-flutter/flutter_flutter.git\nFramework • revision efa62dbe3b (8 days ago) • 2026-11-19 08:01:58 +0800\nEngine • hash bf601093ad255aaf5c6d0fc5c4f9acfa60943b2a (revision 371f77202a) (16 days ago) • 2026-11-09 15:57:36.000Z\nTools • Dart 3.14.0 • DevTools 2.61.0",
+  "sdk": {
+    "root": "/storage/Users/currentUser/command-line-tools/sdk",
+    "hitLayer": "PATH 反推（hvigorw 上溯）"
+  },
+  "fileLockProbe": {
+    "ok": true,
+    "detail": "目录支持 flock",
+    "probedDir": "/storage/Users/currentUser/.cache/foh-bench/l2_rain/.flutter-ohos",
+    "dart": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/dart-sdk/bin/dart"
+  },
+  "summary": {
+    "total": 8,
+    "pass": 8,
+    "warn": 0,
+    "fail": 0,
+    "skip": 0,
+    "criticalFailed": [],
+    "criticalSkipped": [],
+    "substitutedSkips": [],
+    "gateOpen": true
+  },
+  "checks": [
+    {
+      "id": "S1",
+      "cls": "build",
+      "title": "flutter pub get",
+      "status": "pass",
+      "critical": true,
+      "detail": "exit=0，耗时 4.1s（撤注入 1 处：geocoding_ohos，该能力按无实现降级，见 adapterDrops）",
+      "evidence": "$ /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter pub get\nexit=0\nstdout: Resolving dependencies...\nDownloading packages...\n  build 4.0.11 (5.0.0 available)\n  build_config 1.3.3 (1.4.0 available)\n  build_runner 2.16.2 (2.17.1 available)\n  built_collection 5.1.2 (6.0.0 available)\n  cli_util 0.4.2 (0.6.1 available)\n  connectivity_plus 7.3.1 (7.3.2 available)\n! cupertino_ui 1.1.7 from path .flutter-ohos/forks/cupertino_ui (overridden in ./pubspec_overrides.yaml)\n  dbus 0.7.15 (0.8.1 available)\n! geolocator 11.1.0 (overridden in ./pubspec_overrides.yaml) (14.1.2 available)\n< geolocator_android 4.6.2 (was 5.2.1) (5.2.1 available)\n! geolocator_platform_interface 4.1.1 (overridden in ./pubspec_overrides.yaml) (4.4.1 available)\n< geolocator_web 3.0.0 (was 4.1.4) (4.1.4 available)\n  js 0.6.7 (0.7.2 available)\n  material_color_utilities 0.13.0 (0.13.1 available)\n! material_ui 1.11.1 from path .flutter-ohos/forks/material_ui (overridden in ./pubspec_overrides.yaml)\n  nm 0.5.0 (0.6.0 available)\n! system_info2 4.2.0 from path .flutter-ohos/forks/system_info2 (overridden in ./pubspec_overrides.yaml)\n  test_api 0.7.14 (0.7.15 available)\n  xml 6.6.1 (7.1.0 available)\nThese packages are no longer being depended on:\n- geoclue 0.1.1\n- geolocator_linux 0.2.6\n- gsettings 0.2.8\nChanged 5 dependencies!\n16 packages have newer versions incompatible with dependency constraints.\nTry `flutter pub outdated` for more information.\nstderr: Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n--- 完整输出尾部 ---\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n\n--- P-234 已撤注入（重解后通过）---\n- geocoding_ohos（第 1 轮）：求解冲突点名注入包 geocoding_ohos —— 先撤掉该注入行再重解（工程回到上游原状）\n  冲突原文：Because no versions of geocoding match >5.0.1 <6.0.0 and geocoding 5.0.1 depends on geocoding_platform_interface ^5.0.0, geocoding ^5.0.1 requires geocoding_platform_interface ^5.0.0. So, because rain depends on both geocoding_ohos 1.0.0 and geocoding ^5.0.1, version solving failed.\n  删除行：dependencies:13 geocoding_ohos: 1.0.0",
+      "autofix": null,
+      "durationMs": 8334,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S2",
+      "cls": "build",
+      "title": "har 归集确认（flutter.har / flutter_embedding.har 可解析）",
+      "status": "pass",
+      "critical": true,
+      "detail": "1 个 har：flutter.har(188 项)；ohpm 模块：oh_modules/.ohpm/@ohos+flutter_ohos@68u+3ktk+1ee+ciyszi7pkfrezu2d8hz1qyx1km0ow4=/oh_modules/@ohos/flutter_ohos、entry/oh_modules/@ohos/flutter_ohos",
+      "evidence": "har 模块含 oh-package.json5 + src，可被 hvigor 解析",
+      "autofix": null,
+      "durationMs": 182,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S2b",
+      "cls": "build",
+      "title": "依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）",
+      "status": "pass",
+      "critical": true,
+      "detail": "预检通过：⚠ connectivity_plus_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ device_info_plus_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ flutter_native_splash_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ flutter_timezone_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ geolocator_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ package_info_plus_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ path_provider_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ url_launcher_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；根提供者已生效：ohos/har/flutter.har + ohpm 本地装入 @ohos+flutter_ohos@68u+3ktk+1ee+ciyszi7pkfrezu2d8hz1qyx1km0ow4=（各插件共享该 har，不需要各自再带一份）；检查了 8 个插件 har 依赖：connectivity_plus_harmonyos(缺失)、device_info_plus_harmonyos(缺失)、flutter_native_splash_ohos(缺失)、flutter_timezone_ohos(缺失)、geolocator_ohos(缺失)、package_info_plus_harmonyos(缺失)、path_provider_harmonyos(缺失)、url_launcher_ohos(缺失)；声明上限 4.0 ≥ 实际 Dart 3.14",
+      "evidence": "⚠ connectivity_plus_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n⚠ device_info_plus_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n⚠ flutter_native_splash_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n⚠ flutter_timezone_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n⚠ geolocator_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n⚠ package_info_plus_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n⚠ path_provider_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n⚠ url_launcher_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可\n根提供者已生效：ohos/har/flutter.har + ohpm 本地装入 @ohos+flutter_ohos@68u+3ktk+1ee+ciyszi7pkfrezu2d8hz1qyx1km0ow4=（各插件共享该 har，不需要各自再带一份）\n检查了 8 个插件 har 依赖：connectivity_plus_harmonyos(缺失)、device_info_plus_harmonyos(缺失)、flutter_native_splash_ohos(缺失)、flutter_timezone_ohos(缺失)、geolocator_ohos(缺失)、package_info_plus_harmonyos(缺失)、path_provider_harmonyos(缺失)、url_launcher_ohos(缺失)\n声明上限 4.0 ≥ 实际 Dart 3.14",
+      "autofix": null,
+      "durationMs": 192,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S3",
+      "cls": "build",
+      "title": "ohpm install",
+      "status": "pass",
+      "critical": false,
+      "detail": "exit=0，耗时 1.8s（撤注入 1 处：geocoding_ohos，该能力按无实现降级，见 adapterDrops）",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/ohpm/bin/ohpm install --all\nexit=0\nstdout: ohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/oh_modules/.ohpm/@ohos+flutter_ohos@68u+3ktk+1ee+ciyszi7pkfrezu2d8hz1qyx1km0ow4=\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/oh_modules/.ohpm/flutter_native_arm64_v8a@xtyq5ifixlreunmcdfjrzsubiglgymt0vpwkzoogw5g=\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/entry/oh_modules/@ohos/flutter_ohos\"\nohpm INFO: delete useless empty folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/entry/oh_modules/@ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/entry/oh_modules/connectivity_plus_harmonyos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/entry/oh_modules/device_info_plus_harmonyos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/entry/oh_modules/flutter_native_arm64_v8a\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/entry/oh_modules/flutter_native_splash_ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/entry/oh_modules/flutter_timezone_ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/entry/oh_modules/geolocator_ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/entry/oh_modules/package_info_plus_harmonyos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/entry/oh_modules/path_provider_harmonyos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/entry/oh_modules/url_launcher_ohos\"\n\u001b[32minstall completed in 0s 232ms\u001b[39m\n--- 完整输出尾部 ---\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/oh_modules/.ohpm/@ohos+flutter_ohos@68u+3ktk+1ee+ciyszi7pkfrezu2d8hz1qyx1km0ow4=\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/oh_modules/.ohpm/flutter_native_arm64_v8a@xtyq5ifixlreunmcdfjrzsubiglgymt0vpwkzoogw5g=\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/entry/oh_modules/@ohos/flutter_ohos\"\nohpm INFO: delete useless empty folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/entry/oh_modules/@ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/entry/oh_modules/connectivity_plus_harmonyos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/entry/oh_modules/device_info_plus_harmonyos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/entry/oh_modules/flutter_native_arm64_v8a\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/entry/oh_modules/flutter_native_splash_ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/entry/oh_modules/flutter_timezone_ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/entry/oh_modules/geolocator_ohos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/entry/oh_modules/package_info_plus_harmonyos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/entry/oh_modules/path_provider_harmonyos\"\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/entry/oh_modules/url_launcher_ohos\"\n\u001b[32minstall completed in 0s 232ms\u001b[39m\n\n--- P-234 已撤注入（重解后通过）---\n- geocoding_ohos（第 1 轮）：求解冲突点名注入包 geocoding_ohos —— 先撤掉该注入行再重解（工程回到上游原状）\n  冲突原文：Because no versions of geocoding match >5.0.1 <6.0.0 and geocoding 5.0.1 depends on geocoding_platform_interface ^5.0.0, geocoding ^5.0.1 requires geocoding_platform_interface ^5.0.0. So, because rain depends on both geocoding_ohos 1.0.0 and geocoding ^5.0.1, version solving failed.\n  删除行：dependencies:13 geocoding_ohos: 1.0.0",
+      "autofix": null,
+      "durationMs": 1810,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S4",
+      "cls": "build",
+      "title": "flutter build hap（含 --no-tree-shake-icons）",
+      "status": "pass",
+      "critical": true,
+      "detail": "exit=0，耗时 129.3s（撤注入 1 处：geocoding_ohos，该能力按无实现降级，见 adapterDrops）",
+      "evidence": "$ /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter build hap --release --no-tree-shake-icons\nexit=0\nstdout: start hap build...\nRunning Hvigor task assembleHap...                              \nWrote auto-signing config \"default\" into /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5\nAuto-signing: existing signing material is still valid.\nRunning Hvigor task assembleHap...                                124.8s\n✓ Built build/ohos/hap/entry-default-signed.hap (37.9MB).\nstderr: Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\nFlavor \"gms\" not exists in file /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5, use \"default\" instead.\nFlavor \"gms\" not exists in file /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5, use \"default\" instead.\nFlavor \"gms\" not exists in file /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5, use \"default\" instead.\n--- 完整输出尾部 ---\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\nFlavor \"gms\" not exists in file /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5, use \"default\" instead.\nFlavor \"gms\" not exists in file /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5, use \"default\" instead.\nFlavor \"gms\" not exists in file /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5, use \"default\" instead.\n\n--- P-234 已撤注入（重解后通过）---\n- geocoding_ohos（第 1 轮）：求解冲突点名注入包 geocoding_ohos —— 先撤掉该注入行再重解（工程回到上游原状）\n  冲突原文：Because no versions of geocoding match >5.0.1 <6.0.0 and geocoding 5.0.1 depends on geocoding_platform_interface ^5.0.0, geocoding ^5.0.1 requires geocoding_platform_interface ^5.0.0. So, because rain depends on both geocoding_ohos 1.0.0 and geocoding ^5.0.1, version solving failed.\n  删除行：dependencies:13 geocoding_ohos: 1.0.0",
+      "autofix": null,
+      "durationMs": 129265,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S5",
+      "cls": "build",
+      "title": "hap 产物存在性",
+      "status": "pass",
+      "critical": true,
+      "detail": "1 个产物（1 个已签）：build/ohos/hap/entry-default-signed.hap(36965KB,已签)",
+      "evidence": "/storage/Users/currentUser/.cache/foh-bench/l2_rain/build/ohos/hap/entry-default-signed.hap",
+      "autofix": null,
+      "durationMs": 33,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S6",
+      "cls": "build",
+      "title": "产物可解析（未签名的 hap 也是合法 zip）",
+      "status": "pass",
+      "critical": false,
+      "detail": "可解析，72 个条目",
+      "evidence": "$ unzip -l /storage/Users/currentUser/.cache/foh-bench/l2_rain/build/ohos/hap/entry-default-signed.hap\nexit=0\nstdout: Archive:  /storage/Users/currentUser/.cache/foh-bench/l2_rain/build/ohos/hap/entry-default-signed.hap\n  Length      Date    Time    Name\n---------  ---------- -----   ----\n   868048  01-00-1980 00:00   ets/modules.abc\n 14255064  01-00-1980 00:00   libs/arm64-v8a/libapp.so\n 18422296  01-00-1980 00:00   libs/arm64-v8a/libflutter.so\n     1455  01-00-1980 00:00   module.json\n      563  01-00-1980 00:00   pack.info",
+      "autofix": null,
+      "durationMs": 33,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S7",
+      "cls": "build",
+      "title": "构建产物清单落盘（供 parse_errors / verify_device 复用）",
+      "status": "pass",
+      "critical": false,
+      "detail": "产物清单写入 .flutter-ohos/build-artifacts.json",
+      "evidence": "/storage/Users/currentUser/.cache/foh-bench/l2_rain/.flutter-ohos/build-artifacts.json",
+      "autofix": null,
+      "durationMs": 4,
+      "substitutes": [],
+      "nextActions": []
+    }
+  ],
+  "steps": [
+    {
+      "id": "S1",
+      "name": "flutter pub get",
+      "status": "pass",
+      "detail": "exit=0，耗时 4.1s（撤注入 1 处：geocoding_ohos，该能力按无实现降级，见 adapterDrops）"
+    },
+    {
+      "id": "S2",
+      "name": "har 归集确认（flutter.har / flutter_embedding.har 可解析）",
+      "status": "pass",
+      "detail": "1 个 har：flutter.har(188 项)；ohpm 模块：oh_modules/.ohpm/@ohos+flutter_ohos@68u+3ktk+1ee+ciyszi7pkfrezu2d8hz1qyx1km0ow4=/oh_modules/@ohos/flutter_ohos、entry/oh_modules/@ohos/flutter_ohos"
+    },
+    {
+      "id": "S2b",
+      "name": "依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）",
+      "status": "pass",
+      "detail": "预检通过：⚠ connectivity_plus_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ device_info_plus_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ flutter_native_splash_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ flutter_timezone_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ geolocator_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ package_info_plus_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ path_provider_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；⚠ url_launcher_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已提供 @ohos/flutter_ohos（ohpm 本地装入并 hoist），各插件共享同一份即可；根提供者已生效：ohos/har/flutter.har + ohpm 本地装入 @ohos+flutter_ohos@68u+3ktk+1ee+ciyszi7pkfrezu2d8hz1qyx1km0ow4=（各插件共享该 har，不需要各自再带一份）；检查了 8 个插件 har 依赖：connectivity_plus_harmonyos(缺失)、device_info_plus_harmonyos(缺失)、flutter_native_splash_ohos(缺失)、flutter_timezone_ohos(缺失)、geolocator_ohos(缺失)、package_info_plus_harmonyos(缺失)、path_provider_harmonyos(缺失)、url_launcher_ohos(缺失)；声明上限 4.0 ≥ 实际 Dart 3.14"
+    },
+    {
+      "id": "S3",
+      "name": "ohpm install",
+      "status": "pass",
+      "detail": "exit=0，耗时 1.8s（撤注入 1 处：geocoding_ohos，该能力按无实现降级，见 adapterDrops）"
+    },
+    {
+      "id": "S4",
+      "name": "flutter build hap（含 --no-tree-shake-icons）",
+      "status": "pass",
+      "detail": "exit=0，耗时 129.3s（撤注入 1 处：geocoding_ohos，该能力按无实现降级，见 adapterDrops）"
+    },
+    {
+      "id": "S5",
+      "name": "hap 产物存在性",
+      "status": "pass",
+      "detail": "1 个产物（1 个已签）：build/ohos/hap/entry-default-signed.hap(36965KB,已签)"
+    },
+    {
+      "id": "S6",
+      "name": "产物可解析（未签名的 hap 也是合法 zip）",
+      "status": "pass",
+      "detail": "可解析，72 个条目"
+    },
+    {
+      "id": "S7",
+      "name": "构建产物清单落盘（供 parse_errors / verify_device 复用）",
+      "status": "pass",
+      "detail": "产物清单写入 .flutter-ohos/build-artifacts.json"
+    }
+  ],
+  "hapArtifacts": [
+    {
+      "path": "/storage/Users/currentUser/.cache/foh-bench/l2_rain/build/ohos/hap/entry-default-signed.hap",
+      "rel": "build/ohos/hap/entry-default-signed.hap",
+      "bytes": 37851745,
+      "signed": true
+    }
+  ],
+  "adapterDrops": [
+    {
+      "package": "geocoding_ohos",
+      "round": 1,
+      "reason": "求解冲突点名注入包 geocoding_ohos —— 先撤掉该注入行再重解（工程回到上游原状）",
+      "solverPair": "Because no versions of geocoding match >5.0.1 <6.0.0 and geocoding 5.0.1 depends on geocoding_platform_interface ^5.0.0, geocoding ^5.0.1 requires geocoding_platform_interface ^5.0.0. So, because rain depends on both geocoding_ohos 1.0.0 and geocoding ^5.0.1, version solving failed.",
+      "removed": [
+        {
+          "section": "dependencies",
+          "line": 13,
+          "text": "  geocoding_ohos: 1.0.0"
+        }
+      ]
+    }
+  ],
+  "gate": {
+    "id": "Gate4(build)",
+    "name": "构建",
+    "open": true,
+    "reason": "关键步骤全部通过且产物已签名；已撤注入 1 处（geocoding_ohos）：这些插件在 ohos 上按无实现降级，构建可过但对应能力不成立",
+    "nextAction": "node scripts/verify_device.mjs --project /storage/Users/currentUser/.cache/foh-bench/l2_rain",
+    "signedArtifacts": 1,
+    "unsignedArtifacts": 0
+  }
+}

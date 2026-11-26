@@ -1,0 +1,93 @@
+{
+  "schema": "flutter-ohos-expert/provenance@1",
+  "updatedAt": "2026-11-26T12:46:39.131Z",
+  "written": [
+    {
+      "path": "pubspec.yaml",
+      "by": "patch_ohos/t0-ohos-deps",
+      "reason": "注入 9 个 T0 ohos 依赖",
+      "allowedAdds": [
+        "  flutter_native_splash_ohos: 1.0.0",
+        "  package_info_plus_harmonyos: 10.2.2",
+        "  device_info_plus_harmonyos: 13.3.0",
+        "  url_launcher_ohos: 6.3.0",
+        "  flutter_timezone_ohos: 1.0.0",
+        "  geocoding_ohos: 1.0.0",
+        "  geolocator_ohos: 0.0.3",
+        "  connectivity_plus_harmonyos: 7.3.2"
+      ],
+      "at": "2026-11-26T12:34:39.273Z"
+    },
+    {
+      "path": "pubspec.yaml",
+      "by": "patch_ohos/dependency-fixes",
+      "reason": "应用 2 条依赖兼容修正",
+      "allowedAdds": [
+        "  device_info_plus_harmonyos: 13.3.0",
+        "  path_provider_harmonyos: 2.1.6"
+      ],
+      "allowedReplacements": [
+        {
+          "from": "  path_provider_ohos: 2.2.1",
+          "to": ""
+        }
+      ],
+      "at": "2026-11-26T12:34:39.276Z"
+    },
+    {
+      "path": "test/widget_test.dart",
+      "by": "patch_ohos/flutter-create",
+      "reason": "flutter create 补默认脚手架文件",
+      "sha256": "c1ecc61ad4b2b0a187b9a781b6cb7fd968ecd065162a8491a7beb31d2324216b",
+      "at": "2026-11-26T12:34:45.172Z"
+    },
+    {
+      "phase": "patch-enum-dep",
+      "path": "/storage/Users/currentUser/.cache/foh-bench/l2_rain/pubspec_overrides.yaml",
+      "firstSeenAt": "2026-11-26T12:34:47.150Z",
+      "lastSeenAt": "2026-11-26T12:46:37.424Z"
+    },
+    {
+      "phase": "patch-enum-dep",
+      "path": "/storage/Users/currentUser/.cache/foh-bench/l2_rain/.flutter-ohos/forks/cupertino_ui/.enum-patch.json",
+      "firstSeenAt": "2026-11-26T12:34:47.150Z",
+      "lastSeenAt": "2026-11-26T12:46:37.424Z"
+    },
+    {
+      "phase": "patch-enum-dep",
+      "path": "/storage/Users/currentUser/.cache/foh-bench/l2_rain/.flutter-ohos/forks/material_ui/.enum-patch.json",
+      "firstSeenAt": "2026-11-26T12:34:47.150Z",
+      "lastSeenAt": "2026-11-26T12:46:37.424Z"
+    },
+    {
+      "phase": "patch-enum-dep-project",
+      "path": "/storage/Users/currentUser/.cache/foh-bench/l2_rain/.flutter-ohos/enum-project-patch.json",
+      "firstSeenAt": "2026-11-26T12:34:47.260Z",
+      "lastSeenAt": "2026-11-26T12:34:47.260Z"
+    },
+    {
+      "phase": "patch-enum-dep-project",
+      "path": "/storage/Users/currentUser/.cache/foh-bench/l2_rain/lib/core/theme/app_font.dart",
+      "firstSeenAt": "2026-11-26T12:34:47.260Z",
+      "lastSeenAt": "2026-11-26T12:34:47.260Z"
+    },
+    {
+      "phase": "patch_platform_os_alias",
+      "path": ".flutter-ohos/forks/system_info2/lib/src/platform/kernel.dart",
+      "firstSeenAt": "2026-11-26T12:34:48.685Z",
+      "lastSeenAt": "2026-11-26T12:46:39.131Z"
+    },
+    {
+      "phase": "patch_platform_os_alias",
+      "path": "pubspec_overrides.yaml",
+      "firstSeenAt": "2026-11-26T12:34:48.685Z",
+      "lastSeenAt": "2026-11-26T12:46:39.131Z"
+    },
+    {
+      "phase": "patch-adapter-pin",
+      "path": "/storage/Users/currentUser/.cache/foh-bench/l2_rain/pubspec_overrides.yaml",
+      "firstSeenAt": "2026-11-26T12:46:38.220Z",
+      "lastSeenAt": "2026-11-26T12:46:38.220Z"
+    }
+  ]
+}

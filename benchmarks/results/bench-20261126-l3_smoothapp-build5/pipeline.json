@@ -1,0 +1,158 @@
+{
+  "schema": "flutter-ohos-expert/pipeline@1",
+  "runId": "bench-20261126-l3_smoothapp-build5",
+  "generatedAt": "2026-11-26T13:27:48.095Z",
+  "project": {
+    "id": "l3_smoothapp",
+    "root": "benchmarks/_cache/l3_smoothapp/packages/smooth_app",
+    "stateDir": "benchmarks/_cache/l3_smoothapp/packages/smooth_app/.flutter-ohos",
+    "evidenceDir": "benchmarks/results/bench-20261126-l3_smoothapp-build5/l3_smoothapp"
+  },
+  "env": {
+    "node": "v24.18.1",
+    "flutter": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter",
+    "toolchain": {
+      "frameworkVersion": "3.50.0+ohos-1.3.2",
+      "dartSdkVersion": "3.14.0",
+      "frameworkRevision": "efa62dbe3b8b8d577774b89720da3c108dbc2763",
+      "channel": "[user-branch]"
+    },
+    "sdkRoot": "/storage/Users/currentUser/command-line-tools/sdk",
+    "sdkHitLayer": "PATH 反推（hvigorw 上溯）",
+    "hdc": "/storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc",
+    "DEVECO_SDK_HOME": "/storage/Users/currentUser/command-line-tools/sdk",
+    "dartEntrypoint": "lib/entrypoints/dev/main_dev.dart",
+    "commit": "8dd86cf69a4f8f1de7d4266dbd4514355a29d955",
+    "dirty": true,
+    "deviceKeepAwake": [
+      {
+        "id": "screen-timeout-override",
+        "ok": true,
+        "tail": "Override screen off time to 3600000"
+      },
+      {
+        "id": "screen-wakeup",
+        "ok": true,
+        "tail": "WakeupDevice is called"
+      },
+      {
+        "id": "screen-unlock",
+        "ok": true,
+        "status": "unlocked",
+        "attempts": [
+          {
+            "attempt": 1,
+            "keyEvent": 2054,
+            "code": 0,
+            "output": "No Error",
+            "lockedAfter": false,
+            "visibleAfter": []
+          }
+        ],
+        "lockedBefore": true
+      },
+      {
+        "id": "screen-timeout-restore",
+        "ok": true,
+        "tail": "Restore screen off time"
+      }
+    ]
+  },
+  "stages": [
+    {
+      "id": "build",
+      "label": "阶段 4 构建 S1–S8",
+      "status": "fail",
+      "rc": 1,
+      "seconds": 145.3,
+      "stdoutBytes": 31324,
+      "gate": {
+        "id": "Gate4(build)",
+        "name": "构建",
+        "open": false,
+        "reason": "关键步骤失败：S4。下一步：node scripts/parse_errors.mjs --build <本文件>",
+        "nextAction": "node scripts/parse_errors.mjs --build /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_smoothapp/packages/smooth_app/.flutter-ohos/build.json",
+        "signedArtifacts": 0,
+        "unsignedArtifacts": 0
+      },
+      "parsed": {
+        "ok": null,
+        "schema": "flutter-ohos-expert/build@1",
+        "gateId": "Gate4(build)",
+        "gateOpen": false,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-26T13:24:27.921Z",
+      "artifacts": [
+        "build.json"
+      ],
+      "missingArtifacts": [
+        "build-artifacts.json（上一轮遗留，未复制）"
+      ],
+      "staleArtifacts": [
+        "build-artifacts.json（mtime 2026-11-26T13:21:14.566Z 早于本轮开始 2026-11-26T13:24:27.921Z）"
+      ],
+      "stdoutTail": "（ohpm 本地装入并 hoist），各插件共享同一份即可；根提供者已生效：ohos/har/flutter.har + ohpm 本地装入 @ohos+flutter_ohos@b1af+9sakxbqbaajydmq0hfsqdrljtb1g9zkgci7c0o=（各插件共享该 har，不需要各自再带一份）；检查了 14 个插件 har 依赖：app_settings_ohos(缺失)、connectivity_plus_harmonyos(缺失)、device_info_plus_harmonyos(缺失)、flutter_image_compress_ohos(缺失)、flutter_native_splash_ohos(缺失)、image_picker_harmonyos(缺失)、integration_test(缺失)、package_info_plus_harmonyos(缺失)、path_provider_harmonyos(缺失)、permission_handler_harmonyos(缺失)、share_plus_harmonyos(缺失)、shared_preferences_harmonyos(缺失)、url_launcher_ohos(缺失)、webview_flutter_harmonyos(缺失)；声明上限 4.0 ≥ 实际 Dart 3.14\"\n    },\n    {\n      \"id\": \"S3\",\n      \"name\": \"ohpm install\",\n      \"status\": \"pass\",\n      \"detail\": \"exit=0，耗时 2.2s\"\n    },\n    {\n      \"id\": \"S4\",\n      \"name\": \"flutter build hap（含 --no-tree-shake-icons）\",\n      \"status\": \"fail\",\n      \"detail\": \"exit=1，耗时 132.8s；后续用 parse_errors.mjs 解析\"\n    },\n    {\n      \"id\": \"STOP\",\n      \"name\": \"(中止)\",\n      \"status\": \"skip\",\n      \"detail\": \"S4 是关键步骤，失败后不再执行后续步骤 —— 从属错误会掩盖首错\"\n    }\n  ],\n  \"hapArtifacts\": [],\n  \"adapterDrops\": [],\n  \"gate\": {\n    \"id\": \"Gate4(build)\",\n    \"name\": \"构建\",\n    \"open\": false,\n    \"reason\": \"关键步骤失败：S4。下一步：node scripts/parse_errors.mjs --build <本文件>\",\n    \"nextAction\": \"node scripts/parse_errors.mjs --build /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_smoothapp/packages/smooth_app/.flutter-ohos/build.json\",\n    \"signedArtifacts\": 0,\n    \"unsignedArtifacts\": 0\n  }\n}\n",
+      "stderrTail": ""
+    },
+    {
+      "id": "verify",
+      "label": "阶段 4 设备验证 + 外部探针",
+      "status": "fail",
+      "rc": 1,
+      "seconds": 54.7,
+      "stdoutBytes": 14757,
+      "gate": {
+        "id": "Gate4(device)",
+        "name": "设备验证",
+        "open": false,
+        "reason": "关键检查失败：V5、V7；关键检查未验证：V2、V2b、V2c（skip 不等于通过）。注意：日志命中即失败，即使 UI 看起来正常",
+        "substitutions": [],
+        "nextAction": "按失败项归因：编译期漏检 → 回阶段 3；权限缺失 → 补 module.json5；能力不支持 → 转 T3 降级"
+      },
+      "parsed": {
+        "ok": null,
+        "schema": "flutter-ohos-expert/verify-device@1",
+        "gateId": "Gate4(device)",
+        "gateOpen": false,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-26T13:26:53.239Z",
+      "artifacts": [
+        "verification-report.json"
+      ],
+      "missingArtifacts": [
+        "features.json"
+      ],
+      "stdoutTail": ": aa start rc=0；attempt 3: matched=false occluded（控件树里没有被测窗口）\",\n      \"autofix\": null,\n      \"durationMs\": null,\n      \"substitutes\": [],\n      \"nextActions\": []\n    },\n    {\n      \"id\": \"V8\",\n      \"cls\": \"device\",\n      \"title\": \"截图留证（snapshot_display）\",\n      \"status\": \"pass\",\n      \"critical\": false,\n      \"detail\": \"已截图到设备 /data/local/tmp/verify.jpeg；拉回：hdc file recv /data/local/tmp/verify.jpeg ./verify.jpeg\",\n      \"evidence\": \"$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell snapshot_display -f /data/local/tmp/verify.jpeg\\nexit=0\\nstdout: fileType: \\nprocess: display 0, file type: jpeg, width: 2880, height: 1920\\nfileType: jpeg\\nsnapshot: pixel format is: 3\\nsnapshot: convert rgba8888 to rgb888 successfully.\\n\",\n      \"autofix\": null,\n      \"durationMs\": null,\n      \"substitutes\": [],\n      \"nextActions\": []\n    },\n    {\n      \"id\": \"V9\",\n      \"cls\": \"device\",\n      \"title\": \"用例级结果（[E2E] 协议）\",\n      \"status\": \"skip\",\n      \"critical\": false,\n      \"detail\": \"hilog 中没有 [E2E] 行 —— 应用未按协议打印用例结果，功能完备度无法计算\",\n      \"evidence\": \"\",\n      \"autofix\": null,\n      \"durationMs\": null,\n      \"substitutes\": [],\n      \"nextActions\": []\n    }\n  ],\n  \"conclusion\": \"failed\",\n  \"gate\": {\n    \"id\": \"Gate4(device)\",\n    \"name\": \"设备验证\",\n    \"open\": false,\n    \"reason\": \"关键检查失败：V5、V7；关键检查未验证：V2、V2b、V2c（skip 不等于通过）。注意：日志命中即失败，即使 UI 看起来正常\",\n    \"substitutions\": [],\n    \"nextAction\": \"按失败项归因：编译期漏检 → 回阶段 3；权限缺失 → 补 module.json5；能力不支持 → 转 T3 降级\"\n  }\n}\n",
+      "stderrTail": ""
+    }
+  ],
+  "summary": {
+    "stagesRun": 2,
+    "failed": [
+      "build",
+      "verify"
+    ],
+    "stoppedAt": null,
+    "gates": {
+      "gate1": null,
+      "gate3": null,
+      "buildGate": false,
+      "deviceGate": false,
+      "e2eGate": null
+    },
+    "metrics": null,
+    "accept": false,
+    "missingStages": [
+      "doctor",
+      "scan",
+      "triage",
+      "build",
+      "verify",
+      "eval"
+    ]
+  }
+}

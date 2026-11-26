@@ -1,0 +1,97 @@
+{
+  "schema": "flutter-ohos-expert/build@1",
+  "generatedAt": "2026-11-26T11:20:11.764Z",
+  "platform": {
+    "platform": "openharmony",
+    "arch": "arm64",
+    "isMac": false,
+    "isWin": false,
+    "isLinux": false,
+    "isOhosHost": true,
+    "nativeDeviceHost": true,
+    "emulatorSupported": false,
+    "emulatorNote": null
+  },
+  "project": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_proxypin",
+  "mode": "release",
+  "targetPlatform": null,
+  "dryRun": false,
+  "tools": {
+    "flutter": {
+      "command": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter",
+      "resolved": true,
+      "source": "PATH"
+    },
+    "ohpm": {
+      "command": "/storage/Users/currentUser/command-line-tools/ohpm/bin/ohpm",
+      "resolved": true
+    }
+  },
+  "buildSdkHome": {
+    "path": "/storage/Users/currentUser/command-line-tools/sdk",
+    "source": "env:DEVECO_SDK_HOME"
+  },
+  "flutterVersion": "Flutter 3.50.0+ohos-1.3.2 • channel [user-branch] • git@atomgit.com:oh-flutter/flutter_flutter.git\nFramework • revision efa62dbe3b (7 days ago) • 2026-11-19 08:01:58 +0800\nEngine • hash bf601093ad255aaf5c6d0fc5c4f9acfa60943b2a (revision 371f77202a) (16 days ago) • 2026-11-09 15:57:36.000Z\nTools • Dart 3.14.0 • DevTools 2.61.0",
+  "sdk": {
+    "root": "/storage/Users/currentUser/command-line-tools/sdk",
+    "hitLayer": "PATH 反推（hvigorw 上溯）"
+  },
+  "fileLockProbe": {
+    "ok": true,
+    "detail": "目录支持 flock",
+    "probedDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_proxypin/.flutter-ohos",
+    "dart": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/dart-sdk/bin/dart"
+  },
+  "summary": {
+    "total": 1,
+    "pass": 0,
+    "warn": 0,
+    "fail": 1,
+    "skip": 0,
+    "criticalFailed": [
+      "S1"
+    ],
+    "criticalSkipped": [],
+    "substitutedSkips": [],
+    "gateOpen": false
+  },
+  "checks": [
+    {
+      "id": "S1",
+      "cls": "build",
+      "title": "flutter pub get",
+      "status": "fail",
+      "critical": true,
+      "detail": "flutter pub get 返回 exit 0，但输出里有依赖求解失败（P-198）—— pubspec.lock / .dart_tool/package_config.json 未变动，S4 会拿旧依赖图编译，真实原因（版本求解冲突）会被伪装成编译错误。 真实原因（pub get 输出）：Because no versions of flutter_js match >0.8.7 <0.9.0 and flutter_js 0.8.7 depends on http ^1.0.0, flutter_js ^0.8.7 requires http ^1.0.0. So, because proxypin depends on both flutter_js_ohos 0.6.8 and flutter_js ^0.8.7, version solving failed. 求解冲突命中阶段 2′ 注入的适配包（flutter_js_ohos）—— 适配包与主包/传递依赖版本区间不相交。两条路二选一：① 把主包固定到与适配包同代的版本；② 换用与当前主包兼容的适配包版本。若冲突的是平台无关的传递依赖（如 win32），也可用 dependency_overrides 固定一侧，但须确认该实现不会被编进 ohos 目标",
+      "evidence": "$ /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter pub get\nexit=0\nstdout: Resolving dependencies...\nstderr: Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\nBecause no versions of flutter_js match >0.8.7 <0.9.0 and flutter_js 0.8.7 depends on http ^1.0.0, flutter_js ^0.8.7 requires http ^1.0.0.\nAnd because every version of flutter_js_ohos depends on http ^0.13.4, flutter_js ^0.8.7 is incompatible with flutter_js_ohos.\nSo, because proxypin depends on both flutter_js_ohos 0.6.8 and flutter_js ^0.8.7, version solving failed.\n--- 求解失败原文（pub get 输出） ---\nBecause no versions of flutter_js match >0.8.7 <0.9.0 and flutter_js 0.8.7 depends on http ^1.0.0, flutter_js ^0.8.7 requires http ^1.0.0.\nSo, because proxypin depends on both flutter_js_ohos 0.6.8 and flutter_js ^0.8.7, version solving failed.\n--- 注入清单命中 ---\nflutter_js_ohos\nBecause no versions of flutter_js match >0.8.7 <0.9.0 and flutter_js 0.8.7 depends on http ^1.0.0, flutter_js ^0.8.7 requires http ^1.0.0. So, because proxypin depends on both flutter_js_ohos 0.6.8 and flutter_js ^0.8.7, version solving failed.",
+      "autofix": null,
+      "durationMs": 5728,
+      "substitutes": [],
+      "nextActions": []
+    }
+  ],
+  "steps": [
+    {
+      "id": "S1",
+      "name": "flutter pub get",
+      "status": "fail",
+      "detail": "flutter pub get 返回 exit 0，但输出里有依赖求解失败（P-198）—— pubspec.lock / .dart_tool/package_config.json 未变动，S4 会拿旧依赖图编译，真实原因（版本求解冲突）会被伪装成编译错误。 真实原因（pub get 输出）：Because no versions of flutter_js match >0.8.7 <0.9.0 and flutter_js 0.8.7 depends on http ^1.0.0, flutter_js ^0.8.7 requires http ^1.0.0. So, because proxypin depends on both flutter_js_ohos 0.6.8 and flutter_js ^0.8.7, version solving failed. 求解冲突命中阶段 2′ 注入的适配包（flutter_js_ohos）—— 适配包与主包/传递依赖版本区间不相交。两条路二选一：① 把主包固定到与适配包同代的版本；② 换用与当前主包兼容的适配包版本。若冲突的是平台无关的传递依赖（如 win32），也可用 dependency_overrides 固定一侧，但须确认该实现不会被编进 ohos 目标"
+    },
+    {
+      "id": "STOP",
+      "name": "(中止)",
+      "status": "skip",
+      "detail": "S1 是关键步骤，失败后不再执行后续步骤 —— 从属错误会掩盖首错"
+    }
+  ],
+  "hapArtifacts": [],
+  "gate": {
+    "id": "Gate4(build)",
+    "name": "构建",
+    "open": false,
+    "reason": "关键步骤失败：S1。下一步：node scripts/parse_errors.mjs --build <本文件>",
+    "nextAction": "node scripts/parse_errors.mjs --build /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_proxypin/.flutter-ohos/build.json",
+    "signedArtifacts": 0,
+    "unsignedArtifacts": 0
+  }
+}

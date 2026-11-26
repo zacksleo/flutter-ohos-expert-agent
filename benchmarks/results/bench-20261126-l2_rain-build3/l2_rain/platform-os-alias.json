@@ -1,0 +1,46 @@
+{
+  "schema": "flutter-ohos-expert/patch-platform-os-alias@1",
+  "ok": true,
+  "dryRun": false,
+  "project": "/storage/Users/currentUser/.cache/foh-bench/l2_rain",
+  "packages": [
+    {
+      "package": "system_info2",
+      "ok": true,
+      "evidence": {
+        "package": "system_info2",
+        "status": "patchable",
+        "version": "4.2.0",
+        "resolvedFrom": "upstream:pub-cache:pub.dev(by-name)",
+        "file": "lib/src/platform/kernel.dart",
+        "functions": [
+          "getRawKernelArchitecture"
+        ],
+        "insertions": [
+          {
+            "function": "getRawKernelArchitecture",
+            "line": 137,
+            "indent": "    ",
+            "before": "    case 'android':"
+          }
+        ],
+        "sha256": {
+          "before": "bae156693ef1f9fc3b603a3652d88ecff4a8b009a031bd4f95d8733e66890032",
+          "after": "8e88b06edf9323daf8e47743b963ff4767fe0903237d1ded0c081ce701ba1eb9"
+        },
+        "fork": ".flutter-ohos/forks/system_info2/lib/src/platform/kernel.dart",
+        "overridesAction": "unchanged",
+        "upstreamOverridesAdded": []
+      },
+      "fork": ".flutter-ohos/forks/system_info2"
+    }
+  ],
+  "summary": {
+    "total": 1,
+    "patchable": 1,
+    "alreadyPatched": 0,
+    "notPresent": 0,
+    "failed": 0
+  },
+  "note": "fork 已写入 .flutter-ohos/forks，pubspec_overrides.yaml 已登记 path 覆盖"
+}

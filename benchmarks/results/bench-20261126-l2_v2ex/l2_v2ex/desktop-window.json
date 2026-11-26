@@ -1,0 +1,38 @@
+{
+  "schema": "flutter-ohos-expert/patch-desktop-window@1",
+  "ok": true,
+  "dryRun": false,
+  "project": "/storage/Users/currentUser/.cache/foh-bench/l2_v2ex",
+  "packages": [
+    {
+      "package": "bitsdojo_window",
+      "ok": true,
+      "evidence": {
+        "package": "bitsdojo_window",
+        "status": "not-present",
+        "version": null,
+        "resolvedFrom": null,
+        "file": null,
+        "generated": null,
+        "reason": "package-not-in-project",
+        "patch": {
+          "by": "package-config",
+          "note": "pub-cache 里有同名包，但工程的 package-config 不含它"
+        },
+        "sha256": null,
+        "fork": null,
+        "overridesAction": "none",
+        "upstreamOverridesAdded": []
+      },
+      "fork": null
+    }
+  ],
+  "summary": {
+    "total": 1,
+    "patchable": 0,
+    "alreadyPatched": 0,
+    "notPresent": 1,
+    "failed": 0
+  },
+  "note": "工程未依赖 bitsdojo_window，未写入 fork（若存在上次的 fork/override 已清理）"
+}

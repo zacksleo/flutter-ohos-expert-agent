@@ -1,0 +1,673 @@
+{
+  "schema": "flutter-ohos-expert/search-ohos-adaptation@1",
+  "ok": true,
+  "generatedAt": "2026-11-26T11:19:50.339Z",
+  "readOnly": true,
+  "offline": false,
+  "note": "本脚本只检索不修改。换源需用户确认后由 apply_community_override.mjs 执行；选否则走 gen_bridge 编码适配。",
+  "priorityOrgs": [
+    "cpf-flutter",
+    "oh-flutter"
+  ],
+  "results": [
+    {
+      "plugin": "code_forge",
+      "sources": [
+        {
+          "source": "pub.dev",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://pub.dev/api/packages/code_forge → status=200",
+            "GET https://pub.dev/api/packages/code_forge_ohos → 404（不存在）",
+            "GET https://pub.dev/api/packages/code_forge_harmonyos → 404（不存在）",
+            "GET https://pub.dev/api/packages/code_forge_harmony → 404（不存在）",
+            "GET https://pub.dev/api/packages/code_forge_oh → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_code_forge_ohos → 404（不存在）"
+          ]
+        },
+        {
+          "source": "atomgit",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=5&per_page=100 → status=200"
+          ]
+        },
+        {
+          "source": "github",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://api.github.com/search/repositories?q=code_forge%20ohos&per_page=10 → status=200"
+          ]
+        }
+      ],
+      "candidates": [],
+      "decision": {
+        "hasAdaptation": false,
+        "mustAskUser": false,
+        "recommended": null,
+        "question": "三个源均未找到鸿蒙适配版，建议直接用本 skill 的编码适配逻辑（gen_bridge）。"
+      }
+    },
+    {
+      "plugin": "tray_manager",
+      "sources": [
+        {
+          "source": "pub.dev",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://pub.dev/api/packages/tray_manager → status=200",
+            "GET https://pub.dev/api/packages/tray_manager_ohos → 404（不存在）",
+            "GET https://pub.dev/api/packages/tray_manager_harmonyos → 404（不存在）",
+            "GET https://pub.dev/api/packages/tray_manager_harmony → 404（不存在）",
+            "GET https://pub.dev/api/packages/tray_manager_oh → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_tray_manager_ohos → 404（不存在）"
+          ]
+        },
+        {
+          "source": "atomgit",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=5&per_page=100 → status=200"
+          ]
+        },
+        {
+          "source": "github",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://api.github.com/search/repositories?q=tray_manager%20ohos&per_page=10 → status=200"
+          ]
+        }
+      ],
+      "candidates": [],
+      "decision": {
+        "hasAdaptation": false,
+        "mustAskUser": false,
+        "recommended": null,
+        "question": "三个源均未找到鸿蒙适配版，建议直接用本 skill 的编码适配逻辑（gen_bridge）。"
+      }
+    },
+    {
+      "plugin": "win32audio",
+      "sources": [
+        {
+          "source": "pub.dev",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://pub.dev/api/packages/win32audio → status=200",
+            "GET https://pub.dev/api/packages/win32audio_ohos → 404（不存在）",
+            "GET https://pub.dev/api/packages/win32audio_harmonyos → 404（不存在）",
+            "GET https://pub.dev/api/packages/win32audio_harmony → 404（不存在）",
+            "GET https://pub.dev/api/packages/win32audio_oh → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_win32audio_ohos → 404（不存在）"
+          ]
+        },
+        {
+          "source": "atomgit",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=5&per_page=100 → status=200"
+          ]
+        },
+        {
+          "source": "github",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://api.github.com/search/repositories?q=win32audio%20ohos&per_page=10 → status=200"
+          ]
+        }
+      ],
+      "candidates": [],
+      "decision": {
+        "hasAdaptation": false,
+        "mustAskUser": false,
+        "recommended": null,
+        "question": "三个源均未找到鸿蒙适配版，建议直接用本 skill 的编码适配逻辑（gen_bridge）。"
+      }
+    },
+    {
+      "plugin": "flutter_qr_reader_plus",
+      "sources": [
+        {
+          "source": "pub.dev",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://pub.dev/api/packages/flutter_qr_reader_plus → status=200",
+            "GET https://pub.dev/api/packages/flutter_qr_reader_plus_ohos → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_qr_reader_plus_harmonyos → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_qr_reader_plus_harmony → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_qr_reader_plus_oh → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_flutter_qr_reader_plus_ohos → 404（不存在）"
+          ]
+        },
+        {
+          "source": "atomgit",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=5&per_page=100 → status=200"
+          ]
+        },
+        {
+          "source": "github",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://api.github.com/search/repositories?q=flutter_qr_reader_plus%20ohos&per_page=10 → status=200"
+          ]
+        }
+      ],
+      "candidates": [],
+      "decision": {
+        "hasAdaptation": false,
+        "mustAskUser": false,
+        "recommended": null,
+        "question": "三个源均未找到鸿蒙适配版，建议直接用本 skill 的编码适配逻辑（gen_bridge）。"
+      }
+    },
+    {
+      "plugin": "image_pickers",
+      "sources": [
+        {
+          "source": "pub.dev",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://pub.dev/api/packages/image_pickers → status=200",
+            "GET https://pub.dev/api/packages/image_pickers_ohos → 404（不存在）",
+            "GET https://pub.dev/api/packages/image_pickers_harmonyos → 404（不存在）",
+            "GET https://pub.dev/api/packages/image_pickers_harmony → 404（不存在）",
+            "GET https://pub.dev/api/packages/image_pickers_oh → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_image_pickers_ohos → 404（不存在）"
+          ]
+        },
+        {
+          "source": "atomgit",
+          "degraded": false,
+          "count": 1,
+          "evidence": [
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/repos/cpf-flutter/fluttertpc_image_pickers/contents/pubspec.yaml?ref=master → status=200 pubspec 未声明 platforms.ohos.pluginClass/dartPluginClass",
+            "git ls-remote https://atomgit.com/cpf-flutter/fluttertpc_image_pickers.git HEAD → dcfb126d92c826890c3c93c4b1a0255c94687bb1",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=5&per_page=100 → status=200"
+          ]
+        },
+        {
+          "source": "github",
+          "degraded": true,
+          "count": 0,
+          "evidence": [
+            "GET https://api.github.com/search/repositories?q=image_pickers%20ohos&per_page=10 → status=403"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "name": "fluttertpc_image_pickers",
+          "source": "atomgit-priority",
+          "kind": "community-repo",
+          "org": "cpf-flutter",
+          "repoFullName": "cpf-flutter/fluttertpc_image_pickers",
+          "description": "支持本地图片多选，本地视频多选，支持将网络图片保存到相册，支持截图保存到相册，支持将网络视频保存到相册，支持预览视频和预览图片功能，支持主题颜色设置",
+          "defaultBranch": "master",
+          "verified": false,
+          "matchScore": "exact",
+          "pluginClass": null,
+          "dartPluginClass": null,
+          "git": {
+            "url": "https://atomgit.com/cpf-flutter/fluttertpc_image_pickers.git",
+            "ref": "dcfb126d92c826890c3c93c4b1a0255c94687bb1"
+          },
+          "commitSha": "dcfb126d92c826890c3c93c4b1a0255c94687bb1",
+          "evidence": "atomgit cpf-flutter/fluttertpc_image_pickers（name-equals-plugin）；GET https://atomgit.com/api/v5/repos/cpf-flutter/fluttertpc_image_pickers/contents/pubspec.yaml?ref=master → status=200 pubspec 未声明 platforms.ohos.pluginClass/dartPluginClass"
+        }
+      ],
+      "decision": {
+        "hasAdaptation": false,
+        "mustAskUser": true,
+        "recommended": null,
+        "question": "找到 1 个疑似适配候选，但都未能核实 platforms.ohos（网络受限或无 pubspec）。是否仍要尝试社区版（需先人工核实）？选「否」则用本 skill 的编码适配逻辑。"
+      }
+    },
+    {
+      "plugin": "zstandard",
+      "sources": [
+        {
+          "source": "pub.dev",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://pub.dev/api/packages/zstandard → status=200",
+            "GET https://pub.dev/api/packages/zstandard_ohos → 404（不存在）",
+            "GET https://pub.dev/api/packages/zstandard_harmonyos → 404（不存在）",
+            "GET https://pub.dev/api/packages/zstandard_harmony → 404（不存在）",
+            "GET https://pub.dev/api/packages/zstandard_oh → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_zstandard_ohos → 404（不存在）"
+          ]
+        },
+        {
+          "source": "atomgit",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=5&per_page=100 → status=200"
+          ]
+        },
+        {
+          "source": "github",
+          "degraded": true,
+          "count": 0,
+          "evidence": [
+            "GET https://api.github.com/search/repositories?q=zstandard%20ohos&per_page=10 → status=403"
+          ]
+        }
+      ],
+      "candidates": [],
+      "decision": {
+        "hasAdaptation": false,
+        "mustAskUser": false,
+        "recommended": null,
+        "question": "三个源均未找到鸿蒙适配版，建议直接用本 skill 的编码适配逻辑（gen_bridge）。"
+      }
+    },
+    {
+      "plugin": "zstandard_windows",
+      "sources": [
+        {
+          "source": "pub.dev",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://pub.dev/api/packages/zstandard_windows → status=200",
+            "GET https://pub.dev/api/packages/zstandard_windows_ohos → 404（不存在）",
+            "GET https://pub.dev/api/packages/zstandard_windows_harmonyos → 404（不存在）",
+            "GET https://pub.dev/api/packages/zstandard_windows_harmony → 404（不存在）",
+            "GET https://pub.dev/api/packages/zstandard_windows_oh → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_zstandard_windows_ohos → 404（不存在）"
+          ]
+        },
+        {
+          "source": "atomgit",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=5&per_page=100 → status=200"
+          ]
+        },
+        {
+          "source": "github",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://api.github.com/search/repositories?q=zstandard_windows%20ohos&per_page=10 → status=200"
+          ]
+        }
+      ],
+      "candidates": [],
+      "decision": {
+        "hasAdaptation": false,
+        "mustAskUser": false,
+        "recommended": null,
+        "question": "三个源均未找到鸿蒙适配版，建议直接用本 skill 的编码适配逻辑（gen_bridge）。"
+      }
+    },
+    {
+      "plugin": "zstandard_macos",
+      "sources": [
+        {
+          "source": "pub.dev",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://pub.dev/api/packages/zstandard_macos → status=200",
+            "GET https://pub.dev/api/packages/zstandard_macos_ohos → 404（不存在）",
+            "GET https://pub.dev/api/packages/zstandard_macos_harmonyos → 404（不存在）",
+            "GET https://pub.dev/api/packages/zstandard_macos_harmony → 404（不存在）",
+            "GET https://pub.dev/api/packages/zstandard_macos_oh → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_zstandard_macos_ohos → 404（不存在）"
+          ]
+        },
+        {
+          "source": "atomgit",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=5&per_page=100 → status=200"
+          ]
+        },
+        {
+          "source": "github",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://api.github.com/search/repositories?q=zstandard_macos%20ohos&per_page=10 → status=200"
+          ]
+        }
+      ],
+      "candidates": [],
+      "decision": {
+        "hasAdaptation": false,
+        "mustAskUser": false,
+        "recommended": null,
+        "question": "三个源均未找到鸿蒙适配版，建议直接用本 skill 的编码适配逻辑（gen_bridge）。"
+      }
+    },
+    {
+      "plugin": "zstandard_linux",
+      "sources": [
+        {
+          "source": "pub.dev",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://pub.dev/api/packages/zstandard_linux → status=200",
+            "GET https://pub.dev/api/packages/zstandard_linux_ohos → 404（不存在）",
+            "GET https://pub.dev/api/packages/zstandard_linux_harmonyos → 404（不存在）",
+            "GET https://pub.dev/api/packages/zstandard_linux_harmony → 404（不存在）",
+            "GET https://pub.dev/api/packages/zstandard_linux_oh → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_zstandard_linux_ohos → 404（不存在）"
+          ]
+        },
+        {
+          "source": "atomgit",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=5&per_page=100 → status=200"
+          ]
+        },
+        {
+          "source": "github",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://api.github.com/search/repositories?q=zstandard_linux%20ohos&per_page=10 → status=200"
+          ]
+        }
+      ],
+      "candidates": [],
+      "decision": {
+        "hasAdaptation": false,
+        "mustAskUser": false,
+        "recommended": null,
+        "question": "三个源均未找到鸿蒙适配版，建议直接用本 skill 的编码适配逻辑（gen_bridge）。"
+      }
+    },
+    {
+      "plugin": "zstandard_ios",
+      "sources": [
+        {
+          "source": "pub.dev",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://pub.dev/api/packages/zstandard_ios → status=200",
+            "GET https://pub.dev/api/packages/zstandard_ios_ohos → 404（不存在）",
+            "GET https://pub.dev/api/packages/zstandard_ios_harmonyos → 404（不存在）",
+            "GET https://pub.dev/api/packages/zstandard_ios_harmony → 404（不存在）",
+            "GET https://pub.dev/api/packages/zstandard_ios_oh → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_zstandard_ios_ohos → 404（不存在）"
+          ]
+        },
+        {
+          "source": "atomgit",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=5&per_page=100 → status=200"
+          ]
+        },
+        {
+          "source": "github",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://api.github.com/search/repositories?q=zstandard_ios%20ohos&per_page=10 → status=200"
+          ]
+        }
+      ],
+      "candidates": [],
+      "decision": {
+        "hasAdaptation": false,
+        "mustAskUser": false,
+        "recommended": null,
+        "question": "三个源均未找到鸿蒙适配版，建议直接用本 skill 的编码适配逻辑（gen_bridge）。"
+      }
+    },
+    {
+      "plugin": "zstandard_android",
+      "sources": [
+        {
+          "source": "pub.dev",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://pub.dev/api/packages/zstandard_android → status=200",
+            "GET https://pub.dev/api/packages/zstandard_android_ohos → 404（不存在）",
+            "GET https://pub.dev/api/packages/zstandard_android_harmonyos → 404（不存在）",
+            "GET https://pub.dev/api/packages/zstandard_android_harmony → 404（不存在）",
+            "GET https://pub.dev/api/packages/zstandard_android_oh → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_zstandard_android_ohos → 404（不存在）"
+          ]
+        },
+        {
+          "source": "atomgit",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=5&per_page=100 → status=200"
+          ]
+        },
+        {
+          "source": "github",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://api.github.com/search/repositories?q=zstandard_android%20ohos&per_page=10 → status=200"
+          ]
+        }
+      ],
+      "candidates": [],
+      "decision": {
+        "hasAdaptation": false,
+        "mustAskUser": false,
+        "recommended": null,
+        "question": "三个源均未找到鸿蒙适配版，建议直接用本 skill 的编码适配逻辑（gen_bridge）。"
+      }
+    },
+    {
+      "plugin": "proxy_manager",
+      "sources": [
+        {
+          "source": "pub.dev",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://pub.dev/api/packages/proxy_manager → status=200",
+            "GET https://pub.dev/api/packages/proxy_manager_ohos → 404（不存在）",
+            "GET https://pub.dev/api/packages/proxy_manager_harmonyos → 404（不存在）",
+            "GET https://pub.dev/api/packages/proxy_manager_harmony → 404（不存在）",
+            "GET https://pub.dev/api/packages/proxy_manager_oh → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_proxy_manager_ohos → 404（不存在）"
+          ]
+        },
+        {
+          "source": "atomgit",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=5&per_page=100 → status=200"
+          ]
+        },
+        {
+          "source": "github",
+          "degraded": true,
+          "count": 0,
+          "evidence": [
+            "GET https://api.github.com/search/repositories?q=proxy_manager%20ohos&per_page=10 → status=403"
+          ]
+        }
+      ],
+      "candidates": [],
+      "decision": {
+        "hasAdaptation": false,
+        "mustAskUser": false,
+        "recommended": null,
+        "question": "三个源均未找到鸿蒙适配版，建议直接用本 skill 的编码适配逻辑（gen_bridge）。"
+      }
+    },
+    {
+      "plugin": "desktop_multi_window",
+      "sources": [
+        {
+          "source": "pub.dev",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://pub.dev/api/packages/desktop_multi_window → status=200",
+            "GET https://pub.dev/api/packages/desktop_multi_window_ohos → 404（不存在）",
+            "GET https://pub.dev/api/packages/desktop_multi_window_harmonyos → 404（不存在）",
+            "GET https://pub.dev/api/packages/desktop_multi_window_harmony → 404（不存在）",
+            "GET https://pub.dev/api/packages/desktop_multi_window_oh → 404（不存在）",
+            "GET https://pub.dev/api/packages/flutter_desktop_multi_window_ohos → 404（不存在）"
+          ]
+        },
+        {
+          "source": "atomgit",
+          "degraded": false,
+          "count": 0,
+          "evidence": [
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/cpf-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=1&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=2&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=3&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=4&per_page=100 → status=200",
+            "GET https://atomgit.com/api/v5/orgs/oh-flutter/repos?type=public&page=5&per_page=100 → status=200"
+          ]
+        },
+        {
+          "source": "github",
+          "degraded": true,
+          "count": 0,
+          "evidence": [
+            "GET https://api.github.com/search/repositories?q=desktop_multi_window%20ohos&per_page=10 → status=403"
+          ]
+        }
+      ],
+      "candidates": [],
+      "decision": {
+        "hasAdaptation": false,
+        "mustAskUser": false,
+        "recommended": null,
+        "question": "三个源均未找到鸿蒙适配版，建议直接用本 skill 的编码适配逻辑（gen_bridge）。"
+      }
+    }
+  ]
+}

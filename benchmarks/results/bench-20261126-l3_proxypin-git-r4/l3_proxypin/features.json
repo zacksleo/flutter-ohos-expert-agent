@@ -1,0 +1,103 @@
+{
+  "schema": "flutter-ohos-expert/features@2",
+  "generatedAt": "2026-11-26T12:19:04.099Z",
+  "source": "外部探针（uitest 控件树 + 坐标注入；非应用 [E2E] 自报）",
+  "total": 6,
+  "passed": 6,
+  "failed": 0,
+  "unsupported": 0,
+  "skipped": 0,
+  "dismissTrail": [
+    "click(关闭,1909,1269) rc=0"
+  ],
+  "features": [
+    {
+      "id": "F01",
+      "name": "清数据后冷启动：关闭更新弹窗落到首页（双标签 + 四联标签 + 代理地址 + 版本号）",
+      "category": "launch",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 1322,
+      "detail": "ok",
+      "steps": [
+        "blocker: click(关闭,1909,1269) rc=0",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F02",
+      "name": "点左侧导航「工具箱」进入工具页（HTTP/WebSocket/JavaScript/重放任务 + 查看/编码/加解密/其他 四组工具）",
+      "category": "ui",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 7393,
+      "detail": "ok",
+      "steps": [
+        "blocker: click(关闭,1909,1269) rc=0",
+        "goHome=true",
+        "click(526,815) rc=0",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F03",
+      "name": "点左侧导航「收藏」进入收藏页（空态文案）",
+      "category": "navigation",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 7431,
+      "detail": "ok",
+      "steps": [
+        "blocker: click(关闭,1909,1269) rc=0",
+        "goHome=true",
+        "click(526,612) rc=0",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F04",
+      "name": "点左侧导航「历史」进入历史记录页（页头 + 当前会话未保存文案）",
+      "category": "navigation",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 7309,
+      "detail": "ok",
+      "steps": [
+        "blocker: click(关闭,1909,1269) rc=0",
+        "goHome=true",
+        "click(526,713) rc=0",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F05",
+      "name": "在历史记录页点「保存」落盘当前会话（未保存文案消失 + 记录数出现）",
+      "category": "persistence",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 7332,
+      "detail": "ok",
+      "steps": [
+        "blocker: click(关闭,1909,1269) rc=0",
+        "goHome=true",
+        "click(999,567) rc=0",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F06",
+      "name": "点左侧导航「请求」回到抓包主视图（域名列表 / 全部请求 双标签）",
+      "category": "navigation",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 7447,
+      "detail": "ok",
+      "steps": [
+        "blocker: click(关闭,1909,1269) rc=0",
+        "goHome=true",
+        "click(526,510) rc=0",
+        "assert: 断言满足"
+      ]
+    }
+  ]
+}

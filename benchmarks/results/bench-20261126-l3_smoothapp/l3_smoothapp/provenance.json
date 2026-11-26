@@ -1,0 +1,98 @@
+{
+  "schema": "flutter-ohos-expert/provenance@1",
+  "updatedAt": "2026-11-26T13:13:50.876Z",
+  "written": [
+    {
+      "path": "pubspec.yaml",
+      "by": "patch_ohos/t0-ohos-deps",
+      "reason": "注入 14 个 T0 ohos 依赖",
+      "allowedAdds": [
+        "  image_picker_harmonyos: 1.2.4",
+        "  url_launcher_ohos: 6.3.0",
+        "  file_picker_ohos: 1.0.1",
+        "  path_provider_ohos: 2.2.1",
+        "  connectivity_plus_ohos: 0.0.3",
+        "  webview_flutter_ohos: 3.15.0",
+        "  share_plus_ohos: 1.0.0",
+        "  shared_preferences_ohos: 2.2.0",
+        "  flutter_native_splash_ohos: 1.0.0",
+        "  app_settings_ohos: 1.0.4",
+        "  package_info_plus_ohos: 0.0.7",
+        "  permission_handler_ohos: 0.0.8",
+        "  device_info_plus_ohos: 0.0.8",
+        "  flutter_secure_storage_ohos: 1.0.0",
+        "  connectivity_plus_harmonyos: 7.3.2",
+        "  webview_flutter_harmonyos: 4.14.1",
+        "  share_plus_harmonyos: 13.3.1",
+        "  package_info_plus_harmonyos: 10.2.2",
+        "  permission_handler_harmonyos: 13.0.2",
+        "  device_info_plus_harmonyos: 13.3.0"
+      ],
+      "at": "2026-11-25T13:36:12.895Z",
+      "lastSeenAt": "2026-11-26T13:06:19.555Z"
+    },
+    {
+      "path": "pubspec.yaml",
+      "by": "patch_ohos/dependency-fixes",
+      "reason": "应用 4 条依赖兼容修正",
+      "allowedAdds": [
+        "  device_info_plus_harmonyos: 13.3.0",
+        "  shared_preferences_harmonyos: 2.5.6",
+        "  path_provider_harmonyos: 2.1.6"
+      ],
+      "allowedReplacements": [
+        {
+          "from": "  shared_preferences_ohos: 2.2.0",
+          "to": ""
+        },
+        {
+          "from": "  path_provider_ohos: 2.2.1",
+          "to": ""
+        }
+      ],
+      "at": "2026-11-26T13:06:19.566Z"
+    },
+    {
+      "phase": "patch-enum-dep",
+      "path": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_smoothapp/packages/smooth_app/pubspec_overrides.yaml",
+      "firstSeenAt": "2026-11-26T13:06:20.689Z",
+      "lastSeenAt": "2026-11-26T13:13:50.876Z"
+    },
+    {
+      "phase": "patch-enum-dep",
+      "path": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_smoothapp/packages/smooth_app/.flutter-ohos/forks/cupertino_ui/.enum-patch.json",
+      "firstSeenAt": "2026-11-26T13:06:20.689Z",
+      "lastSeenAt": "2026-11-26T13:13:50.876Z"
+    },
+    {
+      "phase": "patch-enum-dep",
+      "path": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_smoothapp/packages/smooth_app/.flutter-ohos/forks/material_ui/.enum-patch.json",
+      "firstSeenAt": "2026-11-26T13:06:20.689Z",
+      "lastSeenAt": "2026-11-26T13:13:50.876Z"
+    },
+    {
+      "phase": "patch-enum-dep-project",
+      "path": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_smoothapp/packages/smooth_app/.flutter-ohos/enum-project-patch.json",
+      "firstSeenAt": "2026-11-26T13:06:21.879Z",
+      "lastSeenAt": "2026-11-26T13:06:21.879Z"
+    },
+    {
+      "phase": "patch-enum-dep-project",
+      "path": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_smoothapp/packages/smooth_app/lib/helpers/camera_helper.dart",
+      "firstSeenAt": "2026-11-26T13:06:21.879Z",
+      "lastSeenAt": "2026-11-26T13:06:21.879Z"
+    },
+    {
+      "phase": "patch_platform_os_alias",
+      "path": ".flutter-ohos/forks/system_info2/lib/src/platform/kernel.dart",
+      "firstSeenAt": "2026-11-26T13:06:29.343Z",
+      "lastSeenAt": "2026-11-26T13:06:29.343Z"
+    },
+    {
+      "phase": "patch_platform_os_alias",
+      "path": "pubspec_overrides.yaml",
+      "firstSeenAt": "2026-11-26T13:06:29.343Z",
+      "lastSeenAt": "2026-11-26T13:06:29.343Z"
+    }
+  ]
+}

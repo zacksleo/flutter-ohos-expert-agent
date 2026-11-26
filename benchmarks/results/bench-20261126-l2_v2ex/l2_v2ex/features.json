@@ -1,0 +1,96 @@
+{
+  "schema": "flutter-ohos-expert/features@2",
+  "generatedAt": "2026-11-26T11:11:19.082Z",
+  "source": "外部探针（uitest 控件树 + 坐标注入；非应用 [E2E] 自报）",
+  "total": 6,
+  "passed": 6,
+  "failed": 0,
+  "unsupported": 0,
+  "skipped": 0,
+  "dismissTrail": [],
+  "features": [
+    {
+      "id": "F01",
+      "name": "清数据后冷启动进入首页（标题 + 13 分类标签 + 搜索 + 未登录侧栏）",
+      "category": "launch",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 1343,
+      "detail": "ok",
+      "steps": [
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F02",
+      "name": "点「去登录」进入账号登录页（3 个输入框 + 注册/找回入口）",
+      "category": "navigation",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 7344,
+      "detail": "ok",
+      "steps": [
+        "goHome=true",
+        "click(1938,819) rc=0",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F03",
+      "name": "登录页返回首页（系统返回键走 Flutter 路由栈）",
+      "category": "navigation",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 12010,
+      "detail": "ok",
+      "steps": [
+        "goHome=true",
+        "click(1938,819) rc=0",
+        "back",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F04",
+      "name": "点搜索进入搜索页（输入框 + 发帖时间/降序/起止时间/结束时间筛选）",
+      "category": "navigation",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 7595,
+      "detail": "ok",
+      "steps": [
+        "goHome=true",
+        "click(1124,488) rc=0",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F05",
+      "name": "未登录状态点「节点收藏」进入空收藏页（全部节点入口仍在）",
+      "category": "navigation",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 9921,
+      "detail": "ok",
+      "steps": [
+        "goHome=true",
+        "click(1792,663) rc=0",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F06",
+      "name": "force-stop 后冷启回首页且未登录态不被误判为登录页",
+      "category": "lifecycle",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 13562,
+      "detail": "ok",
+      "steps": [
+        "goHome=true",
+        "restart",
+        "assert: 断言满足"
+      ]
+    }
+  ]
+}

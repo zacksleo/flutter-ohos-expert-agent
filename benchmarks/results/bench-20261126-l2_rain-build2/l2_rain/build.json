@@ -1,0 +1,188 @@
+{
+  "schema": "flutter-ohos-expert/build@1",
+  "generatedAt": "2026-11-26T12:34:49.148Z",
+  "platform": {
+    "platform": "openharmony",
+    "arch": "arm64",
+    "isMac": false,
+    "isWin": false,
+    "isLinux": false,
+    "isOhosHost": true,
+    "nativeDeviceHost": true,
+    "emulatorSupported": false,
+    "emulatorNote": null
+  },
+  "project": "/storage/Users/currentUser/.cache/foh-bench/l2_rain",
+  "mode": "release",
+  "targetPlatform": null,
+  "dryRun": false,
+  "tools": {
+    "flutter": {
+      "command": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter",
+      "resolved": true,
+      "source": "PATH"
+    },
+    "ohpm": {
+      "command": "/storage/Users/currentUser/command-line-tools/ohpm/bin/ohpm",
+      "resolved": true
+    }
+  },
+  "buildSdkHome": {
+    "path": "/storage/Users/currentUser/command-line-tools/sdk",
+    "source": "env:DEVECO_SDK_HOME"
+  },
+  "flutterVersion": "Flutter 3.50.0+ohos-1.3.2 • channel [user-branch] • git@atomgit.com:oh-flutter/flutter_flutter.git\nFramework • revision efa62dbe3b (8 days ago) • 2026-11-19 08:01:58 +0800\nEngine • hash bf601093ad255aaf5c6d0fc5c4f9acfa60943b2a (revision 371f77202a) (16 days ago) • 2026-11-09 15:57:36.000Z\nTools • Dart 3.14.0 • DevTools 2.61.0",
+  "sdk": {
+    "root": "/storage/Users/currentUser/command-line-tools/sdk",
+    "hitLayer": "PATH 反推（hvigorw 上溯）"
+  },
+  "fileLockProbe": {
+    "ok": true,
+    "detail": "目录支持 flock",
+    "probedDir": "/storage/Users/currentUser/.cache/foh-bench/l2_rain/.flutter-ohos",
+    "dart": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/dart-sdk/bin/dart"
+  },
+  "summary": {
+    "total": 5,
+    "pass": 4,
+    "warn": 0,
+    "fail": 1,
+    "skip": 0,
+    "criticalFailed": [
+      "S4"
+    ],
+    "criticalSkipped": [],
+    "substitutedSkips": [],
+    "gateOpen": false
+  },
+  "checks": [
+    {
+      "id": "S1",
+      "cls": "build",
+      "title": "flutter pub get",
+      "status": "pass",
+      "critical": true,
+      "detail": "exit=0，耗时 4.1s（撤注入 1 处：geocoding_ohos，该能力按无实现降级，见 adapterDrops）",
+      "evidence": "$ /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter pub get\nexit=0\nstdout: Resolving dependencies...\nDownloading packages...\n  build 4.0.11 (5.0.0 available)\n  build_config 1.3.3 (1.4.0 available)\n  build_runner 2.16.2 (2.17.1 available)\n  built_collection 5.1.2 (6.0.0 available)\n  cli_util 0.4.2 (0.6.1 available)\n  connectivity_plus 7.3.1 (7.3.2 available)\n+ connectivity_plus_harmonyos 7.3.2\n! cupertino_ui 1.1.7 from path .flutter-ohos/forks/cupertino_ui (overridden in ./pubspec_overrides.yaml)\n  dbus 0.7.15 (0.8.1 available)\n+ device_info_plus_harmonyos 13.3.0\n+ flutter_native_splash_ohos 1.0.0\n+ flutter_timezone_ohos 1.0.0\n+ geolocator_ohos 0.0.3\n+ globbing 1.0.0\n  gsettings 0.2.8 (0.2.9 available)\n< js 0.6.7 (was 0.7.2) (0.7.2 available)\n+ json5 0.8.2\n  material_color_utilities 0.13.0 (0.13.1 available)\n! material_ui 1.11.1 from path .flutter-ohos/forks/material_ui (overridden in ./pubspec_overrides.yaml)\n  nm 0.5.0 (0.6.0 available)\n+ package_info_plus_harmonyos 10.2.2\n+ path_provider_harmonyos 2.1.6\n! system_info2 4.2.0 from path .flutter-ohos/forks/system_info2 (overridden in ./pubspec_overrides.yaml)\n  test_api 0.7.14 (0.7.15 available)\n+ url_launcher_ohos 6.3.0\n< xml 6.6.1 (was 7.1.0) (7.1.0 available)\nChanged 12 dependencies!\n13 packages have newer versions incompatible with dependency constraints.\nTry `flutter pub outdated` for more information.\nstderr: Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n--- 完整输出尾部 ---\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n\n--- P-234 已撤注入（重解后通过）---\n- geocoding_ohos（第 1 轮）：求解冲突点名注入包 geocoding_ohos —— 先撤掉该注入行再重解（工程回到上游原状）\n  冲突原文：Because no versions of geocoding match >5.0.1 <6.0.0 and geocoding 5.0.1 depends on geocoding_platform_interface ^5.0.0, geocoding ^5.0.1 requires geocoding_platform_interface ^5.0.0. So, because rain depends on both geocoding_ohos 1.0.0 and geocoding ^5.0.1, version solving failed.\n  删除行：dependencies:16 geocoding_ohos: 1.0.0",
+      "autofix": null,
+      "durationMs": 8551,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S2",
+      "cls": "build",
+      "title": "har 归集确认（flutter.har / flutter_embedding.har 可解析）",
+      "status": "pass",
+      "critical": true,
+      "detail": "1 个 har：flutter.har(188 项)",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": 191,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S2b",
+      "cls": "build",
+      "title": "依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）",
+      "status": "pass",
+      "critical": true,
+      "detail": "预检通过：⚠ connectivity_plus_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ device_info_plus_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ flutter_native_splash_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ flutter_timezone_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ geolocator_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ package_info_plus_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ path_provider_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ url_launcher_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；根 har 已就位但 ohpm 尚未本地装入（首次构建的正常时序）：8 个插件的 har 依赖待 S3 ohpm install 证实；检查了 8 个插件 har 依赖：connectivity_plus_harmonyos(缺失)、device_info_plus_harmonyos(缺失)、flutter_native_splash_ohos(缺失)、flutter_timezone_ohos(缺失)、geolocator_ohos(缺失)、package_info_plus_harmonyos(缺失)、path_provider_harmonyos(缺失)、url_launcher_ohos(缺失)；声明上限 4.0 ≥ 实际 Dart 3.14",
+      "evidence": "⚠ connectivity_plus_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）\n⚠ device_info_plus_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）\n⚠ flutter_native_splash_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）\n⚠ flutter_timezone_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）\n⚠ geolocator_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）\n⚠ package_info_plus_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）\n⚠ path_provider_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）\n⚠ url_launcher_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）\n根 har 已就位但 ohpm 尚未本地装入（首次构建的正常时序）：8 个插件的 har 依赖待 S3 ohpm install 证实\n检查了 8 个插件 har 依赖：connectivity_plus_harmonyos(缺失)、device_info_plus_harmonyos(缺失)、flutter_native_splash_ohos(缺失)、flutter_timezone_ohos(缺失)、geolocator_ohos(缺失)、package_info_plus_harmonyos(缺失)、path_provider_harmonyos(缺失)、url_launcher_ohos(缺失)\n声明上限 4.0 ≥ 实际 Dart 3.14",
+      "autofix": null,
+      "durationMs": 243,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S3",
+      "cls": "build",
+      "title": "ohpm install",
+      "status": "pass",
+      "critical": false,
+      "detail": "exit=0，耗时 2.1s（撤注入 1 处：geocoding_ohos，该能力按无实现降级，见 adapterDrops）",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/ohpm/bin/ohpm install --all\nexit=0\nstdout: ohpm INFO: MetaDataFetcher fetching meta info of package '@ohos/hypium' from https://ohpm.openharmony.cn/ohpm/\nohpm INFO: fetch meta info of package '@ohos/hypium' success https://ohpm.openharmony.cn/ohpm/@ohos/hypium\n\u001b[32minstall completed in 0s 414ms\u001b[39m\n--- 完整输出尾部 ---\nohpm INFO: MetaDataFetcher fetching meta info of package '@ohos/hypium' from https://ohpm.openharmony.cn/ohpm/\nohpm INFO: fetch meta info of package '@ohos/hypium' success https://ohpm.openharmony.cn/ohpm/@ohos/hypium\n\u001b[32minstall completed in 0s 414ms\u001b[39m\n\n--- P-234 已撤注入（重解后通过）---\n- geocoding_ohos（第 1 轮）：求解冲突点名注入包 geocoding_ohos —— 先撤掉该注入行再重解（工程回到上游原状）\n  冲突原文：Because no versions of geocoding match >5.0.1 <6.0.0 and geocoding 5.0.1 depends on geocoding_platform_interface ^5.0.0, geocoding ^5.0.1 requires geocoding_platform_interface ^5.0.0. So, because rain depends on both geocoding_ohos 1.0.0 and geocoding ^5.0.1, version solving failed.\n  删除行：dependencies:16 geocoding_ohos: 1.0.0",
+      "autofix": null,
+      "durationMs": 2072,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S4",
+      "cls": "build",
+      "title": "flutter build hap（含 --no-tree-shake-icons）",
+      "status": "fail",
+      "critical": true,
+      "detail": "exit=1，耗时 48.7s；后续用 parse_errors.mjs 解析（撤注入 1 处：geocoding_ohos，该能力按无实现降级，见 adapterDrops）",
+      "evidence": "$ /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter build hap --release --no-tree-shake-icons\nexit=1\nstdout: start hap build...\nRunning Hvigor task assembleHap...                              \nAuto-signing: removing old AGC certificate \"auto_debug_10086000824461168.cer\"...\nGenerating P12 keystore for auto-signing...\nGenerating CSR for auto-signing...\nAuto-signing: requesting debug certificate from AGC...\nAuto-signing: requesting debug provisioning profile from AGC...\nWrote auto-signing config \"default\" into /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5\nAuto-signing: done. Signing material is in ../../../.ohos/config.\n> hvigor \u001b[32mstart to execute ohpm install\u001b[39m\n\u001b[33mohpm WARN: local dependency \"flutter_native_splash_ohos\" found in \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/entry/oh-package.json5\" does not match the actual name \"flutter_native_splash\" of its oh-package.json5\u001b[39m\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/oh_modules/.tmp\"\n\u001b[32minstall completed in 1s 208ms\u001b[39m\n> hvigor \u001b[32mFinished :entry:clean... after 3 ms \u001b[39m\n> hvigor \u001b[32mFinished :connectivity_plus_harmonyos:clean... after 1 ms \u001b[39m\n> hvigor \u001b[32mFinished :device_info_plus_harmonyos:clean... after 11 ms \u001b[39m\n> hvigor \u001b[32mFinished :flutter_native_splash_ohos:clean... after 2 ms \u001b[39m\n> hvigor \u001b[32mFinished :flutter_timezone_ohos:clean... after 16 ms \u001b[39m\n> hvigor \u001b[32mFinished :geolocator_ohos:clean... after 14 ms \u001b[39m\n> hvigor \u001b[32mFinished :package_info_plus_harmonyos:clean... after 1 ms \u001b[39m\n> hvigor \u001b[32mFinished :path_provider_harmonyos:clean... after 6 ms \u001b[39m\n> hvigor \u001b[32mFinished :url_launcher_ohos:clean... after 6 ms \u001b[39m\n\n9 tasks in total: 9 executed, 0 up-to-date\nRunning Hvigor task assembleHap...                                 44.4s\nstderr: Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\nFlavor \"gms\" not exists in file /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5, use \"default\" instead.\nFlavor \"gms\" not exists in file /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5, use \"default\" instead.\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n../../../.pub-cache/hosted/pub.flutter-io.cn/geolocator_ohos-0.0.3/lib/src/location/position_ohos.dart:73:18: Error: The argument type 'DateTime?' can't be assigned to the parameter type 'DateTime'.\n - 'DateTime' is from 'dart:core'.\n      timestamp: timestamp,\n                 ^\nTarget kernel_snapshot_program failed: Exception\n\n> hvigor \u001b[91mERROR: Failed :entry:default@FlutterTask... \u001b[39m\n> hvigor \u001b[91mERROR: \u001b[31mError Code: 00308018 Unknown Error\nCommand failed: /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter --quiet assemble --no-version-check --depfile build/ohos/intermediates/flutter/defaultRelease/flutter_build.d --output build/ohos/intermediates/flutter/defaultRelease -dTargetFile=lib/main.dart -dTargetPlatform=ohos -dBuildMode=release -dTrackWidgetCreation=true --DartDefines=RkxVVFRFUl9BUFBfRkxBVk9SPWdtcw==,RkxVVFRFUl9CVUlMRF9OQU1FPTEuMy4yMA==,RkxVVFRFUl9CVUlMRF9OVU1CRVI9NTM=,RkxVVFRFUl9WRVJTSU9OPTMuNTAuMCtvaG9zLTEuMy4y,RkxVVFRFUl9DSEFOTkVMPVt1c2VyLWJyYW5jaF0=,RkxVVFRFUl9HSVRfVVJMPWdpdEBhdG9tZ2l0LmNvbTpvaC1mbHV0dGVyL2ZsdXR0ZXJfZmx1dHRlci5naXQ=,RkxVVFRFUl9GUkFNRVdPUktfUkVWSVNJT049ZWZhNjJkYmUzYg==,RkxVVFRFUl9FTkdJTkVfUkVWSVNJT049MzcxZjc3MjAyYQ==,RkxVVFRFUl9EQVJUX1ZFUlNJT049My4xNC4w -dOhosArchs=ohos-arm64 ohos_aot_bundle_release_ohos-arm64\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n../../../.pub-cache/hosted/pub.flutter-io.cn/geolocator_ohos-0.0.3/lib/src/location/position_ohos.dart:73:18: Error: The argument type 'DateTime?' can't be assigned to the parameter type 'DateTime'.\n - 'DateTime' is from 'dart:core'.\n      timestamp: timestamp,\n                 ^\nTarget kernel_snapshot_program failed: Exception\n\n\n\n* Try the following:\n  > This error is unknown, view the detailed error logs in the '.hvigor > outputs > build-logs' directory in the project directory for analysis, or contact the developer's official website for help.\n  > More info: https://developer.huawei.com/consumer/cn/doc/harmonyos-faqs/faqs-compiling-and-building\n\n\n\u001b[31m* Try:\n> Run with --stacktrace option to get the stack trace.\n> Run with --debug option to get more log output.\n\u001b[39m\n> hvigor \u001b[91mERROR: BUILD FAILED in 39 s 591 ms \u001b[39m\nassembleHap error! please check log.\n--- 完整输出尾部 ---\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\nFlavor \"gms\" not exists in file /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5, use \"default\" instead.\nFlavor \"gms\" not exists in file /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5, use \"default\" instead.\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n../../../.pub-cache/hosted/pub.flutter-io.cn/geolocator_ohos-0.0.3/lib/src/location/position_ohos.dart:73:18: Error: The argument type 'DateTime?' can't be assigned to the parameter type 'DateTime'.\n - 'DateTime' is from 'dart:core'.\n      timestamp: timestamp,\n                 ^\nTarget kernel_snapshot_program failed: Exception\n\n> hvigor \u001b[91mERROR: Failed :entry:default@FlutterTask... \u001b[39m\n> hvigor \u001b[91mERROR: \u001b[31mError Code: 00308018 Unknown Error\r\nCommand failed: /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter --quiet assemble --no-version-check --depfile build/ohos/intermediates/flutter/defaultRelease/flutter_build.d --output build/ohos/intermediates/flutter/defaultRelease -dTargetFile=lib/main.dart -dTargetPlatform=ohos -dBuildMode=release -dTrackWidgetCreation=true --DartDefines=RkxVVFRFUl9BUFBfRkxBVk9SPWdtcw==,RkxVVFRFUl9CVUlMRF9OQU1FPTEuMy4yMA==,RkxVVFRFUl9CVUlMRF9OVU1CRVI9NTM=,RkxVVFRFUl9WRVJTSU9OPTMuNTAuMCtvaG9zLTEuMy4y,RkxVVFRFUl9DSEFOTkVMPVt1c2VyLWJyYW5jaF0=,RkxVVFRFUl9HSVRfVVJMPWdpdEBhdG9tZ2l0LmNvbTpvaC1mbHV0dGVyL2ZsdXR0ZXJfZmx1dHRlci5naXQ=,RkxVVFRFUl9GUkFNRVdPUktfUkVWSVNJT049ZWZhNjJkYmUzYg==,RkxVVFRFUl9FTkdJTkVfUkVWSVNJT049MzcxZjc3MjAyYQ==,RkxVVFRFUl9EQVJUX1ZFUlNJT049My4xNC4w -dOhosArchs=ohos-arm64 ohos_aot_bundle_release_ohos-arm64\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n../../../.pub-cache/hosted/pub.flutter-io.cn/geolocator_ohos-0.0.3/lib/src/location/position_ohos.dart:73:18: Error: The argument type 'DateTime?' can't be assigned to the parameter type 'DateTime'.\n - 'DateTime' is from 'dart:core'.\n      timestamp: timestamp,\n                 ^\nTarget kernel_snapshot_program failed: Exception\n\n\n\n* Try the following:\r\n  > This error is unknown, view the detailed error logs in the '.hvigor > outputs > build-logs' directory in the project directory for analysis, or contact the developer's official website for help.\r\n  > More info: https://developer.huawei.com/consumer/cn/doc/harmonyos-faqs/faqs-compiling-and-building\r\n\n\n\u001b[31m* Try:\n> Run with --stacktrace option to get the stack trace.\n> Run with --debug option to get more log output.\n\u001b[39m\n> hvigor \u001b[91mERROR: BUILD FAILED in 39 s 591 ms \u001b[39m\nassembleHap error! please check log.\n\n--- P-234 已撤注入（重解后通过）---\n- geocoding_ohos（第 1 轮）：求解冲突点名注入包 geocoding_ohos —— 先撤掉该注入行再重解（工程回到上游原状）\n  冲突原文：Because no versions of geocoding match >5.0.1 <6.0.0 and geocoding 5.0.1 depends on geocoding_platform_interface ^5.0.0, geocoding ^5.0.1 requires geocoding_platform_interface ^5.0.0. So, because rain depends on both geocoding_ohos 1.0.0 and geocoding ^5.0.1, version solving failed.\n  删除行：dependencies:16 geocoding_ohos: 1.0.0",
+      "autofix": null,
+      "durationMs": 48712,
+      "substitutes": [],
+      "nextActions": []
+    }
+  ],
+  "steps": [
+    {
+      "id": "S1",
+      "name": "flutter pub get",
+      "status": "pass",
+      "detail": "exit=0，耗时 4.1s（撤注入 1 处：geocoding_ohos，该能力按无实现降级，见 adapterDrops）"
+    },
+    {
+      "id": "S2",
+      "name": "har 归集确认（flutter.har / flutter_embedding.har 可解析）",
+      "status": "pass",
+      "detail": "1 个 har：flutter.har(188 项)"
+    },
+    {
+      "id": "S2b",
+      "name": "依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）",
+      "status": "pass",
+      "detail": "预检通过：⚠ connectivity_plus_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ device_info_plus_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ flutter_native_splash_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ flutter_timezone_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ geolocator_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ package_info_plus_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ path_provider_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ url_launcher_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；根 har 已就位但 ohpm 尚未本地装入（首次构建的正常时序）：8 个插件的 har 依赖待 S3 ohpm install 证实；检查了 8 个插件 har 依赖：connectivity_plus_harmonyos(缺失)、device_info_plus_harmonyos(缺失)、flutter_native_splash_ohos(缺失)、flutter_timezone_ohos(缺失)、geolocator_ohos(缺失)、package_info_plus_harmonyos(缺失)、path_provider_harmonyos(缺失)、url_launcher_ohos(缺失)；声明上限 4.0 ≥ 实际 Dart 3.14"
+    },
+    {
+      "id": "S3",
+      "name": "ohpm install",
+      "status": "pass",
+      "detail": "exit=0，耗时 2.1s（撤注入 1 处：geocoding_ohos，该能力按无实现降级，见 adapterDrops）"
+    },
+    {
+      "id": "S4",
+      "name": "flutter build hap（含 --no-tree-shake-icons）",
+      "status": "fail",
+      "detail": "exit=1，耗时 48.7s；后续用 parse_errors.mjs 解析（撤注入 1 处：geocoding_ohos，该能力按无实现降级，见 adapterDrops）"
+    },
+    {
+      "id": "STOP",
+      "name": "(中止)",
+      "status": "skip",
+      "detail": "S4 是关键步骤，失败后不再执行后续步骤 —— 从属错误会掩盖首错"
+    }
+  ],
+  "hapArtifacts": [],
+  "adapterDrops": [
+    {
+      "package": "geocoding_ohos",
+      "round": 1,
+      "reason": "求解冲突点名注入包 geocoding_ohos —— 先撤掉该注入行再重解（工程回到上游原状）",
+      "solverPair": "Because no versions of geocoding match >5.0.1 <6.0.0 and geocoding 5.0.1 depends on geocoding_platform_interface ^5.0.0, geocoding ^5.0.1 requires geocoding_platform_interface ^5.0.0. So, because rain depends on both geocoding_ohos 1.0.0 and geocoding ^5.0.1, version solving failed.",
+      "removed": [
+        {
+          "section": "dependencies",
+          "line": 16,
+          "text": "  geocoding_ohos: 1.0.0"
+        }
+      ]
+    }
+  ],
+  "gate": {
+    "id": "Gate4(build)",
+    "name": "构建",
+    "open": false,
+    "reason": "关键步骤失败：S4。下一步：node scripts/parse_errors.mjs --build <本文件>；已撤注入 1 处（geocoding_ohos）：这些插件在 ohos 上按无实现降级，构建可过但对应能力不成立",
+    "nextAction": "node scripts/parse_errors.mjs --build /storage/Users/currentUser/.cache/foh-bench/l2_rain/.flutter-ohos/build.json",
+    "signedArtifacts": 0,
+    "unsignedArtifacts": 0
+  }
+}

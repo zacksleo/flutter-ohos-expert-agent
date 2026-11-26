@@ -1,7 +1,7 @@
 {
   "schema": "flutter-ohos-expert/triage@1",
   "ok": true,
-  "generatedAt": "2026-11-25T19:19:39.387Z",
+  "generatedAt": "2026-11-26T13:02:53.242Z",
   "source": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_smoothapp/packages/smooth_app/.flutter-ohos/project-graph.json",
   "project": "smooth_app",
   "offline": false,
@@ -3314,7 +3314,11 @@
             "flutter_zxing_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "flutter_zxing_harmonyos: exists=false hasOhos=? (pub-api-status)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
           "step": "C",
@@ -3433,7 +3437,11 @@
             "image_picker_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "image_picker_harmonyos: exists=true hasOhos=true (pub-api-pubspec)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
           "step": "B→T0",
@@ -3939,7 +3947,11 @@
             "flutter_plugin_android_lifecycle_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "flutter_plugin_android_lifecycle_harmonyos: exists=false hasOhos=? (pub-api-status)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
           "step": "C",
@@ -4213,7 +4225,11 @@
             "camera_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "camera_harmonyos: exists=false hasOhos=? (pub-api-status)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
           "step": "C",
@@ -4618,7 +4634,11 @@
             "mobile_scanner_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "mobile_scanner_harmonyos: exists=false hasOhos=? (pub-api-status)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
           "step": "C",
@@ -4819,7 +4839,60 @@
             "url_launcher_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "url_launcher_harmonyos: exists=true hasOhos=true (pub-api-pubspec)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
+        },
+        {
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "url_launcher_ohos@6.3.0（same-generation-preferred）",
+          "reasons": [
+            "主包 url_launcher@6.3.3 的 major=6",
+            "url_launcher_harmonyos@6.3.3：major≠6，排在同代候选之后"
+          ],
+          "evidence": {
+            "mainVersion": "6.3.3",
+            "mainMajor": 6,
+            "picked": "url_launcher_ohos",
+            "pickedVersion": "6.3.0",
+            "reason": "same-generation-preferred",
+            "considered": [
+              {
+                "name": "fluttertpc_url_launcher",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "url_launcher_ohos",
+                "version": "6.3.0",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "url_launcher_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "url_launcher_harmonyos",
+                "version": "6.3.3",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "url_launcher_harmonyos@6.3.3：major≠6，排在同代候选之后"
+            ]
+          }
         },
         {
           "step": "B→T0",
@@ -5234,7 +5307,11 @@
             "in_app_review_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "in_app_review_harmonyos: exists=false hasOhos=? (pub-api-status)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
           "step": "C",
@@ -5496,7 +5573,11 @@
             "file_picker_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "file_picker_harmonyos: exists=false hasOhos=? (pub-api-status)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
           "step": "B→VER",
@@ -6164,7 +6245,11 @@
             "sqflite_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "sqflite_harmonyos: exists=false hasOhos=? (pub-api-status)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
           "step": "C",
@@ -6442,7 +6527,11 @@
             "sqflite_darwin_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "sqflite_darwin_harmonyos: exists=false hasOhos=? (pub-api-status)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
           "step": "C",
@@ -6520,7 +6609,11 @@
             "sqflite_android_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "sqflite_android_harmonyos: exists=false hasOhos=? (pub-api-status)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
           "step": "C",
@@ -6687,7 +6780,60 @@
             "path_provider_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "path_provider_harmonyos: exists=true hasOhos=true (pub-api-pubspec)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
+        },
+        {
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "path_provider_ohos@2.2.1（same-generation-preferred）",
+          "reasons": [
+            "主包 path_provider@2.1.6 的 major=2",
+            "path_provider_harmonyos@2.1.6：major≠2，排在同代候选之后"
+          ],
+          "evidence": {
+            "mainVersion": "2.1.6",
+            "mainMajor": 2,
+            "picked": "path_provider_ohos",
+            "pickedVersion": "2.2.1",
+            "reason": "same-generation-preferred",
+            "considered": [
+              {
+                "name": "fluttertpc_path_provider",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "path_provider_ohos",
+                "version": "2.2.1",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "path_provider_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "path_provider_harmonyos",
+                "version": "2.1.6",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "path_provider_harmonyos@2.1.6：major≠2，排在同代候选之后"
+            ]
+          }
         },
         {
           "step": "B→T0",
@@ -7083,7 +7229,11 @@
             "jni_flutter_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "jni_flutter_harmonyos: exists=false hasOhos=? (pub-api-status)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
           "step": "C",
@@ -7201,7 +7351,11 @@
             "jni_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "jni_harmonyos: exists=false hasOhos=? (pub-api-status)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
           "step": "C",
@@ -7575,19 +7729,59 @@
             "connectivity_plus_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "connectivity_plus_harmonyos: exists=true hasOhos=true (pub-api-pubspec)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
-          "step": "B→VER",
-          "question": "适配包版本号能证明能力面覆盖吗？",
-          "answer": "不能（版本号无判别力，需适配面审计）",
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "connectivity_plus_harmonyos@7.3.2（same-generation-preferred）",
           "reasons": [
-            "适配包 0.0.3 与主包 7.3.2 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。"
+            "主包 connectivity_plus@7.3.2 的 major=7",
+            "connectivity_plus_ohos@0.0.3：major≠7，排在同代候选之后"
           ],
           "evidence": {
             "mainVersion": "7.3.2",
-            "candidateVersion": "0.0.3",
-            "reason": "version-series-incomparable"
+            "mainMajor": 7,
+            "picked": "connectivity_plus_harmonyos",
+            "pickedVersion": "7.3.2",
+            "reason": "same-generation-preferred",
+            "considered": [
+              {
+                "name": "fluttertpc_connectivity_plus",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "connectivity_plus_ohos",
+                "version": "0.0.3",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "connectivity_plus_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "connectivity_plus_harmonyos",
+                "version": "7.3.2",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "connectivity_plus_ohos@0.0.3：major≠7，排在同代候选之后"
+            ]
           }
         },
         {
@@ -7596,7 +7790,7 @@
           "answer": "non-union",
           "reasons": [
             "主包 connectivity_plus 自带 android/ios 原生目录，不是联合插件",
-            "宿主 pubspec 追加适配包 connectivity_plus_ohos 依赖；主包 connectivity_plus 继续调用默认 MethodChannel，适配包在 ArkTS 侧注册同名通道，前提是 audit_adapter_surface 判 channel-compatible"
+            "宿主 pubspec 追加适配包 connectivity_plus_harmonyos 依赖；主包 connectivity_plus 继续调用默认 MethodChannel，适配包在 ArkTS 侧注册同名通道，前提是 audit_adapter_surface 判 channel-compatible"
           ],
           "evidence": {
             "decidedBy": "pubspec-platforms-field",
@@ -7614,8 +7808,8 @@
               "ohos": null
             },
             "candidatePackage": {
-              "name": "connectivity_plus_ohos",
-              "version": "0.0.3",
+              "name": "connectivity_plus_harmonyos",
+              "version": "7.3.2",
               "hasOhosPlatform": true
             }
           }
@@ -7624,19 +7818,15 @@
       "actions": [
         {
           "op": "patch-main-pubspec",
-          "dependency": "connectivity_plus_ohos",
-          "version": "0.0.3",
-          "note": "宿主 pubspec 追加依赖 connectivity_plus_ohos: 0.0.3；主包 connectivity_plus 的 Dart 代码保持不动，它继续调用默认 MethodChannel/平台接口。前提是 audit_adapter_surface 判定通道兼容或接口覆盖完整。\n⚠️ 适配包 0.0.3 与主包 7.3.2 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。",
-          "nextStep": "跑 node scripts/audit_adapter_surface.mjs --project <工程根>；若判 surface-gap/install-blocked，再换对齐源或按 T2 自建实现"
+          "dependency": "connectivity_plus_harmonyos",
+          "version": "7.3.2",
+          "note": "宿主 pubspec 追加依赖 connectivity_plus_harmonyos: 7.3.2；主包 connectivity_plus 的 Dart 代码保持不动，它继续调用默认 MethodChannel/平台接口。前提是 audit_adapter_surface 判定通道兼容或接口覆盖完整。",
+          "nextStep": null
         }
       ],
-      "gap": {
-        "kind": "adapter-surface-unverified",
-        "capability": "connectivity_plus 7.3.2 暴露的完整 platform_interface 面",
-        "note": "适配包 0.0.3 与主包 7.3.2 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。"
-      },
+      "gap": null,
       "blockers": [],
-      "summary": "T0 引入适配包（connectivity_plus_ohos@0.0.3）· non-union · ⚠️ 适配面待审计（版本号不作结论）",
+      "summary": "T0 引入适配包（connectivity_plus_harmonyos@7.3.2）· non-union",
       "ohosReachable": true
     },
     {
@@ -7961,7 +8151,11 @@
             "flutter_custom_tabs_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "flutter_custom_tabs_harmonyos: exists=false hasOhos=? (pub-api-status)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
           "step": "C",
@@ -8257,19 +8451,59 @@
             "webview_flutter_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "webview_flutter_harmonyos: exists=true hasOhos=true (pub-api-pubspec)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
-          "step": "B→VER",
-          "question": "适配包版本号能证明能力面覆盖吗？",
-          "answer": "不能（版本号无判别力，需适配面审计）",
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "webview_flutter_harmonyos@4.14.1（same-generation-preferred）",
           "reasons": [
-            "适配包 3.15.0 与主包 4.14.1 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。"
+            "主包 webview_flutter@4.14.1 的 major=4",
+            "webview_flutter_ohos@3.15.0：major≠4，排在同代候选之后"
           ],
           "evidence": {
             "mainVersion": "4.14.1",
-            "candidateVersion": "3.15.0",
-            "reason": "version-series-incomparable"
+            "mainMajor": 4,
+            "picked": "webview_flutter_harmonyos",
+            "pickedVersion": "4.14.1",
+            "reason": "same-generation-preferred",
+            "considered": [
+              {
+                "name": "fluttertpc_webview_flutter",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "webview_flutter_ohos",
+                "version": "3.15.0",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "webview_flutter_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "webview_flutter_harmonyos",
+                "version": "4.14.1",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "webview_flutter_ohos@3.15.0：major≠4，排在同代候选之后"
+            ]
           }
         },
         {
@@ -8279,7 +8513,7 @@
           "reasons": [
             "主包 webview_flutter 的 platforms 只有 android/ios/macos，**没有 ohos**",
             "主包是联邦插件（android/ios 委派给 android/ios/macos），自身无原生目录",
-            "存在独立适配包 webview_flutter_ohos@3.15.0，但主包没声明它 → 未整合式",
+            "存在独立适配包 webview_flutter_harmonyos@4.14.1，但主包没声明它 → 未整合式",
             "宿主 pubspec 追加适配包依赖即可：适配包自己的 platforms.ohos（dartPluginClass/pluginClass）会进入 GeneratedPluginRegistrant，Dart 侧平台实例由注册器设置；不要改 pub-cache 里的主包"
           ],
           "evidence": {
@@ -8295,8 +8529,8 @@
               "ohos": null
             },
             "candidatePackage": {
-              "name": "webview_flutter_ohos",
-              "version": "3.15.0",
+              "name": "webview_flutter_harmonyos",
+              "version": "4.14.1",
               "hasOhosPlatform": true
             }
           }
@@ -8305,19 +8539,15 @@
       "actions": [
         {
           "op": "patch-main-pubspec",
-          "dependency": "webview_flutter_ohos",
-          "version": "3.15.0",
-          "note": "宿主 pubspec 追加依赖 webview_flutter_ohos: 3.15.0；不要改 pub-cache 里的主包。适配包的 platforms.ohos（dartPluginClass/pluginClass）会进入生成注册项，Dart 侧平台实例由注册器设置。\n⚠️ 适配包 3.15.0 与主包 4.14.1 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。",
-          "nextStep": "跑 node scripts/audit_adapter_surface.mjs --project <工程根>；若判 surface-gap/install-blocked，再换对齐源或按 T2 自建实现"
+          "dependency": "webview_flutter_harmonyos",
+          "version": "4.14.1",
+          "note": "宿主 pubspec 追加依赖 webview_flutter_harmonyos: 4.14.1；不要改 pub-cache 里的主包。适配包的 platforms.ohos（dartPluginClass/pluginClass）会进入生成注册项，Dart 侧平台实例由注册器设置。",
+          "nextStep": null
         }
       ],
-      "gap": {
-        "kind": "adapter-surface-unverified",
-        "capability": "webview_flutter 4.14.1 暴露的完整 platform_interface 面",
-        "note": "适配包 3.15.0 与主包 4.14.1 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。"
-      },
+      "gap": null,
       "blockers": [],
-      "summary": "T0 引入适配包（webview_flutter_ohos@3.15.0）· unintegrated-union · ⚠️ 适配面待审计（版本号不作结论）",
+      "summary": "T0 引入适配包（webview_flutter_harmonyos@4.14.1）· unintegrated-union",
       "ohosReachable": true
     },
     {
@@ -8495,7 +8725,11 @@
             "rive_native_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "rive_native_harmonyos: exists=false hasOhos=? (pub-api-status)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
           "step": "C",
@@ -8708,19 +8942,59 @@
             "share_plus_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "share_plus_harmonyos: exists=true hasOhos=true (pub-api-pubspec)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
-          "step": "B→VER",
-          "question": "适配包版本号能证明能力面覆盖吗？",
-          "answer": "不能（版本号无判别力，需适配面审计）",
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "share_plus_harmonyos@13.3.1（same-generation-preferred）",
           "reasons": [
-            "适配包 1.0.0 与主包 13.3.1 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。"
+            "主包 share_plus@13.3.1 的 major=13",
+            "share_plus_ohos@1.0.0：major≠13，排在同代候选之后"
           ],
           "evidence": {
             "mainVersion": "13.3.1",
-            "candidateVersion": "1.0.0",
-            "reason": "version-series-incomparable"
+            "mainMajor": 13,
+            "picked": "share_plus_harmonyos",
+            "pickedVersion": "13.3.1",
+            "reason": "same-generation-preferred",
+            "considered": [
+              {
+                "name": "fluttertpc_share_plus",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "share_plus_ohos",
+                "version": "1.0.0",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "share_plus_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "share_plus_harmonyos",
+                "version": "13.3.1",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "share_plus_ohos@1.0.0：major≠13，排在同代候选之后"
+            ]
           }
         },
         {
@@ -8729,7 +9003,7 @@
           "answer": "non-union",
           "reasons": [
             "主包 share_plus 自带 android/ios 原生目录，不是联合插件",
-            "宿主 pubspec 追加适配包 share_plus_ohos 依赖；主包 share_plus 继续调用默认 MethodChannel，适配包在 ArkTS 侧注册同名通道，前提是 audit_adapter_surface 判 channel-compatible"
+            "宿主 pubspec 追加适配包 share_plus_harmonyos 依赖；主包 share_plus 继续调用默认 MethodChannel，适配包在 ArkTS 侧注册同名通道，前提是 audit_adapter_surface 判 channel-compatible"
           ],
           "evidence": {
             "decidedBy": "pubspec-platforms-field",
@@ -8747,8 +9021,8 @@
               "ohos": null
             },
             "candidatePackage": {
-              "name": "share_plus_ohos",
-              "version": "1.0.0",
+              "name": "share_plus_harmonyos",
+              "version": "13.3.1",
               "hasOhosPlatform": true
             }
           }
@@ -8757,19 +9031,15 @@
       "actions": [
         {
           "op": "patch-main-pubspec",
-          "dependency": "share_plus_ohos",
-          "version": "1.0.0",
-          "note": "宿主 pubspec 追加依赖 share_plus_ohos: 1.0.0；主包 share_plus 的 Dart 代码保持不动，它继续调用默认 MethodChannel/平台接口。前提是 audit_adapter_surface 判定通道兼容或接口覆盖完整。\n⚠️ 适配包 1.0.0 与主包 13.3.1 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。",
-          "nextStep": "跑 node scripts/audit_adapter_surface.mjs --project <工程根>；若判 surface-gap/install-blocked，再换对齐源或按 T2 自建实现"
+          "dependency": "share_plus_harmonyos",
+          "version": "13.3.1",
+          "note": "宿主 pubspec 追加依赖 share_plus_harmonyos: 13.3.1；主包 share_plus 的 Dart 代码保持不动，它继续调用默认 MethodChannel/平台接口。前提是 audit_adapter_surface 判定通道兼容或接口覆盖完整。",
+          "nextStep": null
         }
       ],
-      "gap": {
-        "kind": "adapter-surface-unverified",
-        "capability": "share_plus 13.3.1 暴露的完整 platform_interface 面",
-        "note": "适配包 1.0.0 与主包 13.3.1 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。"
-      },
+      "gap": null,
       "blockers": [],
-      "summary": "T0 引入适配包（share_plus_ohos@1.0.0）· non-union · ⚠️ 适配面待审计（版本号不作结论）",
+      "summary": "T0 引入适配包（share_plus_harmonyos@13.3.1）· non-union",
       "ohosReachable": true
     },
     {
@@ -8858,7 +9128,60 @@
             "shared_preferences_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "shared_preferences_harmonyos: exists=true hasOhos=true (pub-api-pubspec)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
+        },
+        {
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "shared_preferences_ohos@2.2.0（same-generation-preferred）",
+          "reasons": [
+            "主包 shared_preferences@2.5.6 的 major=2",
+            "shared_preferences_harmonyos@2.5.6：major≠2，排在同代候选之后"
+          ],
+          "evidence": {
+            "mainVersion": "2.5.6",
+            "mainMajor": 2,
+            "picked": "shared_preferences_ohos",
+            "pickedVersion": "2.2.0",
+            "reason": "same-generation-preferred",
+            "considered": [
+              {
+                "name": "fluttertpc_shared_preferences",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "shared_preferences_ohos",
+                "version": "2.2.0",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "shared_preferences_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "shared_preferences_harmonyos",
+                "version": "2.5.6",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "shared_preferences_harmonyos@2.5.6：major≠2，排在同代候选之后"
+            ]
+          }
         },
         {
           "step": "B→VER",
@@ -9171,7 +9494,11 @@
             "flutter_native_splash_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "flutter_native_splash_harmonyos: exists=false hasOhos=? (pub-api-status)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
           "step": "B→VER",
@@ -9383,7 +9710,11 @@
             "flutter_email_sender_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "flutter_email_sender_harmonyos: exists=false hasOhos=? (pub-api-status)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
           "step": "C",
@@ -9641,7 +9972,11 @@
             "audioplayers_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "audioplayers_harmonyos: exists=false hasOhos=? (pub-api-status)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
           "step": "C",
@@ -10112,7 +10447,11 @@
             "app_settings_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "app_settings_harmonyos: exists=false hasOhos=? (pub-api-status)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
           "step": "B→VER",
@@ -10403,7 +10742,11 @@
             "sentry_flutter_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "sentry_flutter_harmonyos: exists=false hasOhos=? (pub-api-status)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
           "step": "C",
@@ -10514,19 +10857,59 @@
             "package_info_plus_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "package_info_plus_harmonyos: exists=true hasOhos=true (pub-api-pubspec)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
-          "step": "B→VER",
-          "question": "适配包版本号能证明能力面覆盖吗？",
-          "answer": "不能（版本号无判别力，需适配面审计）",
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "package_info_plus_harmonyos@10.2.2（same-generation-preferred）",
           "reasons": [
-            "适配包 0.0.7 与主包 10.2.2 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。"
+            "主包 package_info_plus@10.2.2 的 major=10",
+            "package_info_plus_ohos@0.0.7：major≠10，排在同代候选之后"
           ],
           "evidence": {
             "mainVersion": "10.2.2",
-            "candidateVersion": "0.0.7",
-            "reason": "version-series-incomparable"
+            "mainMajor": 10,
+            "picked": "package_info_plus_harmonyos",
+            "pickedVersion": "10.2.2",
+            "reason": "same-generation-preferred",
+            "considered": [
+              {
+                "name": "fluttertpc_package_info_plus",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "package_info_plus_ohos",
+                "version": "0.0.7",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "package_info_plus_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "package_info_plus_harmonyos",
+                "version": "10.2.2",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "package_info_plus_ohos@0.0.7：major≠10，排在同代候选之后"
+            ]
           }
         },
         {
@@ -10535,7 +10918,7 @@
           "answer": "non-union",
           "reasons": [
             "主包 package_info_plus 自带 android/ios 原生目录，不是联合插件",
-            "宿主 pubspec 追加适配包 package_info_plus_ohos 依赖；主包 package_info_plus 继续调用默认 MethodChannel，适配包在 ArkTS 侧注册同名通道，前提是 audit_adapter_surface 判 channel-compatible"
+            "宿主 pubspec 追加适配包 package_info_plus_harmonyos 依赖；主包 package_info_plus 继续调用默认 MethodChannel，适配包在 ArkTS 侧注册同名通道，前提是 audit_adapter_surface 判 channel-compatible"
           ],
           "evidence": {
             "decidedBy": "pubspec-platforms-field",
@@ -10553,8 +10936,8 @@
               "ohos": null
             },
             "candidatePackage": {
-              "name": "package_info_plus_ohos",
-              "version": "0.0.7",
+              "name": "package_info_plus_harmonyos",
+              "version": "10.2.2",
               "hasOhosPlatform": true
             }
           }
@@ -10563,19 +10946,15 @@
       "actions": [
         {
           "op": "patch-main-pubspec",
-          "dependency": "package_info_plus_ohos",
-          "version": "0.0.7",
-          "note": "宿主 pubspec 追加依赖 package_info_plus_ohos: 0.0.7；主包 package_info_plus 的 Dart 代码保持不动，它继续调用默认 MethodChannel/平台接口。前提是 audit_adapter_surface 判定通道兼容或接口覆盖完整。\n⚠️ 适配包 0.0.7 与主包 10.2.2 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。",
-          "nextStep": "跑 node scripts/audit_adapter_surface.mjs --project <工程根>；若判 surface-gap/install-blocked，再换对齐源或按 T2 自建实现"
+          "dependency": "package_info_plus_harmonyos",
+          "version": "10.2.2",
+          "note": "宿主 pubspec 追加依赖 package_info_plus_harmonyos: 10.2.2；主包 package_info_plus 的 Dart 代码保持不动，它继续调用默认 MethodChannel/平台接口。前提是 audit_adapter_surface 判定通道兼容或接口覆盖完整。",
+          "nextStep": null
         }
       ],
-      "gap": {
-        "kind": "adapter-surface-unverified",
-        "capability": "package_info_plus 10.2.2 暴露的完整 platform_interface 面",
-        "note": "适配包 0.0.7 与主包 10.2.2 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。"
-      },
+      "gap": null,
       "blockers": [],
-      "summary": "T0 引入适配包（package_info_plus_ohos@0.0.7）· non-union · ⚠️ 适配面待审计（版本号不作结论）",
+      "summary": "T0 引入适配包（package_info_plus_harmonyos@10.2.2）· non-union",
       "ohosReachable": true
     },
     {
@@ -10724,19 +11103,59 @@
             "permission_handler_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "permission_handler_harmonyos: exists=true hasOhos=true (pub-api-pubspec)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
-          "step": "B→VER",
-          "question": "适配包版本号能证明能力面覆盖吗？",
-          "answer": "不能（版本号无判别力，需适配面审计）",
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "permission_handler_harmonyos@13.0.2（same-generation-preferred）",
           "reasons": [
-            "适配包 0.0.8 与主包 13.0.2 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。"
+            "主包 permission_handler@13.0.2 的 major=13",
+            "permission_handler_ohos@0.0.8：major≠13，排在同代候选之后"
           ],
           "evidence": {
             "mainVersion": "13.0.2",
-            "candidateVersion": "0.0.8",
-            "reason": "version-series-incomparable"
+            "mainMajor": 13,
+            "picked": "permission_handler_harmonyos",
+            "pickedVersion": "13.0.2",
+            "reason": "same-generation-preferred",
+            "considered": [
+              {
+                "name": "fluttertpc_permission_handler",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "permission_handler_ohos",
+                "version": "0.0.8",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "permission_handler_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "permission_handler_harmonyos",
+                "version": "13.0.2",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "permission_handler_ohos@0.0.8：major≠13，排在同代候选之后"
+            ]
           }
         },
         {
@@ -10746,7 +11165,7 @@
           "reasons": [
             "主包 permission_handler 的 platforms 只有 android/ios/web/windows，**没有 ohos**",
             "主包是联邦插件（android/ios 委派给 android/ios/web/windows），自身无原生目录",
-            "存在独立适配包 permission_handler_ohos@0.0.8，但主包没声明它 → 未整合式",
+            "存在独立适配包 permission_handler_harmonyos@13.0.2，但主包没声明它 → 未整合式",
             "宿主 pubspec 追加适配包依赖即可：适配包自己的 platforms.ohos（dartPluginClass/pluginClass）会进入 GeneratedPluginRegistrant，Dart 侧平台实例由注册器设置；不要改 pub-cache 里的主包"
           ],
           "evidence": {
@@ -10763,8 +11182,8 @@
               "ohos": null
             },
             "candidatePackage": {
-              "name": "permission_handler_ohos",
-              "version": "0.0.8",
+              "name": "permission_handler_harmonyos",
+              "version": "13.0.2",
               "hasOhosPlatform": true
             }
           }
@@ -10773,19 +11192,15 @@
       "actions": [
         {
           "op": "patch-main-pubspec",
-          "dependency": "permission_handler_ohos",
-          "version": "0.0.8",
-          "note": "宿主 pubspec 追加依赖 permission_handler_ohos: 0.0.8；不要改 pub-cache 里的主包。适配包的 platforms.ohos（dartPluginClass/pluginClass）会进入生成注册项，Dart 侧平台实例由注册器设置。\n⚠️ 适配包 0.0.8 与主包 13.0.2 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。",
-          "nextStep": "跑 node scripts/audit_adapter_surface.mjs --project <工程根>；若判 surface-gap/install-blocked，再换对齐源或按 T2 自建实现"
+          "dependency": "permission_handler_harmonyos",
+          "version": "13.0.2",
+          "note": "宿主 pubspec 追加依赖 permission_handler_harmonyos: 13.0.2；不要改 pub-cache 里的主包。适配包的 platforms.ohos（dartPluginClass/pluginClass）会进入生成注册项，Dart 侧平台实例由注册器设置。",
+          "nextStep": null
         }
       ],
-      "gap": {
-        "kind": "adapter-surface-unverified",
-        "capability": "permission_handler 13.0.2 暴露的完整 platform_interface 面",
-        "note": "适配包 0.0.8 与主包 13.0.2 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。"
-      },
+      "gap": null,
       "blockers": [],
-      "summary": "T0 引入适配包（permission_handler_ohos@0.0.8）· unintegrated-union · ⚠️ 适配面待审计（版本号不作结论）",
+      "summary": "T0 引入适配包（permission_handler_harmonyos@13.0.2）· unintegrated-union",
       "ohosReachable": true
     },
     {
@@ -11002,19 +11417,59 @@
             "device_info_plus_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "device_info_plus_harmonyos: exists=true hasOhos=true (pub-api-pubspec)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
-          "step": "B→VER",
-          "question": "适配包版本号能证明能力面覆盖吗？",
-          "answer": "不能（版本号无判别力，需适配面审计）",
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "device_info_plus_harmonyos@13.3.0（same-generation-preferred）",
           "reasons": [
-            "适配包 0.0.8 与主包 13.3.0 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。"
+            "主包 device_info_plus@13.3.0 的 major=13",
+            "device_info_plus_ohos@0.0.8：major≠13，排在同代候选之后"
           ],
           "evidence": {
             "mainVersion": "13.3.0",
-            "candidateVersion": "0.0.8",
-            "reason": "version-series-incomparable"
+            "mainMajor": 13,
+            "picked": "device_info_plus_harmonyos",
+            "pickedVersion": "13.3.0",
+            "reason": "same-generation-preferred",
+            "considered": [
+              {
+                "name": "fluttertpc_device_info_plus",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "device_info_plus_ohos",
+                "version": "0.0.8",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "device_info_plus_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "device_info_plus_harmonyos",
+                "version": "13.3.0",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "device_info_plus_ohos@0.0.8：major≠13，排在同代候选之后"
+            ]
           }
         },
         {
@@ -11023,7 +11478,7 @@
           "answer": "non-union",
           "reasons": [
             "主包 device_info_plus 自带 android/ios 原生目录，不是联合插件",
-            "宿主 pubspec 追加适配包 device_info_plus_ohos 依赖；主包 device_info_plus 继续调用默认 MethodChannel，适配包在 ArkTS 侧注册同名通道，前提是 audit_adapter_surface 判 channel-compatible"
+            "宿主 pubspec 追加适配包 device_info_plus_harmonyos 依赖；主包 device_info_plus 继续调用默认 MethodChannel，适配包在 ArkTS 侧注册同名通道，前提是 audit_adapter_surface 判 channel-compatible"
           ],
           "evidence": {
             "decidedBy": "pubspec-platforms-field",
@@ -11041,8 +11496,8 @@
               "ohos": null
             },
             "candidatePackage": {
-              "name": "device_info_plus_ohos",
-              "version": "0.0.8",
+              "name": "device_info_plus_harmonyos",
+              "version": "13.3.0",
               "hasOhosPlatform": true
             }
           }
@@ -11051,19 +11506,15 @@
       "actions": [
         {
           "op": "patch-main-pubspec",
-          "dependency": "device_info_plus_ohos",
-          "version": "0.0.8",
-          "note": "宿主 pubspec 追加依赖 device_info_plus_ohos: 0.0.8；主包 device_info_plus 的 Dart 代码保持不动，它继续调用默认 MethodChannel/平台接口。前提是 audit_adapter_surface 判定通道兼容或接口覆盖完整。\n⚠️ 适配包 0.0.8 与主包 13.3.0 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。",
-          "nextStep": "跑 node scripts/audit_adapter_surface.mjs --project <工程根>；若判 surface-gap/install-blocked，再换对齐源或按 T2 自建实现"
+          "dependency": "device_info_plus_harmonyos",
+          "version": "13.3.0",
+          "note": "宿主 pubspec 追加依赖 device_info_plus_harmonyos: 13.3.0；主包 device_info_plus 的 Dart 代码保持不动，它继续调用默认 MethodChannel/平台接口。前提是 audit_adapter_surface 判定通道兼容或接口覆盖完整。",
+          "nextStep": null
         }
       ],
-      "gap": {
-        "kind": "adapter-surface-unverified",
-        "capability": "device_info_plus 13.3.0 暴露的完整 platform_interface 面",
-        "note": "适配包 0.0.8 与主包 13.3.0 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。"
-      },
+      "gap": null,
       "blockers": [],
-      "summary": "T0 引入适配包（device_info_plus_ohos@0.0.8）· non-union · ⚠️ 适配面待审计（版本号不作结论）",
+      "summary": "T0 引入适配包（device_info_plus_harmonyos@13.3.0）· non-union",
       "ohosReachable": true
     },
     {
@@ -11433,7 +11884,11 @@
             "flutter_secure_storage_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "flutter_secure_storage_harmonyos: exists=false hasOhos=? (pub-api-status)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
           "step": "B→VER",
@@ -11669,7 +12124,11 @@
             "flutter_secure_storage_darwin_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
             "flutter_secure_storage_darwin_harmonyos: exists=false hasOhos=? (pub-api-status)"
           ],
-          "note": null
+          "note": null,
+          "evidence": {
+            "pubApiBase": "https://pub.flutter-io.cn",
+            "probeConcurrency": 8
+          }
         },
         {
           "step": "C",

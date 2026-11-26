@@ -1,0 +1,105 @@
+{
+  "schema": "flutter-ohos-expert/feature-manifest@1",
+  "project": "l2_v2ex",
+  "description": "l2_v2ex（guozhigq/flutter_v2ex，V2EX 第三方客户端）在 HarmonyOS PC / API 26 上的功能清单。清单文本逐条取自真机 uitest dumpLayout：清空应用数据后冷启动直接进入首页（无 onboarding），页面由 13 个分类标签（最近/最新/全部/最热/技术/创意/好玩/APPLE/酷工作/交易 等）、搜索框、未登录侧栏（节点收藏/主题收藏/特别关注/去登录）组成。断言只取本地 UI 骨架与本地路由（登录页/搜索页/节点收藏页），不依赖 V2EX 实时接口内容——压测环境网络不通时首页会显示「网络请求失败」，但导航与控件树仍可验证。",
+  "clearAppData": true,
+  "home": { "textExists": ["去登录"] },
+  "homeTexts": ["VVEX", "去登录", "搜索"],
+  "features": [
+    {
+      "id": "F01",
+      "name": "清数据后冷启动进入首页（标题 + 13 分类标签 + 搜索 + 未登录侧栏）",
+      "category": "launch",
+      "reset": false,
+      "steps": [
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["VVEX", "最近", "最新", "全部", "最热", "技术", "创意", "好玩", "APPLE", "酷工作", "交易", "搜索", "未登录", "节点收藏", "主题收藏", "特别关注", "去登录"],
+            "textNotExists": ["使用您的v2ex账号", "发帖时间"],
+            "nodeCountMin": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "F02",
+      "name": "点「去登录」进入账号登录页（3 个输入框 + 注册/找回入口）",
+      "category": "navigation",
+      "steps": [
+        { "action": "click", "locator": { "type": "Button", "text": "去登录" } },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["登录", "使用您的v2ex账号", "注册账号", "忘记密码？", "Sign in with Google"],
+            "typeExists": "TextInput",
+            "textNotExists": ["未登录", "今日热议主题"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F03",
+      "name": "登录页返回首页（系统返回键走 Flutter 路由栈）",
+      "category": "navigation",
+      "steps": [
+        { "action": "click", "locator": { "type": "Button", "text": "去登录" } },
+        { "action": "back" },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["VVEX", "去登录", "搜索", "今日热议主题"],
+            "textNotExists": ["使用您的v2ex账号"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F04",
+      "name": "点搜索进入搜索页（输入框 + 发帖时间/降序/起止时间/结束时间筛选）",
+      "category": "navigation",
+      "steps": [
+        { "action": "click", "locator": { "type": "Text", "text": "搜索" } },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["发帖时间", "降序", "起止时间", "结束时间"],
+            "typeExists": "TextInput",
+            "textNotExists": ["未登录", "今日热议主题"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F05",
+      "name": "未登录状态点「节点收藏」进入空收藏页（全部节点入口仍在）",
+      "category": "navigation",
+      "steps": [
+        { "action": "click", "locator": { "type": "Text", "textContains": "节点收藏" } },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["全部节点"],
+            "textNotExists": ["未登录", "今日热议主题", "发帖时间"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F06",
+      "name": "force-stop 后冷启回首页且未登录态不被误判为登录页",
+      "category": "lifecycle",
+      "steps": [
+        { "action": "restart" },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["VVEX", "去登录", "搜索"],
+            "textNotExists": ["使用您的v2ex账号", "发帖时间"]
+          }
+        }
+      ]
+    }
+  ],
+  "probeBackend": "uitest"
+}

@@ -1,0 +1,284 @@
+{
+  "schema": "flutter-ohos-expert/verify-device@1",
+  "generatedAt": "2026-11-26T12:17:32.284Z",
+  "platform": {
+    "platform": "openharmony",
+    "arch": "arm64",
+    "isMac": false,
+    "isWin": false,
+    "isLinux": false,
+    "isOhosHost": true,
+    "nativeDeviceHost": true,
+    "emulatorSupported": false,
+    "emulatorNote": null
+  },
+  "project": "/storage/Users/currentUser/.cache/foh-bench/l3_proxypin",
+  "bundleName": "com.network.proxypin",
+  "tools": {
+    "hdc": "/storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc",
+    "uitest": "hdc shell uitest",
+    "hilog": "hdc shell hilog"
+  },
+  "sdk": {
+    "root": "/storage/Users/currentUser/command-line-tools/sdk",
+    "hitLayer": "PATH 反推（hvigorw 上溯）"
+  },
+  "appData": "clearAppData=true（bm clean -d）",
+  "treeScope": {
+    "matched": true,
+    "reason": "ok",
+    "windows": [
+      {
+        "hostWindowId": "11",
+        "bundles": [
+          "com.ohos.sceneboard"
+        ],
+        "nodes": 188
+      },
+      {
+        "hostWindowId": "203",
+        "bundles": [
+          "com.tencent.workbuddy"
+        ],
+        "nodes": 135
+      },
+      {
+        "hostWindowId": "27",
+        "bundles": [
+          "com.ohos.sceneboard"
+        ],
+        "nodes": 105
+      },
+      {
+        "hostWindowId": "615",
+        "bundles": [
+          "com.network.proxypin"
+        ],
+        "nodes": 34
+      },
+      {
+        "hostWindowId": "",
+        "bundles": [],
+        "nodes": 1
+      }
+    ],
+    "raiseTrail": [
+      "attempt 1: matched=true visible（高度 1287 >= 866（参照 1731））"
+    ]
+  },
+  "summary": {
+    "total": 14,
+    "pass": 11,
+    "warn": 0,
+    "fail": 0,
+    "skip": 3,
+    "criticalFailed": [],
+    "criticalSkipped": [],
+    "substitutedSkips": [
+      "V2←V2c",
+      "V2b←V2c"
+    ],
+    "gateOpen": true
+  },
+  "checks": [
+    {
+      "id": "V1",
+      "cls": "device",
+      "title": "设备连接（hdc list targets）",
+      "status": "pass",
+      "critical": true,
+      "detail": "1 个目标：127.0.0.1:38381",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc list targets\nexit=0\nstdout: 127.0.0.1:38381",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V2",
+      "cls": "device",
+      "title": "签名材料 SPKI 一致性",
+      "status": "skip",
+      "critical": true,
+      "detail": "无法导出 p12 公钥，SPKI 比对跳过（不判通过）。证书侧：default_MyApplicationI2N-ov7ZD3FZxit__mTtQuOR7WC0uSY36PWyeShdmRI.cer=9c7731c3/07e36073/8f8965ec、default_harmonyos_16A6MmQlq8KkPGzlhOK5ZH3hea4VGeYGCB7V4PnMI=.cer=9c7731c3/07e36073/46b0232b、default_ohos_1JHdaHBzLM-9wiIkgq1W_caerkwYQExsaRSVWJ01V0I=.cer=9c7731c3/07e36073/4128a09f、default_ohos_4x8GRAtdVUCUp5KIAXv4bp30z_cWfLuhFvIxaE533BQ=.cer=9c7731c3/07e36073/831fcd87、default_ohos_5I-Sd3v3JYcCVtfNtL3MWMJLdCvsNIbT37wEH_wbqWE=.cer=9c7731c3/07e36073/35749cdb、default_ohos_8OnfGDCByy0UIXZj7VOzgtcKD0mYyQViSiqewJf4o3U=.cer=9c7731c3/07e36073/72e564a6、default_ohos_EPev6I9fA6ueEmhqXyQFIcRUlPLPJYt6qo7m0EsO8-8=.cer=9c7731c3/07e36073/24349277、default_ohos_FVrcpblQP0TtgvDQGi0ZzA87X0JyRx-ulXwfH-NrZxg=.cer=9c7731c3/07e36073/b9b9bb8c、default_ohos_KuzamnoVrMAJI5jcLh6mvh25J3VdqtBmQT7wUGMrlNU=.cer=9c7731c3/07e36073/ebcdc160、default_ohos_MEPotgNlMTFgoPohx9C3oCyGX6h7hUjbb4GLNj-QuIs=.cer=9c7731c3/07e36073/84f53b49、default_ohos_MRv47aWx1uOVLO4RMyeagt8B8Kwxq024Gbp8LOfF0J8=.cer=9c7731c3/07e36073/3ce0636f、default_ohos_OU8BRfA6EqpjCu66acUWwlyrfdYG7zw08cLEdO9-KTs=.cer=9c7731c3/07e36073/dde9327b、default_ohos_PO5b6FKFLSGNeNpLI9MH5Z8NFvnb_dcJZ5U5UIQKLZQ=.cer=9c7731c3/07e36073/f874319f、default_ohos_To-swNU0bfrZVyBH43hqnsv11NHCtnyyr63l5PBpTcI=.cer=9c7731c3/07e36073/39adf87a、default_ohos_YbiRXTlzdrDfb7HTWnxObZXzUlLsKYcxWkDGACw2a_E=.cer=9c7731c3/07e36073/a22f0a0b、default_ohos__8VMdQ96H62KffxOhBF4bwI8XpBnSdHqz8JF_h8BKTo=.cer=9c7731c3/07e36073/b73239f2、default_ohos_c4Wi_TlPmHYosXM-EZ1BV3aSem5BGIcarRNgae_qqeY=.cer=9c7731c3/07e36073/847cbb64、default_ohos_fdgYTb3F9Xur6eg1UGngE4uPpUr0DuBwFhp4M8HCsbo=.cer=9c7731c3/07e36073/abaed340、default_ohos_jYeQpYrP9yYxAsRCwjaNatURpabq86_NRZ_Zp07j2tg=.cer=9c7731c3/07e36073/094fd9f1、default_ohos_ktv_42_OAmspkq8rdtEQ-bOsI0IAhF0fJ8F2JYch0Jc=.cer=9c7731c3/07e36073/27919fa5、default_ohos_lt5fBAW4zew8g1o0V_LSeheAne8PYbOmOFQK-P4zmFw=.cer=9c7731c3/07e36073/3e2b2b9f、default_ohos_nNHt4p__AlHtG2JsaxUtoPFN_8rISWZU6K6L7-25aMU=.cer=9c7731c3/07e36073/1adcd018、default_ohos_q2DVCqZSDDe6kxC0PDNtF1MxVMFl1NiQ_lKqI6WEnIQ=.cer=9c7731c3/07e36073/509d6bff、default_ohos_q_dyxPZZo91TuionT0KNMABvqq-DwSjmOwklpN8AwV8=.cer=9c7731c3/07e36073/69d68c4d、default_ohos_sQ1Sgipv_Y9fpKaTNOuQVXQoEUQ_gv3gEJ9NP7rQtFg=.cer=9c7731c3/07e36073/4eb42438、default_ohos_vmeRZq1x2sYFuO6ftl7dDK3KmCePRNsq_rcUJAoRdzs=.cer=9c7731c3/07e36073/54d583e0、default_ohos_w66m1eMgcBtATbn74KBl0TPez-MGxREhhLxOBCbr4oQ=.cer=9c7731c3/07e36073/fce6628d、default_ohos_wuvwV9hfUNPGDH2tpK8PzvujLlYCLvzR3BJUoz5ZT-g=.cer=9c7731c3/07e36073/d97dc864、default_ohos_xQyXKpbiDCspuR6iStl7Q4qvVlpz-yljgsxftn91uFg=.cer=9c7731c3/07e36073/ad004d23、default_ohos_xbiwwrV9fFP-WG-rV-W-LBk2SV3upYFtUPSn2FW5XBM=.cer=9c7731c3/07e36073/0aa4b1b9、default_ohos_yaUZuZXQd7lDNCIIPp6_ZtHGZATSAuBmJejxoMSj-FM=.cer=9c7731c3/07e36073/9873825b、default_ohos_zAINUw3kncT9NlbnNwMZNhylnzH3GJ0GaTf3FbAL-8E=.cer=9c7731c3/07e36073/be5840a9。设 $OHOS_P12_PASSWORD 后可完成比对。",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": 5670,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V2b",
+      "cls": "device",
+      "title": "签名产物自洽（verify-app + profile bundleName）",
+      "status": "skip",
+      "critical": true,
+      "detail": "在 hdc 同级 lib、SDK default 与版本目录下均找不到 hap-sign-tool.jar，无法验证签名产物",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": 1411,
+      "substitutes": [
+        "V2"
+      ],
+      "nextActions": []
+    },
+    {
+      "id": "V3",
+      "cls": "device",
+      "title": "安装 hap（hdc install -r）",
+      "status": "pass",
+      "critical": true,
+      "detail": "已安装 entry-default-signed.hap",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc install -r /storage/Users/currentUser/.cache/foh-bench/l3_proxypin/build/ohos/hap/entry-default-signed.hap\nexit=0\nstdout: [Info]App install path:/storage/Users/currentUser/.cache/foh-bench/l3_proxypin/build/ohos/hap/entry-default-signed.hap msg:install bundle successfully. \nAppMod finish",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V2c",
+      "cls": "device",
+      "title": "签名证据替代（构建产物 signed + 安装成功）",
+      "status": "pass",
+      "critical": true,
+      "detail": "build.json 标记 1 个已签名 hap，且 V3 安装成功；不等于独立验签，但足以排除\"签名无效\"这一分支",
+      "evidence": "来源：/storage/Users/currentUser/.cache/foh-bench/l3_proxypin/.flutter-ohos/build.json\nhapArtifacts=1，signed=1\n  build/ohos/hap/entry-default-signed.hap（? bytes）",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [
+        "V2",
+        "V2b"
+      ],
+      "nextActions": []
+    },
+    {
+      "id": "V3b",
+      "cls": "device",
+      "title": "清空应用数据（manifest.clearAppData=true）",
+      "status": "pass",
+      "critical": true,
+      "detail": "已清空 com.network.proxypin 的 data 目录，冷启动断言可重复执行",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell bm clean -n com.network.proxypin -d\nexit=0\nstdout: clean bundle data files successfully.",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V4",
+      "cls": "device",
+      "title": "冷启动（aa start）",
+      "status": "pass",
+      "critical": true,
+      "detail": "已启动 com.network.proxypin/EntryAbility",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell aa start -b com.network.proxypin -a EntryAbility\nexit=0\nstdout: start ability successfully.",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V5",
+      "cls": "device",
+      "title": "冷启 5s 后进程存活",
+      "status": "pass",
+      "critical": true,
+      "detail": "pid=44822",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell pidof com.network.proxypin\nexit=0\nstdout: 44822",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V5b",
+      "cls": "device",
+      "title": "应用信息可读（bm dump）",
+      "status": "pass",
+      "critical": false,
+      "detail": "bm dump 成功",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell bm dump -n com.network.proxypin\nexit=0\nstdout: com.network.proxypin:\n{\n    \"appId\": \"com.network.proxypin_BI6trOkIhnX62EyRXyfgyZYL/TqMil0KyrDnEV4IMTE0gQUVu/jTiGX7+CV2w/QBGg+VFunHMZUCMhVwgt2fri4=\",\n    \"appIdentifier\": \"6918748751865187863\",\n    \"appIndex\": 0,\n    \"applicationInfo\": {\n        \"GWPAsanEnabled\": false,\n        \"accessTokenId\": 537389404,\n        \"accessTokenIdEx\": 34897127772,\n        \"accessible\": false,\n        \"allowAppRunWhenDeviceFirstLocked\": false,\n        \"allowArkTsLargeHeap\": false,",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V6",
+      "cls": "device",
+      "title": "日志免疫检查（hilog 模式匹配）",
+      "status": "pass",
+      "critical": true,
+      "detail": "无致命模式命中（1 条 warn）",
+      "evidence": "[L7/warn] 权限被拒\n  原因：权限未授予。功能是否失败取决于是否做了降级。\n  原文：in/UIAbility: [JUA1378]formatRegex: [] 11-26 20:17:42.961 44822 44822 E C04200/com.network.proxypin/WMS: SetWindowType: permission denied! 11-26 20:17:42.963 44822 44822 W C0420A/com.network.proxypin/WMSLife: IsWindowSessionInvalid: id: 0 state_: 0 11-26 20:17:42.963 44822 44822 W C04200/com.network.proxypin/WindowSceneSessionImpl: AdjustWindowAnimationFlag: session invalid! 11-26 20:17:42.966 44822 44955 W C04208/co",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V7",
+      "cls": "device",
+      "title": "控件树可达性（uitest dumpLayout）",
+      "status": "pass",
+      "critical": true,
+      "detail": "被测窗口 34 个节点，含 XComponent（Flutter 视图已挂载）",
+      "evidence": "{\"attributes\":{\"abilityName\":\"EntryAbility\",\"accessibilityId\":\"0\",\"backgroundColor\":\"#00000000\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[475,292][2405,1579]\",\"bundleName\":\"com.network.proxypin\",\"checkable\":\"false\",\"checked\":\"false\",\"clickable\":\"false\",\"clip\":\"false\",\"description\":\"\",\"displayId\":\"0\",\"enabled\":\"true\",\"focused\":\"true\",\"hashcode\":\"615:0\",\"hierarchy\":\"ROOT615\",\"hint\":\"\",\"hitTestBehavior\":\"HitTestMode.Default\",\"hostWindowId\":\"615\",\"id\":\"\",\"key\":\"\",\"longClickable\":\"false\",\"opacity\":\"1.000000\",\"origBounds\":\"[475,292][2405,1579]\",\"originalText\":\"\",\"pagePath\":\"pages/Index\",\"scrollable\":\"false\",\"selected\":\"false\",\"text\":\"\",\"type\":\"root\",\"visible\":\"true\",\"zIndex\":\"0\"},\"children\":[{\"attributes\":{\"accessibilityId\":\"2\",\"backgroundColor\":\"#FFE5E5EA\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[475,292][2405,1579]\",\"checkable\":\"false\",\"checked\":\"false\",\"clickable\":\"false\",\"clip\":\"false\",\"description\":\"\",\"displayId\":\"0\",\"enabled\":\"true\",\"focused\":\"false\",\"hashcode\":\"615:2\",\"hierarchy\":\"ROOT615,0\",\"hint\":\"\",\"hitTestBehavior\":\"HitTestMode.Default\",\"hostWindowId\":\"615\",\"id\":\"\",\"key\":\"\",\"longClickable\":\"false\",\"opacity\":\"1.000000\",\"origBounds\":\"[475,292][2405,1579]\",\"originalText\":\"\",\"scrollable\":\"false\",\"selected\":\"false\",\"text\":\"\",\"type\":\"ContainerModal\",\"visible\":\"true\",\"zIndex\":\"0\"},\"children\":[{\"attributes\":{\"accessibilityId\":\"4\",\"backgroundColor\":\"#00000000\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[475,292][2405,1579]\",\"checkable\":\"false\",\"\n窗口清单：win=11(com.ohos.sceneboard,188节点)；win=203(com.tencent.workbuddy,135节点)；win=27(com.ohos.sceneboard,105节点)；win=615(com.network.proxypin,34节点)；win=-(?,1节点)\n置顶轨迹：attempt 1: matched=true visible（高度 1287 >= 866（参照 1731））",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V8",
+      "cls": "device",
+      "title": "截图留证（snapshot_display）",
+      "status": "pass",
+      "critical": false,
+      "detail": "已截图到设备 /data/local/tmp/verify.jpeg；拉回：hdc file recv /data/local/tmp/verify.jpeg ./verify.jpeg",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell snapshot_display -f /data/local/tmp/verify.jpeg\nexit=0\nstdout: fileType: \nprocess: display 0, file type: jpeg, width: 2880, height: 1920\nfileType: jpeg\nsnapshot: pixel format is: 3\nsnapshot: convert rgba8888 to rgb888 successfully.\n",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V9",
+      "cls": "device",
+      "title": "用例级结果（[E2E] 协议）",
+      "status": "skip",
+      "critical": false,
+      "detail": "hilog 中没有 [E2E] 行 —— 应用未按协议打印用例结果，功能完备度无法计算",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V10",
+      "cls": "device",
+      "title": "外部探针功能验证（feature-manifest）",
+      "status": "pass",
+      "critical": true,
+      "detail": "6 个功能点：PASS 6 / FAIL 0",
+      "evidence": "阻断页处置：click(关闭,1909,1269) rc=0\nF01 PASS 1322ms :: ok\nF02 PASS 7393ms :: ok\nF03 PASS 7431ms :: ok\nF04 PASS 7309ms :: ok\nF05 PASS 7332ms :: ok\nF06 PASS 7447ms :: ok",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    }
+  ],
+  "conclusion": "verified",
+  "gate": {
+    "id": "Gate4(device)",
+    "name": "设备验证",
+    "open": true,
+    "reason": "安装 / 冷启 / 日志免疫 / 控件树 四项关键检查全部通过；等价替代：V2←V2c、V2b←V2c（被替代项未执行，由后者提供证据）",
+    "substitutions": [
+      "V2←V2c",
+      "V2b←V2c"
+    ],
+    "nextAction": "生成评测报告：node scripts/eval_report.mjs --dir /storage/Users/currentUser/.cache/foh-bench/l3_proxypin/.flutter-ohos --project /storage/Users/currentUser/.cache/foh-bench/l3_proxypin"
+  }
+}

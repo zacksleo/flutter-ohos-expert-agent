@@ -1,0 +1,116 @@
+{
+  "schema": "flutter-ohos-expert/eval-report@1",
+  "ok": false,
+  "generatedAt": "2026-11-26T11:39:16.094Z",
+  "project": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_proxypin",
+  "artifactsDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_proxypin/.flutter-ohos",
+  "metrics": {
+    "compileSuccess": {
+      "value": true,
+      "display": "通过（五步全链走完）",
+      "steps": [
+        {
+          "id": "C1",
+          "name": "build hap 成功",
+          "ok": true,
+          "detail": "关键步骤全部通过且产物已签名；已撤注入 2 处（flutter_js_ohos、file_picker_ohos）：这些插件在 ohos 上按无实现降级，构建可过但对应能力不成立"
+        },
+        {
+          "id": "C2",
+          "name": "hap 产物存在",
+          "ok": true,
+          "detail": "1 个：build/ohos/hap/entry-default-signed.hap（证据：build.json:hapArtifacts）"
+        },
+        {
+          "id": "C3",
+          "name": "产物已签名",
+          "ok": true,
+          "detail": "build/ohos/hap/entry-default-signed.hap（证据：build.json:hapArtifacts）"
+        },
+        {
+          "id": "C4",
+          "name": "安装成功",
+          "ok": true,
+          "detail": "已安装 entry-default-signed.hap"
+        },
+        {
+          "id": "C5",
+          "name": "冷启不崩溃",
+          "ok": true,
+          "detail": "pid=13727"
+        }
+      ],
+      "source": {
+        "file": "build.json + verification-report.json",
+        "field": "gate.open / checks[id].status"
+      }
+    },
+    "featureCompleteness": {
+      "value": null,
+      "display": "无法计算",
+      "total": null,
+      "reached": null,
+      "unsupported": 0,
+      "failed": 0,
+      "skipped": 0,
+      "note": "没有功能清单（features.json），无法计算完备度",
+      "source": {
+        "file": "features.json + verification-report.json",
+        "field": "checks[id=V6,V7,V9]（[E2E] 自报口径）"
+      }
+    },
+    "manualEdits": {
+      "value": null,
+      "display": "无法计算",
+      "detail": {
+        "count": null,
+        "tracked": false,
+        "toplevel": "",
+        "note": "工程目录不是独立 git 仓库（git 顶层是 .）—— 读到的改动属于外层仓库，不能当作本工程的人工修复数；不判 0"
+      },
+      "source": {
+        "file": "git status --porcelain --untracked-files=all + provenance.json",
+        "field": "未被 provenance 记录且被改动的文件"
+      }
+    },
+    "admission": {
+      "verdict": "admitted",
+      "reason": "构建无失败检测项"
+    }
+  },
+  "gates": {
+    "buildGate": true,
+    "deviceGate": true,
+    "completeChain": true
+  },
+  "triage": {
+    "total": 164,
+    "byType": {
+      "T-NA": 4,
+      "T1": 107,
+      "T3": 9,
+      "T0": 9,
+      "T-PLAT": 29,
+      "T2": 4,
+      "T-UNREACH": 2
+    },
+    "undetermined": 0
+  },
+  "blockers": [
+    "功能完备度无法计算（缺探针结果 features.json）—— 不判通过",
+    "人工修复数无法计算（非 git 仓库）—— 不判通过"
+  ],
+  "conclusion": "reject",
+  "reproduce": [
+    "node scripts/doctor.mjs --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_proxypin",
+    "node scripts/scan_project.mjs --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_proxypin",
+    "node scripts/triage_plugins.mjs --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_proxypin",
+    "node scripts/patch_ohos.mjs --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_proxypin --write",
+    "node scripts/build_api_index.mjs",
+    "node scripts/gen_bridge.mjs --triage /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_proxypin/.flutter-ohos/triage.json --write",
+    "node scripts/build.mjs --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_proxypin",
+    "node scripts/parse_errors.mjs --build /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_proxypin/.flutter-ohos/build.json",
+    "node scripts/verify_device.mjs --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_proxypin",
+    "node scripts/eval_report.mjs --dir /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_proxypin/.flutter-ohos --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_proxypin"
+  ]
+}

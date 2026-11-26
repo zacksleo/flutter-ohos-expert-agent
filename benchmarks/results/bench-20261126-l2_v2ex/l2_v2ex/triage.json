@@ -1,8 +1,8 @@
 {
   "schema": "flutter-ohos-expert/triage@1",
   "ok": true,
-  "generatedAt": "2026-11-25T18:55:45.141Z",
-  "source": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_v2ex/.flutter-ohos/project-graph.json",
+  "generatedAt": "2026-11-26T11:06:47.758Z",
+  "source": "/storage/Users/currentUser/.cache/foh-bench/l2_v2ex/.flutter-ohos/project-graph.json",
   "project": "flutter_v2ex",
   "offline": false,
   "runtimeErrors": [],
@@ -78,9 +78,9 @@
     "blocked": []
   },
   "summary": {
-    "total": 206,
-    "T0": 10,
-    "T1": 156,
+    "total": 213,
+    "T0": 15,
+    "T1": 158,
     "T2": 8,
     "T3": 3,
     "T-NA": 4,
@@ -94,7 +94,7 @@
     "name": "形态判定",
     "open": true,
     "emptyScan": false,
-    "reason": "全部 206 个条目均有明确结论（T0=10 T1=156 T2=8 T3=3，平台实现包=25，不适用=4，鸿蒙不可达=0）",
+    "reason": "全部 213 个条目均有明确结论（T0=15 T1=158 T2=8 T3=3，平台实现包=25，不适用=4，鸿蒙不可达=0）",
     "nextAction": "node scripts/patch_ohos.mjs --project <dir> --plan <migration-plan.json>",
     "dependencyResolution": null
   },
@@ -125,6 +125,84 @@
       "summary": "T-NA 应用工程自身，不参与依赖判定"
     },
     {
+      "package": "system_info2",
+      "version": "4.2.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "path",
+      "version": "1.9.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "globbing",
+      "version": "1.0.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
       "package": "build_runner",
       "version": "2.4.13",
       "type": "T1",
@@ -143,8 +221,8 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 2 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/build_runner-2.4.13/lib/src/entrypoint/test.dart:28 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/build_runner-2.4.13/lib/src/entrypoint/test.dart:181 Platform.isWindows"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/build_runner-2.4.13/lib/src/entrypoint/test.dart:28 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/build_runner-2.4.13/lib/src/entrypoint/test.dart:181 Platform.isWindows"
           ]
         }
       ],
@@ -154,12 +232,12 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/build_runner-2.4.13/lib/src/entrypoint/test.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/build_runner-2.4.13/lib/src/entrypoint/test.dart",
               "line": 28,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/build_runner-2.4.13/lib/src/entrypoint/test.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/build_runner-2.4.13/lib/src/entrypoint/test.dart",
               "line": 181,
               "kind": "Platform.isWindows"
             }
@@ -253,32 +331,6 @@
     {
       "package": "term_glyph",
       "version": "1.2.2",
-      "type": "T1",
-      "typeLabel": "纯 Dart · 不需鸿蒙化",
-      "confidence": "high",
-      "decidedBy": "three-site-check",
-      "chain": [
-        {
-          "step": "A",
-          "question": "有没有原生实现？（三处并查）",
-          "answer": "无",
-          "reasons": []
-        },
-        {
-          "step": "A→T1",
-          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
-          "answer": "无",
-          "reasons": []
-        }
-      ],
-      "actions": [],
-      "gap": null,
-      "blockers": [],
-      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
-    },
-    {
-      "package": "path",
-      "version": "1.9.1",
       "type": "T1",
       "typeLabel": "纯 Dart · 不需鸿蒙化",
       "confidence": "high",
@@ -555,11 +607,11 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 5 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/watcher-1.1.0/lib/src/directory_watcher.dart:36 Platform.isMacOS",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/watcher-1.1.0/lib/src/directory_watcher.dart:37 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/watcher-1.1.0/lib/src/directory_watcher.dart:35 Platform.isLinux",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/watcher-1.1.0/lib/src/file_watcher.dart:39 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/watcher-1.1.0/lib/src/utils.dart:15 Platform.operatingSystem"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/watcher-1.1.0/lib/src/directory_watcher.dart:36 Platform.isMacOS",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/watcher-1.1.0/lib/src/directory_watcher.dart:37 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/watcher-1.1.0/lib/src/directory_watcher.dart:35 Platform.isLinux",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/watcher-1.1.0/lib/src/file_watcher.dart:39 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/watcher-1.1.0/lib/src/utils.dart:15 Platform.operatingSystem"
           ]
         }
       ],
@@ -569,27 +621,27 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/watcher-1.1.0/lib/src/directory_watcher.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/watcher-1.1.0/lib/src/directory_watcher.dart",
               "line": 36,
               "kind": "Platform.isMacOS"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/watcher-1.1.0/lib/src/directory_watcher.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/watcher-1.1.0/lib/src/directory_watcher.dart",
               "line": 37,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/watcher-1.1.0/lib/src/directory_watcher.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/watcher-1.1.0/lib/src/directory_watcher.dart",
               "line": 35,
               "kind": "Platform.isLinux"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/watcher-1.1.0/lib/src/file_watcher.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/watcher-1.1.0/lib/src/file_watcher.dart",
               "line": 39,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/watcher-1.1.0/lib/src/utils.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/watcher-1.1.0/lib/src/utils.dart",
               "line": 15,
               "kind": "Platform.operatingSystem"
             }
@@ -1011,8 +1063,8 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 2 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/io-1.0.4/lib/src/permissions.dart:63 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/io-1.0.4/lib/src/process_manager.dart:49 Platform.isWindows"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/io-1.0.4/lib/src/permissions.dart:63 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/io-1.0.4/lib/src/process_manager.dart:49 Platform.isWindows"
           ]
         }
       ],
@@ -1022,12 +1074,12 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/io-1.0.4/lib/src/permissions.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/io-1.0.4/lib/src/permissions.dart",
               "line": 63,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/io-1.0.4/lib/src/process_manager.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/io-1.0.4/lib/src/process_manager.dart",
               "line": 49,
               "kind": "Platform.isWindows"
             }
@@ -1059,9 +1111,9 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 3 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/http_multi_server-3.2.1/lib/http_multi_server.dart:17 Platform.isMacOS",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/http_multi_server-3.2.1/lib/http_multi_server.dart:16 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/http_multi_server-3.2.1/lib/http_multi_server.dart:18 Platform.isLinux"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/http_multi_server-3.2.1/lib/http_multi_server.dart:17 Platform.isMacOS",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/http_multi_server-3.2.1/lib/http_multi_server.dart:16 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/http_multi_server-3.2.1/lib/http_multi_server.dart:18 Platform.isLinux"
           ]
         }
       ],
@@ -1071,17 +1123,17 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/http_multi_server-3.2.1/lib/http_multi_server.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/http_multi_server-3.2.1/lib/http_multi_server.dart",
               "line": 17,
               "kind": "Platform.isMacOS"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/http_multi_server-3.2.1/lib/http_multi_server.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/http_multi_server-3.2.1/lib/http_multi_server.dart",
               "line": 16,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/http_multi_server-3.2.1/lib/http_multi_server.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/http_multi_server-3.2.1/lib/http_multi_server.dart",
               "line": 18,
               "kind": "Platform.isLinux"
             }
@@ -1165,7 +1217,7 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 1 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/file-7.0.1/lib/src/interface/error_codes_dart_io.dart:10 Platform.operatingSystem"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/file-7.0.1/lib/src/interface/error_codes_dart_io.dart:10 Platform.operatingSystem"
           ]
         }
       ],
@@ -1175,7 +1227,7 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/file-7.0.1/lib/src/interface/error_codes_dart_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/file-7.0.1/lib/src/interface/error_codes_dart_io.dart",
               "line": 10,
               "kind": "Platform.operatingSystem"
             }
@@ -1233,7 +1285,7 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 1 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dart_style-2.3.6/lib/src/io.dart:152 Platform.operatingSystem"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/dart_style-2.3.6/lib/src/io.dart:152 Platform.operatingSystem"
           ]
         }
       ],
@@ -1243,7 +1295,7 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dart_style-2.3.6/lib/src/io.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/dart_style-2.3.6/lib/src/io.dart",
               "line": 152,
               "kind": "Platform.operatingSystem"
             }
@@ -1301,13 +1353,13 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 7 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/file_system/physical_file_system.dart:30 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/file_system/physical_file_system.dart:375 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/file_system/physical_file_system.dart:408 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/src/generated/java_engine_io.dart:9 Platform.operatingSystem",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/src/generated/java_engine_io.dart:10 Platform.operatingSystem",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/src/test_utilities/platform.dart:8 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/src/test_utilities/platform.dart:16 Platform.isWindows"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/file_system/physical_file_system.dart:30 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/file_system/physical_file_system.dart:375 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/file_system/physical_file_system.dart:408 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/src/generated/java_engine_io.dart:9 Platform.operatingSystem",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/src/generated/java_engine_io.dart:10 Platform.operatingSystem",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/src/test_utilities/platform.dart:8 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/src/test_utilities/platform.dart:16 Platform.isWindows"
           ]
         }
       ],
@@ -1317,37 +1369,37 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/file_system/physical_file_system.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/file_system/physical_file_system.dart",
               "line": 30,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/file_system/physical_file_system.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/file_system/physical_file_system.dart",
               "line": 375,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/file_system/physical_file_system.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/file_system/physical_file_system.dart",
               "line": 408,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/src/generated/java_engine_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/src/generated/java_engine_io.dart",
               "line": 9,
               "kind": "Platform.operatingSystem"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/src/generated/java_engine_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/src/generated/java_engine_io.dart",
               "line": 10,
               "kind": "Platform.operatingSystem"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/src/test_utilities/platform.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/src/test_utilities/platform.dart",
               "line": 8,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/src/test_utilities/platform.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/analyzer-6.4.1/lib/src/test_utilities/platform.dart",
               "line": 16,
               "kind": "Platform.isWindows"
             }
@@ -1405,7 +1457,7 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 1 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/_fe_analyzer_shared-67.0.0/lib/src/util/colors.dart:132 Platform.isWindows"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/_fe_analyzer_shared-67.0.0/lib/src/util/colors.dart:132 Platform.isWindows"
           ]
         }
       ],
@@ -1415,7 +1467,7 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/_fe_analyzer_shared-67.0.0/lib/src/util/colors.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/_fe_analyzer_shared-67.0.0/lib/src/util/colors.dart",
               "line": 132,
               "kind": "Platform.isWindows"
             }
@@ -1629,8 +1681,8 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 2 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/build_runner_core-7.3.2/lib/src/environment/io_environment.dart:43 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/build_runner_core-7.3.2/lib/src/util/constants.dart:79 Platform.isWindows"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/build_runner_core-7.3.2/lib/src/environment/io_environment.dart:43 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/build_runner_core-7.3.2/lib/src/util/constants.dart:79 Platform.isWindows"
           ]
         }
       ],
@@ -1640,12 +1692,12 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/build_runner_core-7.3.2/lib/src/environment/io_environment.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/build_runner_core-7.3.2/lib/src/environment/io_environment.dart",
               "line": 43,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/build_runner_core-7.3.2/lib/src/util/constants.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/build_runner_core-7.3.2/lib/src/util/constants.dart",
               "line": 79,
               "kind": "Platform.isWindows"
             }
@@ -1859,7 +1911,7 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 1 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/hive-2.2.3/lib/src/backend/vm/backend_manager.dart:11 Platform.isWindows"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/hive-2.2.3/lib/src/backend/vm/backend_manager.dart:11 Platform.isWindows"
           ]
         }
       ],
@@ -1869,7 +1921,7 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/hive-2.2.3/lib/src/backend/vm/backend_manager.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/hive-2.2.3/lib/src/backend/vm/backend_manager.dart",
               "line": 11,
               "kind": "Platform.isWindows"
             }
@@ -2555,8 +2607,8 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 2 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_markdown-0.6.23/lib/src/_functions_io.dart:54 Platform.isIOS",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_markdown-0.6.23/lib/src/_functions_io.dart:54 Platform.isMacOS"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_markdown-0.6.23/lib/src/_functions_io.dart:54 Platform.isIOS",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_markdown-0.6.23/lib/src/_functions_io.dart:54 Platform.isMacOS"
           ]
         }
       ],
@@ -2566,12 +2618,12 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_markdown-0.6.23/lib/src/_functions_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_markdown-0.6.23/lib/src/_functions_io.dart",
               "line": 54,
               "kind": "Platform.isIOS"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_markdown-0.6.23/lib/src/_functions_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_markdown-0.6.23/lib/src/_functions_io.dart",
               "line": 54,
               "kind": "Platform.isMacOS"
             }
@@ -2640,7 +2692,7 @@
       "package": "google_fonts",
       "version": "6.3.2",
       "type": "T1",
-      "typeLabel": "纯 Dart · 需补齐传递依赖（缺 ohos 实现）",
+      "typeLabel": "纯 Dart · 需补 ohos 分支（编译通过但行为可能错误）",
       "confidence": "high",
       "decidedBy": "three-site-check",
       "chain": [
@@ -2655,16 +2707,8 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 2 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/google_fonts-6.3.2/lib/src/file_io_desktop_and_mobile.dart:14 Platform.isAndroid",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/google_fonts-6.3.2/lib/src/file_io_desktop_and_mobile.dart:11 Platform.isMacOS"
-          ]
-        },
-        {
-          "step": "A→T1→DEP",
-          "question": "（T1 必查）传递依赖里的原生插件有没有 ohos 实现？",
-          "answer": "缺：path_provider",
-          "reasons": [
-            "path_provider：pluginPlatforms 无 ohos，且图中无 pluginImplements=path_provider 的 ohos 子包"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/google_fonts-6.3.2/lib/src/file_io_desktop_and_mobile.dart:14 Platform.isAndroid",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/google_fonts-6.3.2/lib/src/file_io_desktop_and_mobile.dart:11 Platform.isMacOS"
           ]
         }
       ],
@@ -2674,28 +2718,23 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/google_fonts-6.3.2/lib/src/file_io_desktop_and_mobile.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/google_fonts-6.3.2/lib/src/file_io_desktop_and_mobile.dart",
               "line": 14,
               "kind": "Platform.isAndroid"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/google_fonts-6.3.2/lib/src/file_io_desktop_and_mobile.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/google_fonts-6.3.2/lib/src/file_io_desktop_and_mobile.dart",
               "line": 11,
               "kind": "Platform.isMacOS"
             }
           ],
           "note": "纯 Dart，已检查平台分支：发现 2 处裸分支，鸿蒙上会落到 else 分支",
           "suggestedRewrite": "defaultTargetPlatform == TargetPlatform.ohos（需 ohos 版 SDK） 或 Platform.operatingSystem == 'ohos'（保持双 SDK 可编译）"
-        },
-        {
-          "op": "add-transitive-ohos-impl",
-          "target": "为传递依赖 path_provider 补 ohos 实现（如 path_provider → path_provider_ohos）",
-          "note": "纯 Dart 聚合包自身无原生代码，但传递依赖是原生插件；缺 ohos 实现会在运行时 MissingPluginException 或静默挂起"
         }
       ],
       "gap": null,
       "blockers": [],
-      "summary": "T1 纯 Dart，但传递依赖 path_provider 缺 ohos 实现，需补齐（否则运行时 MissingPluginException/挂起）"
+      "summary": "T1 纯 Dart，已检查平台分支（2 处裸分支需补 ohos 分支）"
     },
     {
       "package": "path_provider",
@@ -2743,6 +2782,55 @@
             "path_provider_harmonyos: exists=true hasOhos=true (pub-api-pubspec)"
           ],
           "note": null
+        },
+        {
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "path_provider_ohos@2.2.1（same-generation-preferred）",
+          "reasons": [
+            "主包 path_provider@2.1.5 的 major=2",
+            "path_provider_harmonyos@2.1.6：major≠2，排在同代候选之后"
+          ],
+          "evidence": {
+            "mainVersion": "2.1.5",
+            "mainMajor": 2,
+            "picked": "path_provider_ohos",
+            "pickedVersion": "2.2.1",
+            "reason": "same-generation-preferred",
+            "considered": [
+              {
+                "name": "fluttertpc_path_provider",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "path_provider_ohos",
+                "version": "2.2.1",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "path_provider_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "path_provider_harmonyos",
+                "version": "2.1.6",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "path_provider_harmonyos@2.1.6：major≠2，排在同代候选之后"
+            ]
+          }
         },
         {
           "step": "B→T0",
@@ -2891,7 +2979,7 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 1 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/platform-3.1.6/lib/src/interface/local_platform.dart:21 Platform.operatingSystem"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/platform-3.1.6/lib/src/interface/local_platform.dart:21 Platform.operatingSystem"
           ]
         }
       ],
@@ -2901,7 +2989,7 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/platform-3.1.6/lib/src/interface/local_platform.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/platform-3.1.6/lib/src/interface/local_platform.dart",
               "line": 21,
               "kind": "Platform.operatingSystem"
             }
@@ -2933,13 +3021,13 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 7 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart:62 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart:80 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart:116 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart:162 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart:170 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart:183 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart:219 Platform.isWindows"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart:62 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart:80 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart:116 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart:162 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart:170 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart:183 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart:219 Platform.isWindows"
           ]
         }
       ],
@@ -2949,37 +3037,37 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart",
               "line": 62,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart",
               "line": 80,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart",
               "line": 116,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart",
               "line": 162,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart",
               "line": 170,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart",
               "line": 183,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.1.3/lib/src/allocation.dart",
               "line": 219,
               "kind": "Platform.isWindows"
             }
@@ -3182,12 +3270,12 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 6 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart:8 TargetPlatform.xxx",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart:9 TargetPlatform.xxx",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart:10 TargetPlatform.xxx",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart:14 TargetPlatform.xxx",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart:15 TargetPlatform.xxx",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart:16 TargetPlatform.xxx"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart:8 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart:9 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart:10 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart:14 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart:15 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart:16 TargetPlatform.xxx"
           ]
         }
       ],
@@ -3197,32 +3285,32 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart",
               "line": 8,
               "kind": "TargetPlatform.xxx"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart",
               "line": 9,
               "kind": "TargetPlatform.xxx"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart",
               "line": 10,
               "kind": "TargetPlatform.xxx"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart",
               "line": 14,
               "kind": "TargetPlatform.xxx"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart",
               "line": 15,
               "kind": "TargetPlatform.xxx"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_adaptive_scaffold-0.1.12/lib/src/breakpoints.dart",
               "line": 16,
               "kind": "TargetPlatform.xxx"
             }
@@ -3315,9 +3403,9 @@
     },
     {
       "package": "extended_text_field",
-      "version": "16.0.2",
+      "version": "17.0.0",
       "type": "T1",
-      "typeLabel": "纯 Dart · 需 fork（TargetPlatform.ohos 未覆盖，编译失败）",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
       "confidence": "high",
       "decidedBy": "three-site-check",
       "chain": [
@@ -3330,408 +3418,14 @@
         {
           "step": "A→T1",
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
-          "answer": "有 64 处",
-          "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/extended/material/selectable_text.dart:162 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/extended/widgets/editable_text.dart:293 defaultTargetPlatform ==",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/extended/widgets/editable_text.dart:670 defaultTargetPlatform ==",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/extended/widgets/editable_text.dart:503 TargetPlatform.xxx",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/extended/widgets/editable_text.dart:504 TargetPlatform.xxx",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/extended/widgets/editable_text.dart:268 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/extended/widgets/text_field.dart:215 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/extended/widgets/text_field.dart:326 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/extended/widgets/text_field.dart:356 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/extended/widgets/text_selection.dart:72 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/extended/widgets/text_selection.dart:159 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/material/selectable_text.dart:136 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/material/selectable_text.dart:633 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/material/selectable_text.dart:711 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/rendering/editable.dart:1262 TargetPlatform.xxx",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/rendering/editable.dart:1789 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/rendering/editable.dart:2205 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/rendering/editable.dart:2295 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart:1586 defaultTargetPlatform ==",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart:2745 defaultTargetPlatform ==",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart:2748 defaultTargetPlatform ==",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart:2081 TargetPlatform.xxx",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart:2092 TargetPlatform.xxx",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart:2732 TargetPlatform.xxx",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart:2733 TargetPlatform.xxx",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart:4259 TargetPlatform.xxx",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart:5303 TargetPlatform.xxx",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart:5304 TargetPlatform.xxx",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart:1663 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart:2063 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart:2104 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart:2162 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart:2275 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart:2285 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart:3531 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart:4026 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart:4992 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/spell_check.dart:213 defaultTargetPlatform ==",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_field.dart:38 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_field.dart:855 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_field.dart:1308 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_field.dart:1320 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_field.dart:1450 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_field.dart:1477 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart:1671 defaultTargetPlatform ==",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart:2414 defaultTargetPlatform ==",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart:2851 TargetPlatform.xxx",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart:2852 TargetPlatform.xxx",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart:528 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart:646 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart:1047 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart:1801 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart:1814 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart:2045 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart:2164 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart:2293 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart:2355 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart:2432 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart:2578 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart:2628 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart:2639 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart:2746 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart:2786 switch (TargetPlatform)",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart:2967 switch (TargetPlatform)"
-          ]
+          "answer": "无",
+          "reasons": []
         }
       ],
-      "actions": [
-        {
-          "op": "add-ohos-branch",
-          "target": "fork 包本身：把 ohos 映射到 linux 分支（或给每个 switch 补 case）",
-          "sites": [
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/extended/material/selectable_text.dart",
-              "line": 162,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/extended/widgets/editable_text.dart",
-              "line": 293,
-              "kind": "defaultTargetPlatform =="
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/extended/widgets/editable_text.dart",
-              "line": 670,
-              "kind": "defaultTargetPlatform =="
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/extended/widgets/editable_text.dart",
-              "line": 503,
-              "kind": "TargetPlatform.xxx"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/extended/widgets/editable_text.dart",
-              "line": 504,
-              "kind": "TargetPlatform.xxx"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/extended/widgets/editable_text.dart",
-              "line": 268,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/extended/widgets/text_field.dart",
-              "line": 215,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/extended/widgets/text_field.dart",
-              "line": 326,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/extended/widgets/text_field.dart",
-              "line": 356,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/extended/widgets/text_selection.dart",
-              "line": 72,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/extended/widgets/text_selection.dart",
-              "line": 159,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/material/selectable_text.dart",
-              "line": 136,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/material/selectable_text.dart",
-              "line": 633,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/material/selectable_text.dart",
-              "line": 711,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/rendering/editable.dart",
-              "line": 1262,
-              "kind": "TargetPlatform.xxx"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/rendering/editable.dart",
-              "line": 1789,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/rendering/editable.dart",
-              "line": 2205,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/rendering/editable.dart",
-              "line": 2295,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart",
-              "line": 1586,
-              "kind": "defaultTargetPlatform =="
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart",
-              "line": 2745,
-              "kind": "defaultTargetPlatform =="
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart",
-              "line": 2748,
-              "kind": "defaultTargetPlatform =="
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart",
-              "line": 2081,
-              "kind": "TargetPlatform.xxx"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart",
-              "line": 2092,
-              "kind": "TargetPlatform.xxx"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart",
-              "line": 2732,
-              "kind": "TargetPlatform.xxx"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart",
-              "line": 2733,
-              "kind": "TargetPlatform.xxx"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart",
-              "line": 4259,
-              "kind": "TargetPlatform.xxx"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart",
-              "line": 5303,
-              "kind": "TargetPlatform.xxx"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart",
-              "line": 5304,
-              "kind": "TargetPlatform.xxx"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart",
-              "line": 1663,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart",
-              "line": 2063,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart",
-              "line": 2104,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart",
-              "line": 2162,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart",
-              "line": 2275,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart",
-              "line": 2285,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart",
-              "line": 3531,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart",
-              "line": 4026,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart",
-              "line": 4992,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/spell_check.dart",
-              "line": 213,
-              "kind": "defaultTargetPlatform =="
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_field.dart",
-              "line": 38,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_field.dart",
-              "line": 855,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_field.dart",
-              "line": 1308,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_field.dart",
-              "line": 1320,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_field.dart",
-              "line": 1450,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_field.dart",
-              "line": 1477,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart",
-              "line": 1671,
-              "kind": "defaultTargetPlatform =="
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart",
-              "line": 2414,
-              "kind": "defaultTargetPlatform =="
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart",
-              "line": 2851,
-              "kind": "TargetPlatform.xxx"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart",
-              "line": 2852,
-              "kind": "TargetPlatform.xxx"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart",
-              "line": 528,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart",
-              "line": 646,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart",
-              "line": 1047,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart",
-              "line": 1801,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart",
-              "line": 1814,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart",
-              "line": 2045,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart",
-              "line": 2164,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart",
-              "line": 2293,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart",
-              "line": 2355,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart",
-              "line": 2432,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart",
-              "line": 2578,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart",
-              "line": 2628,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart",
-              "line": 2639,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart",
-              "line": 2746,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart",
-              "line": 2786,
-              "kind": "switch (TargetPlatform)"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_text_field-16.0.2/lib/src/official/widgets/text_selection.dart",
-              "line": 2967,
-              "kind": "switch (TargetPlatform)"
-            }
-          ],
-          "note": "纯 Dart，已检查平台分支：44 处 switch(TargetPlatform) 未覆盖 TargetPlatform.ohos（OHOS SDK 下编译失败） → 必须 fork 包本身或换用已在 switch 中覆盖 ohos 的版本",
-          "suggestedRewrite": "defaultTargetPlatform == TargetPlatform.ohos（需 ohos 版 SDK） 或 Platform.operatingSystem == 'ohos'（保持双 SDK 可编译）"
-        }
-      ],
+      "actions": [],
       "gap": null,
       "blockers": [],
-      "summary": "T1 纯 Dart，已检查平台分支（44 处 switch(TargetPlatform) 穷尽匹配未覆盖 TargetPlatform.ohos，OHOS SDK 下编译失败，需 fork）"
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
     },
     {
       "package": "extended_tabs",
@@ -3829,6 +3523,55 @@
             "share_plus_harmonyos: exists=true hasOhos=true (pub-api-pubspec)"
           ],
           "note": null
+        },
+        {
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "share_plus_ohos@1.0.0（first-usable-by-search-order）",
+          "reasons": [
+            "主包 share_plus@12.0.1 的 major=12",
+            "share_plus_harmonyos@13.3.1：major≠12，排在同代候选之后"
+          ],
+          "evidence": {
+            "mainVersion": "12.0.1",
+            "mainMajor": 12,
+            "picked": "share_plus_ohos",
+            "pickedVersion": "1.0.0",
+            "reason": "first-usable-by-search-order",
+            "considered": [
+              {
+                "name": "fluttertpc_share_plus",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "share_plus_ohos",
+                "version": "1.0.0",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "share_plus_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "share_plus_harmonyos",
+                "version": "13.3.1",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "share_plus_harmonyos@13.3.1：major≠12，排在同代候选之后"
+            ]
+          }
         },
         {
           "step": "B→VER",
@@ -4065,7 +3808,7 @@
       "package": "share_plus_platform_interface",
       "version": "6.1.0",
       "type": "T1",
-      "typeLabel": "纯 Dart · 需补齐传递依赖（缺 ohos 实现）",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
       "confidence": "high",
       "decidedBy": "three-site-check",
       "chain": [
@@ -4080,26 +3823,12 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "无",
           "reasons": []
-        },
-        {
-          "step": "A→T1→DEP",
-          "question": "（T1 必查）传递依赖里的原生插件有没有 ohos 实现？",
-          "answer": "缺：path_provider",
-          "reasons": [
-            "path_provider：pluginPlatforms 无 ohos，且图中无 pluginImplements=path_provider 的 ohos 子包"
-          ]
         }
       ],
-      "actions": [
-        {
-          "op": "add-transitive-ohos-impl",
-          "target": "为传递依赖 path_provider 补 ohos 实现（如 path_provider → path_provider_ohos）",
-          "note": "纯 Dart 聚合包自身无原生代码，但传递依赖是原生插件；缺 ohos 实现会在运行时 MissingPluginException 或静默挂起"
-        }
-      ],
+      "actions": [],
       "gap": null,
       "blockers": [],
-      "summary": "T1 纯 Dart，但传递依赖 path_provider 缺 ohos 实现，需补齐（否则运行时 MissingPluginException/挂起）"
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
     },
     {
       "package": "uuid",
@@ -4601,11 +4330,11 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 5 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.10/lib/src/dbus_auth_client.dart:131 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.10/lib/src/dbus_auth_client.dart:129 Platform.isLinux",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.10/lib/src/dbus_auth_client.dart:134 Platform.operatingSystem",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.10/lib/src/getsid_windows.dart:18 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.10/lib/src/getuid_linux.dart:9 Platform.isLinux"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.10/lib/src/dbus_auth_client.dart:131 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.10/lib/src/dbus_auth_client.dart:129 Platform.isLinux",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.10/lib/src/dbus_auth_client.dart:134 Platform.operatingSystem",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.10/lib/src/getsid_windows.dart:18 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.10/lib/src/getuid_linux.dart:9 Platform.isLinux"
           ]
         }
       ],
@@ -4615,27 +4344,27 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.10/lib/src/dbus_auth_client.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.10/lib/src/dbus_auth_client.dart",
               "line": 131,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.10/lib/src/dbus_auth_client.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.10/lib/src/dbus_auth_client.dart",
               "line": 129,
               "kind": "Platform.isLinux"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.10/lib/src/dbus_auth_client.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.10/lib/src/dbus_auth_client.dart",
               "line": 134,
               "kind": "Platform.operatingSystem"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.10/lib/src/getsid_windows.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.10/lib/src/getsid_windows.dart",
               "line": 18,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.10/lib/src/getuid_linux.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.10/lib/src/getuid_linux.dart",
               "line": 9,
               "kind": "Platform.isLinux"
             }
@@ -4961,6 +4690,55 @@
           "note": null
         },
         {
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "permission_handler_ohos@0.0.8（first-usable-by-search-order）",
+          "reasons": [
+            "主包 permission_handler@12.0.1 的 major=12",
+            "permission_handler_harmonyos@13.0.2：major≠12，排在同代候选之后"
+          ],
+          "evidence": {
+            "mainVersion": "12.0.1",
+            "mainMajor": 12,
+            "picked": "permission_handler_ohos",
+            "pickedVersion": "0.0.8",
+            "reason": "first-usable-by-search-order",
+            "considered": [
+              {
+                "name": "fluttertpc_permission_handler",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "permission_handler_ohos",
+                "version": "0.0.8",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "permission_handler_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "permission_handler_harmonyos",
+                "version": "13.0.2",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "permission_handler_harmonyos@13.0.2：major≠12，排在同代候选之后"
+            ]
+          }
+        },
+        {
           "step": "B→VER",
           "question": "适配包版本号能证明能力面覆盖吗？",
           "answer": "不能（版本号无判别力，需适配面审计）",
@@ -5040,7 +4818,7 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 1 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/permission_handler_platform_interface-4.3.0/lib/src/method_channel/method_channel_permission_handler.dart:92 TargetPlatform.xxx"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/permission_handler_platform_interface-4.3.0/lib/src/method_channel/method_channel_permission_handler.dart:92 TargetPlatform.xxx"
           ]
         }
       ],
@@ -5050,7 +4828,7 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/permission_handler_platform_interface-4.3.0/lib/src/method_channel/method_channel_permission_handler.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/permission_handler_platform_interface-4.3.0/lib/src/method_channel/method_channel_permission_handler.dart",
               "line": 92,
               "kind": "TargetPlatform.xxx"
             }
@@ -5191,7 +4969,7 @@
       "package": "get_storage",
       "version": "2.1.1",
       "type": "T1",
-      "typeLabel": "纯 Dart · 需补齐传递依赖（缺 ohos 实现）",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
       "confidence": "high",
       "decidedBy": "three-site-check",
       "chain": [
@@ -5206,26 +4984,12 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "无",
           "reasons": []
-        },
-        {
-          "step": "A→T1→DEP",
-          "question": "（T1 必查）传递依赖里的原生插件有没有 ohos 实现？",
-          "answer": "缺：path_provider",
-          "reasons": [
-            "path_provider：pluginPlatforms 无 ohos，且图中无 pluginImplements=path_provider 的 ohos 子包"
-          ]
         }
       ],
-      "actions": [
-        {
-          "op": "add-transitive-ohos-impl",
-          "target": "为传递依赖 path_provider 补 ohos 实现（如 path_provider → path_provider_ohos）",
-          "note": "纯 Dart 聚合包自身无原生代码，但传递依赖是原生插件；缺 ohos 实现会在运行时 MissingPluginException 或静默挂起"
-        }
-      ],
+      "actions": [],
       "gap": null,
       "blockers": [],
-      "summary": "T1 纯 Dart，但传递依赖 path_provider 缺 ohos 实现，需补齐（否则运行时 MissingPluginException/挂起）"
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
     },
     {
       "package": "get",
@@ -5246,19 +5010,19 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 13 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_navigation/src/bottomsheet/bottomsheet.dart:133 TargetPlatform.xxx",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_navigation/src/bottomsheet/bottomsheet.dart:134 TargetPlatform.xxx",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_navigation/src/bottomsheet/bottomsheet.dart:236 TargetPlatform.xxx",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_navigation/src/bottomsheet/bottomsheet.dart:237 TargetPlatform.xxx",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart:13 Platform.isAndroid",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart:15 Platform.isIOS",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart:7 Platform.isMacOS",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart:20 Platform.isMacOS",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart:9 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart:20 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart:11 Platform.isLinux",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart:20 Platform.isLinux",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart:17 Platform.isFuchsia"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_navigation/src/bottomsheet/bottomsheet.dart:133 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_navigation/src/bottomsheet/bottomsheet.dart:134 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_navigation/src/bottomsheet/bottomsheet.dart:236 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_navigation/src/bottomsheet/bottomsheet.dart:237 TargetPlatform.xxx",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart:13 Platform.isAndroid",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart:15 Platform.isIOS",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart:7 Platform.isMacOS",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart:20 Platform.isMacOS",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart:9 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart:20 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart:11 Platform.isLinux",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart:20 Platform.isLinux",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart:17 Platform.isFuchsia"
           ]
         }
       ],
@@ -5268,67 +5032,67 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_navigation/src/bottomsheet/bottomsheet.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_navigation/src/bottomsheet/bottomsheet.dart",
               "line": 133,
               "kind": "TargetPlatform.xxx"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_navigation/src/bottomsheet/bottomsheet.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_navigation/src/bottomsheet/bottomsheet.dart",
               "line": 134,
               "kind": "TargetPlatform.xxx"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_navigation/src/bottomsheet/bottomsheet.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_navigation/src/bottomsheet/bottomsheet.dart",
               "line": 236,
               "kind": "TargetPlatform.xxx"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_navigation/src/bottomsheet/bottomsheet.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_navigation/src/bottomsheet/bottomsheet.dart",
               "line": 237,
               "kind": "TargetPlatform.xxx"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart",
               "line": 13,
               "kind": "Platform.isAndroid"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart",
               "line": 15,
               "kind": "Platform.isIOS"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart",
               "line": 7,
               "kind": "Platform.isMacOS"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart",
               "line": 20,
               "kind": "Platform.isMacOS"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart",
               "line": 9,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart",
               "line": 20,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart",
               "line": 11,
               "kind": "Platform.isLinux"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart",
               "line": 20,
               "kind": "Platform.isLinux"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.6.6/lib/get_utils/src/platform/platform_io.dart",
               "line": 17,
               "kind": "Platform.isFuchsia"
             }
@@ -5345,7 +5109,7 @@
       "package": "hive_flutter",
       "version": "1.1.0",
       "type": "T1",
-      "typeLabel": "纯 Dart · 需补齐传递依赖（缺 ohos 实现）",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
       "confidence": "high",
       "decidedBy": "three-site-check",
       "chain": [
@@ -5360,26 +5124,12 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "无",
           "reasons": []
-        },
-        {
-          "step": "A→T1→DEP",
-          "question": "（T1 必查）传递依赖里的原生插件有没有 ohos 实现？",
-          "answer": "缺：path_provider",
-          "reasons": [
-            "path_provider：pluginPlatforms 无 ohos，且图中无 pluginImplements=path_provider 的 ohos 子包"
-          ]
         }
       ],
-      "actions": [
-        {
-          "op": "add-transitive-ohos-impl",
-          "target": "为传递依赖 path_provider 补 ohos 实现（如 path_provider → path_provider_ohos）",
-          "note": "纯 Dart 聚合包自身无原生代码，但传递依赖是原生插件；缺 ohos 实现会在运行时 MissingPluginException 或静默挂起"
-        }
-      ],
+      "actions": [],
       "gap": null,
       "blockers": [],
-      "summary": "T1 纯 Dart，但传递依赖 path_provider 缺 ohos 实现，需补齐（否则运行时 MissingPluginException/挂起）"
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
     },
     {
       "package": "device_info_plus",
@@ -5425,6 +5175,55 @@
             "device_info_plus_harmonyos: exists=true hasOhos=true (pub-api-pubspec)"
           ],
           "note": null
+        },
+        {
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "device_info_plus_ohos@0.0.8（first-usable-by-search-order）",
+          "reasons": [
+            "主包 device_info_plus@10.1.2 的 major=10",
+            "device_info_plus_harmonyos@13.3.0：major≠10，排在同代候选之后"
+          ],
+          "evidence": {
+            "mainVersion": "10.1.2",
+            "mainMajor": 10,
+            "picked": "device_info_plus_ohos",
+            "pickedVersion": "0.0.8",
+            "reason": "first-usable-by-search-order",
+            "considered": [
+              {
+                "name": "fluttertpc_device_info_plus",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "device_info_plus_ohos",
+                "version": "0.0.8",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "device_info_plus_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "device_info_plus_harmonyos",
+                "version": "13.3.0",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "device_info_plus_harmonyos@13.3.0：major≠10，排在同代候选之后"
+            ]
+          }
         },
         {
           "step": "B→VER",
@@ -5702,7 +5501,7 @@
       "package": "wechat_assets_picker",
       "version": "9.8.0",
       "type": "T1",
-      "typeLabel": "纯 Dart · 需补齐传递依赖（缺 ohos 实现）",
+      "typeLabel": "纯 Dart · 需补 ohos 分支（编译通过但行为可能错误）",
       "confidence": "high",
       "decidedBy": "three-site-check",
       "chain": [
@@ -5717,20 +5516,11 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 5 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_assets_picker-9.8.0/lib/src/delegates/asset_picker_text_delegate.dart:397 Platform.isAndroid",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_assets_picker-9.8.0/lib/src/delegates/asset_picker_text_delegate.dart:1369 Platform.isAndroid",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_assets_picker-9.8.0/lib/src/provider/asset_picker_provider.dart:367 Platform.isAndroid",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_assets_picker-9.8.0/lib/src/widget/asset_picker.dart:134 Platform.isAndroid",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_assets_picker-9.8.0/lib/src/widget/builder/video_page_builder.dart:109 Platform.isAndroid"
-          ]
-        },
-        {
-          "step": "A→T1→DEP",
-          "question": "（T1 必查）传递依赖里的原生插件有没有 ohos 实现？",
-          "answer": "缺：path_provider, video_player",
-          "reasons": [
-            "path_provider：pluginPlatforms 无 ohos，且图中无 pluginImplements=path_provider 的 ohos 子包",
-            "video_player：pluginPlatforms 无 ohos，且图中无 pluginImplements=video_player 的 ohos 子包"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_assets_picker-9.8.0/lib/src/delegates/asset_picker_text_delegate.dart:397 Platform.isAndroid",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_assets_picker-9.8.0/lib/src/delegates/asset_picker_text_delegate.dart:1369 Platform.isAndroid",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_assets_picker-9.8.0/lib/src/provider/asset_picker_provider.dart:367 Platform.isAndroid",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_assets_picker-9.8.0/lib/src/widget/asset_picker.dart:134 Platform.isAndroid",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_assets_picker-9.8.0/lib/src/widget/builder/video_page_builder.dart:109 Platform.isAndroid"
           ]
         }
       ],
@@ -5740,43 +5530,38 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_assets_picker-9.8.0/lib/src/delegates/asset_picker_text_delegate.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_assets_picker-9.8.0/lib/src/delegates/asset_picker_text_delegate.dart",
               "line": 397,
               "kind": "Platform.isAndroid"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_assets_picker-9.8.0/lib/src/delegates/asset_picker_text_delegate.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_assets_picker-9.8.0/lib/src/delegates/asset_picker_text_delegate.dart",
               "line": 1369,
               "kind": "Platform.isAndroid"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_assets_picker-9.8.0/lib/src/provider/asset_picker_provider.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_assets_picker-9.8.0/lib/src/provider/asset_picker_provider.dart",
               "line": 367,
               "kind": "Platform.isAndroid"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_assets_picker-9.8.0/lib/src/widget/asset_picker.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_assets_picker-9.8.0/lib/src/widget/asset_picker.dart",
               "line": 134,
               "kind": "Platform.isAndroid"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_assets_picker-9.8.0/lib/src/widget/builder/video_page_builder.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_assets_picker-9.8.0/lib/src/widget/builder/video_page_builder.dart",
               "line": 109,
               "kind": "Platform.isAndroid"
             }
           ],
           "note": "纯 Dart，已检查平台分支：发现 5 处裸分支，鸿蒙上会落到 else 分支",
           "suggestedRewrite": "defaultTargetPlatform == TargetPlatform.ohos（需 ohos 版 SDK） 或 Platform.operatingSystem == 'ohos'（保持双 SDK 可编译）"
-        },
-        {
-          "op": "add-transitive-ohos-impl",
-          "target": "为传递依赖 path_provider, video_player 补 ohos 实现（如 path_provider → path_provider_ohos）",
-          "note": "纯 Dart 聚合包自身无原生代码，但传递依赖是原生插件；缺 ohos 实现会在运行时 MissingPluginException 或静默挂起"
         }
       ],
       "gap": null,
       "blockers": [],
-      "summary": "T1 纯 Dart，但传递依赖 path_provider, video_player 缺 ohos 实现，需补齐（否则运行时 MissingPluginException/挂起）"
+      "summary": "T1 纯 Dart，已检查平台分支（5 处裸分支需补 ohos 分支）"
     },
     {
       "package": "visibility_detector",
@@ -5850,16 +5635,52 @@
           "note": null
         },
         {
-          "step": "B→VER",
-          "question": "适配包版本号能证明能力面覆盖吗？",
-          "answer": "不能（版本号无判别力，需适配面审计）",
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "video_player_harmonyos@2.14.1（same-generation-preferred）",
           "reasons": [
-            "适配包 1.0.0 与主包 2.9.2 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。"
+            "主包 video_player@2.9.2 的 major=2",
+            "video_player_ohos@1.0.0：major≠2，排在同代候选之后"
           ],
           "evidence": {
             "mainVersion": "2.9.2",
-            "candidateVersion": "1.0.0",
-            "reason": "version-series-incomparable"
+            "mainMajor": 2,
+            "picked": "video_player_harmonyos",
+            "pickedVersion": "2.14.1",
+            "reason": "same-generation-preferred",
+            "considered": [
+              {
+                "name": "fluttertpc_video_player",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "video_player_ohos",
+                "version": "1.0.0",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "video_player_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "video_player_harmonyos",
+                "version": "2.14.1",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "video_player_ohos@1.0.0：major≠2，排在同代候选之后"
+            ]
           }
         },
         {
@@ -5869,7 +5690,7 @@
           "reasons": [
             "主包 video_player 的 platforms 只有 android/ios/macos/web，**没有 ohos**",
             "主包是联邦插件（android/ios 委派给 android/ios/macos/web），自身无原生目录",
-            "存在独立适配包 video_player_ohos@1.0.0，但主包没声明它 → 未整合式",
+            "存在独立适配包 video_player_harmonyos@2.14.1，但主包没声明它 → 未整合式",
             "宿主 pubspec 追加适配包依赖即可：适配包自己的 platforms.ohos（dartPluginClass/pluginClass）会进入 GeneratedPluginRegistrant，Dart 侧平台实例由注册器设置；不要改 pub-cache 里的主包"
           ],
           "evidence": {
@@ -5886,8 +5707,8 @@
               "ohos": null
             },
             "candidatePackage": {
-              "name": "video_player_ohos",
-              "version": "1.0.0",
+              "name": "video_player_harmonyos",
+              "version": "2.14.1",
               "hasOhosPlatform": true
             }
           }
@@ -5896,19 +5717,15 @@
       "actions": [
         {
           "op": "patch-main-pubspec",
-          "dependency": "video_player_ohos",
-          "version": "1.0.0",
-          "note": "宿主 pubspec 追加依赖 video_player_ohos: 1.0.0；不要改 pub-cache 里的主包。适配包的 platforms.ohos（dartPluginClass/pluginClass）会进入生成注册项，Dart 侧平台实例由注册器设置。\n⚠️ 适配包 1.0.0 与主包 2.9.2 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。",
-          "nextStep": "跑 node scripts/audit_adapter_surface.mjs --project <工程根>；若判 surface-gap/install-blocked，再换对齐源或按 T2 自建实现"
+          "dependency": "video_player_harmonyos",
+          "version": "2.14.1",
+          "note": "宿主 pubspec 追加依赖 video_player_harmonyos: 2.14.1；不要改 pub-cache 里的主包。适配包的 platforms.ohos（dartPluginClass/pluginClass）会进入生成注册项，Dart 侧平台实例由注册器设置。",
+          "nextStep": null
         }
       ],
-      "gap": {
-        "kind": "adapter-surface-unverified",
-        "capability": "video_player 2.9.2 暴露的完整 platform_interface 面",
-        "note": "适配包 1.0.0 与主包 2.9.2 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。"
-      },
+      "gap": null,
       "blockers": [],
-      "summary": "T0 引入适配包（video_player_ohos@1.0.0）· unintegrated-union · ⚠️ 适配面待审计（版本号不作结论）"
+      "summary": "T0 引入适配包（video_player_harmonyos@2.14.1）· unintegrated-union"
     },
     {
       "package": "video_player_web",
@@ -5943,7 +5760,7 @@
     },
     {
       "package": "video_player_platform_interface",
-      "version": "6.2.3",
+      "version": "6.9.0",
       "type": "T1",
       "typeLabel": "纯 Dart · 不需鸿蒙化",
       "confidence": "high",
@@ -6152,8 +5969,8 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 2 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/photo_manager_image_provider-2.2.0/lib/photo_manager_image_provider.dart:181 Platform.isIOS",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/photo_manager_image_provider-2.2.0/lib/photo_manager_image_provider.dart:181 Platform.isMacOS"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/photo_manager_image_provider-2.2.0/lib/photo_manager_image_provider.dart:181 Platform.isIOS",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/photo_manager_image_provider-2.2.0/lib/photo_manager_image_provider.dart:181 Platform.isMacOS"
           ]
         }
       ],
@@ -6163,12 +5980,12 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/photo_manager_image_provider-2.2.0/lib/photo_manager_image_provider.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/photo_manager_image_provider-2.2.0/lib/photo_manager_image_provider.dart",
               "line": 181,
               "kind": "Platform.isIOS"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/photo_manager_image_provider-2.2.0/lib/photo_manager_image_provider.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/photo_manager_image_provider-2.2.0/lib/photo_manager_image_provider.dart",
               "line": 181,
               "kind": "Platform.isMacOS"
             }
@@ -6185,7 +6002,7 @@
       "package": "extended_image",
       "version": "10.0.1",
       "type": "T1",
-      "typeLabel": "纯 Dart · 需补齐传递依赖（缺 ohos 实现）",
+      "typeLabel": "纯 Dart · 需补 ohos 分支（编译通过但行为可能错误）",
       "confidence": "high",
       "decidedBy": "three-site-check",
       "chain": [
@@ -6200,15 +6017,7 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 1 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_image-10.0.1/lib/src/extended_image.dart:897 TargetPlatform.xxx"
-          ]
-        },
-        {
-          "step": "A→T1→DEP",
-          "question": "（T1 必查）传递依赖里的原生插件有没有 ohos 实现？",
-          "answer": "缺：path_provider",
-          "reasons": [
-            "path_provider：pluginPlatforms 无 ohos，且图中无 pluginImplements=path_provider 的 ohos 子包"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/extended_image-10.0.1/lib/src/extended_image.dart:897 TargetPlatform.xxx"
           ]
         }
       ],
@@ -6218,29 +6027,24 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/extended_image-10.0.1/lib/src/extended_image.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/extended_image-10.0.1/lib/src/extended_image.dart",
               "line": 897,
               "kind": "TargetPlatform.xxx"
             }
           ],
           "note": "纯 Dart，已检查平台分支：发现 1 处裸分支，鸿蒙上会落到 else 分支",
           "suggestedRewrite": "defaultTargetPlatform == TargetPlatform.ohos（需 ohos 版 SDK） 或 Platform.operatingSystem == 'ohos'（保持双 SDK 可编译）"
-        },
-        {
-          "op": "add-transitive-ohos-impl",
-          "target": "为传递依赖 path_provider 补 ohos 实现（如 path_provider → path_provider_ohos）",
-          "note": "纯 Dart 聚合包自身无原生代码，但传递依赖是原生插件；缺 ohos 实现会在运行时 MissingPluginException 或静默挂起"
         }
       ],
       "gap": null,
       "blockers": [],
-      "summary": "T1 纯 Dart，但传递依赖 path_provider 缺 ohos 实现，需补齐（否则运行时 MissingPluginException/挂起）"
+      "summary": "T1 纯 Dart，已检查平台分支（1 处裸分支需补 ohos 分支）"
     },
     {
       "package": "extended_image_library",
       "version": "5.0.1",
       "type": "T1",
-      "typeLabel": "纯 Dart · 需补齐传递依赖（缺 ohos 实现）",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
       "confidence": "high",
       "decidedBy": "three-site-check",
       "chain": [
@@ -6255,26 +6059,12 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "无",
           "reasons": []
-        },
-        {
-          "step": "A→T1→DEP",
-          "question": "（T1 必查）传递依赖里的原生插件有没有 ohos 实现？",
-          "answer": "缺：path_provider",
-          "reasons": [
-            "path_provider：pluginPlatforms 无 ohos，且图中无 pluginImplements=path_provider 的 ohos 子包"
-          ]
         }
       ],
-      "actions": [
-        {
-          "op": "add-transitive-ohos-impl",
-          "target": "为传递依赖 path_provider 补 ohos 实现（如 path_provider → path_provider_ohos）",
-          "note": "纯 Dart 聚合包自身无原生代码，但传递依赖是原生插件；缺 ohos 实现会在运行时 MissingPluginException 或静默挂起"
-        }
-      ],
+      "actions": [],
       "gap": null,
       "blockers": [],
-      "summary": "T1 纯 Dart，但传递依赖 path_provider 缺 ohos 实现，需补齐（否则运行时 MissingPluginException/挂起）"
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
     },
     {
       "package": "http_client_helper",
@@ -6321,8 +6111,8 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 2 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_picker_library-1.0.7/lib/src/widgets/locally_available_builder.dart:14 Platform.isIOS",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_picker_library-1.0.7/lib/src/widgets/locally_available_builder.dart:14 Platform.isMacOS"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_picker_library-1.0.7/lib/src/widgets/locally_available_builder.dart:14 Platform.isIOS",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_picker_library-1.0.7/lib/src/widgets/locally_available_builder.dart:14 Platform.isMacOS"
           ]
         }
       ],
@@ -6332,12 +6122,12 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_picker_library-1.0.7/lib/src/widgets/locally_available_builder.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_picker_library-1.0.7/lib/src/widgets/locally_available_builder.dart",
               "line": 14,
               "kind": "Platform.isIOS"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_picker_library-1.0.7/lib/src/widgets/locally_available_builder.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/wechat_picker_library-1.0.7/lib/src/widgets/locally_available_builder.dart",
               "line": 14,
               "kind": "Platform.isMacOS"
             }
@@ -6402,9 +6192,8 @@
         {
           "step": "A→T1→DEP",
           "question": "（T1 必查）传递依赖里的原生插件有没有 ohos 实现？",
-          "answer": "缺：path_provider, sqflite",
+          "answer": "缺：sqflite",
           "reasons": [
-            "path_provider：pluginPlatforms 无 ohos，且图中无 pluginImplements=path_provider 的 ohos 子包",
             "sqflite：pluginPlatforms 无 ohos，且图中无 pluginImplements=sqflite 的 ohos 子包"
           ]
         }
@@ -6412,13 +6201,13 @@
       "actions": [
         {
           "op": "add-transitive-ohos-impl",
-          "target": "为传递依赖 path_provider, sqflite 补 ohos 实现（如 path_provider → path_provider_ohos）",
+          "target": "为传递依赖 sqflite 补 ohos 实现（如 path_provider → path_provider_ohos）",
           "note": "纯 Dart 聚合包自身无原生代码，但传递依赖是原生插件；缺 ohos 实现会在运行时 MissingPluginException 或静默挂起"
         }
       ],
       "gap": null,
       "blockers": [],
-      "summary": "T1 纯 Dart，但传递依赖 path_provider, sqflite 缺 ohos 实现，需补齐（否则运行时 MissingPluginException/挂起）"
+      "summary": "T1 纯 Dart，但传递依赖 sqflite 缺 ohos 实现，需补齐（否则运行时 MissingPluginException/挂起）"
     },
     {
       "package": "octo_image",
@@ -6465,17 +6254,16 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 3 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_cache_manager-3.4.1/lib/src/config/_config_io.dart:39 Platform.isAndroid",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_cache_manager-3.4.1/lib/src/config/_config_io.dart:39 Platform.isIOS",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_cache_manager-3.4.1/lib/src/config/_config_io.dart:39 Platform.isMacOS"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_cache_manager-3.4.1/lib/src/config/_config_io.dart:39 Platform.isAndroid",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_cache_manager-3.4.1/lib/src/config/_config_io.dart:39 Platform.isIOS",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_cache_manager-3.4.1/lib/src/config/_config_io.dart:39 Platform.isMacOS"
           ]
         },
         {
           "step": "A→T1→DEP",
           "question": "（T1 必查）传递依赖里的原生插件有没有 ohos 实现？",
-          "answer": "缺：path_provider, sqflite",
+          "answer": "缺：sqflite",
           "reasons": [
-            "path_provider：pluginPlatforms 无 ohos，且图中无 pluginImplements=path_provider 的 ohos 子包",
             "sqflite：pluginPlatforms 无 ohos，且图中无 pluginImplements=sqflite 的 ohos 子包"
           ]
         }
@@ -6486,17 +6274,17 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_cache_manager-3.4.1/lib/src/config/_config_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_cache_manager-3.4.1/lib/src/config/_config_io.dart",
               "line": 39,
               "kind": "Platform.isAndroid"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_cache_manager-3.4.1/lib/src/config/_config_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_cache_manager-3.4.1/lib/src/config/_config_io.dart",
               "line": 39,
               "kind": "Platform.isIOS"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_cache_manager-3.4.1/lib/src/config/_config_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_cache_manager-3.4.1/lib/src/config/_config_io.dart",
               "line": 39,
               "kind": "Platform.isMacOS"
             }
@@ -6506,13 +6294,13 @@
         },
         {
           "op": "add-transitive-ohos-impl",
-          "target": "为传递依赖 path_provider, sqflite 补 ohos 实现（如 path_provider → path_provider_ohos）",
+          "target": "为传递依赖 sqflite 补 ohos 实现（如 path_provider → path_provider_ohos）",
           "note": "纯 Dart 聚合包自身无原生代码，但传递依赖是原生插件；缺 ohos 实现会在运行时 MissingPluginException 或静默挂起"
         }
       ],
       "gap": null,
       "blockers": [],
-      "summary": "T1 纯 Dart，但传递依赖 path_provider, sqflite 缺 ohos 实现，需补齐（否则运行时 MissingPluginException/挂起）"
+      "summary": "T1 纯 Dart，但传递依赖 sqflite 缺 ohos 实现，需补齐（否则运行时 MissingPluginException/挂起）"
     },
     {
       "package": "sqflite",
@@ -6687,11 +6475,11 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 5 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/sqflite_common-2.5.4+5/lib/src/platform/platform_io.dart:15 Platform.isAndroid",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/sqflite_common-2.5.4+5/lib/src/platform/platform_io.dart:12 Platform.isIOS",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/sqflite_common-2.5.4+5/lib/src/platform/platform_io.dart:21 Platform.isMacOS",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/sqflite_common-2.5.4+5/lib/src/platform/platform_io.dart:9 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/sqflite_common-2.5.4+5/lib/src/platform/platform_io.dart:18 Platform.isLinux"
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/sqflite_common-2.5.4+5/lib/src/platform/platform_io.dart:15 Platform.isAndroid",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/sqflite_common-2.5.4+5/lib/src/platform/platform_io.dart:12 Platform.isIOS",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/sqflite_common-2.5.4+5/lib/src/platform/platform_io.dart:21 Platform.isMacOS",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/sqflite_common-2.5.4+5/lib/src/platform/platform_io.dart:9 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/sqflite_common-2.5.4+5/lib/src/platform/platform_io.dart:18 Platform.isLinux"
           ]
         }
       ],
@@ -6701,27 +6489,27 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/sqflite_common-2.5.4+5/lib/src/platform/platform_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/sqflite_common-2.5.4+5/lib/src/platform/platform_io.dart",
               "line": 15,
               "kind": "Platform.isAndroid"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/sqflite_common-2.5.4+5/lib/src/platform/platform_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/sqflite_common-2.5.4+5/lib/src/platform/platform_io.dart",
               "line": 12,
               "kind": "Platform.isIOS"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/sqflite_common-2.5.4+5/lib/src/platform/platform_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/sqflite_common-2.5.4+5/lib/src/platform/platform_io.dart",
               "line": 21,
               "kind": "Platform.isMacOS"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/sqflite_common-2.5.4+5/lib/src/platform/platform_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/sqflite_common-2.5.4+5/lib/src/platform/platform_io.dart",
               "line": 9,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/sqflite_common-2.5.4+5/lib/src/platform/platform_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/sqflite_common-2.5.4+5/lib/src/platform/platform_io.dart",
               "line": 18,
               "kind": "Platform.isLinux"
             }
@@ -7047,9 +6835,8 @@
         {
           "step": "A→T1→DEP",
           "question": "（T1 必查）传递依赖里的原生插件有没有 ohos 实现？",
-          "answer": "缺：path_provider, sqflite",
+          "answer": "缺：sqflite",
           "reasons": [
-            "path_provider：pluginPlatforms 无 ohos，且图中无 pluginImplements=path_provider 的 ohos 子包",
             "sqflite：pluginPlatforms 无 ohos，且图中无 pluginImplements=sqflite 的 ohos 子包"
           ]
         }
@@ -7057,13 +6844,13 @@
       "actions": [
         {
           "op": "add-transitive-ohos-impl",
-          "target": "为传递依赖 path_provider, sqflite 补 ohos 实现（如 path_provider → path_provider_ohos）",
+          "target": "为传递依赖 sqflite 补 ohos 实现（如 path_provider → path_provider_ohos）",
           "note": "纯 Dart 聚合包自身无原生代码，但传递依赖是原生插件；缺 ohos 实现会在运行时 MissingPluginException 或静默挂起"
         }
       ],
       "gap": null,
       "blockers": [],
-      "summary": "T1 纯 Dart，但传递依赖 path_provider, sqflite 缺 ohos 实现，需补齐（否则运行时 MissingPluginException/挂起）"
+      "summary": "T1 纯 Dart，但传递依赖 sqflite 缺 ohos 实现，需补齐（否则运行时 MissingPluginException/挂起）"
     },
     {
       "package": "cached_network_image_platform_interface",
@@ -7088,9 +6875,8 @@
         {
           "step": "A→T1→DEP",
           "question": "（T1 必查）传递依赖里的原生插件有没有 ohos 实现？",
-          "answer": "缺：path_provider, sqflite",
+          "answer": "缺：sqflite",
           "reasons": [
-            "path_provider：pluginPlatforms 无 ohos，且图中无 pluginImplements=path_provider 的 ohos 子包",
             "sqflite：pluginPlatforms 无 ohos，且图中无 pluginImplements=sqflite 的 ohos 子包"
           ]
         }
@@ -7098,13 +6884,13 @@
       "actions": [
         {
           "op": "add-transitive-ohos-impl",
-          "target": "为传递依赖 path_provider, sqflite 补 ohos 实现（如 path_provider → path_provider_ohos）",
+          "target": "为传递依赖 sqflite 补 ohos 实现（如 path_provider → path_provider_ohos）",
           "note": "纯 Dart 聚合包自身无原生代码，但传递依赖是原生插件；缺 ohos 实现会在运行时 MissingPluginException 或静默挂起"
         }
       ],
       "gap": null,
       "blockers": [],
-      "summary": "T1 纯 Dart，但传递依赖 path_provider, sqflite 缺 ohos 实现，需补齐（否则运行时 MissingPluginException/挂起）"
+      "summary": "T1 纯 Dart，但传递依赖 sqflite 缺 ohos 实现，需补齐（否则运行时 MissingPluginException/挂起）"
     },
     {
       "package": "flutter_inappwebview",
@@ -9019,12 +8805,12 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 6 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart:16 defaultTargetPlatform ==",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart:19 defaultTargetPlatform ==",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart:22 defaultTargetPlatform ==",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart:25 defaultTargetPlatform ==",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart:28 defaultTargetPlatform ==",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart:31 defaultTargetPlatform =="
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart:16 defaultTargetPlatform ==",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart:19 defaultTargetPlatform ==",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart:22 defaultTargetPlatform ==",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart:25 defaultTargetPlatform ==",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart:28 defaultTargetPlatform ==",
+            "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart:31 defaultTargetPlatform =="
           ]
         }
       ],
@@ -9034,32 +8820,32 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart",
               "line": 16,
               "kind": "defaultTargetPlatform =="
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart",
               "line": 19,
               "kind": "defaultTargetPlatform =="
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart",
               "line": 22,
               "kind": "defaultTargetPlatform =="
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart",
               "line": 25,
               "kind": "defaultTargetPlatform =="
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart",
               "line": 28,
               "kind": "defaultTargetPlatform =="
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart",
+              "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_inappwebview_platform_interface-1.3.0+1/lib/src/util.dart",
               "line": 31,
               "kind": "defaultTargetPlatform =="
             }
@@ -9265,6 +9051,55 @@
           "note": null
         },
         {
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "url_launcher_ohos@6.3.0（same-generation-preferred）",
+          "reasons": [
+            "主包 url_launcher@6.3.2 的 major=6",
+            "url_launcher_harmonyos@6.3.3：major≠6，排在同代候选之后"
+          ],
+          "evidence": {
+            "mainVersion": "6.3.2",
+            "mainMajor": 6,
+            "picked": "url_launcher_ohos",
+            "pickedVersion": "6.3.0",
+            "reason": "same-generation-preferred",
+            "considered": [
+              {
+                "name": "fluttertpc_url_launcher",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "url_launcher_ohos",
+                "version": "6.3.0",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "url_launcher_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "url_launcher_harmonyos",
+                "version": "6.3.3",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "url_launcher_harmonyos@6.3.3：major≠6，排在同代候选之后"
+            ]
+          }
+        },
+        {
           "step": "B→T0",
           "question": "T0 的哪种形态？",
           "answer": "unintegrated-union",
@@ -9407,7 +9242,7 @@
       "package": "flutter_html_iframe",
       "version": "3.0.0",
       "type": "T1",
-      "typeLabel": "纯 Dart · 需补齐传递依赖（缺 ohos 实现）",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
       "confidence": "high",
       "decidedBy": "three-site-check",
       "chain": [
@@ -9422,26 +9257,12 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "无",
           "reasons": []
-        },
-        {
-          "step": "A→T1→DEP",
-          "question": "（T1 必查）传递依赖里的原生插件有没有 ohos 实现？",
-          "answer": "缺：webview_flutter",
-          "reasons": [
-            "webview_flutter：pluginPlatforms 无 ohos，且图中无 pluginImplements=webview_flutter 的 ohos 子包"
-          ]
         }
       ],
-      "actions": [
-        {
-          "op": "add-transitive-ohos-impl",
-          "target": "为传递依赖 webview_flutter 补 ohos 实现（如 path_provider → path_provider_ohos）",
-          "note": "纯 Dart 聚合包自身无原生代码，但传递依赖是原生插件；缺 ohos 实现会在运行时 MissingPluginException 或静默挂起"
-        }
-      ],
+      "actions": [],
       "gap": null,
       "blockers": [],
-      "summary": "T1 纯 Dart，但传递依赖 webview_flutter 缺 ohos 实现，需补齐（否则运行时 MissingPluginException/挂起）"
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
     },
     {
       "package": "webview_flutter",
@@ -9489,16 +9310,52 @@
           "note": null
         },
         {
-          "step": "B→VER",
-          "question": "适配包版本号能证明能力面覆盖吗？",
-          "answer": "不能（版本号无判别力，需适配面审计）",
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "webview_flutter_harmonyos@4.14.1（same-generation-preferred）",
           "reasons": [
-            "适配包 3.15.0 与主包 4.10.0 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。"
+            "主包 webview_flutter@4.10.0 的 major=4",
+            "webview_flutter_ohos@3.15.0：major≠4，排在同代候选之后"
           ],
           "evidence": {
             "mainVersion": "4.10.0",
-            "candidateVersion": "3.15.0",
-            "reason": "version-series-incomparable"
+            "mainMajor": 4,
+            "picked": "webview_flutter_harmonyos",
+            "pickedVersion": "4.14.1",
+            "reason": "same-generation-preferred",
+            "considered": [
+              {
+                "name": "fluttertpc_webview_flutter",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "webview_flutter_ohos",
+                "version": "3.15.0",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "webview_flutter_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "webview_flutter_harmonyos",
+                "version": "4.14.1",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "webview_flutter_ohos@3.15.0：major≠4，排在同代候选之后"
+            ]
           }
         },
         {
@@ -9508,7 +9365,7 @@
           "reasons": [
             "主包 webview_flutter 的 platforms 只有 android/ios/macos，**没有 ohos**",
             "主包是联邦插件（android/ios 委派给 android/ios/macos），自身无原生目录",
-            "存在独立适配包 webview_flutter_ohos@3.15.0，但主包没声明它 → 未整合式",
+            "存在独立适配包 webview_flutter_harmonyos@4.14.1，但主包没声明它 → 未整合式",
             "宿主 pubspec 追加适配包依赖即可：适配包自己的 platforms.ohos（dartPluginClass/pluginClass）会进入 GeneratedPluginRegistrant，Dart 侧平台实例由注册器设置；不要改 pub-cache 里的主包"
           ],
           "evidence": {
@@ -9524,8 +9381,8 @@
               "ohos": null
             },
             "candidatePackage": {
-              "name": "webview_flutter_ohos",
-              "version": "3.15.0",
+              "name": "webview_flutter_harmonyos",
+              "version": "4.14.1",
               "hasOhosPlatform": true
             }
           }
@@ -9534,19 +9391,15 @@
       "actions": [
         {
           "op": "patch-main-pubspec",
-          "dependency": "webview_flutter_ohos",
-          "version": "3.15.0",
-          "note": "宿主 pubspec 追加依赖 webview_flutter_ohos: 3.15.0；不要改 pub-cache 里的主包。适配包的 platforms.ohos（dartPluginClass/pluginClass）会进入生成注册项，Dart 侧平台实例由注册器设置。\n⚠️ 适配包 3.15.0 与主包 4.10.0 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。",
-          "nextStep": "跑 node scripts/audit_adapter_surface.mjs --project <工程根>；若判 surface-gap/install-blocked，再换对齐源或按 T2 自建实现"
+          "dependency": "webview_flutter_harmonyos",
+          "version": "4.14.1",
+          "note": "宿主 pubspec 追加依赖 webview_flutter_harmonyos: 4.14.1；不要改 pub-cache 里的主包。适配包的 platforms.ohos（dartPluginClass/pluginClass）会进入生成注册项，Dart 侧平台实例由注册器设置。",
+          "nextStep": null
         }
       ],
-      "gap": {
-        "kind": "adapter-surface-unverified",
-        "capability": "webview_flutter 4.10.0 暴露的完整 platform_interface 面",
-        "note": "适配包 3.15.0 与主包 4.10.0 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。"
-      },
+      "gap": null,
       "blockers": [],
-      "summary": "T0 引入适配包（webview_flutter_ohos@3.15.0）· unintegrated-union · ⚠️ 适配面待审计（版本号不作结论）"
+      "summary": "T0 引入适配包（webview_flutter_harmonyos@4.14.1）· unintegrated-union"
     },
     {
       "package": "webview_flutter_wkwebview",
@@ -9581,7 +9434,7 @@
     },
     {
       "package": "webview_flutter_platform_interface",
-      "version": "2.10.0",
+      "version": "2.15.1",
       "type": "T1",
       "typeLabel": "纯 Dart · 不需鸿蒙化",
       "confidence": "high",
@@ -10158,6 +10011,55 @@
           "note": null
         },
         {
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "package_info_plus_ohos@0.0.7（first-usable-by-search-order）",
+          "reasons": [
+            "主包 package_info_plus@9.0.0 的 major=9",
+            "package_info_plus_harmonyos@10.2.2：major≠9，排在同代候选之后"
+          ],
+          "evidence": {
+            "mainVersion": "9.0.0",
+            "mainMajor": 9,
+            "picked": "package_info_plus_ohos",
+            "pickedVersion": "0.0.7",
+            "reason": "first-usable-by-search-order",
+            "considered": [
+              {
+                "name": "fluttertpc_package_info_plus",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "package_info_plus_ohos",
+                "version": "0.0.7",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "package_info_plus_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "package_info_plus_harmonyos",
+                "version": "10.2.2",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "package_info_plus_harmonyos@10.2.2：major≠9，排在同代候选之后"
+            ]
+          }
+        },
+        {
           "step": "B→VER",
           "question": "适配包版本号能证明能力面覆盖吗？",
           "answer": "不能（版本号无判别力，需适配面审计）",
@@ -10243,6 +10145,156 @@
       "gap": null,
       "blockers": [],
       "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）"
+    },
+    {
+      "package": "video_player_harmonyos",
+      "version": "2.14.1",
+      "type": "T0",
+      "typeLabel": "鸿蒙适配实现包（video_player 的 ohos 实现）",
+      "confidence": "high",
+      "decidedBy": "ohos-adapter-package",
+      "chain": [
+        {
+          "step": "PRE0.4",
+          "question": "这是某个主包的鸿蒙适配实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "适配包 video_player_harmonyos 自身 platforms 含 ohos",
+            "父包 video_player 存在于依赖图且自身不含 ohos（证据：plugin-implements）",
+            "它正是鸿蒙侧要集成的实现包：按 T0 接入，但必须审计它是否覆盖主包当前版本的全部接口面"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "none",
+          "note": "保留 video_player_harmonyos 依赖；随后跑 scripts/audit_adapter_surface.mjs 校验接口覆盖，不要因包名/版本号落后就跳过"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T0 鸿蒙适配实现包 video_player_harmonyos（父包 video_player）"
+    },
+    {
+      "package": "url_launcher_ohos",
+      "version": "6.3.0",
+      "type": "T0",
+      "typeLabel": "鸿蒙适配实现包（url_launcher 的 ohos 实现）",
+      "confidence": "high",
+      "decidedBy": "ohos-adapter-package",
+      "chain": [
+        {
+          "step": "PRE0.4",
+          "question": "这是某个主包的鸿蒙适配实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "适配包 url_launcher_ohos 自身 platforms 含 ohos",
+            "父包 url_launcher 存在于依赖图且自身不含 ohos（证据：plugin-implements）",
+            "它正是鸿蒙侧要集成的实现包：按 T0 接入，但必须审计它是否覆盖主包当前版本的全部接口面"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "none",
+          "note": "保留 url_launcher_ohos 依赖；随后跑 scripts/audit_adapter_surface.mjs 校验接口覆盖，不要因包名/版本号落后就跳过"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T0 鸿蒙适配实现包 url_launcher_ohos（父包 url_launcher）"
+    },
+    {
+      "package": "webview_flutter_harmonyos",
+      "version": "4.14.1",
+      "type": "T0",
+      "typeLabel": "鸿蒙适配实现包（webview_flutter 的 ohos 实现）",
+      "confidence": "high",
+      "decidedBy": "ohos-adapter-package",
+      "chain": [
+        {
+          "step": "PRE0.4",
+          "question": "这是某个主包的鸿蒙适配实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "适配包 webview_flutter_harmonyos 自身 platforms 含 ohos",
+            "父包 webview_flutter 存在于依赖图且自身不含 ohos（证据：plugin-implements）",
+            "它正是鸿蒙侧要集成的实现包：按 T0 接入，但必须审计它是否覆盖主包当前版本的全部接口面"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "none",
+          "note": "保留 webview_flutter_harmonyos 依赖；随后跑 scripts/audit_adapter_surface.mjs 校验接口覆盖，不要因包名/版本号落后就跳过"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T0 鸿蒙适配实现包 webview_flutter_harmonyos（父包 webview_flutter）"
+    },
+    {
+      "package": "package_info_plus_ohos",
+      "version": "0.0.7",
+      "type": "T0",
+      "typeLabel": "鸿蒙适配实现包（package_info_plus 的 ohos 实现）",
+      "confidence": "high",
+      "decidedBy": "ohos-adapter-package",
+      "chain": [
+        {
+          "step": "PRE0.4",
+          "question": "这是某个主包的鸿蒙适配实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "适配包 package_info_plus_ohos 自身 platforms 含 ohos",
+            "父包 package_info_plus 存在于依赖图且自身不含 ohos（证据：name-sibling-parent-without-ohos）",
+            "它正是鸿蒙侧要集成的实现包：按 T0 接入，但必须审计它是否覆盖主包当前版本的全部接口面"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "none",
+          "note": "保留 package_info_plus_ohos 依赖；随后跑 scripts/audit_adapter_surface.mjs 校验接口覆盖，不要因包名/版本号落后就跳过"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T0 鸿蒙适配实现包 package_info_plus_ohos（父包 package_info_plus）"
+    },
+    {
+      "package": "path_provider_harmonyos",
+      "version": "2.1.6",
+      "type": "T0",
+      "typeLabel": "鸿蒙适配实现包（path_provider 的 ohos 实现）",
+      "confidence": "high",
+      "decidedBy": "ohos-adapter-package",
+      "chain": [
+        {
+          "step": "PRE0.4",
+          "question": "这是某个主包的鸿蒙适配实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "适配包 path_provider_harmonyos 自身 platforms 含 ohos",
+            "父包 path_provider 存在于依赖图且自身不含 ohos（证据：plugin-implements）",
+            "它正是鸿蒙侧要集成的实现包：按 T0 接入，但必须审计它是否覆盖主包当前版本的全部接口面"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "none",
+          "note": "保留 path_provider_harmonyos 依赖；随后跑 scripts/audit_adapter_surface.mjs 校验接口覆盖，不要因包名/版本号落后就跳过"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T0 鸿蒙适配实现包 path_provider_harmonyos（父包 path_provider）"
     }
   ]
 }

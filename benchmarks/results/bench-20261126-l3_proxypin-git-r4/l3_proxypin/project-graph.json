@@ -1,10 +1,10 @@
 {
   "schema": "flutter-ohos-expert/project-graph@1",
   "ok": true,
-  "generatedAt": "2026-11-25T18:51:07.131Z",
+  "generatedAt": "2026-11-26T12:13:22.765Z",
   "project": {
-    "dir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_proxypin",
-    "appDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_proxypin",
+    "dir": "/storage/Users/currentUser/.cache/foh-bench/l3_proxypin",
+    "appDir": "/storage/Users/currentUser/.cache/foh-bench/l3_proxypin",
     "layout": "plain",
     "name": "proxypin",
     "version": "1.4.0+41",
@@ -29,10 +29,10 @@
     "emulatorNote": null
   },
   "flutter": {
-    "path": null,
-    "frameworkVersion": null,
-    "dartSdkVersion": null,
-    "doctorGateOpen": null
+    "path": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter",
+    "frameworkVersion": "3.50.0+ohos-1.3.2",
+    "dartSdkVersion": "3.14.0",
+    "doctorGateOpen": true
   },
   "scale": {
     "dart_loc": 98441,
@@ -48,9 +48,9 @@
     "evidence": "解析到 164 个包",
     "exitCode": null,
     "executedCommand": null,
-    "executedIn": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_proxypin",
+    "executedIn": "/storage/Users/currentUser/.cache/foh-bench/l3_proxypin",
     "packageConfigUsed": [
-      "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_proxypin/.dart_tool/package_config.json"
+      "/storage/Users/currentUser/.cache/foh-bench/l3_proxypin/.dart_tool/package_config.json"
     ]
   },
   "packages": [
@@ -60,7 +60,7 @@
       "source": "root",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_proxypin",
+      "srcDir": "/storage/Users/currentUser/.cache/foh-bench/l3_proxypin",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -3344,6 +3344,10 @@
       "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/window_manager-0.5.2",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
+        "ohos": {
+          "package": "com.leanflutter.window_manager",
+          "pluginClass": "WindowManagerPlugin"
+        },
         "linux": {
           "pluginClass": "WindowManagerPlugin"
         },
@@ -3359,7 +3363,7 @@
       "dirs": {
         "android": false,
         "ios": false,
-        "ohos": false
+        "ohos": true
       },
       "evidenceIncomplete": false,
       "evidenceNote": null
@@ -4767,7 +4771,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/archive-4.7.1/lib/src/io/_entry_writer.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/archive-4.7.1/lib/src/io/_entry_writer.dart",
       "line": 197,
       "text": "return Platform.isWindows ? text.replaceAll('/', r'\\') : text;",
       "inLocalDep": true,
@@ -4775,7 +4779,7 @@
     },
     {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/archive-4.7.1/lib/src/io/posix_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/archive-4.7.1/lib/src/io/posix_io.dart",
       "line": 7,
       "text": "return (Platform.isMacOS || Platform.isLinux || Platform.isAndroid) &&",
       "inLocalDep": true,
@@ -4783,7 +4787,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/archive-4.7.1/lib/src/io/posix_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/archive-4.7.1/lib/src/io/posix_io.dart",
       "line": 7,
       "text": "return (Platform.isMacOS || Platform.isLinux || Platform.isAndroid) &&",
       "inLocalDep": true,
@@ -4791,7 +4795,7 @@
     },
     {
       "kind": "Platform.isLinux",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/archive-4.7.1/lib/src/io/posix_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/archive-4.7.1/lib/src/io/posix_io.dart",
       "line": 7,
       "text": "return (Platform.isMacOS || Platform.isLinux || Platform.isAndroid) &&",
       "inLocalDep": true,
@@ -4799,7 +4803,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/libc.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/libc.dart",
       "line": 20,
       "text": "if (Platform.isMacOS) {",
       "inLocalDep": true,
@@ -4807,7 +4811,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/libc.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/libc.dart",
       "line": 23,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -4815,7 +4819,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/pwd.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/pwd.dart",
       "line": 202,
       "text": "if (Platform.isMacOS) {",
       "inLocalDep": true,
@@ -4823,7 +4827,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/stat/stat.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/stat/stat.dart",
       "line": 20,
       "text": "stat = Platform.isMacOS ? macLStat(pathToFile) : linuxLStat(pathToFile);",
       "inLocalDep": true,
@@ -4831,7 +4835,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/stat/stat.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/stat/stat.dart",
       "line": 31,
       "text": "stat = Platform.isMacOS ? macStat(pathToFile) : linuxStat(pathToFile);",
       "inLocalDep": true,
@@ -4839,7 +4843,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/uname/uname.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/uname/uname.dart",
       "line": 30,
       "text": "Utsname uname() => Platform.isMacOS ? _unameBsd() : _unameGnu();",
       "inLocalDep": true,
@@ -4847,7 +4851,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/unistd/errno.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/unistd/errno.dart",
       "line": 293,
       "text": "final _name = Platform.isMacOS ? '__error' : '__errno_location';",
       "inLocalDep": true,
@@ -4855,7 +4859,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/unistd/unistd_constants_types.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/unistd/unistd_constants_types.dart",
       "line": 137,
       "text": "int get _number => Platform.isMacOS ? _macOSNumber : _linuxNumber;",
       "inLocalDep": true,
@@ -4863,7 +4867,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
       "line": 63,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -4871,7 +4875,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
       "line": 81,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -4879,7 +4883,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
       "line": 117,
       "text": "Platform.isWindows ? winCoTaskMemFreePointer : posixFreePointer;",
       "inLocalDep": true,
@@ -4887,7 +4891,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
       "line": 163,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -4895,7 +4899,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
       "line": 171,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -4903,7 +4907,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
       "line": 184,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -4911,7 +4915,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
       "line": 220,
       "text": "Platform.isWindows ? winCoTaskMemFreePointer : posixFreePointer;",
       "inLocalDep": true,
@@ -4919,7 +4923,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_rust_bridge-2.12.0/lib/src/cli/build_web/executor.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_rust_bridge-2.12.0/lib/src/cli/build_web/executor.dart",
       "line": 81,
       "text": "final _commandWhich = Platform.isWindows ? 'where.exe' : 'which';",
       "inLocalDep": true,
@@ -4927,7 +4931,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_rust_bridge-2.12.0/lib/src/consts.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_rust_bridge-2.12.0/lib/src/consts.dart",
       "line": 3,
       "text": "const bool kIsWeb = identical(0, 0.0);",
       "inLocalDep": true,
@@ -4935,7 +4939,7 @@
     },
     {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_rust_bridge-2.12.0/lib/src/loader/_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_rust_bridge-2.12.0/lib/src/loader/_io.dart",
       "line": 55,
       "text": "if (Platform.isAndroid) {",
       "inLocalDep": true,
@@ -4943,7 +4947,7 @@
     },
     {
       "kind": "Platform.isIOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_rust_bridge-2.12.0/lib/src/loader/_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_rust_bridge-2.12.0/lib/src/loader/_io.dart",
       "line": 65,
       "text": "if (Platform.isIOS || Platform.isMacOS) {",
       "inLocalDep": true,
@@ -4951,7 +4955,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_rust_bridge-2.12.0/lib/src/loader/_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_rust_bridge-2.12.0/lib/src/loader/_io.dart",
       "line": 65,
       "text": "if (Platform.isIOS || Platform.isMacOS) {",
       "inLocalDep": true,
@@ -4959,7 +4963,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_rust_bridge-2.12.0/lib/src/loader/_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_rust_bridge-2.12.0/lib/src/loader/_io.dart",
       "line": 59,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -4967,7 +4971,7 @@
     },
     {
       "kind": "Platform.isLinux",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_rust_bridge-2.12.0/lib/src/loader/_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_rust_bridge-2.12.0/lib/src/loader/_io.dart",
       "line": 77,
       "text": "if (Platform.isLinux) {",
       "inLocalDep": true,
@@ -4975,7 +4979,7 @@
     },
     {
       "kind": "Platform.operatingSystem",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_rust_bridge-2.12.0/lib/src/loader/_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_rust_bridge-2.12.0/lib/src/loader/_io.dart",
       "line": 85,
       "text": "'loadExternalLibrary failed: Unknown platform=${Platform.operatingSystem}');",
       "inLocalDep": true,
@@ -4983,7 +4987,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_rust_bridge-2.12.0/lib/src/manual_impl/_common.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_rust_bridge-2.12.0/lib/src/manual_impl/_common.dart",
       "line": 15,
       "text": "if (kIsWeb) {",
       "inLocalDep": true,
@@ -4991,7 +4995,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_rust_bridge-2.12.0/lib/src/manual_impl/_common.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_rust_bridge-2.12.0/lib/src/manual_impl/_common.dart",
       "line": 23,
       "text": "if (kIsWeb) {",
       "inLocalDep": true,
@@ -4999,7 +5003,7 @@
     },
     {
       "kind": "defaultTargetPlatform ==",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/url_launcher-6.3.3/lib/src/legacy_api.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/url_launcher-6.3.3/lib/src/legacy_api.dart",
       "line": 92,
       "text": "statusBarBrightness != null && defaultTargetPlatform == TargetPlatform.iOS",
       "inLocalDep": true,
@@ -5007,7 +5011,7 @@
     },
     {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard-1.5.6/lib/src/platform_manager.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard-1.5.6/lib/src/platform_manager.dart",
       "line": 19,
       "text": "return Platform.isAndroid;",
       "inLocalDep": true,
@@ -5015,7 +5019,7 @@
     },
     {
       "kind": "Platform.isIOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard-1.5.6/lib/src/platform_manager.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard-1.5.6/lib/src/platform_manager.dart",
       "line": 26,
       "text": "return Platform.isIOS;",
       "inLocalDep": true,
@@ -5023,7 +5027,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard-1.5.6/lib/src/platform_manager.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard-1.5.6/lib/src/platform_manager.dart",
       "line": 12,
       "text": "return Platform.isMacOS;",
       "inLocalDep": true,
@@ -5031,7 +5035,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard-1.5.6/lib/src/platform_manager.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard-1.5.6/lib/src/platform_manager.dart",
       "line": 40,
       "text": "return Platform.isWindows;",
       "inLocalDep": true,
@@ -5039,7 +5043,7 @@
     },
     {
       "kind": "Platform.isLinux",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard-1.5.6/lib/src/platform_manager.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard-1.5.6/lib/src/platform_manager.dart",
       "line": 51,
       "text": "return Platform.isLinux;",
       "inLocalDep": true,
@@ -5047,7 +5051,7 @@
     },
     {
       "kind": "Platform.isFuchsia",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard-1.5.6/lib/src/platform_manager.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard-1.5.6/lib/src/platform_manager.dart",
       "line": 33,
       "text": "return Platform.isFuchsia;",
       "inLocalDep": true,
@@ -5055,7 +5059,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard-1.5.6/lib/src/platform_manager.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard-1.5.6/lib/src/platform_manager.dart",
       "line": 6,
       "text": "bool get isWeb => kIsWeb;",
       "inLocalDep": true,
@@ -5063,7 +5067,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard_windows-1.5.6/lib/zstandard_windows.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard_windows-1.5.6/lib/zstandard_windows.dart",
       "line": 16,
       "text": "if (Platform.isWindows) return DynamicLibrary.open('$_libName.dll');",
       "inLocalDep": true,
@@ -5071,7 +5075,7 @@
     },
     {
       "kind": "Platform.operatingSystem",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard_windows-1.5.6/lib/zstandard_windows.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard_windows-1.5.6/lib/zstandard_windows.dart",
       "line": 17,
       "text": "throw UnsupportedError('Platform not supported: ${Platform.operatingSystem}');",
       "inLocalDep": true,
@@ -5079,7 +5083,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard_macos-1.5.6/lib/zstandard_macos.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard_macos-1.5.6/lib/zstandard_macos.dart",
       "line": 16,
       "text": "if (!Platform.isMacOS) {",
       "inLocalDep": true,
@@ -5087,7 +5091,7 @@
     },
     {
       "kind": "Platform.operatingSystem",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard_macos-1.5.6/lib/zstandard_macos.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard_macos-1.5.6/lib/zstandard_macos.dart",
       "line": 18,
       "text": "'Platform not supported: ${Platform.operatingSystem}',",
       "inLocalDep": true,
@@ -5095,7 +5099,7 @@
     },
     {
       "kind": "Platform.isLinux",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard_linux-1.5.6/lib/zstandard_linux.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard_linux-1.5.6/lib/zstandard_linux.dart",
       "line": 16,
       "text": "if (Platform.isLinux) return DynamicLibrary.open('lib$_libName.so');",
       "inLocalDep": true,
@@ -5103,7 +5107,7 @@
     },
     {
       "kind": "Platform.operatingSystem",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard_linux-1.5.6/lib/zstandard_linux.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/zstandard_linux-1.5.6/lib/zstandard_linux.dart",
       "line": 17,
       "text": "throw UnsupportedError('Platform not supported: ${Platform.operatingSystem}');",
       "inLocalDep": true,
@@ -5111,7 +5115,7 @@
     },
     {
       "kind": "TargetPlatform.xxx",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_navigation/src/bottomsheet/bottomsheet.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_navigation/src/bottomsheet/bottomsheet.dart",
       "line": 133,
       "text": "if ((Theme.of(context).platform == TargetPlatform.android) ||",
       "inLocalDep": true,
@@ -5119,7 +5123,7 @@
     },
     {
       "kind": "TargetPlatform.xxx",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_navigation/src/bottomsheet/bottomsheet.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_navigation/src/bottomsheet/bottomsheet.dart",
       "line": 134,
       "text": "(Theme.of(context).platform == TargetPlatform.fuchsia)) {",
       "inLocalDep": true,
@@ -5127,7 +5131,7 @@
     },
     {
       "kind": "TargetPlatform.xxx",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_navigation/src/bottomsheet/bottomsheet.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_navigation/src/bottomsheet/bottomsheet.dart",
       "line": 236,
       "text": "if ((Theme.of(context).platform == TargetPlatform.android) ||",
       "inLocalDep": true,
@@ -5135,7 +5139,7 @@
     },
     {
       "kind": "TargetPlatform.xxx",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_navigation/src/bottomsheet/bottomsheet.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_navigation/src/bottomsheet/bottomsheet.dart",
       "line": 237,
       "text": "(Theme.of(context).platform == TargetPlatform.fuchsia)) {",
       "inLocalDep": true,
@@ -5143,7 +5147,7 @@
     },
     {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_utils/src/platform/platform_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_utils/src/platform/platform_io.dart",
       "line": 13,
       "text": "static bool get isAndroid => Platform.isAndroid;",
       "inLocalDep": true,
@@ -5151,7 +5155,7 @@
     },
     {
       "kind": "Platform.isIOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_utils/src/platform/platform_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_utils/src/platform/platform_io.dart",
       "line": 15,
       "text": "static bool get isIOS => Platform.isIOS;",
       "inLocalDep": true,
@@ -5159,7 +5163,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_utils/src/platform/platform_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_utils/src/platform/platform_io.dart",
       "line": 7,
       "text": "static bool get isMacOS => Platform.isMacOS;",
       "inLocalDep": true,
@@ -5167,7 +5171,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_utils/src/platform/platform_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_utils/src/platform/platform_io.dart",
       "line": 20,
       "text": "Platform.isMacOS || Platform.isWindows || Platform.isLinux;",
       "inLocalDep": true,
@@ -5175,7 +5179,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_utils/src/platform/platform_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_utils/src/platform/platform_io.dart",
       "line": 9,
       "text": "static bool get isWindows => Platform.isWindows;",
       "inLocalDep": true,
@@ -5183,7 +5187,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_utils/src/platform/platform_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_utils/src/platform/platform_io.dart",
       "line": 20,
       "text": "Platform.isMacOS || Platform.isWindows || Platform.isLinux;",
       "inLocalDep": true,
@@ -5191,7 +5195,7 @@
     },
     {
       "kind": "Platform.isLinux",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_utils/src/platform/platform_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_utils/src/platform/platform_io.dart",
       "line": 11,
       "text": "static bool get isLinux => Platform.isLinux;",
       "inLocalDep": true,
@@ -5199,7 +5203,7 @@
     },
     {
       "kind": "Platform.isLinux",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_utils/src/platform/platform_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_utils/src/platform/platform_io.dart",
       "line": 20,
       "text": "Platform.isMacOS || Platform.isWindows || Platform.isLinux;",
       "inLocalDep": true,
@@ -5207,7 +5211,7 @@
     },
     {
       "kind": "Platform.isFuchsia",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_utils/src/platform/platform_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/get-4.7.3/lib/get_utils/src/platform/platform_io.dart",
       "line": 17,
       "text": "static bool get isFuchsia => Platform.isFuchsia;",
       "inLocalDep": true,
@@ -5215,7 +5219,7 @@
     },
     {
       "kind": "Platform.operatingSystem",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/platform-3.2.0/lib/src/platform_specific/io_native_platform.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/platform-3.2.0/lib/src/platform_specific/io_native_platform.dart",
       "line": 20,
       "text": "env.operatingSystem ?? io.Platform.operatingSystem;",
       "inLocalDep": true,
@@ -5223,7 +5227,7 @@
     },
     {
       "kind": "Platform.operatingSystem",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/file-7.0.1/lib/src/interface/error_codes_dart_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/file-7.0.1/lib/src/interface/error_codes_dart_io.dart",
       "line": 10,
       "text": "final String operatingSystem = Platform.operatingSystem;",
       "inLocalDep": true,
@@ -5231,7 +5235,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/messages.g.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/messages.g.dart",
       "line": 12,
       "text": "import 'package:flutter/foundation.dart' show kIsWeb;",
       "inLocalDep": true,
@@ -5239,7 +5243,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/messages.g.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/messages.g.dart",
       "line": 227,
       "text": "if (kIsWeb) {",
       "inLocalDep": true,
@@ -5247,7 +5251,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/messages.g.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/messages.g.dart",
       "line": 416,
       "text": "if (kIsWeb) {",
       "inLocalDep": true,
@@ -5255,7 +5259,7 @@
     },
     {
       "kind": "Platform.isIOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/messages.native_interop.g.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/messages.native_interop.g.dart",
       "line": 349,
       "text": "if (Platform.isIOS || Platform.isMacOS) {",
       "inLocalDep": true,
@@ -5263,7 +5267,7 @@
     },
     {
       "kind": "Platform.isIOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/messages.native_interop.g.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/messages.native_interop.g.dart",
       "line": 478,
       "text": "if (Platform.isIOS || Platform.isMacOS) {",
       "inLocalDep": true,
@@ -5271,7 +5275,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/messages.native_interop.g.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/messages.native_interop.g.dart",
       "line": 349,
       "text": "if (Platform.isIOS || Platform.isMacOS) {",
       "inLocalDep": true,
@@ -5279,7 +5283,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/messages.native_interop.g.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/messages.native_interop.g.dart",
       "line": 478,
       "text": "if (Platform.isIOS || Platform.isMacOS) {",
       "inLocalDep": true,
@@ -5287,7 +5291,7 @@
     },
     {
       "kind": "Platform.isIOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/shared_preferences_async_foundation_options.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/shared_preferences_async_foundation_options.dart",
       "line": 17,
       "text": "if (!kIsWeb && Platform.isIOS && !(suiteName?.startsWith('group.') ?? true)) {",
       "inLocalDep": true,
@@ -5295,7 +5299,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/shared_preferences_async_foundation_options.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/shared_preferences_async_foundation_options.dart",
       "line": 17,
       "text": "if (!kIsWeb && Platform.isIOS && !(suiteName?.startsWith('group.') ?? true)) {",
       "inLocalDep": true,
@@ -5303,7 +5307,7 @@
     },
     {
       "kind": "Platform.isIOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/objective_c-9.6.4/lib/src/os_version.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/objective_c-9.6.4/lib/src/os_version.dart",
       "line": 26,
       "text": "if (Platform.isIOS) return _checkOSVersionImpl(iOS);",
       "inLocalDep": true,
@@ -5311,7 +5315,7 @@
     },
     {
       "kind": "Platform.isIOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/objective_c-9.6.4/lib/src/os_version.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/objective_c-9.6.4/lib/src/os_version.dart",
       "line": 53,
       "text": "if (Platform.isIOS) _checkOsVersionInternalImpl(apiName, 'iOS', iOS);",
       "inLocalDep": true,
@@ -5319,7 +5323,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/objective_c-9.6.4/lib/src/os_version.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/objective_c-9.6.4/lib/src/os_version.dart",
       "line": 27,
       "text": "if (Platform.isMacOS) return _checkOSVersionImpl(macOS);",
       "inLocalDep": true,
@@ -5327,7 +5331,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/objective_c-9.6.4/lib/src/os_version.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/objective_c-9.6.4/lib/src/os_version.dart",
       "line": 54,
       "text": "if (Platform.isMacOS) _checkOsVersionInternalImpl(apiName, 'macOS', macOS);",
       "inLocalDep": true,
@@ -5335,7 +5339,7 @@
     },
     {
       "kind": "Platform.operatingSystem",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/code_assets-2.2.0/lib/src/code_assets/os.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/code_assets-2.2.0/lib/src/code_assets/os.dart",
       "line": 65,
       "text": "static final OS current = OS.fromString(Platform.operatingSystem);",
       "inLocalDep": true,
@@ -5343,7 +5347,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/jni_util-1.0.0/lib/src/jdk_util.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/jni_util-1.0.0/lib/src/jdk_util.dart",
       "line": 49,
       "text": "final pathSeparator = Platform.isWindows ? ';' : ':';",
       "inLocalDep": true,
@@ -5351,7 +5355,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi_leak_tracker-0.1.2/lib/src/allocator.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi_leak_tracker-0.1.2/lib/src/allocator.dart",
       "line": 117,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -5359,7 +5363,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi_leak_tracker-0.1.2/lib/src/allocator.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi_leak_tracker-0.1.2/lib/src/allocator.dart",
       "line": 155,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -5367,7 +5371,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi_leak_tracker-0.1.2/lib/src/allocator.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi_leak_tracker-0.1.2/lib/src/allocator.dart",
       "line": 164,
       "text": "Platform.isWindows ? coTaskMemFreeAddress : posixFreeAddress;",
       "inLocalDep": true,
@@ -5375,7 +5379,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi_leak_tracker-0.1.2/lib/src/allocator.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi_leak_tracker-0.1.2/lib/src/allocator.dart",
       "line": 183,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -5383,7 +5387,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi_leak_tracker-0.1.2/lib/src/allocator.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi_leak_tracker-0.1.2/lib/src/allocator.dart",
       "line": 219,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -5391,7 +5395,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi_leak_tracker-0.1.2/lib/src/allocator.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi_leak_tracker-0.1.2/lib/src/allocator.dart",
       "line": 228,
       "text": "Platform.isWindows ? coTaskMemFreeAddress : posixFreeAddress;",
       "inLocalDep": true,
@@ -5399,7 +5403,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi_leak_tracker-0.1.2/lib/src/allocator.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/ffi_leak_tracker-0.1.2/lib/src/allocator.dart",
       "line": 239,
       "text": "Platform.isWindows ? coTaskMemFreeAddress : posixFreeAddress;",
       "inLocalDep": true,
@@ -5407,7 +5411,7 @@
     },
     {
       "kind": "Platform.isIOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/path_provider_foundation-2.6.0/lib/src/path_provider_foundation_real.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/path_provider_foundation-2.6.0/lib/src/path_provider_foundation_real.dart",
       "line": 160,
       "text": "bool get isIOS => Platform.isIOS;",
       "inLocalDep": true,
@@ -5415,7 +5419,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/path_provider_foundation-2.6.0/lib/src/path_provider_foundation_real.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/path_provider_foundation-2.6.0/lib/src/path_provider_foundation_real.dart",
       "line": 163,
       "text": "bool get isMacOS => Platform.isMacOS;",
       "inLocalDep": true,
@@ -5423,7 +5427,7 @@
     },
     {
       "kind": "TargetPlatform.xxx",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/permission_handler-12.0.3/lib/permission_handler.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/permission_handler-12.0.3/lib/permission_handler.dart",
       "line": 96,
       "text": "if (defaultTargetPlatform != TargetPlatform.android) {",
       "inLocalDep": true,
@@ -5431,7 +5435,7 @@
     },
     {
       "kind": "TargetPlatform.xxx",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/permission_handler_platform_interface-4.4.1/lib/src/method_channel/method_channel_permission_handler.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/permission_handler_platform_interface-4.4.1/lib/src/method_channel/method_channel_permission_handler.dart",
       "line": 101,
       "text": "if (defaultTargetPlatform != TargetPlatform.android) {",
       "inLocalDep": true,
@@ -5439,7 +5443,7 @@
     },
     {
       "kind": "switch (Platform.operatingSystem)",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/proxy_manager-0.0.3/lib/proxy_manager.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/proxy_manager-0.0.3/lib/proxy_manager.dart",
       "line": 23,
       "text": "switch (Platform.operatingSystem) {",
       "inLocalDep": true,
@@ -5447,7 +5451,7 @@
     },
     {
       "kind": "switch (Platform.operatingSystem)",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/proxy_manager-0.0.3/lib/proxy_manager.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/proxy_manager-0.0.3/lib/proxy_manager.dart",
       "line": 146,
       "text": "switch (Platform.operatingSystem) {",
       "inLocalDep": true,
@@ -5455,7 +5459,7 @@
     },
     {
       "kind": "defaultTargetPlatform ==",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/file_picker-13.4.1/lib/src/file_picker_view_scope.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/file_picker-13.4.1/lib/src/file_picker_view_scope.dart",
       "line": 33,
       "text": "final picker = !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS",
       "inLocalDep": true,
@@ -5463,7 +5467,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/file_picker-13.4.1/lib/src/file_picker_view_scope.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/file_picker-13.4.1/lib/src/file_picker_view_scope.dart",
       "line": 33,
       "text": "final picker = !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS",
       "inLocalDep": true,
@@ -5471,7 +5475,7 @@
     },
     {
       "kind": "defaultTargetPlatform ==",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/file_picker_platform_interface-4.3.0/lib/src/file_picker_platform_interface.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/file_picker_platform_interface-4.3.0/lib/src/file_picker_platform_interface.dart",
       "line": 155,
       "text": "windows: defaultTargetPlatform == TargetPlatform.windows,",
       "inLocalDep": true,
@@ -5479,7 +5483,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.8.1/lib/src/dbus_auth_client.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.8.1/lib/src/dbus_auth_client.dart",
       "line": 148,
       "text": "} else if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -5487,7 +5491,7 @@
     },
     {
       "kind": "Platform.isLinux",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.8.1/lib/src/dbus_auth_client.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.8.1/lib/src/dbus_auth_client.dart",
       "line": 146,
       "text": "} else if (Platform.isLinux) {",
       "inLocalDep": true,
@@ -5495,7 +5499,7 @@
     },
     {
       "kind": "Platform.operatingSystem",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.8.1/lib/src/dbus_auth_client.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.8.1/lib/src/dbus_auth_client.dart",
       "line": 151,
       "text": "throw 'Authentication not supported on ${Platform.operatingSystem}';",
       "inLocalDep": true,
@@ -5503,7 +5507,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.8.1/lib/src/dbus_client.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.8.1/lib/src/dbus_client.dart",
       "line": 928,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -5511,7 +5515,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.8.1/lib/src/dbus_client.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.8.1/lib/src/dbus_client.dart",
       "line": 1245,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -5519,7 +5523,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.8.1/lib/src/getsid_windows.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.8.1/lib/src/getsid_windows.dart",
       "line": 18,
       "text": "if (!Platform.isWindows) {",
       "inLocalDep": true,
@@ -5527,7 +5531,7 @@
     },
     {
       "kind": "Platform.isLinux",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.8.1/lib/src/getuid_linux.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.8.1/lib/src/getuid_linux.dart",
       "line": 9,
       "text": "if (!Platform.isLinux) {",
       "inLocalDep": true,
@@ -5535,7 +5539,7 @@
     },
     {
       "kind": "Platform.operatingSystem",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.8.1/lib/src/getuid_linux.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.8.1/lib/src/getuid_linux.dart",
       "line": 11,
       "text": "'Unable to determine UID on: ${Platform.operatingSystem}');",
       "inLocalDep": true,
@@ -5543,7 +5547,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/file_picker_darwin-2.5.2/lib/src/file_picker_darwin.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/file_picker_darwin-2.5.2/lib/src/file_picker_darwin.dart",
       "line": 247,
       "text": "if (!Platform.isMacOS) return;",
       "inLocalDep": true,
@@ -5551,7 +5555,7 @@
     },
     {
       "kind": "defaultTargetPlatform ==",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/file_picker_darwin-2.5.2/lib/src/file_picker_darwin.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/file_picker_darwin-2.5.2/lib/src/file_picker_darwin.dart",
       "line": 268,
       "text": "final bool isMacOS = defaultTargetPlatform == TargetPlatform.macOS;",
       "inLocalDep": true,
@@ -5559,63 +5563,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/window_manager-0.5.2/lib/src/widgets/drag_to_resize_area.dart",
-      "line": 60,
-      "text": "onDoubleTap: () => (Platform.isWindows &&",
-      "inLocalDep": true,
-      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
-    },
-    {
-      "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/window_manager-0.5.2/lib/src/widgets/virtual_window_frame.dart",
-      "line": 11,
-      "text": "final _kIsWindows = !kIsWeb && Platform.isWindows;",
-      "inLocalDep": true,
-      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
-    },
-    {
-      "kind": "Platform.isLinux",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/window_manager-0.5.2/lib/src/widgets/virtual_window_frame.dart",
-      "line": 10,
-      "text": "final _kIsLinux = !kIsWeb && Platform.isLinux;",
-      "inLocalDep": true,
-      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
-    },
-    {
-      "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/window_manager-0.5.2/lib/src/widgets/virtual_window_frame.dart",
-      "line": 10,
-      "text": "final _kIsLinux = !kIsWeb && Platform.isLinux;",
-      "inLocalDep": true,
-      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
-    },
-    {
-      "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/window_manager-0.5.2/lib/src/widgets/virtual_window_frame.dart",
-      "line": 11,
-      "text": "final _kIsWindows = !kIsWeb && Platform.isWindows;",
-      "inLocalDep": true,
-      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
-    },
-    {
-      "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/window_manager-0.5.2/lib/src/window_manager.dart",
-      "line": 720,
-      "text": "if (Platform.isWindows && await isFullScreen()) return;",
-      "inLocalDep": true,
-      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
-    },
-    {
-      "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/window_manager-0.5.2/lib/src/window_manager.dart",
-      "line": 729,
-      "text": "if (Platform.isWindows && await isFullScreen()) return;",
-      "inLocalDep": true,
-      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
-    },
-    {
-      "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/logger-2.8.0/lib/src/outputs/advanced_file_output.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/logger-2.8.0/lib/src/outputs/advanced_file_output.dart",
       "line": 191,
       "text": "_sink?.writeAll(event.lines, Platform.isWindows ? '\\r\\n' : '\\n');",
       "inLocalDep": true,
@@ -5623,7 +5571,7 @@
     },
     {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/pointycastle-4.0.0/lib/src/platform_check/native.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/pointycastle-4.0.0/lib/src/platform_check/native.dart",
       "line": 16,
       "text": "if (io.Platform.isAndroid) return 'Android';",
       "inLocalDep": true,
@@ -5631,7 +5579,7 @@
     },
     {
       "kind": "Platform.isIOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/pointycastle-4.0.0/lib/src/platform_check/native.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/pointycastle-4.0.0/lib/src/platform_check/native.dart",
       "line": 17,
       "text": "if (io.Platform.isIOS) return 'iOS';",
       "inLocalDep": true,
@@ -5639,7 +5587,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/pointycastle-4.0.0/lib/src/platform_check/native.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/pointycastle-4.0.0/lib/src/platform_check/native.dart",
       "line": 21,
       "text": "if (io.Platform.isMacOS) return 'MacOS';",
       "inLocalDep": true,
@@ -5647,7 +5595,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/pointycastle-4.0.0/lib/src/platform_check/native.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/pointycastle-4.0.0/lib/src/platform_check/native.dart",
       "line": 18,
       "text": "if (io.Platform.isWindows) return 'Windows';",
       "inLocalDep": true,
@@ -5655,7 +5603,7 @@
     },
     {
       "kind": "Platform.isLinux",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/pointycastle-4.0.0/lib/src/platform_check/native.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/pointycastle-4.0.0/lib/src/platform_check/native.dart",
       "line": 19,
       "text": "if (io.Platform.isLinux) return 'Linux';",
       "inLocalDep": true,
@@ -5663,7 +5611,7 @@
     },
     {
       "kind": "Platform.isFuchsia",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/pointycastle-4.0.0/lib/src/platform_check/native.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/pointycastle-4.0.0/lib/src/platform_check/native.dart",
       "line": 20,
       "text": "if (io.Platform.isFuchsia) return 'Fuchsia';",
       "inLocalDep": true,
@@ -5671,7 +5619,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_svg-2.5.0/lib/src/utilities/compute.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_svg-2.5.0/lib/src/utilities/compute.dart",
       "line": 32,
       "text": "return ((foundation.kDebugMode && debugRunComputeInline) || foundation.kIsWeb)",
       "inLocalDep": true,
@@ -5679,7 +5627,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/cli_util.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/cli_util.dart",
       "line": 242,
       "text": "if (Platform.isMacOS) {",
       "inLocalDep": true,
@@ -5687,7 +5635,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/cli_util.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/cli_util.dart",
       "line": 89,
       "text": "Platform.isWindows ? 'dart.exe' : 'dart',",
       "inLocalDep": true,
@@ -5695,7 +5643,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/cli_util.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/cli_util.dart",
       "line": 165,
       "text": "final exe = path.join(sdk, 'bin', Platform.isWindows ? 'dart.exe' : 'dart');",
       "inLocalDep": true,
@@ -5703,7 +5651,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/cli_util.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/cli_util.dart",
       "line": 185,
       "text": "final separator = Platform.isWindows ? ';' : ':';",
       "inLocalDep": true,
@@ -5711,7 +5659,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/cli_util.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/cli_util.dart",
       "line": 189,
       "text": "Platform.isWindows",
       "inLocalDep": true,
@@ -5719,7 +5667,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/cli_util.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/cli_util.dart",
       "line": 238,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -5727,7 +5675,7 @@
     },
     {
       "kind": "Platform.isLinux",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/cli_util.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/cli_util.dart",
       "line": 246,
       "text": "if (Platform.isLinux) {",
       "inLocalDep": true,
@@ -5735,7 +5683,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/src/base_directories.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/src/base_directories.dart",
       "line": 209,
       "text": "if (Platform.isMacOS) {",
       "inLocalDep": true,
@@ -5743,7 +5691,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/src/base_directories.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/src/base_directories.dart",
       "line": 206,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -5751,7 +5699,7 @@
     },
     {
       "kind": "Platform.isLinux",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/src/base_directories.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/src/base_directories.dart",
       "line": 212,
       "text": "if (Platform.isLinux) {",
       "inLocalDep": true,
@@ -5759,7 +5707,7 @@
     },
     {
       "kind": "Platform.isLinux",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/src/base_directories.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/src/base_directories.dart",
       "line": 240,
       "text": "if (Platform.isLinux) {",
       "inLocalDep": true,
@@ -5767,7 +5715,7 @@
     },
     {
       "kind": "Platform.operatingSystem",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/src/base_directories.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/src/base_directories.dart",
       "line": 215,
       "text": "throw UnsupportedError('Unsupported platform: ${Platform.operatingSystem}');",
       "inLocalDep": true,
@@ -5775,7 +5723,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/src/windows/win32_stdin.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.6.1/lib/src/windows/win32_stdin.dart",
       "line": 294,
       "text": "if (!Platform.isWindows) {",
       "inLocalDep": true,
@@ -5783,7 +5731,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/vector_graphics-1.3.1/lib/src/render_object_selection.dart",
+      "file": "../../../.pub-cache/hosted/pub.flutter-io.cn/vector_graphics-1.3.1/lib/src/render_object_selection.dart",
       "line": 36,
       "text": "if (!kIsWeb && debugToImageSyncOverride == null) {",
       "inLocalDep": true,
@@ -6183,9 +6131,9 @@
     "has_ios_dir": true,
     "has_ohos_dir": false,
     "packages_with_native": 17,
-    "packages_with_ohos": 0,
-    "platform_branch_count": 272,
-    "pure_dart_branch_packages": 31,
+    "packages_with_ohos": 1,
+    "platform_branch_count": 265,
+    "pure_dart_branch_packages": 30,
     "channel_count": 6,
     "invoke_site_count": 15
   },

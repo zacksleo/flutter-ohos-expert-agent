@@ -1,0 +1,213 @@
+{
+  "schema": "flutter-ohos-expert/feature-manifest@1",
+  "project": "l3_proxypin",
+  "description": "l3_proxypin（wanghongenpin/proxypin，ProxyPin 抓包调试工具）在 HarmonyOS PC / API 26 上的功能清单。清单文本逐条取自真机 uitest dumpLayout（清数据冷启 → 关闭「更新内容V1.4.0」弹窗 → 首页 / 工具箱 / 收藏 / 历史 四页各一次 dump）。断言只取本地 UI 骨架：左侧导航（请求/收藏/历史/工具箱）、首页双标签（域名列表/全部请求）、四联标签（概览/请求/响应/Cookies）、底部代理地址与版本号、工具箱入口名、收藏空态、历史空态与「保存」落盘；不依赖抓包流量、HTTPS 证书安装、文件选择（file_picker_ohos 已按 P-234 撤注入降级为无实现）等需要外部条件的能力。左侧导航改用 locator.coords（窗口最大化后栏位中心 526/510·612·713·815）：真机实测该栏的文本语义随指针是否停在栏内出现/消失，按文本定位会时有时无（r2 的 F06 即因此失败），坐标点击在两种语义状态下都命中同一位置。",
+  "clearAppData": true,
+  "home": {
+    "textExists": [
+      "无环境"
+    ]
+  },
+  "homeTexts": [
+    "ProxyPin",
+    "无环境",
+    "HTTPS",
+    "代理 127.0.0.1:9099"
+  ],
+  "dismissButtons": [
+    "关闭"
+  ],
+  "probeBackend": "uitest",
+  "features": [
+    {
+      "id": "F01",
+      "name": "清数据后冷启动：关闭更新弹窗落到首页（双标签 + 四联标签 + 代理地址 + 版本号）",
+      "category": "launch",
+      "reset": false,
+      "steps": [
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "ProxyPin",
+              "无环境",
+              "域名列表",
+              "全部请求",
+              "概览",
+              "请求",
+              "响应",
+              "Cookies",
+              "代理 127.0.0.1:9099",
+              "v1.4.0"
+            ],
+            "textNotExists": [
+              "更新内容V1.4.0"
+            ],
+            "nodeCountMin": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "F02",
+      "name": "点左侧导航「工具箱」进入工具页（HTTP/WebSocket/JavaScript/重放任务 + 查看/编码/加解密/其他 四组工具）",
+      "category": "ui",
+      "reset": true,
+      "steps": [
+        {
+          "action": "click",
+          "locator": {
+            "coords": [
+              526,
+              815
+            ]
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "HTTP",
+              "WebSocket",
+              "JavaScript",
+              "重放任务",
+              "JSON",
+              "XML",
+              "文本对比",
+              "文本编辑",
+              "URL",
+              "Base64",
+              "Unicode",
+              "MD5",
+              "AES",
+              "时间戳",
+              "证书Hash名称",
+              "正则表达式"
+            ],
+            "textNotExists": [
+              "域名列表",
+              "暂无收藏"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F03",
+      "name": "点左侧导航「收藏」进入收藏页（空态文案）",
+      "category": "navigation",
+      "reset": true,
+      "steps": [
+        {
+          "action": "click",
+          "locator": {
+            "coords": [
+              526,
+              612
+            ]
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "暂无收藏"
+            ],
+            "textNotExists": [
+              "历史记录",
+              "域名列表"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F04",
+      "name": "点左侧导航「历史」进入历史记录页（页头 + 当前会话未保存文案）",
+      "category": "navigation",
+      "reset": true,
+      "steps": [
+        {
+          "action": "click",
+          "locator": {
+            "coords": [
+              526,
+              713
+            ]
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "历史记录",
+              "当前会话记录未保存",
+              "保存"
+            ],
+            "textNotExists": [
+              "暂无收藏",
+              "域名列表"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F05",
+      "name": "在历史记录页点「保存」落盘当前会话（未保存文案消失 + 记录数出现）",
+      "category": "persistence",
+      "reset": true,
+      "steps": [
+        {
+          "action": "click",
+          "locator": {
+            "type": "Button",
+            "text": "保存"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "记录数 0",
+              "历史记录"
+            ],
+            "textNotExists": [
+              "当前会话记录未保存"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F06",
+      "name": "点左侧导航「请求」回到抓包主视图（域名列表 / 全部请求 双标签）",
+      "category": "navigation",
+      "reset": true,
+      "steps": [
+        {
+          "action": "click",
+          "locator": {
+            "coords": [
+              526,
+              510
+            ]
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "域名列表",
+              "全部请求"
+            ],
+            "textNotExists": [
+              "暂无收藏",
+              "历史记录"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

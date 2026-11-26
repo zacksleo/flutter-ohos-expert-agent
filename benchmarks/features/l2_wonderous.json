@@ -1,0 +1,126 @@
+{
+  "schema": "flutter-ohos-expert/feature-manifest@1",
+  "project": "l2_wonderous",
+  "description": "l2_wonderous（gskinnerTeam/flutter-wonderous-app，2.3 万行真实工程）在 HarmonyOS PC / API 26 上的功能清单。清单文本逐条取自真机 uitest dumpLayout：清空应用数据后冷启进入中文 onboarding（3 页，按钮文案为英文 Previous/Next），点 3 次 Next 进入首页（首个 wonder 在中文 locale 下是「万里长城」，不是源码里的 Chichen Itza）；主菜单可进「世界历史年表」「收藏」，首页可进 wonder 详情页。home 标记只认「打开主菜单」（主菜单/年表/收藏/详情页都没有这个按钮，且它是首页左上角的唯一入口）。",
+  "clearAppData": true,
+  "home": {
+    "textExists": ["打开主菜单"]
+  },
+  "homeTexts": ["打开主菜单", "万里长城"],
+  "features": [
+    {
+      "id": "F01",
+      "name": "清数据后冷启动落到 onboarding 第 1 页（标题 + 引导文案 + 页码 + Next）",
+      "category": "launch",
+      "reset": false,
+      "steps": [
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["Wonderous", "穿越过去之旅", "页 3 之 1.", "Next"],
+            "textNotExists": ["打开主菜单"],
+            "nodeCountMin": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "F02",
+      "name": "点 3 次 Next 走完 onboarding 进入首页（主菜单入口 + 首个 wonder）",
+      "category": "navigation",
+      "reset": false,
+      "steps": [
+        { "action": "click", "locator": { "type": "Button", "text": "Next" } },
+        { "action": "click", "locator": { "type": "Button", "text": "Next" } },
+        { "action": "click", "locator": { "type": "Button", "text": "Next" } },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["打开主菜单", "万里长城", "Wonder 8 之 1."],
+            "textNotExists": ["页 3 之 1."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F03",
+      "name": "首页点「打开主菜单」进入主菜单（8 个 wonder + 3 个全局入口同时在场）",
+      "category": "navigation",
+      "steps": [
+        { "action": "click", "locator": { "type": "Button", "text": "打开主菜单" } },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["万里长城", "佩特拉", "罗马斗兽场", "奇琴伊察", "马丘比丘", "泰姬陵",
+              "救世基督像", "吉薩金字塔", "探索历史年表", "观看您的收藏", "关于这个应用程序", "返回"],
+            "textNotExists": ["打开主菜单"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F04",
+      "name": "主菜单进「世界历史年表」（标题 + 史前时代 + 时间轴滚动条）",
+      "category": "navigation",
+      "steps": [
+        { "action": "click", "locator": { "type": "Button", "text": "打开主菜单" } },
+        { "action": "click", "locator": { "type": "Button", "text": "探索历史年表" } },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["世界历史年表", "史前时代", "Timeline Scrubber"],
+            "textNotExists": ["探索历史年表"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F05",
+      "name": "主菜单进「收藏」页（标题 + 已发现进度 0/24）",
+      "category": "navigation",
+      "steps": [
+        { "action": "click", "locator": { "type": "Button", "text": "打开主菜单" } },
+        { "action": "click", "locator": { "type": "Button", "text": "观看您的收藏" } },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["收藏", "已发现 0%", "0/24"],
+            "textNotExists": ["探索历史年表", "关于这个应用程序"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F06",
+      "name": "首页进万里长城详情页（4 个分区标签 + 标题区 + 返回 Wonder 选择）",
+      "category": "navigation",
+      "steps": [
+        { "action": "click", "locator": { "type": "Button", "textContains": "查看关于万里长城的详细信息" } },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["信息和历史", "照片库", "文物", "事件", "回到 Wonder 选择",
+              "地球上最长的建筑", "历史与细节"],
+            "textNotExists": ["打开主菜单", "Wonder 8 之 1."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F07",
+      "name": "force-stop 后冷启回到首页且不再出现 onboarding（onboarding 状态已落盘）",
+      "category": "lifecycle",
+      "steps": [
+        { "action": "restart" },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["打开主菜单", "Wonder 8 之 1."],
+            "textNotExists": ["穿越过去之旅", "页 3 之 1."]
+          }
+        }
+      ]
+    }
+  ],
+  "probeBackend": "uitest"
+}

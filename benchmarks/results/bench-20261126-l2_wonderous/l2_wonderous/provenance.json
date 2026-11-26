@@ -1,0 +1,65 @@
+{
+  "schema": "flutter-ohos-expert/provenance@1",
+  "updatedAt": "2026-11-26T09:48:36.826Z",
+  "written": [
+    {
+      "path": "pubspec.yaml",
+      "by": "patch_ohos/t0-ohos-deps",
+      "reason": "注入 7 个 T0 ohos 依赖",
+      "allowedAdds": [
+        "  url_launcher_ohos: 6.3.0",
+        "  webview_flutter_harmonyos: 4.14.1",
+        "  shared_preferences_ohos: 2.2.0",
+        "  path_provider_ohos: 2.2.1",
+        "  package_info_plus_harmonyos: 10.2.2",
+        "  connectivity_plus_ohos: 0.0.3",
+        "  flutter_native_splash_ohos: 1.0.0"
+      ],
+      "at": "2026-11-26T09:34:00.825Z"
+    },
+    {
+      "path": "pubspec.yaml",
+      "by": "patch_ohos/dependency-fixes",
+      "reason": "应用 4 条依赖兼容修正",
+      "allowedAdds": [
+        "  shared_preferences_harmonyos: 2.5.6",
+        "  path_provider_harmonyos: 2.1.6"
+      ],
+      "allowedReplacements": [
+        {
+          "from": "  shared_preferences_ohos: 2.2.0",
+          "to": ""
+        },
+        {
+          "from": "  path_provider_ohos: 2.2.1",
+          "to": ""
+        },
+        {
+          "from": "  connectivity_plus_ohos: 0.0.3",
+          "to": ""
+        }
+      ],
+      "at": "2026-11-26T09:34:00.828Z",
+      "lastSeenAt": "2026-11-26T09:38:00.929Z"
+    },
+    {
+      "path": "test/widget_test.dart",
+      "by": "patch_ohos/flutter-create",
+      "reason": "flutter create 补默认脚手架文件",
+      "sha256": "758fac2761b6e5a364ce36a5cf750da34d5b427e3e3faa3b2d8af7130a9213db",
+      "at": "2026-11-26T09:34:42.467Z"
+    },
+    {
+      "phase": "patch_platform_os_alias",
+      "path": ".flutter-ohos/forks/system_info2/lib/src/platform/kernel.dart",
+      "firstSeenAt": "2026-11-26T09:34:44.525Z",
+      "lastSeenAt": "2026-11-26T09:48:36.826Z"
+    },
+    {
+      "phase": "patch_platform_os_alias",
+      "path": "pubspec_overrides.yaml",
+      "firstSeenAt": "2026-11-26T09:34:44.525Z",
+      "lastSeenAt": "2026-11-26T09:48:36.826Z"
+    }
+  ]
+}

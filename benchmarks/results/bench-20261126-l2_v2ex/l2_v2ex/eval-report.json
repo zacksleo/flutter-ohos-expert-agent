@@ -1,0 +1,116 @@
+{
+  "schema": "flutter-ohos-expert/eval-report@1",
+  "ok": true,
+  "generatedAt": "2026-11-26T11:11:19.538Z",
+  "project": "/storage/Users/currentUser/.cache/foh-bench/l2_v2ex",
+  "artifactsDir": "/storage/Users/currentUser/.cache/foh-bench/l2_v2ex/.flutter-ohos",
+  "metrics": {
+    "compileSuccess": {
+      "value": true,
+      "display": "通过（五步全链走完）",
+      "steps": [
+        {
+          "id": "C1",
+          "name": "build hap 成功",
+          "ok": true,
+          "detail": "关键步骤全部通过且产物已签名"
+        },
+        {
+          "id": "C2",
+          "name": "hap 产物存在",
+          "ok": true,
+          "detail": "1 个：build/ohos/hap/entry-default-signed.hap（证据：build.json:hapArtifacts）"
+        },
+        {
+          "id": "C3",
+          "name": "产物已签名",
+          "ok": true,
+          "detail": "build/ohos/hap/entry-default-signed.hap（证据：build.json:hapArtifacts）"
+        },
+        {
+          "id": "C4",
+          "name": "安装成功",
+          "ok": true,
+          "detail": "已安装 entry-default-signed.hap"
+        },
+        {
+          "id": "C5",
+          "name": "冷启不崩溃",
+          "ok": true,
+          "detail": "pid=25643"
+        }
+      ],
+      "source": {
+        "file": "build.json + verification-report.json",
+        "field": "gate.open / checks[id].status"
+      }
+    },
+    "featureCompleteness": {
+      "value": 1,
+      "display": "100.0%（6/6）",
+      "total": 6,
+      "reached": 6,
+      "unsupported": 0,
+      "failed": 0,
+      "skipped": 0,
+      "note": "按 API 清单折算，全部可判定",
+      "source": {
+        "file": "features.json + verification-report.json",
+        "field": "features[].status/logClean + checks[id=V6,V7,V10]"
+      }
+    },
+    "manualEdits": {
+      "value": 0,
+      "display": "0 处",
+      "detail": {
+        "count": 0,
+        "tracked": true,
+        "totalChanged": 109,
+        "attributedToAgent": 109,
+        "ignoredGenerated": 73,
+        "manualFiles": [],
+        "pubGetAnalysisExcludeAttributed": false,
+        "note": "provenance.json 记录 4 个 agent 写盘路径；已排除 73 个工具生成物；有 allowedAdds/sha256 的按行/哈希核验，未记录或核验不符的改动判为人工修复"
+      },
+      "source": {
+        "file": "git status --porcelain --untracked-files=all + provenance.json",
+        "field": "未被 provenance 记录且被改动的文件"
+      }
+    },
+    "admission": {
+      "verdict": "admitted",
+      "reason": "构建无失败检测项"
+    }
+  },
+  "gates": {
+    "buildGate": true,
+    "deviceGate": true,
+    "completeChain": true
+  },
+  "triage": {
+    "total": 213,
+    "byType": {
+      "T-NA": 4,
+      "T1": 158,
+      "T3": 3,
+      "T2": 8,
+      "T0": 15,
+      "T-PLAT": 25
+    },
+    "undetermined": 0
+  },
+  "blockers": [],
+  "conclusion": "accept",
+  "reproduce": [
+    "node scripts/doctor.mjs --project /storage/Users/currentUser/.cache/foh-bench/l2_v2ex",
+    "node scripts/scan_project.mjs --project /storage/Users/currentUser/.cache/foh-bench/l2_v2ex",
+    "node scripts/triage_plugins.mjs --project /storage/Users/currentUser/.cache/foh-bench/l2_v2ex",
+    "node scripts/patch_ohos.mjs --project /storage/Users/currentUser/.cache/foh-bench/l2_v2ex --write",
+    "node scripts/build_api_index.mjs",
+    "node scripts/gen_bridge.mjs --triage /storage/Users/currentUser/.cache/foh-bench/l2_v2ex/.flutter-ohos/triage.json --write",
+    "node scripts/build.mjs --project /storage/Users/currentUser/.cache/foh-bench/l2_v2ex",
+    "node scripts/parse_errors.mjs --build /storage/Users/currentUser/.cache/foh-bench/l2_v2ex/.flutter-ohos/build.json",
+    "node scripts/verify_device.mjs --project /storage/Users/currentUser/.cache/foh-bench/l2_v2ex",
+    "node scripts/eval_report.mjs --dir /storage/Users/currentUser/.cache/foh-bench/l2_v2ex/.flutter-ohos --project /storage/Users/currentUser/.cache/foh-bench/l2_v2ex"
+  ]
+}

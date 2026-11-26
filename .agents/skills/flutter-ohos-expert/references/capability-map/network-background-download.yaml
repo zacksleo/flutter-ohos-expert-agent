@@ -1,0 +1,46 @@
+schema: flutter-ohos-expert/capability-family@1
+family: network.background-download
+canonical: network
+aliases:
+  - background-download
+  - file-download
+flutter_packages:
+  - flutter_downloader
+flutter_need: "flutter_downloader —— 后台下载队列、进度/完成事件、断点续传与下载文件落盘"
+ohos:
+  - module: request
+    kit: BasicServicesKit
+    syscap: SystemCapability.Request.FileTransferAgent
+    symbols: 82
+    note: "request.agent.create(Config{action: DOWNLOAD, saveas, gauge}) + task.start/on('completed')/remove；任务元数据落 relationalStore"
+  - module: file.picker
+    kit: CoreFileKit
+    syscap: SystemCapability.FileManagement.UserFileService
+    symbols: 14
+    note: "picker.DocumentViewPicker + DocumentSaveOptions(pickerMode=DOWNLOAD) 让用户选保存目录"
+  - module: file.fileuri
+    kit: CoreFileKit
+    syscap: SystemCapability.FileManagement.AppFileService
+    symbols: 2
+    note: "fileUri.FileUri(savedDirUri).path 把选择器返回的 URI 还原成文件系统路径"
+evidence:
+  kind: code
+  detail:
+    - "flutter_downloader_ohos 1.12.0 ohos/src/main/ets/components/FlutterDownloaderPlugin.ets:328-333 show_notification=false 直接 result.error(\"8\", \"ohos does not support setting showNotification to false.\")"
+    - "同上 :497-502 new picker.DocumentViewPicker(context).save(DocumentSaveOptions{pickerMode=DOWNLOAD}) 取用户目录；:503-505 在用户目录下拼 saved_dir"
+    - "同上 :510-521 request.agent.Config{action: DOWNLOAD, url, saveas: tempFile, metered, overwrite, gauge} + request.agent.create/start"
+    - "同上 :554-568 on('completed') → fs.moveFileSync(tempFile, savedFile) → TaskDao.updateTask(progress=100)"
+    - "api-index/by-module.json: request（kit=BasicServicesKit，syscap 含 SystemCapability.Request.FileTransferAgent）"
+  runtime:
+    device: "OpenHarmony-7.0.0.109（API 26，MNTXM-24B，ohos-arm64）"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_e_20261127（release/AOT + 本机 HTTP 源 127.0.0.1:8898）"
+    packages: "flutter_downloader 1.12.1 + flutter_downloader_ohos 1.12.0"
+    observed:
+      - "showNotification=false → task=null，原生返回 'ohos does not support setting showNotification to false.'"
+      - "showNotification=true → 系统保存选择器弹出，选定目录后 task=324626407；hilog 出现 'Request download completed' 与 'TaskDao, Updated row count: 1'"
+      - "落盘 /storage/Users/currentUser/Download/com.example.bundle_probe_e_20261127/data/storage/el2/base/cache/probe_e.bin，16384 B，SHA-256 与 HTTP 源一致"
+confidence: high
+gaps:
+  - "showNotification 必须为 true：false 会直接失败；需要静默下载时只能改适配包或换实现（P-263）"
+  - "每次 enqueue 都强制弹系统保存选择器，无法只传应用私有目录静默落盘"
+  - "断点续传、暂停/恢复、多任务并发、失败重试与允许蜂窝网络未验证"

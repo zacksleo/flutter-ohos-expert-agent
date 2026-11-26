@@ -1,0 +1,33 @@
+schema: flutter-ohos-expert/capability-family@1
+family: media.pdf-view
+canonical: media
+aliases:
+  - pdf-view
+  - pdf-render
+flutter_packages:
+  - flutter_pdfview
+flutter_need: "flutter_pdfview —— 在 Flutter 页面内嵌渲染 PDF，翻页、缩放、页码与页面事件回调"
+ohos:
+  - module: officeservice.pdfservice
+    kit: PDFKit
+    syscap: SystemCapability.OfficeService.PDFService.Core
+    symbols: 62
+    note: "pdfViewManager.PdfController.loadDocument(path,password,page) 解析；pdfService.ParseResult 判成功；PdfView 组件挂到 PlatformView"
+evidence:
+  kind: code
+  detail:
+    - "flutter_pdfview_ohos 1.0.0 ohos/src/main/ets/components/plugin/PDFView.ets:25 → import { pdfService, pdfViewManager, PdfView } from '@kit.PDFKit'"
+    - "同上 :51 new pdfViewManager.PdfController()；:94-97 await controller.loadDocument(filePath, password, defaultPage) 并比对 pdfService.ParseResult.PARSE_SUCCESS"
+    - "同上 :131 PdfView({...}) 承载渲染；FlutterPDFView.ets:64 MethodChannel plugins.endigo.io/pdfview_${viewId}；:68 onMethodCall 处理 pageCount/currentPage/setPage/updateSettings；:147 invokeMethod('onRender')"
+    - "api-index/by-module.json: officeservice.pdfservice（kit=PDFKit，syscap=SystemCapability.OfficeService.PDFService.Core，62 个符号）"
+  runtime:
+    device: "OpenHarmony-7.0.0.109（API 26，MNTXM-24B，ohos-arm64）"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_e_20261127（release/AOT，仅依赖 flutter_pdfview_ohos，不依赖主包）"
+    packages: "flutter_pdfview_ohos 1.0.0"
+    observed:
+      - "PDF 写入缓存后 prepared path=/data/storage/el2/base/cache/probe_e.pdf bytes=589"
+      - "onRender pages=1；截图 logs/shot_pdf_ok.jpeg 实际显示 PROBE E PDF OK"
+confidence: high
+gaps:
+  - "只验证 1 页 PDF 的首屏渲染；多页翻页、缩放、密码 PDF、链接跳转与 onPageChanged 未验证"
+  - "仅依赖 flutter_pdfview_ohos 可用；主包 flutter_pdfview 1.4.5 的 Dart 平台判定能否放行 ohos 未验证"

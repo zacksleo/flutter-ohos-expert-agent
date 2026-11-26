@@ -24,6 +24,18 @@ evidence:
   detail:
     - "record_ohos-1.0.0/ohos/src/main/ets/components/plugin/MediaRecorder.ets:58 → media.createAVRecorder"
     - "同文件 :87-88 → AVRecorderConfig { audioSourceType: AUDIO_SOURCE_TYPE_MIC }"
+    - "MethodCallHandlerImpl.ets:83-84 → case 'hasPermission': result.success(true)，无条件返回 true，不查询系统授权状态"
+  runtime:
+    device: "OpenHarmony-7.0.0.109（API 26，MNTXM-24B，ohos-arm64）"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_e_20261127（release/AOT）"
+    packages: "record 6.1.2 + record_ohos 1.0.0"
+    observed:
+      - "未授权时 hasPermission() 仍返回 true，随即 start 抛 PlatformException(RecorderWrapper record, Cannot read property __proto__ of undefined)"
+      - "系统弹窗点允许后不重装、仅重启进程：stopped=/data/storage/el2/base/cache/probe_e_record.m4a exists=true bytes=31593"
+      - "同次运行 current=0.0002 max=-159.9999（振幅未抬升，只能证明文件已生成，不能证明录到了有效声音）"
+      - "重装后授权被重置，原异常再次出现"
 confidence: high
 gaps:
-  - "录音前必须动态申请 ohos.permission.MICROPHONE；权限被拒时不能创建 AVRecorder"
+  - "hasPermission 恒 true，不能当作系统授权结果；应用必须在 module.json5 声明 MICROPHONE（含 reason/usedScene）并自行 requestPermissionsFromUser（P-262）"
+  - "授权后仅验证文件生成 31593 B；振幅 max≈-160 说明未采到有效声音，录音内容/编码正确性未验证"
+  - "拒绝授权、永久拒绝、录音中切后台与多实例未验证"

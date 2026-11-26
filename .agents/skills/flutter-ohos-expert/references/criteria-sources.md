@@ -2981,7 +2981,7 @@
   与 `core.scan.detectBarcode`（8 符号），kit=`ScanKit`，
   syscap=`SystemCapability.Multimedia.Scan.ScanBarcode`。
 - **复跑命令**：`node "$SKILL_DIR"/scripts/capability_map_audit.mjs --api-index references/capability-map/api-index`，
-  期望 `ok=true`、`stats.files=32`、`byConfidence.high=31`、`syscaps=40`、`apiIndex=55/55`。
+  该轮期望 `ok=true`、`stats.files=32`、`byConfidence.high=31`、`syscaps=40`、`apiIndex=55/55`；当前基线已随能力族扩充变为 `files=35`、`high=34`、`syscaps=42`、`apiIndex=60/60`。
 - **已知限制**：该适配包 `environment.sdk` 为 `>=2.19.6 <3.0.0`，Dart 3.x 无法解析；
   映射结论成立但安装需同代适配包或手写桥接，已写入 `gaps`。
 
@@ -3309,3 +3309,31 @@
   `-A` 都能收到；query 完整（含 `&` 与 `%26`）。集成注意：两条路径同时使用时需去重。
 - `device.open-with-system`：见 P-257；`ResultType.done` + 系统编辑器截图。
 - `device.share`：见 P-258；PC/API 26 上不可用，保留失败证据。
+
+### 第四批（Probe E）五个插件的能力族运行时证据
+
+- `permission.biometric`：`local_auth 2.3.0 + local_auth_ohos 1.0.0`，
+  `supported=false canCheck=false types=[]`。这是 PC/API 26 无已录入凭据的边界，
+  不写成“插件不可用”；认证成功路径留在 gaps。
+- `device.geocoding`：见 P-261；修复 pubspec 的 `dartPluginClass` 后
+  `count=5 country=中国 admin=北京市`。正向地理编码与错误码未验证。
+- `media.audio-recording`：见 P-262；未授权异常、授权后 31593 B 文件生成，
+  但振幅 `max=-159.9999`，录音内容未验证。
+- `network.background-download`：见 P-263；`showNotification=false` 被拒，
+  `true` 时系统保存选择器后任务成功，落盘 16384 B 且 SHA-256 与源一致。
+- `media.pdf-view`：`flutter_pdfview_ohos 1.0.0` 单独依赖即可，`onRender pages=1`，
+  截图实际显示 `PROBE E PDF OK`；多页/缩放/密码 PDF 未验证。
+
+- **一手依据**（运行时行为）：`bundle_probe_e_20261127` release/AOT 日志
+  `logs/run1.txt`、`logs/run2_after_grant.txt`、`logs/run3_geocoding_fix.txt`、
+  `logs/run4_download_true.txt`，以及 `logs/shot_pdf_ok.jpeg`。
+- **第二处证据**（代码级契约）：`geocoding_ohos` 的 `Geocoding.ets:16/:61-77/:99-126/:142-145`；
+  `record_ohos` 的 `MethodCallHandlerImpl.ets:83-84`、`MediaRecorder.ets:58/:87-88`；
+  `flutter_downloader_ohos` 的 `FlutterDownloaderPlugin.ets:328-333/:497-521/:554-568`；
+  `flutter_pdfview_ohos` 的 `PDFView.ets:25/:94-97`、`FlutterPDFView.ets:64/:68/:147`。
+- **复现命令**：探针目录内 `flutter build hap --release` 后用 `hdc install` + `aa start`；
+  `scripts/run.sh` 固定了清缓冲与按 bundle 过滤。下载用例需要先启动
+  `127.0.0.1:8898` 静态 HTTP 服务并准备 `/tmp/probe_e_http/probe.bin`。
+- **结论**：新增 P-261/P-262/P-263 与三条运行时指纹；
+  新增 `device.geocoding`、`media.pdf-view`、`network.background-download` 三个能力族，
+  并给 `media.audio-recording` / `permission.biometric` 补真机边界证据。

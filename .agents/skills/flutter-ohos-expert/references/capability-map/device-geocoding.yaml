@@ -1,0 +1,37 @@
+schema: flutter-ohos-expert/capability-family@1
+family: device.geocoding
+canonical: device
+aliases:
+  - geocoding
+  - geocoder
+  - reverse-geocoding
+flutter_packages:
+  - geocoding
+flutter_need: "geocoding —— 坐标转地址（逆地理编码）与地址转坐标（正向地理编码），含 locale 设置"
+ohos:
+  - module: geoLocationManager
+    kit: LocationKit
+    syscap: SystemCapability.Location.Location.Geocoder
+    symbols: 99
+    note: "isGeocoderAvailable 先探能力；getAddressesFromLocation / getAddressesFromLocationName 做双向转换，请求体 ReverseGeoCodeRequest / GeoCodeRequest"
+permission:
+  - ohos.permission.APPROXIMATELY_LOCATION
+evidence:
+  kind: code
+  detail:
+    - "geocoding_ohos 1.0.0 ohos/src/main/ets/components/plugin/Geocoding.ets:16 → import { geoLocationManager } from '@kit.LocationKit'"
+    - "同上 :142-145 isPresent → geoLocationManager.isGeocoderAvailable()；:61-77 placemarkFromAddress → getAddressesFromLocationName；:99-126 placemarkFromCoordinates → getAddressesFromLocation"
+    - "同上 :43 setLocaleIdentifier；GeocodingOhosPlugin.ets:16-24 组装 Locale / Geocoding 并注册 MethodChannel flutter.baseflow.com/geocoding"
+    - "api-index/by-module.json: geoLocationManager（kit=LocationKit，syscap 含 SystemCapability.Location.Location.Geocoder，99 个符号）"
+  runtime:
+    device: "OpenHarmony-7.0.0.109（API 26，MNTXM-24B，ohos-arm64）"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_e_20261127（release/AOT，依赖本地修复 fork）"
+    packages: "geocoding 4.0.0 + geocoding_ohos 1.0.0（补 dartPluginClass 后）"
+    observed:
+      - "setLocaleIdentifier('zh_CN') + placemarkFromCoordinates(39.9042,116.4074) → count=5 country=中国 admin=北京市 locality=北京市"
+      - "第一条 name=北京市东城区台基厂头条与台基厂大街交叉口东180米"
+confidence: high
+gaps:
+  - "pub.dev 的 geocoding_ohos 1.0.0 缺 dartPluginClass，联合插件不会实例化 Dart 平台实现；必须用 assets/adapters/geocoding_ohos 锁定资产修复（P-261）"
+  - "placemarkFromAddress（正向地理编码）未真机验证"
+  - "无网络 / 关闭定位服务 / Geocoder 不可用时的错误码未验证"

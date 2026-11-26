@@ -18,7 +18,18 @@ evidence:
   kind: code
   detail:
     - "local_auth_ohos-1.0.0/ohos/src/main/ets/plugins/LocalAuthOhosPlugin.ets:26 → import userAuth from '@ohos.userIAM.userAuth'"
+    - "同上 :80-93 用 isAvailable(FINGERPRINT/FACE/PIN) 组装 getEnrolledBiometrics；:117-119 getAvailableStatus(type, ATL3)；:184-194 getUserAuthInstance + IAuthCallback.onResult"
     - "api-index/by-module.json: userIAM.userAuth syscap=UserIAM.UserAuth.Core"
+  runtime:
+    device: "OpenHarmony-7.0.0.109（API 26，MNTXM-24B，ohos-arm64，PC 形态）"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_e_20261127（release/AOT）"
+    packages: "local_auth 2.3.0 + local_auth_ohos 1.0.0"
+    observed:
+      - "isDeviceSupported → supported=false"
+      - "canCheckBiometrics → canCheck=false"
+      - "getAvailableBiometrics → types=[]"
 confidence: high
 gaps:
+  - "当前 PC/API 26 没有可用或已录入的指纹/人脸/PIN 凭据，只能证明查询链路返回 false，不能据此判定插件不可用"
+  - "需要在有已录入凭据的设备上验证 authenticate 成功/取消/超时/失败四条路径"
   - "认证结果回调可能多次触发，必须在首次成功 / 失败后解绑监听，否则会重复 reply"

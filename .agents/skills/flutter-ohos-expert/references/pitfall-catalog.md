@@ -6230,3 +6230,69 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
 - **实测**：`logs/links_single.txt`、`logs/links_amp.txt`、`logs/links_enc.txt`
   均复现同一组数值；`capability-map/device-screen-brightness.yaml` 把 system 亮度写入 gaps。
 - **可自动化**：是 —— 探针断言 `abs(appAfterReset - applicationBefore) < 0.02`，否则判 reset 未生效。
+
+### P-261 【真机】`geocoding_ohos 1.0.0` 只声明 `pluginClass`，联合插件不实例化 Dart 平台实现：`Null check operator used on a null value`
+
+- **现象**：`geocoding 4.0.0 + geocoding_ohos 1.0.0` 编译安装都成功，一调
+  `setLocaleIdentifier` / `placemarkFromCoordinates` 就抛
+  `Null check operator used on a null value`，且发生在 Dart 层，没有任何 MethodChannel 日志。
+- **复现条件**：release/AOT 探针 `bundle_probe_e_20261127`，`pubspec.yaml` 里
+  `geocoding_ohos` 直接用 pub.dev 原包（未打补丁）。
+- **根因**：联合插件要求适配包在 `flutter.plugin.platforms.ohos` 同时声明
+  `pluginClass`（原生）与 `dartPluginClass`（Dart 平台实现）。pub.dev 的 1.0.0 只写了
+  `pluginClass: GeocodingPlugin`，Flutter 不会把 `GeocodingPlatform.instance` 替换成
+  `GeocodingOhos`，主包读到默认实现中的 null 后解引用。
+- **判别**：异常文本必须与 geocoding 上下文（`GeocodingPlatform` / geocoding 调用栈 /
+  `geocoding_ohos`）同时出现才归此坑；单独一个 `Null check operator used on a null value`
+  可能是任何 Dart 空值错误，不得套用本修法。
+- **修法**：给 `geocoding_ohos` 的 `pubspec.yaml` 补
+  `dartPluginClass: GeocodingOhos`（与 `pluginClass` 并列），用
+  `assets/adapters/geocoding_ohos/1.0.0` 锁定资产安装；通道名
+  `flutter.baseflow.com/geocoding` 与原生类不变。
+- **实测**：修复前 `logs/run1.txt` 两行 Null check；修复后 `logs/run3_geocoding_fix.txt`
+  `count=5 country=中国 admin=北京市`，第一条 name 为北京市东城区台基厂头条与台基厂大街交叉口东180米。
+- **可自动化**：是 —— 新增指纹 `runtime-geocoding-ohos-missing-dart-plugin-class`，
+  并用负向测试保证普通空指针不被抢走（parse_errors self-test P27）。
+
+### P-262 【真机】`record_ohos 1.0.0` 的 `hasPermission` 恒返回 true：未授权时 start 抛 `Cannot read property __proto__ of undefined`
+
+- **现象**：首次安装后 `record.hasPermission()` 打印 `true`，紧接着 `start()` 抛
+  `PlatformException(RecorderWrapper record, Cannot read property __proto__ of undefined, null, null)`。
+  在系统麦克风弹窗点“允许”后不重装、只重启进程，同一段代码就能生成
+  `/data/storage/el2/base/cache/probe_e_record.m4a`（31593 B）。
+- **复现条件**：`record 6.1.2 + record_ohos 1.0.0`，宿主已声明
+  `ohos.permission.MICROPHONE`（含 reason / usedScene），但尚未动态授权；重装会重置授权。
+- **根因**：`record_ohos` 的 `MethodCallHandlerImpl.ets:83-84` 对 `hasPermission` 直接
+  `result.success(true)`，从不查系统授权；原生创建 AVRecorder 时才因无权限失败，
+  错误被包装成 `__proto__` 访问异常，Dart 侧看不出是权限问题。
+- **判别**：日志里 `permission=true` 与 `RecorderWrapper record ... __proto__` 相邻出现，
+  且系统授权后同一构建可录音，即可判定为权限状态误报，而不是录音编码失败。
+- **修法**：不要相信插件的 `hasPermission`。在调用 `start()` 前用
+  `abilityAccessCtrl.createAtManager().requestPermissionsFromUser(context, ['ohos.permission.MICROPHONE'])`
+  自行申请并检查 `authResults[0].authResult === 0`；`module.json5` 的 requestPermissions
+  必须带 `reason` 与 `usedScene`，否则 HAP 构建失败。
+- **实测**：`logs/run1.txt`（未授权异常）、`logs/run2_after_grant.txt`（授权后
+  `exists=true bytes=31593 current=0.0002 max=-159.9999`）；重装后 `logs/run3`/`run4` 异常复现。
+- **可自动化**：是 —— 新增指纹 `runtime-record-ohos-mic-permission-not-granted`；
+  探针把 `permission=true` 与 `__proto__` 异常作为组合断言（parse_errors self-test P28）。
+
+### P-263 【真机】`flutter_downloader_ohos 1.12.0` 不支持 `showNotification=false`，且每次下载强制弹系统保存选择器
+
+- **现象**：`enqueue(showNotification: false)` 立即返回 `task=null`；hilog 有
+  `ohos does not support setting showNotification to false.`。改成 `true` 后，
+  系统保存选择器弹出，选目录后任务成功（`task=324626407`）。
+- **复现条件**：`flutter_downloader 1.12.1 + flutter_downloader_ohos 1.12.0`，
+  release/AOT，本机 HTTP 源 `127.0.0.1:8898/probe.bin`。
+- **根因**：`FlutterDownloaderPlugin.ets:328-333` 对 `!showNotification` 直接
+  `result.error("8", ...)`；`:497-502` 每次 `enqueue` 都 `new picker.DocumentViewPicker(...).save(...)`
+  取用户目录，不接受调用方给的 `saved_dir` 直接落盘；完成后 `:554-568` 先下到 tempDir
+  再 `moveFileSync` 到用户目录。
+- **判别**：看到 `task=null` 且原生日志含
+  `ohos does not support setting showNotification to false` 即命中；不要误判为网络失败或
+  权限问题（网络失败会在 `start` 回调里报错，不会在 enqueue 就返回 null）。
+- **修法**：鸿蒙端固定传 `showNotification: true`；需要“静默下载到应用私有目录”时，
+  不要用该插件的 `saved_dir` 语义，改用 `request.agent` 自行实现或 fork 适配包去掉选择器。
+- **实测**：`logs/run4_download_true.txt`；落盘文件 16384 B，SHA-256
+  `6a325823f6abf013f6f1f49176244e0c769e4787f4a8a486e5bbadc5304ddf50` 与 HTTP 源一致。
+- **可自动化**：是 —— 新增指纹 `runtime-flutter-downloader-show-notification-false`
+  （parse_errors self-test P29）。

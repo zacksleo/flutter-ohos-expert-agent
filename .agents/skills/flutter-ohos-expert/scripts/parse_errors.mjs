@@ -196,6 +196,30 @@ const PATTERNS = [
     fix: '先确认设备形态与系统版本；当前 PC/API 26 上不把系统分享面板算作可用能力，应用内提供复制/保存替代路径，并在 capability gaps 标注。见 P-258。',
   },
   {
+    id: 'runtime-geocoding-ohos-missing-dart-plugin-class',
+    stage: 'runtime',
+    re: /(?:(?:geocoding|GeocodingPlatform)[\s\S]{0,200}?Null check operator used on a null value|Null check operator used on a null value[\s\S]{0,200}?(?:geocoding|GeocodingPlatform))/i,
+    filePattern: '.log',
+    cause: 'geocoding_ohos 1.0.0 的 pubspec 只声明原生 pluginClass、缺 dartPluginClass；作为联合插件时 Flutter 不实例化 Dart 侧 GeocodingOhos，GeocodingPlatform.instance 仍是缺省实现，setLocaleIdentifier/placemarkFromCoordinates 在 Dart 层对 null 解引用。',
+    fix: '给 geocoding_ohos 的 pubspec.yaml 补 dartPluginClass: GeocodingOhos（与 pluginClass 并列），或用 assets/adapters/geocoding_ohos/1.0.0 锁定资产安装；通道 flutter.baseflow.com/geocoding 与原生类不变。见 P-261。',
+  },
+  {
+    id: 'runtime-record-ohos-mic-permission-not-granted',
+    stage: 'runtime',
+    re: /RecorderWrapper record[\s\S]{0,120}?Cannot read property __proto__ of undefined/i,
+    filePattern: '.log',
+    cause: 'record_ohos 1.0.0 的 hasPermission 恒返回 true，不查询系统授权；未授权 ohos.permission.MICROPHONE 时 createAVRecorder 失败，被包装成 __proto__ 访问异常，Dart 侧看不出是权限问题。',
+    fix: '不要相信 hasPermission；start 前用 abilityAccessCtrl.requestPermissionsFromUser 申请 ohos.permission.MICROPHONE 并检查 authResult===0；module.json5 的权限项要带 reason/usedScene。见 P-262。',
+  },
+  {
+    id: 'runtime-flutter-downloader-show-notification-false',
+    stage: 'runtime',
+    re: /ohos does not support setting showNotification to false/i,
+    filePattern: '.log',
+    cause: 'flutter_downloader_ohos 1.12.0 在 enqueue 阶段显式拒绝 showNotification=false，直接 result.error(8,...)，任务不会创建；且每次 enqueue 都强制弹系统保存选择器。',
+    fix: '鸿蒙端固定传 showNotification: true；需要静默下载到应用私有目录时改用 request.agent 自行实现，或 fork 适配包去掉 DocumentViewPicker。见 P-263。',
+  },
+  {
     id: 'dart-missing-plugin',
     stage: 'runtime',
     re: /MissingPluginException/,
@@ -1271,6 +1295,63 @@ export function runSelfTest() {
       pass: ids.real === 'runtime-share-plus-system-app-required'
         && ids.noiseContext !== 'runtime-share-plus-system-app-required'
         && ids.noiseCancel !== 'runtime-share-plus-system-app-required',
+      got: Object.entries(ids).map(([k, v]) => `${k}=${v ?? '(未分类)'}`).join(' '),
+    });
+  }
+
+  // P27 ★ 实测 bundle_probe_e(API 26)：geocoding_ohos 缺 dartPluginClass 时
+  //      Dart 层抛 Null check；普通空指针（无 geocoding 上下文）不得被抢走。
+  {
+    const real = 'PROBE_E::geocoding::ERR Null check operator used on a null value';
+    const realAlt = 'Unhandled Exception: Null check operator used on a null value\n#0      GeocodingPlatform.setLocaleIdentifier (package:geocoding_platform_interface/...)';
+    const noise = 'Unhandled Exception: Null check operator used on a null value\n#0      main.<anonymous closure> (package:foo/main.dart:9)';
+    const ids = {
+      real: classify(real, null).pattern?.id,
+      realAlt: classify(realAlt, null).pattern?.id,
+      noise: classify(noise, null).pattern?.id,
+    };
+    cases.push({
+      id: 'P27',
+      name: 'geocoding 缺 dartPluginClass 的空指针命中专用指纹，无 geocoding 上下文的空指针不被抢走',
+      pass: ids.real === 'runtime-geocoding-ohos-missing-dart-plugin-class'
+        && ids.realAlt === 'runtime-geocoding-ohos-missing-dart-plugin-class'
+        && ids.noise !== 'runtime-geocoding-ohos-missing-dart-plugin-class',
+      got: Object.entries(ids).map(([k, v]) => `${k}=${v ?? '(未分类)'}`).join(' '),
+    });
+  }
+
+  // P28 ★ 实测 bundle_probe_e(API 26)：record_ohos 未授权 MIC 时的 __proto__ 异常；
+  //      普通 JS 层 __proto__ 错误不得被抢走。
+  {
+    const real = 'PROBE_E::record::ERR PlatformException(RecorderWrapper record, Cannot read property __proto__ of undefined, null, null)';
+    const noise = "Unhandled Exception: TypeError: Cannot read property __proto__ of undefined at main.dart:9:3";
+    const ids = {
+      real: classify(real, null).pattern?.id,
+      noise: classify(noise, null).pattern?.id,
+    };
+    cases.push({
+      id: 'P28',
+      name: 'record 未授权麦克风的 RecorderWrapper 异常命中专用指纹，普通 __proto__ 错误不被抢走',
+      pass: ids.real === 'runtime-record-ohos-mic-permission-not-granted'
+        && ids.noise !== 'runtime-record-ohos-mic-permission-not-granted',
+      got: Object.entries(ids).map(([k, v]) => `${k}=${v ?? '(未分类)'}`).join(' '),
+    });
+  }
+
+  // P29 ★ 实测 bundle_probe_e(API 26)：flutter_downloader_ohos 拒绝 showNotification=false；
+  //      只有 task=null 不足以判因，必须出现原生拒绝文本。
+  {
+    const real = 'ohos does not support setting showNotification to false.';
+    const noise = 'PROBE_E::download::showNotification_false task=null';
+    const ids = {
+      real: classify(real, null).pattern?.id,
+      noise: classify(noise, null).pattern?.id,
+    };
+    cases.push({
+      id: 'P29',
+      name: '下载器 showNotification=false 的原生拒绝命中专用指纹，只有 task=null 不被抢走',
+      pass: ids.real === 'runtime-flutter-downloader-show-notification-false'
+        && ids.noise !== 'runtime-flutter-downloader-show-notification-false',
       got: Object.entries(ids).map(([k, v]) => `${k}=${v ?? '(未分类)'}`).join(' '),
     });
   }

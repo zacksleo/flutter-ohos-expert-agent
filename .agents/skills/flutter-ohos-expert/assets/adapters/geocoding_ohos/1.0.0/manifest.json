@@ -1,0 +1,20 @@
+{
+  "schema": "flutter-ohos-expert/adapter-asset@1",
+  "package": "geocoding_ohos",
+  "version": "1.0.0",
+  "kind": "pubspec-registration",
+  "capability": "geocoding",
+  "pluginPlatforms": null,
+  "files": [
+    {
+      "path": "pubspec.yaml",
+      "sha256": "41c0a5f118b61ec210c65ed47aa89cb8b49996a0545084d02f7772bab3c9eae1",
+      "bytes": 2183
+    }
+  ],
+  "notes": "pub.dev 上的 geocoding_ohos 1.0.0 只声明了原生 pluginClass: GeocodingPlugin，缺 dartPluginClass。作为联合插件（implements: geocoding）时 Flutter 不会实例化 Dart 侧 GeocodingOhos，GeocodingPlatform.instance 保持默认实现，setLocaleIdentifier/placemarkFromCoordinates 在 Dart 层对 null 解引用，运行时抛 Null check operator used on a null value。资产补 dartPluginClass: GeocodingOhos，通道 flutter.baseflow.com/geocoding 与原生 GeocodingOhosPlugin 不变。",
+  "verified": {
+    "device": "OpenHarmony-7.0.0.109（API 26，MNTXM-24B，ohos-arm64）",
+    "evidence": "/storage/Users/currentUser/probes/bundle_probe_e_20261127/logs/run3_geocoding_fix.txt（修复后 count=5 country=中国 admin=北京市）"
+  }
+}

@@ -1,0 +1,33 @@
+schema: flutter-ohos-expert/capability-family@1
+family: media.barcode-scan
+canonical: media
+aliases:
+  - barcode-scan
+  - qr-scan
+flutter_packages:
+  - flutter_barcode_scanner
+flutter_need: "flutter_barcode_scanner —— 相机连续扫码 / 图片解码，返回一维码与二维码原始值"
+ohos:
+  - module: core.scan.scanBarcode
+    kit: ScanKit
+    syscap: SystemCapability.Multimedia.Scan.ScanBarcode
+    symbols: 10
+    note: "scanBarcode.ScanOptions 配置码制；连续扫码的识别结果回调"
+  - module: core.scan.detectBarcode
+    kit: ScanKit
+    syscap: SystemCapability.Multimedia.Scan.ScanBarcode
+    symbols: 8
+    note: "detectBarcode.decodeImage(ByteImage{NV21}, options) → DetectResult.scanResults"
+permission:
+  - ohos.permission.CAMERA
+evidence:
+  kind: code
+  detail:
+    - "flutter_barcode_scanner_ohos 1.0.0 ohos/src/main/ets/components/plugin/CameraService.ets:21 → import { detectBarcode, scanBarcode, scanCore } from '@kit.ScanKit'；:203 scanBarcode.ScanOptions；:208-211 detectBarcode.decodeImage(...).scanResults[0].originalValue"
+    - "同上 CameraService.ets:227-233 scanCore.ScanType.ONE_D_CODE / TWO_D_CODE / FORMAT_UNKNOWN 码制映射；ScannerView.ets:23 与 util.ets:17 同样走 @kit.ScanKit"
+    - "同上 MethodCallHandlerImpl.ets:34 MethodChannel(..., 'flutter_barcode_scanner')；:35 EventChannel(..., 'flutter_barcode_scanner_receiver')；:50 case 'scanBarcode'"
+    - "api-index/by-module.json: core.scan.scanBarcode（ScanKit，10 符号）与 core.scan.detectBarcode（ScanKit，8 符号），syscap 均为 SystemCapability.Multimedia.Scan.ScanBarcode"
+confidence: high
+gaps:
+  - "适配包 flutter_barcode_scanner_ohos 1.0.0 的 SDK 约束为 >=2.19.6 <3.0.0，Dart 3.x 工程无法直接解析；需同代适配包或按本族 API 手写桥接"
+  - "XComponent 预览面上的连续扫码与手电筒/相册识别未真机验证"

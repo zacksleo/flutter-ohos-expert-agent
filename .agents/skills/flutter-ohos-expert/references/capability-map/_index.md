@@ -1,6 +1,6 @@
 # capability-map 索引
 
-共 27 个能力族文件，覆盖 6/6 canonical family；映射 30 个 Flutter 包、37 个 syscap。
+共 28 个能力族文件，覆盖 6/6 canonical family；映射 31 个 Flutter 包、38 个 syscap。
 
 ## 按 canonical 族
 
@@ -10,21 +10,21 @@
 | `path` | `file-paths.yaml` | path_provider | AbilityRuntime.Core | high |
 | `device` | `device-identity.yaml` / `app-launch.yaml` / `device-battery.yaml` / `device-sensors.yaml` / `device-vibration.yaml` / `device-package-info.yaml` / `device-share.yaml` / `desktop-window.yaml` / `device-geolocation.yaml` | device_identity_plus / device_info_plus / url_launcher / battery_plus / sensors_plus / vibration / package_info_plus / share_plus / window_manager / flutter_acrylic / geolocator | Advertising.OAID / AbilityRuntime.FAModel / PowerManager.BatteryManager.Core / Sensors.Sensor / Sensors.MiscDevice / BundleManager.BundleFramework.Core / Collaboration.SystemShare / Window.SessionManager / WindowManager.WindowManager.Core / Location.Location.Core / Location.Location.Geocoder | high |
 | `network` | `network-connectivity.yaml` / `network-wifi-info.yaml` / `network-webview.yaml` | connectivity_plus / network_info_plus / webview_flutter | NetManager.Core / WiFi.STA / Web.Webview.Core | high / high / high |
-| `media` | `text-to-speech.yaml` / `media-video-playback.yaml` / `media-audio-recording.yaml` / `media-audio-session.yaml` / `media-audio-playback.yaml` / `media-camera.yaml` / `media-image-compress.yaml` / `media-image-picker.yaml` | flutter_tts / video_player / record / audio_session / just_audio / camerawesome / flutter_image_compress / image_picker | AI.TextToSpeech / Multimedia.Media.AVPlayer / Multimedia.Media.AVRecorder / Multimedia.Audio.Core / Multimedia.Audio.Device / Multimedia.AVSession.Core / Multimedia.Image.ImagePacker / PhotoAccessHelper.Core / Multimedia.Camera.Core | high / high / high / high / high / high / high / high |
+| `media` | `text-to-speech.yaml` / `media-video-playback.yaml` / `media-audio-recording.yaml` / `media-audio-session.yaml` / `media-audio-playback.yaml` / `media-camera.yaml` / `media-barcode-scan.yaml` / `media-image-compress.yaml` / `media-image-picker.yaml` | flutter_tts / video_player / record / audio_session / just_audio / camerawesome / flutter_barcode_scanner / flutter_image_compress / image_picker | AI.TextToSpeech / Multimedia.Media.AVPlayer / Multimedia.Media.AVRecorder / Multimedia.Audio.Core / Multimedia.Audio.Device / Multimedia.AVSession.Core / Multimedia.Scan.ScanBarcode / Multimedia.Image.ImagePacker / PhotoAccessHelper.Core / Multimedia.Camera.Core | high / high / high / high / high / high / high / high / high |
 | `permission` | `permission-acl.yaml` / `permission-biometric.yaml` | permission_handler / local_auth | Security.AccessToken / UserIAM.UserAuth.Core | high / high |
 
 ## 置信度与缺口
 
 | 指标 | 当前值 | 口径 |
 |---|---|---|
-| 能力族文件 | 27 | `*.yaml`，不含 `_index.md` / `_schema.md` |
+| 能力族文件 | 28 | `*.yaml`，不含 `_index.md` / `_schema.md` |
 | canonical 覆盖 | 6/6 | 设计固定六族，不新增第七族 |
-| high 置信度 | 26 | 有适配包源码行号，或文档 + API 索引两处独立证据 |
+| high 置信度 | 27 | 有适配包源码行号，或文档 + API 索引两处独立证据 |
 | medium 置信度 | 1 | 只有 SDK 索引，未做代码级核对 |
 | 低置信度 | 0 | — |
 | 未覆盖 high 的 canonical | 无 | 六族均至少有一个 high |
-| 已知缺口 | 45 条 | 见各文件 `gaps`，每条写明下一步核实方式 |
-| SDK 索引对照 | 45/45 | module / syscap / kit 全部命中真实 API 索引 |
+| 已知缺口 | 47 条 | 见各文件 `gaps`，每条写明下一步核实方式 |
+| SDK 索引对照 | 47/47 | module / syscap / kit 全部命中真实 API 索引 |
 
 ## 复核
 

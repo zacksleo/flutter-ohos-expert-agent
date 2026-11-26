@@ -2966,3 +2966,21 @@
 - **已知限制**：该包 `pubspec.yaml` 的 `ohos.pluginClass` 声明为 `CamerawesomePlugin`，但 ArkTS
   默认导出类是 `CameraAwesomeX`（`CameraAwesomeX.ets:50`），注册前必须对齐；且它是整包 fork、
   没有 `implements: camerawesome`，宿主应替换依赖而非追加适配包。两条均已写入 `gaps`。
+
+## 能力族 media.barcode-scan（flutter_barcode_scanner）新增并以 high 入库
+
+- **一手依据**（代码级契约，`flutter_barcode_scanner_ohos` 1.0.0 本地 pub-cache 核对 / 2026-11-26）：
+  `ohos/src/main/ets/components/plugin/CameraService.ets:21` →
+  `import { detectBarcode, scanBarcode, scanCore } from '@kit.ScanKit'`；`:203`
+  `scanBarcode.ScanOptions`；`:208-211` `detectBarcode.decodeImage(...)` 取
+  `scanResults[0].originalValue`；`:227-233` `scanCore.ScanType.ONE_D_CODE / TWO_D_CODE / FORMAT_UNKNOWN`
+  码制映射；`ScannerView.ets:23`、`util.ets:17` 同样走 `@kit.ScanKit`。
+  `MethodCallHandlerImpl.ets:34` `MethodChannel(..., 'flutter_barcode_scanner')`；`:35`
+  `EventChannel(..., 'flutter_barcode_scanner_receiver')`；`:50` `case 'scanBarcode'`。
+- **第二处证据**（SDK 索引）：`api-index/by-module.json` 的 `core.scan.scanBarcode`（10 符号）
+  与 `core.scan.detectBarcode`（8 符号），kit=`ScanKit`，
+  syscap=`SystemCapability.Multimedia.Scan.ScanBarcode`。
+- **复跑命令**：`node "$SKILL_DIR"/scripts/capability_map_audit.mjs --api-index references/capability-map/api-index`，
+  期望 `ok=true`、`warns=[]`、`stats.files=28`、`byConfidence.high=27`、`syscaps=38`、`apiIndex=47/47`。
+- **已知限制**：该适配包 `environment.sdk` 为 `>=2.19.6 <3.0.0`，Dart 3.x 无法解析；
+  映射结论成立但安装需同代适配包或手写桥接，已写入 `gaps`。

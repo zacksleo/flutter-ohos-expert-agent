@@ -27,7 +27,7 @@ import os from 'node:os';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import {
   ARTIFACTS, isDir, isFile, readText, readJson, walk, emit, parseArgs, main,
-  run, probePlatform,
+  run, probePlatform, resolveOhosPlatformDir,
   isCliEntry,
 } from './shared/utils.mjs';
 import { readdir } from 'node:fs/promises';
@@ -1464,6 +1464,12 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
   const appDir = layout.appDir;
   const appPubspecText = appDir === projectDir ? pubspecText : await readText(path.join(appDir, 'pubspec.yaml'));
   const appPubspec = appDir === projectDir ? pubspec : parsePubspec(appPubspecText);
+  // P-242：OHOS 平台目录按应用包判定（module → `.ohos`）；monorepo 根上的平台目录兜底。
+  let platformDir = await resolveOhosPlatformDir(appDir);
+  if (!platformDir.exists && appDir !== projectDir) {
+    const rootPlatform = await resolveOhosPlatformDir(projectDir);
+    if (rootPlatform.exists) platformDir = rootPlatform;
+  }
 
   // ── Dart 源码扫描（应用自身 + path 依赖）──
   //
@@ -1831,7 +1837,12 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
         || await isDir(path.join(appDir, 'android')) || await isDir(path.join(projectDir, 'android')),
       has_ios_dir: packages.some((p) => p.dirs.ios)
         || await isDir(path.join(appDir, 'ios')) || await isDir(path.join(projectDir, 'ios')),
-      has_ohos_dir: await isDir(path.join(appDir, 'ohos')) || await isDir(path.join(projectDir, 'ohos')),
+      // P-242：Flutter module 的 OHOS 平台目录是 `.ohos/`，不能只看 `ohos/`。
+      // 用共享解析器统一口径，避免 scan / patch / build 各自判出不同的目录。
+      has_ohos_dir: platformDir.exists || await isDir(path.join(appDir, 'ohos')) || await isDir(path.join(projectDir, 'ohos')),
+      ohos_platform_dir: platformDir.rel,
+      ohos_platform_kind: platformDir.kind,
+      ohos_platform_exists: platformDir.exists,
       packages_with_native: packages.filter((p) => p.dirs.android || p.dirs.ios).length,
       packages_with_ohos: packages.filter((p) => p.dirs.ohos).length,
       platform_branch_count: platformBranches.length,

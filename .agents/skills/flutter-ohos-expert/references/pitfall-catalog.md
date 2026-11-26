@@ -5639,3 +5639,88 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   V1/V3/V4/V5/V5b/V7/V8 pass，V6 fail（命中 rive_native），gate 关闭、`accept=false`。
 - **可自动化**：部分 —— V6 的致命模式已能自动拦住；"哪些包需要平台渲染后端"还没有
   前置判据，本轮不写死名单，避免把未实测的猜测塞进 triage。
+
+### P-240 【自检/审计】工程在 monorepo 子包里时 `manualEdits` 永远算不出来：可审计的项目被当成"非 git 仓库"
+
+- **现象**：`l3_smoothapp` 全阶段跑完后 `eval-report.json` 的
+  `metrics.manualEdits = {count: null, tracked: false}`，报告结论带
+  「人工修复数无法计算（非 git 仓库）—— 不判通过」。但工程目录
+  `benchmarks/_cache/l3_smoothapp/packages/smooth_app` 明明在一个正常的 git 仓库里，
+  该子树有 1937 个已跟踪文件；数字缺失导致该项目的 manualEdits 无法进基准分子的分母。
+- **复现条件**：工程目录是上游 monorepo 的一个子包（仓库根在上一级），
+  `git -C <工程> rev-parse --show-toplevel` 返回的是**仓库根**而不是工程目录。
+- **根因**：判定只写了「toplevel 必须等于工程目录」（`isOwnRepo`），把"子包"和
+  "被外层 gitignore 的目录"混成同一种情况一律判 null。前者完全可审计，
+  只是必须把每条 git 命令限定在子树内（`-- .`）并把 porcelain 的
+  **仓库根相对路径**剥回工程相对路径。误判方向是保守的（判 null 不判 0），
+  但代价是"能测的项目永远缺数字"，验收分母补不满。
+- **判别**：`git -C <工程> rev-parse --show-toplevel` 与工程目录不同，
+  但 `git -C <工程> ls-files -- . | wc -l` > 0。两者同时成立就是本坑；
+  若 ls-files 为 0，那才是真正的"外层仓库不可审计"，必须继续判 null。
+- **修法**：新增纯函数 `auditScope({toplevel, projectDir, trackedInSubtree})` 三态判定
+  （`own-repo` / `scoped-repo` / `none`）；scoped 模式下 `status` 带 `-- .`、
+  路径按 `scopePrefix` 剥离、剥不掉的计入 `outsideScopeIgnored` 而不是混进人工修复数；
+  报告里回写 `scope` / `scopePrefix` / `outsideScopeIgnored` 供复核。
+- **实测**：`l3_smoothapp/packages/smooth_app` 由 `count=null` 变为 `count=0`，
+  `scope=scoped-repo`、`scopePrefix=packages/smooth_app`、`totalChanged=800`、
+  `ignoredGenerated=762`、`outsideScopeIgnored=0`；blob「人工修复数无法计算」消失。
+- **可自动化**：是 —— `eval_report.mjs --self-test` 的
+  E27（三态纯函数 + 越出仓库负向）、E28（父仓库内已跟踪子包：子包外兄弟改动不得计入）、
+  E29（父仓库内未跟踪子目录仍判 null）、E30（非仓库目录不得报 0）。
+
+### P-241 【自检/审计】`patch_platform_os_alias` 幽灵叉包：工程根本没依赖的包被 pub-cache 按名命中，强行 fork 并写进 `pubspec_overrides.yaml`
+
+- **现象**：跑完 L4 自建样板后，工程根多出 `pubspec_overrides.yaml` 与
+  `.flutter-ohos/forks/system_info2/`，但该工程 `pubspec.yaml` 与 `.dart_tool/package_config.json`
+  里根本没有 `system_info2`。验收时 `git status` 不干净、provenance 归因把无关写盘算进人工修复候选。
+- **复现条件**：对任意工程跑 OS 别名修复（`patch_platform_os_alias --include system_info2`），
+  该包在 pub cache（`PUB_CACHE`）里存在但不在工程依赖闭包里。
+- **根因**：`resolveUpstreamPackageSourceDir` 在 `package_config.json` 未命中时会**回退到 pub cache 按名查找**，
+  于是「能按名找到源码」被当成「工程用到它」。叉包与 `pubspec_overrides.yaml` 写入在任何成员资格判定之前发生。
+- **判别**：`package_config.json` 的 `packages[].name` 集合（无该文件时退查 `pubspec.yaml` / `pubspec.lock`）
+  不含目标包名 → 就是本坑；含才继续解析源码目录。
+- **修法**：`planOne` 入口先调 `isPackageInProject(projectDir, pkg)`；不在依赖闭包直接返回
+  `{status:'not-present', reason:'package-not-in-project'}`，不 fork、不写覆盖。判定优先看
+  `package_config.json`（pub get 后最权威），缺失时才退到 pubspec/lock 的声明。
+- **实测**：`patch_platform_os_alias.mjs --self-test` 的 S12 负向 —— 构造一个只有 `app` 包、
+  pub cache 里另放 `system_info2-4.0.0` 的工程，断言 `plan.status=not-present` 且
+  `pubspec_overrides.yaml` / `.flutter-ohos/forks/system_info2` 均不生成。
+- **可自动化**：是 —— S12 已锁死"未依赖即不叉包"；真机 L4 复跑后工程树 `git status` 为空、无 `system_info2` 残留。
+
+### P-242 【真机】Flutter module 平台目录是 `.ohos/` 但全链路硬编码 `ohos/`：从脚手架误生成空壳到真机 V7 找不到 bundleName
+
+- **现象**：对 `flutter create --template=module` 产物跑流水线，`patch_ohos` 判「没有 ohos 骨架」→
+  再 `flutter create` 生成一个空的 `ohos/`；后续 `flutter build hap` 指向这个空壳，报
+  `Cannot find module 'flutter-hvigor-plugin'`。即便构建勉强过，真机 `verify_device` 的 V7 报
+  「控件树里找不到被测应用（未知 bundleName）的窗口」，所有功能判定落空。
+- **复现条件**：工程 `pubspec.yaml` 的 `flutter:` 区块下有顶层 `module:` 键（Flutter module 形态），
+  其 OHOS 平台目录固定是 `.ohos/`，而流水线多处按普通 app 的 `ohos/` 去找 `build-profile.json5`、
+  `AppScope/app.json5`、`entry/build/.../entry-default-signed.hap`。
+- **根因**：`ohos/` 是普通 Flutter 工程的平台目录，`flutter module` 用隐藏目录 `.ohos/`。
+  所有「平台目录在哪」的判断各自硬编码 `path.join(projectDir,'ohos')`，没有单一事实源；
+  module 工程一旦残留历史误生成的 `ohos/`，还会被错误的优先级选中。
+- **判别**：`pubspec.yaml` 的 `flutter:` 区块出现顶层 `module:` 键 → module，平台目录取 `.ohos/`（**即使 `ohos/` 残留也不采用**）；
+  否则普通工程优先 `ohos/`，仅有 `.ohos/` 时回落到 `.ohos/`。
+- **修法**：`shared/utils.mjs` 新增 `detectFlutterModule()` + `resolveOhosPlatformDir()`（返回 `{dir,rel,kind,isModule,exists}`，
+  只认 `flutter:` 区块下的顶层 `module:`）；`patch_ohos` / `build` / `scan_project` / `run_pipeline` /
+  `verify_device` / `benchmark_audit` 全部改为走这个共享解析器，不再各自拼 `ohos/`。
+- **实测**：`utils --self-test` U23（module 优先 `.ohos`、普通工程优先 `ohos`、未生成的 module 仍落 `.ohos`）；
+  `verify_device --self-test` S34（认 `.ohos` 的 bundleName、`ohos/` 优先、缺文件 null）、
+  S35（module 工程 `.ohos` 优先于残留 `ohos/`，负向：旧实现会读到误生成空壳）；
+  真机 L4 复跑 `bench-20261126-l4_hybrid-run4` V7/V8/V10 全 pass、`accept=true`。
+- **可自动化**：是 —— 沙箱构造 module/普通/残留三种工程形态逐条否定，真机一轮 accept 作最终核验。
+
+### P-243 【真机】Flutter module 的 hvigor 产物在 `.ohos/entry/build/...`，只扫根 `build/` 与 `ohos/` 会漏掉已签名的 hap
+
+- **现象**：module 工程 `flutter build hap` 实际产出了 `entry-default-signed.hap`，但流水线 S5（收集 hap 产物）
+  与 `verify_device.guessHapPath` 都返回空，报告里「未找到 hap」→ 设备安装/校验被跳过，误判为构建失败。
+- **复现条件**：模块工程构建完成后，签名 hap 落在 `<proj>/.ohos/entry/build/default/outputs/default/entry-default-signed.hap`，
+  而扫描 roots 只有 `<proj>/build` 与 `<proj>/ohos`。
+- **根因**：hvigor 把产物写在工程实际使用的平台目录下，即 module 的 `.ohos/`；
+  扫描 roots 没有 `.ohos/`，也缺 `.ohos/entry/build/default/outputs/default/` 这条精确候选。
+- **判别**：`resolveOhosPlatformDir().rel === '.ohos'` 且 `findHapArtifacts` / `guessHapPath` 的 roots 未覆盖 `.ohos/`。
+- **修法**：`build.mjs` S5 的扫描 roots 增加 `ohos/` 与 `.ohos/`；`run_pipeline.guessHap` 候选增加
+  `.ohos/entry/build/default/outputs/default/entry-default-signed.hap`；`verify_device.guessHapPath` roots 增加 `.ohos`。
+- **实测**：真机 L4 `bench-20261126-l4_hybrid-run4` 的 pipeline S5 找到并安装 `.ohos/entry/build/.../entry-default-signed.hap`，
+  V4/V5/V5b（安装、冷启、进程存活）全 pass。
+- **可自动化**：部分 —— 精确候选路径可直接测；完整产物位置依赖真实 hvigor 输出，由真机一轮 accept 兜底。

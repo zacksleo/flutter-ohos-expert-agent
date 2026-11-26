@@ -1,0 +1,149 @@
+{
+  "schema": "flutter-ohos-expert/patch-ohos@1",
+  "ok": true,
+  "generatedAt": "2026-11-26T14:34:31.265Z",
+  "projectDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_smoothapp/packages/smooth_app",
+  "projectName": "smooth_app",
+  "bundleName": "org.openfoodfacts.smooth_app",
+  "scaffoldPath": "existing",
+  "dryRun": false,
+  "sdk": {
+    "sdkRoot": "/storage/Users/currentUser/command-line-tools/sdk",
+    "hitLayer": "PATH 反推（hvigorw 上溯）",
+    "picked": "/storage/Users/currentUser/command-line-tools/sdk/default/sdk-pkg.json",
+    "pickedRoot": "/storage/Users/currentUser/command-line-tools/sdk",
+    "harRequiredApi": 24,
+    "harSource": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/artifacts/engine/ohos-arm64-release/flutter.har",
+    "selectionRule": "max(候选 SDK 最低 API, embedding har 要求 API 24)，在满足硬下限的候选里取最低",
+    "compatibleSdkVersion": "26.0.0",
+    "displayName": "HarmonyOS 26.0.0",
+    "candidates": [
+      {
+        "root": "/storage/Users/currentUser/command-line-tools/sdk",
+        "apiDir": "default",
+        "api": "26",
+        "compatible": "26.0.0",
+        "displayName": "HarmonyOS 26.0.0",
+        "eligible": true
+      },
+      {
+        "root": "/storage/Users/currentUser/.ark-cli/runtime/sdk",
+        "apiDir": "default",
+        "api": "26",
+        "compatible": "26.0.0",
+        "displayName": "HarmonyOS 26.0.0",
+        "eligible": true
+      }
+    ]
+  },
+  "steps": [
+    {
+      "step": "dependency-fixes",
+      "action": "应用有双证据的 pubspec 依赖兼容修正",
+      "ok": true,
+      "detail": "应用 2 条：shared_preferences_ohos 已移除（改由 shared_preferences_harmonyos 承接）；path_provider_ohos 已移除（改由 path_provider_harmonyos 承接）；告警：permission_handler 当前 \"13.0.2\" 不包含 11.4.0，无法换到 permission_handler_harmonyos 13.0.2（sdk ^3.9.0 可在 Dart 3 解析；接口 ^4.4.0 落在主包 11.4.0 的 ^4.3.0 内）：保持原样"
+    },
+    {
+      "step": "t0-ohos-deps",
+      "action": "按 triage 追加 T0 适配包依赖（未整合式/非联合）",
+      "ok": true,
+      "detail": "注入 4 个：file_picker_ohos: 1.0.1（来自 file_picker）；path_provider_ohos: 2.2.1（来自 path_provider）；shared_preferences_ohos: 2.2.0（来自 shared_preferences）；flutter_secure_storage_ohos: 1.0.0（来自 flutter_secure_storage）"
+    },
+    {
+      "step": "scaffold",
+      "action": "skip",
+      "detail": "ohos/ 已存在且骨架完整（必需文件复核通过），跳过生成（--force 可强制重建）"
+    },
+    {
+      "step": "compatibleSdkVersion",
+      "action": "skip",
+      "detail": "已是 26.0.0"
+    },
+    {
+      "step": "har-collection",
+      "action": "already-present",
+      "detail": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_smoothapp/packages/smooth_app/ohos/har/flutter.har"
+    },
+    {
+      "step": "bundleName",
+      "action": "ok",
+      "bundleName": "org.openfoodfacts.smooth_app"
+    }
+  ],
+  "permissions": {
+    "added": [],
+    "reasonKeys": []
+  },
+  "permissionHints": [],
+  "harCollection": {
+    "checks": [
+      {
+        "id": "H1",
+        "name": "har/ 产物齐全且 debug/release 引擎未混用",
+        "pass": true,
+        "detail": "1 个 har，齐全",
+        "harFiles": [
+          "flutter.har"
+        ]
+      },
+      {
+        "id": "H2",
+        "name": "oh-package.json5 的 overrides 无残留绝对路径",
+        "pass": true,
+        "detail": "无 overrides 段落（首次构建前正常）",
+        "absolutePaths": []
+      },
+      {
+        "id": "H3",
+        "name": "build-profile.json5 的 modules 无重复",
+        "pass": true,
+        "detail": "2 个 module，无重复",
+        "duplicates": []
+      }
+    ],
+    "open": true
+  },
+  "harCollectionStep": {
+    "action": "already-present",
+    "detail": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_smoothapp/packages/smooth_app/ohos/har/flutter.har"
+  },
+  "signing": {
+    "checks": [
+      {
+        "id": "S1",
+        "name": "~/.ohos/config 存在",
+        "pass": true,
+        "detail": "/storage/Users/currentUser/.ohos/config 已存在"
+      },
+      {
+        "id": "S2",
+        "name": "hdc 可执行",
+        "pass": true,
+        "detail": "/storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc"
+      },
+      {
+        "id": "S3",
+        "name": "签名材料完整性（无材料时由 SDK 自动生成，不阻断）",
+        "pass": true,
+        "detail": "材料：cer=true p12=true p7b=true",
+        "info": true
+      }
+    ],
+    "open": true
+  },
+  "evidence": [
+    "SDK 根：/storage/Users/currentUser/command-line-tools/sdk（命中层级 PATH 反推（hvigorw 上溯））；跨 3 个候选根找到 2 个可用版本；har 要求 API=24；compatibleSdkVersion=26.0.0",
+    "T0 依赖注入：triage=/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_smoothapp/packages/smooth_app/.flutter-ohos/triage.json；候选 14，实际注入 4"
+  ],
+  "gate": {
+    "id": "Gate3(scaffold)",
+    "name": "脚手架",
+    "open": true,
+    "reason": "骨架合法 + 版本自洽 + 签名前置就绪",
+    "nextAction": "进入阶段 3：node scripts/build_api_index.mjs 然后 node scripts/gen_bridge.mjs",
+    "note": "har 归集在接线阶段完成（already-present）；S2 以它为硬前置，不再留到阶段 4"
+  },
+  "warnings": [
+    "依赖轨道：permission_handler 当前 \"13.0.2\" 不包含 11.4.0，无法换到 permission_handler_harmonyos 13.0.2（sdk ^3.9.0 可在 Dart 3 解析；接口 ^4.4.0 落在主包 11.4.0 的 ^4.3.0 内）：保持原样"
+  ]
+}

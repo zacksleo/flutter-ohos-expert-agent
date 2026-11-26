@@ -206,6 +206,45 @@ export function isOwnRepo(toplevel, projectDir) {
 }
 
 /**
+ * 审计作用域：工程目录到底能不能被审计，以及按哪个子树审计。
+ *
+ * `isOwnRepo` 只回答"是不是独立仓库"，回答不了另一半现实：**工程目录常常是
+ * 上游 monorepo 的一个子包**（实测 l3_smoothapp：工程在 `packages/smooth_app`，
+ * 仓库根在上一级）。这种情况以前一律判 null，导致该项目的 manualEdits 永远
+ * 缺数字 —— 而它其实完全可审计，只是必须把 git 命令**限定到子树**。
+ *
+ * 三种结果，边界必须收紧：
+ *   · own-repo      toplevel 就是工程目录 —— 沿用原口径（整仓库即工程）。
+ *   · scoped-repo   工程目录在仓库内，且子树在索引里有已跟踪文件 —— 限定 -- <prefix> 审计。
+ *   · none          其余全部拒绝。**尤其**"父仓库内但子树零跟踪文件"这一种：
+ *                   被外层 .gitignore 的目录同样会返回外层 toplevel，此时 status
+ *                   给出的全是外层仓库的改动（实测事故），必须继续判 null。
+ *
+ * 纯函数：trackedInSubtree 由调用方用 `git ls-files -- .` 实测后传入，
+ * 这样"能不能审计"这件事可以在自检里用构造数据逐条否定。
+ */
+export function auditScope({ toplevel, projectDir, trackedInSubtree }) {
+  if (!toplevel) return { scope: 'none', reason: 'not-a-git-repo', prefix: null };
+  let same = false;
+  try {
+    same = path.resolve(toplevel) === path.resolve(projectDir);
+  } catch {
+    same = false;
+  }
+  if (same) return { scope: 'own-repo', reason: 'toplevel==projectDir', prefix: '' };
+  const n = Number.isFinite(trackedInSubtree) ? trackedInSubtree : 0;
+  if (n > 0) {
+    const prefix = path.relative(path.resolve(toplevel), path.resolve(projectDir)).replace(/\\/g, '/');
+    // prefix 为空或逃出仓库（'..'）都不成立：空表示同一个目录，已被上面拦下；
+    // '..' 表示两条路径不在同一棵树里，隔离审计无从谈起。
+    if (prefix && !prefix.startsWith('..')) {
+      return { scope: 'scoped-repo', reason: `工程目录是仓库内 ${prefix} 子目录，审计限定在该子树`, prefix };
+    }
+  }
+  return { scope: 'none', reason: 'in-repo-but-untracked', prefix: null };
+}
+
+/**
  * 工具生成物判定（纯函数，供自检与主流程共用）。
  *
  * 只收"人或迁移者不会手写"的路径，宁窄勿宽：
@@ -385,34 +424,76 @@ async function countManualEdits(projectDir, outDir) {
   //   于是"人工修复 3 处"里出现的是 build.mjs / run_pipeline.mjs / results 目录 ——
   //   全是本仓库自己的文件，与迁移工程无关。反过来，外层仓库干净时会得到 0，
   //   那又是另一种假象：什么都没审计到，却报 0 处。
-  //   两种错都不可接受，因此要求 toplevel 必须等于工程目录，否则返回 null。
+  //   两种错都不可接受，因此必须要么是独立仓库，要么是仓库内**已跟踪**的子树，
+  //   其余一律返回 null。
   const top = await run('git', ['-C', projectDir, 'rev-parse', '--show-toplevel'], { timeoutMs: 30_000 });
   const toplevel = top.ok ? top.stdout.trim() : null;
-  const sameRepo = isOwnRepo(toplevel, projectDir);
-  if (!sameRepo) {
+
+  // 子树跟踪数：只在"toplevel 不是工程目录"时才需要问，避免独立仓库多跑一次 git。
+  let trackedInSubtree = 0;
+  if (toplevel && !isOwnRepo(toplevel, projectDir)) {
+    const ls = await run('git', ['-C', projectDir, '-c', 'core.quotepath=off', 'ls-files', '-z', '--', '.'], { timeoutMs: 60_000 });
+    trackedInSubtree = ls.ok ? ls.stdout.split('\0').filter(Boolean).length : 0;
+  }
+
+  const scope = auditScope({ toplevel, projectDir, trackedInSubtree });
+  const relTop = toplevel ? (path.relative(process.cwd(), toplevel) || '.') : null;
+  if (scope.scope === 'none') {
     return {
       count: null,
       tracked: false,
-      toplevel: toplevel ? path.relative(process.cwd(), toplevel) : null,
-      note: toplevel
-        ? `工程目录不是独立 git 仓库（git 顶层是 ${path.relative(process.cwd(), toplevel) || '.'}）—— `
-          + '读到的改动属于外层仓库，不能当作本工程的人工修复数；不判 0'
-        : '不是 git 仓库或 git 不可用，无法审计人工修复（不判 0）',
+      scope: scope.scope,
+      toplevel: relTop,
+      note: !toplevel
+        ? '不是 git 仓库或 git 不可用，无法审计人工修复（不判 0）'
+        : scope.reason === 'in-repo-but-untracked'
+          ? `工程目录位于仓库 ${relTop} 内，但该子树没有任何已跟踪文件（多半被外层 .gitignore 排除）—— `
+            + 'git status 只会回外层仓库的改动，不能当作本工程的人工修复数；不判 0'
+          : `工程目录不是独立 git 仓库（git 顶层是 ${relTop}）—— 不判 0`,
     };
   }
 
   // ★ 必须 --untracked-files=all：默认 git 会把整个未跟踪目录折叠成 `?? integration_test/`，
   //   与 provenance 登记的具体文件（integration_test/flutter_ohos_e2e_test.dart）对不上，
   //   结果 e2e_probe 生成的测试文件被误算成 1 处人工修复。逐文件列出后才能按 sha256 归因。
-  const gitCheck = await run('git', ['-C', projectDir, 'status', '--porcelain', '--untracked-files=all'], { timeoutMs: 60_000 });
+  // ★ scoped-repo 必须带 `-- .`：不带 pathspec 会把兄弟子包、仓库根的文件一起算进来。
+  const pathspec = scope.scope === 'scoped-repo' ? ['--', '.'] : [];
+  const gitCheck = await run(
+    'git',
+    ['-C', projectDir, '-c', 'core.quotepath=off', 'status', '--porcelain', '--untracked-files=all', ...pathspec],
+    { timeoutMs: 60_000 },
+  );
   if (!gitCheck.ok) {
     return {
       count: null,
-      note: '不是 git 仓库或 git 不可用，无法审计人工修复（不判 0）',
+      scope: scope.scope,
+      note: 'git status 执行失败，无法审计人工修复（不判 0）',
       tracked: false,
     };
   }
-  const changed = gitCheck.stdout.split('\n').map((l) => l.slice(3).trim()).filter(Boolean);
+
+  // porcelain 的路径**永远相对仓库根**（与 cwd 无关），因此子树审计要剥掉 prefix。
+  // 剥不掉的一律丢弃并计数：那说明 pathspec 没生效，计入就是外层噪音。
+  const prefix = scope.prefix ?? '';
+  const stripPrefix = (p) => {
+    if (!prefix) return p;
+    if (p === prefix) return '';
+    return p.startsWith(`${prefix}/`) ? p.slice(prefix.length + 1) : null;
+  };
+  let outsideScope = 0;
+  const changed = [];
+  for (const line of gitCheck.stdout.split('\n')) {
+    let body = line.slice(3).trim();
+    if (!body) continue;
+    // `R  old -> new`：只关心新路径 —— 旧路径已不在工作树里，判不出人改没改。
+    const arrow = body.lastIndexOf(' -> ');
+    if (arrow >= 0) body = body.slice(arrow + 4);
+    // 带空格/非 ASCII 的路径会被引号包起来（quotepath=off 已关掉 \ooo 转义，引号仍在）。
+    if (body.length >= 2 && body.startsWith('"') && body.endsWith('"')) body = body.slice(1, -1);
+    const rel = stripPrefix(body);
+    if (rel) changed.push(rel);
+    else outsideScope += 1;
+  }
 
   // ★ 生成物必须排除，否则「人工修复数」被工具噪音污染：
   //   flutter pub get 改 pubspec.lock、ohpm install 改 oh-package-lock.json5 与
@@ -442,16 +523,24 @@ async function countManualEdits(projectDir, outDir) {
   return {
     count: manual.length,
     tracked: true,
+    scope: scope.scope,
+    scopePrefix: prefix || null,
+    toplevel: relTop,
     totalChanged: changed.length,
     attributedToAgent: untrackedByAgent.length,
     ignoredGenerated: changed.filter(isGenerated).length,
+    outsideScopeIgnored: outsideScope,
     manualFiles: manual.slice(0, 30),
     pubGetAnalysisExcludeAttributed: pubGetAnalysis,
-    note: hasProv
+    note: (hasProv
       ? `provenance.json 记录 ${known.size} 个 agent 写盘路径；`
         + `已排除 ${changed.filter(isGenerated).length} 个工具生成物；`
         + '有 allowedAdds/sha256 的按行/哈希核验，未记录或核验不符的改动判为人工修复'
-      : '没有 provenance.json —— 所有改动都按人工修复计（不能因为缺少记录就免检）',
+      : '没有 provenance.json —— 所有改动都按人工修复计（不能因为缺少记录就免检）')
+      + (scope.scope === 'scoped-repo'
+        ? `；审计范围限定在仓库子树 ${prefix}（逐条 git 命令带 -- .），`
+          + `子树外的 ${outsideScope} 条改动未计入`
+        : ''),
   };
 }
 
@@ -874,6 +963,67 @@ async function mainFn() {
       const pass = ok === true && outer === false && none === false;
       push('E26', '审计对象：toplevel==工程目录才算可审计；外层仓库或非仓库必须拒绝（负向）',
         pass, `ok=${ok} outer=${outer} none=${none}`);
+    }
+
+    // E27 auditScope 纯函数：独立仓库 / 已跟踪子树 / 未跟踪子树 / 逃出仓库 四种边界
+    {
+      const own = auditScope({ toplevel: '/work/proj', projectDir: '/work/proj', trackedInSubtree: 0 });
+      const scoped = auditScope({ toplevel: '/work', projectDir: '/work/proj/packages/app', trackedInSubtree: 12 });
+      const untracked = auditScope({ toplevel: '/work', projectDir: '/work/proj', trackedInSubtree: 0 });
+      const escape = auditScope({ toplevel: '/work/a', projectDir: '/work/b', trackedInSubtree: 3 });
+      const none = auditScope({ toplevel: null, projectDir: '/work/proj', trackedInSubtree: 0 });
+      const pass = own.scope === 'own-repo' && own.prefix === ''
+        && scoped.scope === 'scoped-repo' && scoped.prefix === 'proj/packages/app'
+        && untracked.scope === 'none' && untracked.reason === 'in-repo-but-untracked'
+        && escape.scope === 'none'
+        && none.scope === 'none' && none.reason === 'not-a-git-repo';
+      push('E27', '审计作用域：独立仓库/已跟踪子树可审计；未跟踪子树、越出仓库、非仓库必须拒绝（负向）',
+        pass, `own=${own.scope}/${own.prefix} scoped=${scoped.scope}/${scoped.prefix} untracked=${untracked.scope}/${untracked.reason} escape=${escape.scope} none=${none.scope}/${none.reason}`);
+    }
+
+    // E28 scoped-repo 真实 git：子包审计只数子包内改动，兄弟目录的改动不得混入
+    {
+      const dir = await createSelftestRepo();
+      const app = path.join(dir, 'packages', 'app');
+      fs.mkdirSync(path.join(app, 'lib'), { recursive: true });
+      fs.writeFileSync(path.join(app, 'pubspec.yaml'), 'name: app\n');
+      fs.writeFileSync(path.join(app, 'lib', 'main.dart'), 'void main() {}\n');
+      fs.writeFileSync(path.join(dir, 'sibling.txt'), 'base\n');
+      await run('git', ['-C', dir, 'add', '-A'], { timeoutMs: 30_000 });
+      await run('git', ['-C', dir, 'commit', '-q', '-m', 'add-app'], { timeoutMs: 30_000 });
+      // 子包内 1 处改动 + 仓库根 1 处改动：只有前者该被计入
+      fs.writeFileSync(path.join(app, 'lib', 'main.dart'), 'void main() { print(1); }\n');
+      fs.writeFileSync(path.join(dir, 'sibling.txt'), 'changed-outside\n');
+      const r = await countManualEdits(app, app);
+      fs.rmSync(dir, { recursive: true, force: true });
+      const pass = r.count === 1 && r.scope === 'scoped-repo'
+        && r.totalChanged === 1 && (r.manualFiles ?? []).join(',') === 'lib/main.dart';
+      push('E28', '负向：父仓库内已跟踪子包按子树审计，子包外兄弟改动不得计入',
+        pass, `count=${r.count} scope=${r.scope}/${r.scopePrefix} total=${r.totalChanged} manual=${(r.manualFiles ?? []).join(',')} outside=${r.outsideScopeIgnored}`);
+    }
+
+    // E29 父仓库内但子树零跟踪文件（被外层 gitignore 的典型形态）→ 必须仍判 null
+    {
+      const dir = await createSelftestRepo();
+      const sub = path.join(dir, '_cache', 'proj');
+      fs.mkdirSync(sub, { recursive: true });
+      fs.writeFileSync(path.join(sub, 'pubspec.yaml'), 'name: proj\n');
+      const r = await countManualEdits(sub, sub);
+      fs.rmSync(dir, { recursive: true, force: true });
+      const pass = r.count === null && r.scope === 'none';
+      push('E29', '负向：父仓库内的未跟踪子目录不得因外层 toplevel 可用而报数字（不判 0）',
+        pass, `count=${r.count} scope=${r.scope} note=${String(r.note).slice(0, 40)}`);
+    }
+
+    // E30 根本不是仓库的目录 → null（不得因 git 向上查找而误报）
+    {
+      const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'foh-plain-')));
+      fs.writeFileSync(path.join(dir, 'pubspec.yaml'), 'name: plain\n');
+      const r = await countManualEdits(dir, dir);
+      fs.rmSync(dir, { recursive: true, force: true });
+      const pass = r.count === null && r.scope === 'none';
+      push('E30', '负向：非仓库目录不得给出 0 或任何计数（不判 0）',
+        pass, `count=${r.count} scope=${r.scope}`);
     }
 
     const failed = results.filter((r) => !r.pass);

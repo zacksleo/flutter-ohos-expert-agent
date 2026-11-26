@@ -47,7 +47,7 @@ import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import {
   emit, isCliEntry, main, parseArgs, readJson, readText, recordProvenance,
-  resolvePackageSourceDir, resolveUpstreamPackageSourceDir, writeJson,
+  resolvePackageSourceDir, resolveUpstreamPackageSourceDir, parsePackageConfigMap, writeJson,
 } from './shared/utils.mjs';
 import { maskDart } from './patch_platform_gate.mjs';
 import { applyPathOverride, mergeUpstreamOverrides } from './patch_enum_dep.mjs';
@@ -175,7 +175,37 @@ export function mergeOverrideText(yamlText, pubspecText, name, relPath) {
   return { text: applied.text, action: applied.action, upstreamAdded: merged.added };
 }
 
+/**
+ * 包是否真的在工程依赖闭包里。
+ *
+ * ★ 为什么必须判：resolveUpstreamPackageSourceDir 在 package_config 未命中时会
+ *   回退到 pub cache **按名**找包。若不过滤，任何工程（哪怕完全不依赖 system_info2）
+ *   都会在 pub cache 里被找到、被 fork、被写进 pubspec_overrides.yaml ——
+ *   实测 L4 样板被强行注入一个未使用的 system_info2 覆盖，污染了验收证据。
+ *   「能按名找到源码」≠「工程用到它」。
+ */
+async function isPackageInProject(projectDir, pkg) {
+  const cfgPath = path.join(projectDir, '.dart_tool', 'package_config.json');
+  const cfgRaw = await readText(cfgPath);
+  if (cfgRaw) {
+    return parsePackageConfigMap(cfgRaw, path.dirname(cfgPath)).has(pkg);
+  }
+  // 还没有 package_config（未跑 pub get）：退一步看 pubspec / lock 是否声明。
+  const pubspec = (await readText(path.join(projectDir, 'pubspec.yaml'))) ?? '';
+  const lock = (await readText(path.join(projectDir, 'pubspec.lock'))) ?? '';
+  const re = new RegExp(`(^|\\n)\\s*${pkg.replace(/[.*+?^${}()|[\\]\\]/g, '\\$&')}\\s*:`, 'm');
+  return re.test(pubspec) || re.test(lock);
+}
+
 async function planOne({ projectDir, pkg, version, file, functions }) {
+  // 先判依赖成员资格，再做任何解析/叉包
+  if (!(await isPackageInProject(projectDir, pkg))) {
+    return {
+      package: pkg, status: 'not-present', ok: true,
+      reason: 'package-not-in-project',
+      evidence: { by: 'package-config-membership' },
+    };
+  }
   // 排除工程自己的 fork：pub get 后 package_config 可能已指向 .flutter-ohos/forks。
   const found = await resolveUpstreamPackageSourceDir(projectDir, pkg, version ?? null);
   if (!found.dir) {
@@ -477,6 +507,33 @@ int getKernelBitness() {
         && ov.includes('path: .flutter-ohos/forks/system_info2')
         && prov.written.some((w) => w.path.includes('forks/system_info2')),
         JSON.stringify({ written: r.written, ov: r.overridesAction }));
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }
+
+  // S12 负向：工程根本没依赖 system_info2 → 不得叉包、不得写覆盖
+  //     （防 resolveUpstreamPackageSourceDir 的 pub-cache 按名回退把无关包强行塞进工程）
+  {
+    const root = await mkdtemp(path.join(tmpdir(), 'os-alias-absent-'));
+    try {
+      const cacheDir = path.join(root, 'pub-cache', 'hosted', 'pub.dev', 'system_info2-4.0.0');
+      await mkdir(path.join(cacheDir, 'lib', 'src', 'platform'), { recursive: true });
+      await writeFile(path.join(cacheDir, 'pubspec.yaml'), 'name: system_info2\nversion: 4.0.0\n', 'utf8');
+      await writeFile(path.join(cacheDir, 'lib', 'src', 'platform', 'kernel.dart'), fixture, 'utf8');
+      await mkdir(path.join(root, '.dart_tool'), { recursive: true });
+      await writeFile(path.join(root, '.dart_tool', 'package_config.json'), JSON.stringify({
+        configVersion: 2,
+        packages: [{ name: 'app', rootUri: '../', packageUri: 'lib/' }],
+      }), 'utf8');
+      await writeFile(path.join(root, 'pubspec.yaml'), 'name: app\n', 'utf8');
+
+      const r = await runApply({ projectDir: root, include: { name: 'system_info2', version: '4.0.0', file: null, functions: null } });
+      const ovExists = existsSync(path.join(root, 'pubspec_overrides.yaml'));
+      const forkExists = existsSync(path.join(root, '.flutter-ohos', 'forks', 'system_info2'));
+      push('S12', '负向：工程未依赖 system_info2 时不得叉包/写覆盖（防 pub-cache 按名误命中）',
+        r.plan.ok && r.plan.status === 'not-present' && !ovExists && !forkExists,
+        JSON.stringify({ status: r.plan.status, ovExists, forkExists, reason: r.plan.reason }));
     } finally {
       await rm(root, { recursive: true, force: true });
     }

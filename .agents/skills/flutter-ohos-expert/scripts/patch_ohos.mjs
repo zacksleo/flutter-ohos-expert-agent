@@ -44,7 +44,7 @@ import {
   ARTIFACTS, main, emit, parseArgs, readText, readJson, writeJson,
   exists, isDir, isFile, ensureDir, run, evidenceFromRun,
   resolveSdkRoot, readSdkPkgVersions, collectSdkAcrossRoots,
-  resolveFlutter, resolveTool,
+  resolveFlutter, resolveTool, resolveOhosPlatformDir,
   isCliEntry,
 } from './shared/utils.mjs';
 
@@ -1720,7 +1720,9 @@ export async function checkSigningPrereq({ projectDir, hdc }) {
 
   // ── S3 工程内签名材料是否齐（有则校验，无则不阻断）──
   // 首次构建前 signingConfigs 是空的，这不算失败 —— 由 ensureOhosSignedInfo 自动补。
-  const buildProfile = await readText(path.join(projectDir, 'ohos', 'build-profile.json5'));
+  // P-242：module 的构建配置在 `.ohos/build-profile.json5`
+  const signingPlatform = await resolveOhosPlatformDir(projectDir);
+  const buildProfile = await readText(path.join(signingPlatform.dir, 'build-profile.json5'));
   if (buildProfile != null) {
     const hasCert = /\.cer/.test(buildProfile);
     const hasP12 = /\.p12/.test(buildProfile);
@@ -2021,9 +2023,14 @@ async function mainFn() {
     .filter((p) => p.type === 'T2' || p.type === 'T0')
     .map((p) => p.package);
 
-  // ── 步骤 1：ohos/ 是否已存在 ──
-  const ohosDir = path.join(projectDir, 'ohos');
-  const ohosExists = await isDir(ohosDir);
+  // ── 步骤 1：OHOS 平台目录是否已存在（P-242）──
+  // Flutter module 的平台目录是 `.ohos/` 而不是 `ohos/`。这里必须用共享解析器，
+  // 否则会对着 module 误判"没有骨架"，再 `flutter create` 生成一个空的 `ohos/`，
+  // 后续构建全指向这个空壳（实测报 Cannot find module 'flutter-hvigor-plugin'）。
+  const platform = await resolveOhosPlatformDir(projectDir);
+  const ohosDir = platform.dir;
+  const ohosExists = platform.exists;
+  evidence.push(`OHOS 平台目录：${platform.rel}（${platform.isModule ? 'Flutter module' : '普通工程'}，${ohosExists ? '已存在' : '待生成'}）`);
   const steps = [];
   // 版本校准过程中产生的"必须让人看见"的告警，最后并入 payload.warnings。
   const versionWarnings = [];

@@ -287,6 +287,24 @@ async function selfTest() {
       mismatches.push(`FILES.md 合计: 写 ${filesTotal[1]} / 实跑 ${run.totalAssertions}`);
     }
 
+    // 散落在正文里的 totalAssertions=N / 「也不计入 N 条断言」也必须跟着实跑走：
+    //   本轮就漏掉了 FILES.md 里两行写死的旧值（合计已是 1022，注记还停在 1018），
+    //   因为 SA8 当时只认「合计 N 条断言」这一处。凡是显式报数的锚点，一律逐处核。
+    for (const [label, text] of [['FILES.md', filesText], ['README.md', readmeText]]) {
+      for (const m of text.matchAll(/totalAssertions=(\d+)/g)) {
+        checked += 1;
+        if (Number(m[1]) !== run.totalAssertions) {
+          mismatches.push(`${label} totalAssertions: 写 ${m[1]} / 实跑 ${run.totalAssertions}`);
+        }
+      }
+    }
+    for (const m of filesText.matchAll(/也不计入\s*(\d+)\s*条断言/g)) {
+      checked += 1;
+      if (Number(m[1]) !== run.totalAssertions) {
+        mismatches.push(`FILES.md「也不计入 N 条断言」: 写 ${m[1]} / 实跑 ${run.totalAssertions}`);
+      }
+    }
+
     // README 两处合计
     const summary = readmeText.match(/<summary>(\d+) 条断言的分布/);
     if (!summary) mismatches.push('README 找不到「N 条断言的分布」');

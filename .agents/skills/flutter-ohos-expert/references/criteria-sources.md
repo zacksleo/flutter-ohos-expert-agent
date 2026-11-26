@@ -2786,3 +2786,71 @@
   "命中即 critical fail"，V5/V7/V8 全过也不能翻案。
 - **结论**：这类"FFI + 平台渲染后端"的包，构建成功不代表功能可用；
   没有合法的 Dart 层修法，只能标 build-only / functional-blocked，不许改业务代码绕开动画。
+
+## P-240 工程在 monorepo 子包时 manualEdits 判 null：可审计项目被当成"非 git 仓库"
+
+- **一手依据**（实测，l3_smoothapp / 2026-11-26）：
+  `git -C benchmarks/_cache/l3_smoothapp/packages/smooth_app rev-parse --show-toplevel`
+  输出 `benchmarks/_cache/l3_smoothapp`（仓库根），
+  `git -C <工程> ls-files -- . | wc -l` 输出 `1937`。
+  旧口径 `isOwnRepo(toplevel, projectDir)` 因此返回 false，`countManualEdits` 直接
+  返回 `count=null / tracked=false`，报告结论出现
+  「人工修复数无法计算（非 git 仓库）—— 不判通过」。
+- **第二处证据**（git 行为实测，git 2.56.1）：porcelain 路径**始终相对仓库根**，
+  与 cwd 无关 —— 在 `packages/smooth_app` 下执行
+  `git status --porcelain --untracked-files=all -- .` 输出前缀是 `packages/smooth_app/`；
+  因此子树审计必须显式剥掉 `scopePrefix`，否则路径既对不上 provenance，
+  也会把兄弟子包的改动算进本工程。
+- **复跑命令**：
+  `node "$SKILL_DIR"/scripts/eval_report.mjs --dir <结果目录> --project <工程>`，
+  期望 `metrics.manualEdits.scope = "scoped-repo"`、`scopePrefix = "packages/smooth_app"`、
+  `outsideScopeIgnored = 0`；`l3_smoothapp` 实测 `count = 0 / totalChanged = 800 /`
+  `ignoredGenerated = 762`。
+- **负向单测**：`eval_report.mjs --self-test` E27（`auditScope` 三态 + 越出仓库 → none）、
+  E28（父仓库内已跟踪子包：子包外 `sibling.txt` 改动不得计入，`count` 必须为 1）、
+  E29（父仓库内未跟踪子目录 → 必须仍为 null）、E30（非仓库目录 → null，不得报 0）。
+- **结论**："toplevel ≠ 工程目录"不等于"不可审计"：还要问子树有没有已跟踪文件。
+  已跟踪 → scoped 审计（每条件命令带 `-- .`）；未跟踪 → 继续判 null。
+  判 null 必须是保守侧，但不能把可测的项目长期挡在分母外。
+
+## P-241 patch_platform_os_alias 幽灵叉包：未依赖的包被 pub-cache 按名命中
+
+- **一手依据**（实测，L4 自建样板 / 2026-11-26）：跑完 OS 别名修复后工程根出现
+  `pubspec_overrides.yaml` 与 `.flutter-ohos/forks/system_info2/`，而该工程
+  `.dart_tool/package_config.json` 的 `packages[].name` 集合里没有 `system_info2`。
+- **第二处证据**（代码级契约）：`shared/utils.mjs#resolveUpstreamPackageSourceDir`
+  在 `package_config.json` 未命中时按名回退到 pub cache —— 说明"能按名找到源码"
+  不等于"工程依赖它"，成员资格必须在叉包之前单独判定。
+- **复跑命令**：`node "$SKILL_DIR"/scripts/patch_platform_os_alias.mjs --self-test`，
+  期望 S12 通过：构造只含 `app` 包、pub cache 另放 `system_info2-4.0.0` 的工程，
+  `plan.status = "not-present"` 且 `pubspec_overrides.yaml` / `.flutter-ohos/forks/system_info2` 均不生成。
+- **结论**：叉包/写覆盖前先过 `isPackageInProject()`（先查 `package_config.json`，
+  缺失才退 pubspec/lock 声明）；不在依赖闭包即 `not-present`，不写盘。
+
+## P-242 Flutter module 平台目录是 `.ohos/` 而非 `ohos/`
+
+- **一手依据**（真机，L4 / 2026-11-26）：module 工程跑 `verify_device`，V7 报
+  「控件树里找不到被测应用（未知 bundleName）的窗口」——因为 bundleName 在
+  `<proj>/.ohos/AppScope/app.json5`，旧逻辑只读 `<proj>/ohos/AppScope/app.json5`。
+  修复后 `bench-20261126-l4_hybrid-run4` 的 V7/V8/V10 全 pass、`accept=true`。
+- **第二处证据**（工具链实测）：`flutter create --template=module` 产物的平台目录是 `.ohos/`；
+  对 module 误跑 `flutter create` 生成空 `ohos/` 后，`flutter build hap` 报
+  `Cannot find module 'flutter-hvigor-plugin'` —— 证明 `.ohos/` 才是真实平台目录。
+- **复跑命令**：`node "$SKILL_DIR"/scripts/shared/utils.mjs --self-test`（U23）、
+  `node "$SKILL_DIR"/scripts/verify_device.mjs --self-test`（S34/S35）。
+- **负向单测**：U23（module 优先 `.ohos`、普通工程优先 `ohos`、未生成 module 仍落 `.ohos`）；
+  S35（module 工程即使残留 `ohos/` 也必须优先 `.ohos/`，去掉 module 声明后回落 `ohos/`）。
+- **结论**：所有"平台目录在哪"的判断统一走 `resolveOhosPlatformDir()`，禁止各自拼 `ohos/`；
+  module 的隐藏目录 `.ohos/` 优先级高于残留 `ohos/`。
+
+## P-243 module 的 hvigor 产物在 `.ohos/entry/build/...`
+
+- **一手依据**（真机，L4 / 2026-11-26）：`bench-20261126-l4_hybrid-run4` 的 S5 从
+  `.ohos/entry/build/default/outputs/default/entry-default-signed.hap` 找到并安装签名 hap；
+  V4/V5/V5b（安装、冷启、进程存活）全 pass。
+- **第二处证据**（扫描范围实测）：仅扫 `<proj>/build` 与 `<proj>/ohos` 时 `findHapArtifacts`
+  返回空，而 module 的真实产物就在 `.ohos/` 下 —— 说明扫描 roots 缺 `.ohos/` 会漏掉已签名 hap。
+- **复跑命令**：`node "$SKILL_DIR"/scripts/build.mjs --self-test`；真机一轮
+  `run_pipeline` 查看 S5 `hapArtifacts` 是否包含 `.ohos/entry/build/.../entry-default-signed.hap`。
+- **结论**：S5 扫描 roots 与 `guessHap`/`guessHapPath` 候选都要覆盖 `.ohos/`；
+  精确候选 `.ohos/entry/build/default/outputs/default/entry-default-signed.hap` 优先。

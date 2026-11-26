@@ -1,0 +1,53 @@
+{
+  "schema": "flutter-ohos-expert/features@2",
+  "generatedAt": "2026-11-26T15:03:06.439Z",
+  "source": "外部探针（uitest 控件树 + 坐标注入；非应用 [E2E] 自报）",
+  "total": 3,
+  "passed": 3,
+  "failed": 0,
+  "unsupported": 0,
+  "skipped": 0,
+  "dismissTrail": [],
+  "features": [
+    {
+      "id": "F01",
+      "name": "清数据冷启动：Flutter 视图渲染首页三行文案与两个按钮",
+      "category": "launch",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 1504,
+      "detail": "ok",
+      "steps": [
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F02",
+      "name": "点「增加计数」：Dart 侧 setState 生效，计数 0 → 1",
+      "category": "state",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 7862,
+      "detail": "ok",
+      "steps": [
+        "goHome=true",
+        "click(1779,1176) rc=0",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F03",
+      "name": "点「调用宿主通道」：MethodChannel 往返拿到 ArkTS 宿主应答",
+      "category": "channel",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 7989,
+      "detail": "ok",
+      "steps": [
+        "goHome=true",
+        "click(1779,1274) rc=0",
+        "assert: 断言满足"
+      ]
+    }
+  ]
+}

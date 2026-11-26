@@ -1,0 +1,18 @@
+{
+  "schema": "flutter-ohos-expert/provenance@1",
+  "updatedAt": "2026-11-26T15:01:11.358Z",
+  "written": [
+    {
+      "phase": "patch_platform_os_alias",
+      "path": ".flutter-ohos/forks/system_info2/lib/src/platform/kernel.dart",
+      "firstSeenAt": "2026-11-26T15:01:11.358Z",
+      "lastSeenAt": "2026-11-26T15:01:11.358Z"
+    },
+    {
+      "phase": "patch_platform_os_alias",
+      "path": "pubspec_overrides.yaml",
+      "firstSeenAt": "2026-11-26T15:01:11.358Z",
+      "lastSeenAt": "2026-11-26T15:01:11.358Z"
+    }
+  ]
+}

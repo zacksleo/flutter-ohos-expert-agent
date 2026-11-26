@@ -1,0 +1,20 @@
+{
+  "schema": "flutter-ohos-expert/search-ohos-adaptation@1",
+  "ok": true,
+  "generatedAt": "2026-11-26T14:57:22.757Z",
+  "offline": false,
+  "source": {
+    "kind": "triage",
+    "path": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l4_hybrid/module/.flutter-ohos/triage.json"
+  },
+  "plugins": [],
+  "results": [],
+  "summary": {
+    "searched": 0,
+    "verified": 0,
+    "withGit": 0,
+    "candidates": 0
+  },
+  "note": "triage 中没有处于 T2/T3/undecided 的包，无需社区适配检索",
+  "confirmationRequired": false
+}

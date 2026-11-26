@@ -1,0 +1,120 @@
+{
+  "schema": "flutter-ohos-expert/eval-report@1",
+  "ok": true,
+  "generatedAt": "2026-11-26T15:07:30.609Z",
+  "project": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l4_hybrid/module",
+  "artifactsDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l4_hybrid/module/.flutter-ohos",
+  "metrics": {
+    "compileSuccess": {
+      "value": true,
+      "display": "通过（五步全链走完）",
+      "steps": [
+        {
+          "id": "C1",
+          "name": "build hap 成功",
+          "ok": true,
+          "detail": "关键步骤全部通过且产物已签名"
+        },
+        {
+          "id": "C2",
+          "name": "hap 产物存在",
+          "ok": true,
+          "detail": "1 个：build/ohos/hap/entry-default-signed.hap（证据：build.json:hapArtifacts）"
+        },
+        {
+          "id": "C3",
+          "name": "产物已签名",
+          "ok": true,
+          "detail": "build/ohos/hap/entry-default-signed.hap（证据：build.json:hapArtifacts）"
+        },
+        {
+          "id": "C4",
+          "name": "安装成功",
+          "ok": true,
+          "detail": "已安装 entry-default-signed.hap"
+        },
+        {
+          "id": "C5",
+          "name": "冷启不崩溃",
+          "ok": true,
+          "detail": "pid=51490"
+        }
+      ],
+      "source": {
+        "file": "build.json + verification-report.json",
+        "field": "gate.open / checks[id].status"
+      }
+    },
+    "featureCompleteness": {
+      "value": 1,
+      "display": "100.0%（3/3）",
+      "total": 3,
+      "reached": 3,
+      "unsupported": 0,
+      "failed": 0,
+      "skipped": 0,
+      "note": "按 API 清单折算，全部可判定",
+      "source": {
+        "file": "features.json + verification-report.json",
+        "field": "features[].status/logClean + checks[id=V6,V7,V10]"
+      }
+    },
+    "manualEdits": {
+      "value": 0,
+      "display": "0 处",
+      "detail": {
+        "count": 0,
+        "tracked": true,
+        "scope": "scoped-repo",
+        "scopePrefix": "module",
+        "toplevel": "benchmarks/_cache/l4_hybrid",
+        "totalChanged": 0,
+        "attributedToAgent": 0,
+        "ignoredGenerated": 0,
+        "outsideScopeIgnored": 0,
+        "manualFiles": [],
+        "pubGetAnalysisExcludeAttributed": false,
+        "note": "没有 provenance.json —— 所有改动都按人工修复计（不能因为缺少记录就免检）；审计范围限定在仓库子树 module（逐条 git 命令带 -- .），子树外的 0 条改动未计入"
+      },
+      "source": {
+        "file": "git status --porcelain --untracked-files=all + provenance.json",
+        "field": "未被 provenance 记录且被改动的文件"
+      }
+    },
+    "admission": {
+      "verdict": "adaptation-failure",
+      "fingerprints": [],
+      "steps": [
+        "S3"
+      ],
+      "reason": "构建失败但没有命中指纹，需人工归类"
+    }
+  },
+  "gates": {
+    "buildGate": true,
+    "deviceGate": true,
+    "completeChain": true
+  },
+  "triage": {
+    "total": 27,
+    "byType": {
+      "T-NA": 2,
+      "T1": 25
+    },
+    "undetermined": 0
+  },
+  "blockers": [],
+  "conclusion": "accept",
+  "reproduce": [
+    "node scripts/doctor.mjs --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l4_hybrid/module",
+    "node scripts/scan_project.mjs --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l4_hybrid/module",
+    "node scripts/triage_plugins.mjs --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l4_hybrid/module",
+    "node scripts/patch_ohos.mjs --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l4_hybrid/module --write",
+    "node scripts/build_api_index.mjs",
+    "node scripts/gen_bridge.mjs --triage /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l4_hybrid/module/.flutter-ohos/triage.json --write",
+    "node scripts/build.mjs --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l4_hybrid/module",
+    "node scripts/parse_errors.mjs --build /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l4_hybrid/module/.flutter-ohos/build.json",
+    "node scripts/verify_device.mjs --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l4_hybrid/module",
+    "node scripts/eval_report.mjs --dir /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l4_hybrid/module/.flutter-ohos --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l4_hybrid/module"
+  ]
+}

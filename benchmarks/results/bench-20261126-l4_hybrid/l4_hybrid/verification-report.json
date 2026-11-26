@@ -1,0 +1,290 @@
+{
+  "schema": "flutter-ohos-expert/verify-device@1",
+  "generatedAt": "2026-11-26T14:51:29.600Z",
+  "platform": {
+    "platform": "openharmony",
+    "arch": "arm64",
+    "isMac": false,
+    "isWin": false,
+    "isLinux": false,
+    "isOhosHost": true,
+    "nativeDeviceHost": true,
+    "emulatorSupported": false,
+    "emulatorNote": null
+  },
+  "project": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l4_hybrid/module",
+  "bundleName": "com.example.l4_hybrid_module",
+  "tools": {
+    "hdc": "/storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc",
+    "uitest": "hdc shell uitest",
+    "hilog": "hdc shell hilog"
+  },
+  "sdk": {
+    "root": "/storage/Users/currentUser/command-line-tools/sdk",
+    "hitLayer": "PATH 反推（hvigorw 上溯）"
+  },
+  "appData": "clearAppData=true（bm clean -d）",
+  "treeScope": {
+    "matched": false,
+    "reason": "控件树里没有 bundleName=com.example.l4_hybrid_module 的窗口",
+    "windows": [
+      {
+        "hostWindowId": "657",
+        "bundles": [
+          "com.huawei.hmos.settings"
+        ],
+        "nodes": 260
+      },
+      {
+        "hostWindowId": "11",
+        "bundles": [
+          "com.ohos.sceneboard"
+        ],
+        "nodes": 232
+      },
+      {
+        "hostWindowId": "27",
+        "bundles": [
+          "com.ohos.sceneboard"
+        ],
+        "nodes": 94
+      },
+      {
+        "hostWindowId": "682",
+        "bundles": [
+          "org.openfoodfacts.smooth_app"
+        ],
+        "nodes": 22
+      },
+      {
+        "hostWindowId": "",
+        "bundles": [],
+        "nodes": 1
+      }
+    ],
+    "raiseTrail": [
+      "attempt 1: matched=false occluded（控件树里没有被测窗口）",
+      "attempt 1: aa start rc=0",
+      "attempt 2: matched=false occluded（控件树里没有被测窗口）",
+      "attempt 2: aa start rc=0",
+      "attempt 3: matched=false occluded（控件树里没有被测窗口）"
+    ]
+  },
+  "summary": {
+    "total": 14,
+    "pass": 7,
+    "warn": 0,
+    "fail": 2,
+    "skip": 5,
+    "criticalFailed": [
+      "V5",
+      "V7"
+    ],
+    "criticalSkipped": [
+      "V2",
+      "V2b",
+      "V2c",
+      "V10"
+    ],
+    "substitutedSkips": [],
+    "gateOpen": false
+  },
+  "checks": [
+    {
+      "id": "V1",
+      "cls": "device",
+      "title": "设备连接（hdc list targets）",
+      "status": "pass",
+      "critical": true,
+      "detail": "1 个目标：127.0.0.1:38381",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc list targets\nexit=0\nstdout: 127.0.0.1:38381",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V2",
+      "cls": "device",
+      "title": "签名材料 SPKI 一致性",
+      "status": "skip",
+      "critical": true,
+      "detail": "无法导出 p12 公钥，SPKI 比对跳过（不判通过）。证书侧：default_MyApplicationI2N-ov7ZD3FZxit__mTtQuOR7WC0uSY36PWyeShdmRI.cer=9c7731c3/07e36073/8f8965ec、default__ohos_1z_V_cn8K7EUJ8-vlEM8AWKbfLV21puaB1t1LP89jgE=.cer=9c7731c3/07e36073/876ecc7e、default_harmonyos_16A6MmQlq8KkPGzlhOK5ZH3hea4VGeYGCB7V4PnMI=.cer=9c7731c3/07e36073/46b0232b、default_ohos_1JHdaHBzLM-9wiIkgq1W_caerkwYQExsaRSVWJ01V0I=.cer=9c7731c3/07e36073/4128a09f、default_ohos_4x8GRAtdVUCUp5KIAXv4bp30z_cWfLuhFvIxaE533BQ=.cer=9c7731c3/07e36073/831fcd87、default_ohos_5I-Sd3v3JYcCVtfNtL3MWMJLdCvsNIbT37wEH_wbqWE=.cer=9c7731c3/07e36073/35749cdb、default_ohos_8OnfGDCByy0UIXZj7VOzgtcKD0mYyQViSiqewJf4o3U=.cer=9c7731c3/07e36073/72e564a6、default_ohos_EPev6I9fA6ueEmhqXyQFIcRUlPLPJYt6qo7m0EsO8-8=.cer=9c7731c3/07e36073/24349277、default_ohos_FVrcpblQP0TtgvDQGi0ZzA87X0JyRx-ulXwfH-NrZxg=.cer=9c7731c3/07e36073/b9b9bb8c、default_ohos_KuzamnoVrMAJI5jcLh6mvh25J3VdqtBmQT7wUGMrlNU=.cer=9c7731c3/07e36073/ebcdc160、default_ohos_MEPotgNlMTFgoPohx9C3oCyGX6h7hUjbb4GLNj-QuIs=.cer=9c7731c3/07e36073/84f53b49、default_ohos_MRv47aWx1uOVLO4RMyeagt8B8Kwxq024Gbp8LOfF0J8=.cer=9c7731c3/07e36073/3ce0636f、default_ohos_OU8BRfA6EqpjCu66acUWwlyrfdYG7zw08cLEdO9-KTs=.cer=9c7731c3/07e36073/dde9327b、default_ohos_PO5b6FKFLSGNeNpLI9MH5Z8NFvnb_dcJZ5U5UIQKLZQ=.cer=9c7731c3/07e36073/f874319f、default_ohos_To-swNU0bfrZVyBH43hqnsv11NHCtnyyr63l5PBpTcI=.cer=9c7731c3/07e36073/39adf87a、default_ohos_YbiRXTlzdrDfb7HTWnxObZXzUlLsKYcxWkDGACw2a_E=.cer=9c7731c3/07e36073/a22f0a0b、default_ohos__8VMdQ96H62KffxOhBF4bwI8XpBnSdHqz8JF_h8BKTo=.cer=9c7731c3/07e36073/b73239f2、default_ohos_aja4h89fhWbYo6mI1R39PjuoFvl3G7wAuSRzQDyBFkE=.cer=9c7731c3/07e36073/b828fa45、default_ohos_c4Wi_TlPmHYosXM-EZ1BV3aSem5BGIcarRNgae_qqeY=.cer=9c7731c3/07e36073/847cbb64、default_ohos_fdgYTb3F9Xur6eg1UGngE4uPpUr0DuBwFhp4M8HCsbo=.cer=9c7731c3/07e36073/abaed340、default_ohos_jYeQpYrP9yYxAsRCwjaNatURpabq86_NRZ_Zp07j2tg=.cer=9c7731c3/07e36073/094fd9f1、default_ohos_ktv_42_OAmspkq8rdtEQ-bOsI0IAhF0fJ8F2JYch0Jc=.cer=9c7731c3/07e36073/27919fa5、default_ohos_lt5fBAW4zew8g1o0V_LSeheAne8PYbOmOFQK-P4zmFw=.cer=9c7731c3/07e36073/3e2b2b9f、default_ohos_nNHt4p__AlHtG2JsaxUtoPFN_8rISWZU6K6L7-25aMU=.cer=9c7731c3/07e36073/1adcd018、default_ohos_q2DVCqZSDDe6kxC0PDNtF1MxVMFl1NiQ_lKqI6WEnIQ=.cer=9c7731c3/07e36073/509d6bff、default_ohos_q_dyxPZZo91TuionT0KNMABvqq-DwSjmOwklpN8AwV8=.cer=9c7731c3/07e36073/69d68c4d、default_ohos_sQ1Sgipv_Y9fpKaTNOuQVXQoEUQ_gv3gEJ9NP7rQtFg=.cer=9c7731c3/07e36073/4eb42438、default_ohos_vmeRZq1x2sYFuO6ftl7dDK3KmCePRNsq_rcUJAoRdzs=.cer=9c7731c3/07e36073/54d583e0、default_ohos_w66m1eMgcBtATbn74KBl0TPez-MGxREhhLxOBCbr4oQ=.cer=9c7731c3/07e36073/fce6628d、default_ohos_wuvwV9hfUNPGDH2tpK8PzvujLlYCLvzR3BJUoz5ZT-g=.cer=9c7731c3/07e36073/d97dc864、default_ohos_xQyXKpbiDCspuR6iStl7Q4qvVlpz-yljgsxftn91uFg=.cer=9c7731c3/07e36073/ad004d23、default_ohos_xbiwwrV9fFP-WG-rV-W-LBk2SV3upYFtUPSn2FW5XBM=.cer=9c7731c3/07e36073/0aa4b1b9、default_ohos_yaUZuZXQd7lDNCIIPp6_ZtHGZATSAuBmJejxoMSj-FM=.cer=9c7731c3/07e36073/9873825b、default_ohos_zAINUw3kncT9NlbnNwMZNhylnzH3GJ0GaTf3FbAL-8E=.cer=9c7731c3/07e36073/be5840a9。设 $OHOS_P12_PASSWORD 后可完成比对。",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": 7191,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V2b",
+      "cls": "device",
+      "title": "签名产物自洽（verify-app + profile bundleName）",
+      "status": "skip",
+      "critical": true,
+      "detail": "在 hdc 同级 lib、SDK default 与版本目录下均找不到 hap-sign-tool.jar，无法验证签名产物",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": 1773,
+      "substitutes": [
+        "V2"
+      ],
+      "nextActions": []
+    },
+    {
+      "id": "V3",
+      "cls": "device",
+      "title": "安装 hap（hdc install -r）",
+      "status": "pass",
+      "critical": true,
+      "detail": "已安装 entry-default-signed.hap",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc install -r /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l4_hybrid/module/build/ohos/hap/entry-default-signed.hap\nexit=0\nstdout: [Info]App install path:/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l4_hybrid/module/build/ohos/hap/entry-default-signed.hap msg:install bundle successfully. \nAppMod finish",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V2c",
+      "cls": "device",
+      "title": "签名证据替代（构建产物 signed + 安装成功）",
+      "status": "skip",
+      "critical": true,
+      "detail": "构建产物未标记已签名（0 个）或安装未成功，无法替代 V2/V2b",
+      "evidence": "来源：/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l4_hybrid/module/.flutter-ohos/build.json\nhapArtifacts=0，signed=0",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [
+        "V2",
+        "V2b"
+      ],
+      "nextActions": []
+    },
+    {
+      "id": "V3b",
+      "cls": "device",
+      "title": "清空应用数据（manifest.clearAppData=true）",
+      "status": "pass",
+      "critical": true,
+      "detail": "已清空 com.example.l4_hybrid_module 的 data 目录，冷启动断言可重复执行",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell bm clean -n com.example.l4_hybrid_module -d\nexit=0\nstdout: error: failed to clean bundle data files.",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V4",
+      "cls": "device",
+      "title": "冷启动（aa start）",
+      "status": "pass",
+      "critical": true,
+      "detail": "已启动 com.example.l4_hybrid_module/EntryAbility",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell aa start -b com.example.l4_hybrid_module -a EntryAbility\nexit=0\nstdout: error: failed to start ability.\nError Code:10104001  Error Message:The specified ability does not exist\nError cause: The specified Ability is not installed\n  Try the following:\n  > Check if the parameter abilityName of aa -a and the parameter bundleName of -b are correct\n  > Check if the application corresponding to the specified bundleName is installed\n  > For multi-HAP applications, it is necessary to confirm whether the HAP to which the ability belongs has been installed",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V5",
+      "cls": "device",
+      "title": "冷启 5s 后进程存活",
+      "status": "fail",
+      "critical": true,
+      "detail": "进程不存在 —— 启动即崩溃。崩溃日志=ls: /data/log/faultlog/faultlogger/: Permission denied",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell pidof com.example.l4_hybrid_module\nexit=0",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V5b",
+      "cls": "device",
+      "title": "应用信息可读（bm dump）",
+      "status": "pass",
+      "critical": false,
+      "detail": "bm dump 成功",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell bm dump -n com.example.l4_hybrid_module\nexit=0\nstdout: error: failed to get information and the parameters may be wrong.",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V6",
+      "cls": "device",
+      "title": "日志免疫检查（hilog 模式匹配）",
+      "status": "pass",
+      "critical": true,
+      "detail": "无致命模式命中（0 条 warn）",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell hilog -x\nexit=0\nstdout: 11-21 22:30:52.376     0     0 I I00000/HiLog: ========Zeroth log of type: init\n11-21 22:30:52.293   628   628 I I02C01/hmos_cust_carrier_mount/CustCarrierMount: MountCarrierToShared start\n11-21 22:30:52.293   628   628 I I02C01/hmos_cust_carrier_mount/CustCarrierMount: success to mount carrier to shared\n11-21 22:30:52.293   628   628 I I02C01/hmos_cust_carrier_mount/CustCarrierMount: MountCarrierToShared start\n11-21 22:30:52.293   628   628 I I02C01/hmos_cust_carrier_mount/CustCarrierMount: success to mount ANCO_APP_DATA to shared\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LIGHT_SENSOR: AlsGetDetailInfo: readBytes fail, readBytes 12\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LIGHT_SENSOR: AlsGetDetailInfo: readBytes fail, readBytes 13\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/fc_params.xml\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/gru_params.xml\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/rotate_conv1.xml\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/rotate_mobile1.xml\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/rotate_mobile2_depthwise.xml\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/rotate_mobile3.xml\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/fc_params_unlevel.xml\n11-21 22:30:55.204  1179  1179 E I04301/light_sensor/LU_SHAN: ProcessXml Get lushan xml fail, file name = /chip_prod/etc/sensors/lushan/gru_params_unlevel.xml",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V7",
+      "cls": "device",
+      "title": "控件树可达性（uitest dumpLayout）",
+      "status": "fail",
+      "critical": true,
+      "detail": "控件树里找不到被测应用 com.example.l4_hybrid_module 的窗口（控件树里没有 bundleName=com.example.l4_hybrid_module 的窗口）—— 桌面其它窗口的节点不能拿来充数。窗口清单：win=657(com.huawei.hmos.settings,260节点)；win=11(com.ohos.sceneboard,232节点)；win=27(com.ohos.sceneboard,94节点)；win=682(org.openfoodfacts.smooth_app,22节点)；win=-(?,1节点)；置顶轨迹：attempt 1: matched=false occluded（控件树里没有被测窗口）；attempt 1: aa start rc=0；attempt 2: matched=false occluded（控件树里没有被测窗口）；attempt 2: aa start rc=0；attempt 3: matched=false occluded（控件树里没有被测窗口）",
+      "evidence": "{\"attributes\":{\"accessibilityId\":\"\",\"backgroundColor\":\"\",\"backgroundImage\":\"\",\"blur\":\"\",\"bounds\":\"[0,0][2880,1920]\",\"checkable\":\"\",\"checked\":\"\",\"clickable\":\"\",\"clip\":\"\",\"description\":\"\",\"displayId\":\"\",\"enabled\":\"\",\"focused\":\"\",\"hitTestBehavior\":\"\",\"hostWindowId\":\"\",\"id\":\"\",\"key\":\"\",\"longClickable\":\"\",\"opacity\":\"\",\"origBounds\":\"\",\"originalText\":\"\",\"scrollable\":\"\",\"selected\":\"\",\"text\":\"\",\"type\":\"\",\"zIndex\":\"\"},\"children\":[{\"attributes\":{\"abilityName\":\"EntryAbility\",\"accessibilityId\":\"0\",\"backgroundColor\":\"#00000000\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[697,282][2627,1568]\",\"bundleName\":\"org.openfoodfacts.smooth_app\",\"checkable\":\"false\",\"checked\":\"false\",\"clickable\":\"false\",\"clip\":\"false\",\"description\":\"\",\"displayId\":\"0\",\"enabled\":\"true\",\"focused\":\"true\",\"hashcode\":\"682:0\",\"hierarchy\":\"ROOT682\",\"hint\":\"\",\"hitTestBehavior\":\"HitTestMode.Default\",\"hostWindowId\":\"682\",\"id\":\"\",\"key\":\"\",\"longClickable\":\"false\",\"opacity\":\"1.000000\",\"origBounds\":\"[697,282][2627,1568]\",\"originalText\":\"\",\"pagePath\":\"pages/Index\",\"scrollable\":\"false\",\"selected\":\"false\",\"text\":\"\",\"type\":\"root\",\"visible\":\"true\",\"zIndex\":\"0\"},\"children\":[{\"attributes\":{\"accessibilityId\":\"2\",\"backgroundColor\":\"#FFE5E5EA\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[697,282][2627,1568]\",\"checkable\":\"false\",\"checked\":\"false\",\"clickable\":\"false\",\"clip\":\"false\",\"description\":\"\",\"displayId\":\"0\",\"enabled\":\"true\",\"focused\":\"false\",\"hashcode\":\"682:2\",\"hierarchy\":\"ROOT682,0\",\"hint\":\"\",\"hitTestBehavior\":\"HitTes\n窗口清单：win=657(com.huawei.hmos.settings,260节点)；win=11(com.ohos.sceneboard,232节点)；win=27(com.ohos.sceneboard,94节点)；win=682(org.openfoodfacts.smooth_app,22节点)；win=-(?,1节点)\n置顶轨迹：attempt 1: matched=false occluded（控件树里没有被测窗口）；attempt 1: aa start rc=0；attempt 2: matched=false occluded（控件树里没有被测窗口）；attempt 2: aa start rc=0；attempt 3: matched=false occluded（控件树里没有被测窗口）",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V8",
+      "cls": "device",
+      "title": "截图留证（snapshot_display）",
+      "status": "pass",
+      "critical": false,
+      "detail": "已截图到设备 /data/local/tmp/verify.jpeg；拉回：hdc file recv /data/local/tmp/verify.jpeg ./verify.jpeg",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell snapshot_display -f /data/local/tmp/verify.jpeg\nexit=0\nstdout: fileType: \nprocess: display 0, file type: jpeg, width: 2880, height: 1920\nfileType: jpeg\nsnapshot: pixel format is: 3\nsnapshot: convert rgba8888 to rgb888 successfully.\n",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V9",
+      "cls": "device",
+      "title": "用例级结果（[E2E] 协议）",
+      "status": "skip",
+      "critical": false,
+      "detail": "hilog 中没有 [E2E] 行 —— 应用未按协议打印用例结果，功能完备度无法计算",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "V10",
+      "cls": "device",
+      "title": "外部探针功能验证（feature-manifest）",
+      "status": "skip",
+      "critical": true,
+      "detail": "3 个功能点：PASS 0 / FAIL 0 / SKIP 3",
+      "evidence": "F01 SKIP 0ms :: 控件树里找不到被测应用窗口（控件树里没有 bundleName=com.example.l4_hybrid_module 的窗口）；窗口清单：win=657(com.huawei.hmos.settings,260节点)；win=11(com.ohos.sceneboard,232节点)；win=27(com.ohos.sceneboard,94节点)；win=682(org.openfoodfacts.smooth_app,22节点)；win=-(?,1节点)\nF02 SKIP 0ms :: 控件树里找不到被测应用窗口（控件树里没有 bundleName=com.example.l4_hybrid_module 的窗口）；窗口清单：win=657(com.huawei.hmos.settings,260节点)；win=11(com.ohos.sceneboard,232节点)；win=27(com.ohos.sceneboard,94节点)；win=682(org.openfoodfacts.smooth_app,22节点)；win=-(?,1节点)\nF03 SKIP 0ms :: 控件树里找不到被测应用窗口（控件树里没有 bundleName=com.example.l4_hybrid_module 的窗口）；窗口清单：win=657(com.huawei.hmos.settings,260节点)；win=11(com.ohos.sceneboard,232节点)；win=27(com.ohos.sceneboard,94节点)；win=682(org.openfoodfacts.smooth_app,22节点)；win=-(?,1节点)",
+      "autofix": null,
+      "durationMs": null,
+      "substitutes": [],
+      "nextActions": []
+    }
+  ],
+  "conclusion": "failed",
+  "gate": {
+    "id": "Gate4(device)",
+    "name": "设备验证",
+    "open": false,
+    "reason": "关键检查失败：V5、V7；关键检查未验证：V2、V2b、V2c、V10（skip 不等于通过）。注意：日志命中即失败，即使 UI 看起来正常",
+    "substitutions": [],
+    "nextAction": "按失败项归因：编译期漏检 → 回阶段 3；权限缺失 → 补 module.json5；能力不支持 → 转 T3 降级"
+  }
+}

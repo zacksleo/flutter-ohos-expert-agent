@@ -915,7 +915,7 @@ export async function auditLocalProject(dir) {
 
   const dartFiles = await walk(projectDir, {
     maxDepth: 8,
-    skip: new Set(['.git', 'build', '.dart_tool', 'oh_modules', 'ohos', 'node_modules', 'ios', 'android']),
+    skip: new Set(['.git', 'build', '.dart_tool', 'oh_modules', 'ohos', '.ohos', 'node_modules', 'ios', 'android']),
     filter: (f) => f.endsWith('.dart'),
   });
   const loaded = [];
@@ -940,7 +940,8 @@ export async function auditLocalProject(dir) {
 
   result.hasAndroid = await isDir(path.join(projectDir, 'android'));
   result.hasIos = await isDir(path.join(projectDir, 'ios'));
-  result.hasOhos = await isDir(path.join(projectDir, 'ohos'));
+  // P-242：Flutter module 的平台目录是 `.ohos/`
+  result.hasOhos = await isDir(path.join(projectDir, 'ohos')) || await isDir(path.join(projectDir, '.ohos'));
 
   if (await isDir(path.join(projectDir, '.git'))) {
     const rev = await run('git', ['rev-parse', 'HEAD'], { cwd: projectDir, timeoutMs: 15_000 });
@@ -1034,7 +1035,7 @@ projects:
 
 /** 适配过程产生的目录不进「迁移前」指纹；重跑 --snapshot 应当幂等。 */
 export const SNAPSHOT_EXCLUDE_DIRS = new Set([
-  '.git', '.dart_tool', 'build', 'ohos', 'oh_modules', 'node_modules',
+  '.git', '.dart_tool', 'build', 'ohos', '.ohos', 'oh_modules', 'node_modules',
   '.hvigor', '.idea', '.vscode', '.flutter-ohos', '.workbuddy',
 ]);
 // pubspec.lock / .flutter-plugins* 是 `flutter pub get` 的生成物，不是上游源码。
@@ -1156,7 +1157,7 @@ export async function createSnapshot(project, srcDir) {
   }
   // ★ 先判"能不能当迁移前基准"，再花时间做指纹与审计。
   const problem = preMigrationProblem({
-    hasOhosDir: await isDir(path.join(projectRoot, 'ohos')),
+    hasOhosDir: await isDir(path.join(projectRoot, 'ohos')) || await isDir(path.join(projectRoot, '.ohos')),
     hasOwnScaffold: await isFile(path.join(projectRoot, '.flutter-ohos', 'scaffold-report.json')),
   });
   if (problem) return { ok: false, error: problem };

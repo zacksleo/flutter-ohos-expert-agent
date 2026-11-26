@@ -1204,6 +1204,8 @@ async function guessHap(projectDir) {
   const candidates = [
     path.join(projectDir, 'build/ohos/hap/entry-default-signed.hap'),
     path.join(projectDir, 'ohos/entry/build/default/outputs/default/entry-default-signed.hap'),
+    // P-242：Flutter module 的平台目录是 `.ohos/`
+    path.join(projectDir, '.ohos/entry/build/default/outputs/default/entry-default-signed.hap'),
   ];
   for (const c of candidates) if (await isFile(c)) return c;
   return null;

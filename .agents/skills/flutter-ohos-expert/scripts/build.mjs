@@ -40,6 +40,7 @@ import {
   resolveFlutter,
   resolveSdkRoot,
   resolveTool,
+  resolveOhosPlatformDir,
   run,
   walk,
   writeJson,
@@ -1273,7 +1274,9 @@ async function mainFn() {
   const dryRun = args['dry-run'] === true;
   const only = args.only ? String(args.only).split(',').map((s) => s.trim().toUpperCase()) : null;
 
-  const ohosDir = path.join(projectDir, 'ohos');
+  // P-242：Flutter module 的平台目录是 `.ohos/`，不能硬编码 `ohos/`
+  const platform = await resolveOhosPlatformDir(projectDir);
+  const ohosDir = platform.dir;
   const paths = { project: projectDir, ohos: ohosDir };
 
   const report = new ProbeReport({
@@ -1700,7 +1703,8 @@ async function mainFn() {
 
         if (step.id === 'S5') {
           const found = await findHapArtifacts(
-            [ohosDir, path.join(projectDir, 'build')],
+            // P-243：module 的 hvigor 输出在 `.ohos/build/...`，兜底扫描两种平台目录
+            [ohosDir, path.join(projectDir, 'ohos'), path.join(projectDir, '.ohos'), path.join(projectDir, 'build')],
             projectDir,
           );
           for (const f of found) f.bytes = await sizeOf(f.path);

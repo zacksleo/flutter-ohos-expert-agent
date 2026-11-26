@@ -1,0 +1,94 @@
+{
+  "schema": "flutter-ohos-expert/feature-manifest@1",
+  "project": "l4_hybrid",
+  "description": "l4_hybrid（自建 L4 混合样板）在 HarmonyOS PC / API 26 上的功能清单。Flutter module 由官方 `flutter create --template=module` 生成 `.ohos/` 平台工程，其中 `.ohos/entry` 作为 ArkTS 宿主（EntryAbility 继承 FlutterAbility、注册同名 MethodChannel），经 `flutter build hap` 组装为签名 HAP。清单只断言三条跨边界事实：FlutterView 渲染、Dart 侧状态机、Dart↔ArkTS MethodChannel 往返；不做原生能力断言（本样板不含第三方插件）。边界说明：本样板验证「Flutter module + ArkTS 宿主」混合形态，宿主的 oh-package.json5 以 `file:../flutter_module` 引用源码工程；它不等价于「独立宿主消费预构建 .har」——后者需另建 host 工程，尚未纳入本轮。",
+  "clearAppData": true,
+  "home": {
+    "textExists": [
+      "Flutter module 已嵌入 ArkTS 宿主"
+    ]
+  },
+  "homeTexts": [
+    "Hybrid Demo",
+    "Flutter module 已嵌入 ArkTS 宿主",
+    "0 次点击",
+    "宿主通道: 未调用"
+  ],
+  "probeBackend": "uitest",
+  "features": [
+    {
+      "id": "F01",
+      "name": "清数据冷启动：Flutter 视图渲染首页三行文案与两个按钮",
+      "category": "launch",
+      "reset": false,
+      "steps": [
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "Hybrid Demo",
+              "Flutter module 已嵌入 ArkTS 宿主",
+              "0 次点击",
+              "宿主通道: 未调用",
+              "增加计数",
+              "调用宿主通道"
+            ],
+            "nodeCountMin": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "F02",
+      "name": "点「增加计数」：Dart 侧 setState 生效，计数 0 → 1",
+      "category": "state",
+      "reset": true,
+      "steps": [
+        {
+          "action": "click",
+          "locator": {
+            "text": "增加计数"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "1 次点击"
+            ],
+            "textNotExists": [
+              "0 次点击"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F03",
+      "name": "点「调用宿主通道」：MethodChannel 往返拿到 ArkTS 宿主应答",
+      "category": "channel",
+      "reset": true,
+      "steps": [
+        {
+          "action": "click",
+          "locator": {
+            "text": "调用宿主通道"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "宿主通道: arkts-l4-host"
+            ],
+            "textNotExists": [
+              "宿主通道: 未调用",
+              "宿主通道: MissingPluginException",
+              "宿主通道: (null)"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

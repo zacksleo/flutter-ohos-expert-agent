@@ -48,6 +48,7 @@ import {
   readText,
   resolveSdkRoot,
   resolveTool,
+  resolveOhosPlatformDir,
   run,
   writeJson,
 } from './shared/utils.mjs';
@@ -298,7 +299,7 @@ async function mainFn() {
     const results = [];
     const push = (name, pass, got) => results.push({ name, pass, got });
 
-    const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
+    const { mkdir, mkdtemp, writeFile, rm } = await import('node:fs/promises');
     const { tmpdir } = await import('node:os');
     const tmp = await mkdtemp(path.join(tmpdir(), 'vself-'));
     try {
@@ -721,6 +722,44 @@ async function mainFn() {
           JSON.stringify(rows));
       }
 
+      // 34) bundleName 发现必须覆盖 module 工程的 .ohos 根（L4 真机实测 V7 落空的根因）
+      {
+        const proj = path.join(tmp, 'l4-proj');
+        await mkdir(path.join(proj, '.ohos', 'AppScope'), { recursive: true });
+        await writeFile(path.join(proj, '.ohos', 'AppScope', 'app.json5'),
+          '{ "app": { "bundleName": "ohos.expert.l4_hybrid_module" } }\n');
+        const modOnly = await guessBundleName(proj);
+        await mkdir(path.join(proj, 'ohos', 'AppScope'), { recursive: true });
+        await writeFile(path.join(proj, 'ohos', 'AppScope', 'app.json5'),
+          '{ "app": { "bundleName": "com.app.hap" } }\n');
+        const both = await guessBundleName(proj);
+        const empty = await guessBundleName(path.join(tmp, 'no-such-project'));
+        push('S34 guessBundleName 认 .ohos（module 工程）、ohos/ 优先、缺文件返回 null（负向）',
+          modOnly === 'ohos.expert.l4_hybrid_module' && both === 'com.app.hap' && empty === null,
+          JSON.stringify({ modOnly, both, empty }));
+      }
+
+      // 35) P-242：pubspec 声明为 module 时，即使残留 ohos/ 也必须优先 .ohos/
+      //     负向：旧实现按 ohos/ 优先，会读到误生成空壳的 bundleName。
+      {
+        const proj = path.join(tmp, 'l4-prio');
+        await mkdir(path.join(proj, '.ohos', 'AppScope'), { recursive: true });
+        await mkdir(path.join(proj, 'ohos', 'AppScope'), { recursive: true });
+        await writeFile(path.join(proj, 'pubspec.yaml'),
+          'name: l4_prio\nflutter:\n  module:\n    ohosBundleName: ohos.expert.l4_prio\n');
+        await writeFile(path.join(proj, '.ohos', 'AppScope', 'app.json5'),
+          '{ "app": { "bundleName": "ohos.expert.l4_prio" } }\n');
+        await writeFile(path.join(proj, 'ohos', 'AppScope', 'app.json5'),
+          '{ "app": { "bundleName": "com.wrong.stale" } }\n');
+        const moduleWins = await guessBundleName(proj);
+        // 反向对照：去掉 module 声明后应回落到 ohos/（证明优先级由工程形态决定）
+        await writeFile(path.join(proj, 'pubspec.yaml'), 'name: l4_prio\n');
+        const appWins = await guessBundleName(proj);
+        push('S35 module 工程 .ohos 优先于残留 ohos/，普通工程仍 ohos/ 优先（负向）',
+          moduleWins === 'ohos.expert.l4_prio' && appWins === 'com.wrong.stale',
+          JSON.stringify({ moduleWins, appWins }));
+      }
+
     } finally {
       try { await rm(tmp, { recursive: true, force: true }); } catch { /* 忽略 */ }
     }
@@ -1096,9 +1135,8 @@ async function mainFn() {
     //   所以改为全量抓取后按 bundleName 过滤：既能覆盖引擎日志，也能覆盖 Dart print。
     const logRun = await run(hdc, ['shell', 'hilog', '-x'], { cwd: projectDir, timeoutMs: 60_000 });
     const rawLog = `${logRun.stdout}\n${logRun.stderr}`;
-    // app.json5 是 json5（可能有注释/无引号键），用正则取，不走 JSON.parse。
-    const appJson5 = await readText(path.join(projectDir, 'ohos', 'AppScope', 'app.json5')).catch(() => null);
-    const bundleName = appJson5?.match(/"?bundleName"?\s*:\s*"([^"]+)"/)?.[1] ?? null;
+    // P-242：bundleName 必须走共享发现逻辑，module 工程的 app.json5 在 `.ohos/`。
+    const bundleName = await guessBundleName(projectDir);
     const logText = filterImmuneLogLines(rawLog, bundleName);
     const hits = [];
     for (const p of LOG_PATTERNS) {
@@ -2143,7 +2181,8 @@ export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
  */
 async function guessHapPath(projectDir) {
   const { walk } = await import('./shared/utils.mjs');
-  const roots = [path.join(projectDir, 'build'), path.join(projectDir, 'ohos')];
+  // P-242：module 的第二根是 `.ohos/`（hvigor 输出在 `.ohos/entry/build/...`）
+  const roots = [path.join(projectDir, 'build'), path.join(projectDir, 'ohos'), path.join(projectDir, '.ohos')];
   const haps = [];
   for (const root of roots) {
     if (!(await isDir(root))) continue;
@@ -2162,11 +2201,27 @@ async function guessHapPath(projectDir) {
 }
 
 /** 从 ohos/AppScope/app.json5 读 bundleName。 */
-async function guessBundleName(projectDir) {
-  const p = path.join(projectDir, 'ohos', 'AppScope', 'app.json5');
-  const t = await readText(p);
-  if (!t) return null;
-  return t.match(/"bundleName"\s*:\s*"([^"]+)"/)?.[1] ?? null;
+export async function guessBundleName(projectDir) {
+  // 普通 hap 工程是 <project>/ohos/AppScope/app.json5；
+  // `flutter create --template=module` 的混合工程把 ohos 根放在 <project>/.ohos/。
+  // 只认 ohos/ 会让 V2b/V7 拿不到 bundleName —— 真机实测 L4 样板：V7 直接报
+  // 「控件树里找不到被测应用 (未知 bundleName) 的窗口」，功能判定全部落空。
+  //
+  // P-242：优先级交给共享解析器 —— module 必须优先 `.ohos`，否则一旦工程里
+  // 残留历史误生成的 `ohos/`，就会读到那个空壳的 bundleName。
+  const preferred = await resolveOhosPlatformDir(projectDir);
+  const order = [];
+  const pushRel = (rel) => { if (!order.includes(rel)) order.push(rel); };
+  pushRel(preferred.rel);
+  pushRel('ohos');
+  pushRel('.ohos');
+  for (const rel of order) {
+    const t = await readText(path.join(projectDir, rel, 'AppScope', 'app.json5'));
+    if (!t) continue;
+    const found = t.match(/"bundleName"\s*:\s*"([^"]+)"/)?.[1];
+    if (found) return found;
+  }
+  return null;
 }
 
 /**

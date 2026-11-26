@@ -15,7 +15,7 @@
 
 import { spawn } from 'node:child_process';
 import { readFile, writeFile, mkdir, stat, readdir, access } from 'node:fs/promises';
-import { constants as FS, realpathSync, mkdtempSync, writeFileSync, symlinkSync, rmSync } from 'node:fs';
+import { constants as FS, realpathSync, mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
@@ -438,6 +438,51 @@ export async function isDir(p) {
 
 export async function isFile(p) {
   try { return (await stat(p)).isFile(); } catch { return false; }
+}
+
+/**
+ * 判定 pubspec 是否为 Flutter **module**（`flutter create --template=module`）。
+ *
+ * 只看 `flutter:` 区块下的顶层 `module:` 键，不把依赖里任意 `module` 字样当命中。
+ * 为什么单独抽出来：module 的 OHOS 平台目录固定是 `.ohos/`，与普通 app 的 `ohos/`
+ * 不同；任何"平台目录在哪"的判断都必须先过这一关（P-242）。
+ */
+export async function detectFlutterModule(projectDir) {
+  const text = await readText(path.join(projectDir, 'pubspec.yaml')).catch(() => null);
+  if (text == null) return false;
+  let inFlutter = false;
+  for (const raw of String(text).split(/\r?\n/)) {
+    if (/^\S/.test(raw)) {
+      inFlutter = /^flutter:\s*(#.*)?$/.test(raw);
+      continue;
+    }
+    if (inFlutter && /^\s+module:\s*(#.*)?$/.test(raw)) return true;
+  }
+  return false;
+}
+
+/**
+ * 解析工程的 OHOS 平台目录（P-242）。
+ *
+ * 顺序即优先级：
+ *   1. Flutter module → `.ohos/`（官方布局；即使残留 `ohos/` 也不采用，
+ *      否则流水线会对着历史误生成的空壳目录构建）
+ *   2. 普通工程且存在 `ohos/` → `ohos/`
+ *   3. 普通工程只有 `.ohos/` → `.ohos/`
+ *   4. 都不存在 → module 给 `.ohos`，其余给 `ohos`（供 scaffold 决定落点）
+ *
+ * 返回 `exists` 表示目录当前是否存在；调用方据此区分"已就位"与"待生成"。
+ */
+export async function resolveOhosPlatformDir(projectDir) {
+  const isModule = await detectFlutterModule(projectDir);
+  const ohos = path.join(projectDir, 'ohos');
+  const dotOhos = path.join(projectDir, '.ohos');
+  if (isModule) {
+    return { dir: dotOhos, rel: '.ohos', kind: 'dot-ohos', isModule, exists: await isDir(dotOhos) };
+  }
+  if (await isDir(ohos)) return { dir: ohos, rel: 'ohos', kind: 'ohos', isModule, exists: true };
+  if (await isDir(dotOhos)) return { dir: dotOhos, rel: '.ohos', kind: 'dot-ohos', isModule, exists: true };
+  return { dir: ohos, rel: 'ohos', kind: 'ohos', isModule, exists: false };
 }
 
 /**
@@ -1799,6 +1844,40 @@ export async function runUtilsSelfTest() {
     });
   }
 
+  // ── U23：P-242 OHOS 平台目录解析（module → .ohos；普通 → ohos）──
+  {
+    let tmp = null;
+    try {
+      tmp = mkdtempSync(path.join(os.tmpdir(), 'ohos-platform-'));
+      const mod = path.join(tmp, 'mod');
+      mkdirSync(path.join(mod, '.ohos'), { recursive: true });
+      mkdirSync(path.join(mod, 'ohos'), { recursive: true });
+      writeFileSync(path.join(mod, 'pubspec.yaml'), 'name: m\nflutter:\n  module:\n    ohosBundleName: x\n');
+      const modDir = await resolveOhosPlatformDir(mod);
+
+      const app = path.join(tmp, 'app');
+      mkdirSync(path.join(app, '.ohos'), { recursive: true });
+      mkdirSync(path.join(app, 'ohos'), { recursive: true });
+      writeFileSync(path.join(app, 'pubspec.yaml'), 'name: a\n');
+      const appDir = await resolveOhosPlatformDir(app);
+
+      const fresh = path.join(tmp, 'fresh');
+      mkdirSync(fresh, { recursive: true });
+      writeFileSync(path.join(fresh, 'pubspec.yaml'), 'name: f\nflutter:\n  module:\n    ohosBundleName: y\n');
+      const freshMod = await resolveOhosPlatformDir(fresh);
+
+      cases.push({
+        id: 'U23',
+        name: 'P-242：module 优先 .ohos、普通工程优先 ohos，未生成的 module 仍落 .ohos（负向）',
+        pass: modDir.rel === '.ohos' && appDir.rel === 'ohos'
+          && freshMod.rel === '.ohos' && freshMod.exists === false,
+        got: `mod=${modDir.rel} app=${appDir.rel} fresh=${freshMod.rel}/${freshMod.exists}`,
+      });
+    } finally {
+      try { if (tmp) rmSync(tmp, { recursive: true, force: true }); } catch {}
+    }
+  }
+
   return cases;
 }
 
@@ -1806,6 +1885,7 @@ export default {
   ARTIFACTS, DEFAULT_TIMEOUT_MS, HOME,
   probePlatform, run, headLines, evidenceFromRun,
   exists, isDir, isFile, readText, readJson, walk, ensureDir, writeJson,
+  detectFlutterModule, resolveOhosPlatformDir,
   sha1, normalizeMessage, fingerprint,
   ProbeReport, resolveSdkRoot, readSdkPkgVersions, formatSdkVersion,
   defaultSdkCandidates, sdkRootHasContent, collectSdkAcrossRoots,

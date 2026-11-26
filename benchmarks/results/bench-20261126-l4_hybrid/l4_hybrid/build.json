@@ -1,0 +1,175 @@
+{
+  "schema": "flutter-ohos-expert/build@1",
+  "generatedAt": "2026-11-26T14:50:41.887Z",
+  "platform": {
+    "platform": "openharmony",
+    "arch": "arm64",
+    "isMac": false,
+    "isWin": false,
+    "isLinux": false,
+    "isOhosHost": true,
+    "nativeDeviceHost": true,
+    "emulatorSupported": false,
+    "emulatorNote": null
+  },
+  "project": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l4_hybrid/module",
+  "mode": "release",
+  "targetPlatform": null,
+  "dartEntrypoint": null,
+  "dryRun": false,
+  "tools": {
+    "flutter": {
+      "command": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter",
+      "resolved": true,
+      "source": "PATH"
+    },
+    "ohpm": {
+      "command": "/storage/Users/currentUser/command-line-tools/ohpm/bin/ohpm",
+      "resolved": true
+    }
+  },
+  "buildSdkHome": {
+    "path": "/storage/Users/currentUser/command-line-tools/sdk",
+    "source": "env:DEVECO_SDK_HOME"
+  },
+  "flutterVersion": "Flutter 3.50.0+ohos-1.3.2 • channel [user-branch] • git@atomgit.com:oh-flutter/flutter_flutter.git\nFramework • revision efa62dbe3b (8 days ago) • 2026-11-19 08:01:58 +0800\nEngine • hash bf601093ad255aaf5c6d0fc5c4f9acfa60943b2a (revision 371f77202a) (16 days ago) • 2026-11-09 15:57:36.000Z\nTools • Dart 3.14.0 • DevTools 2.61.0",
+  "sdk": {
+    "root": "/storage/Users/currentUser/command-line-tools/sdk",
+    "hitLayer": "PATH 反推（hvigorw 上溯）"
+  },
+  "fileLockProbe": {
+    "ok": true,
+    "detail": "目录支持 flock",
+    "probedDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l4_hybrid/module/.flutter-ohos",
+    "dart": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/dart-sdk/bin/dart"
+  },
+  "summary": {
+    "total": 5,
+    "pass": 4,
+    "warn": 0,
+    "fail": 1,
+    "skip": 0,
+    "criticalFailed": [
+      "S4"
+    ],
+    "criticalSkipped": [],
+    "substitutedSkips": [],
+    "gateOpen": false
+  },
+  "checks": [
+    {
+      "id": "S1",
+      "cls": "build",
+      "title": "flutter pub get",
+      "status": "pass",
+      "critical": true,
+      "detail": "exit=0，耗时 2.6s",
+      "evidence": "$ /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter pub get\nexit=0\nstdout: Resolving dependencies...\nDownloading packages...\n  cupertino_icons 1.0.9 (2.0.0 available)\n+ globbing 1.0.0\n  material_color_utilities 0.13.0 (0.13.1 available)\n! system_info2 4.2.0 from path .flutter-ohos/forks/system_info2 (overridden in ./pubspec_overrides.yaml)\n  test_api 0.7.14 (0.7.15 available)\nChanged 1 dependency!\n3 packages have newer versions incompatible with dependency constraints.\nTry `flutter pub outdated` for more information.\nstderr: Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n--- 完整输出尾部 ---\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n",
+      "autofix": null,
+      "durationMs": 2589,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S2",
+      "cls": "build",
+      "title": "har 归集确认（flutter.har / flutter_embedding.har 可解析）",
+      "status": "pass",
+      "critical": true,
+      "detail": "1 个 har：flutter.har(188 项)",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": 201,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S2b",
+      "cls": "build",
+      "title": "依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）",
+      "status": "pass",
+      "critical": true,
+      "detail": "预检通过：本地 *_ohos 包没有 file: 引用的 har 依赖，存在性检查跳过；声明上限 4.0 ≥ 实际 Dart 3.14",
+      "evidence": "本地 *_ohos 包没有 file: 引用的 har 依赖，存在性检查跳过\n声明上限 4.0 ≥ 实际 Dart 3.14",
+      "autofix": null,
+      "durationMs": 174,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S3",
+      "cls": "build",
+      "title": "ohpm install",
+      "status": "pass",
+      "critical": false,
+      "detail": "exit=0，耗时 3.2s",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/ohpm/bin/ohpm install --all\nexit=0\nstdout: ohpm INFO: MetaDataFetcher fetching meta info of package '@ohos/hypium' from https://ohpm.openharmony.cn/ohpm/\nohpm INFO: fetch meta info of package '@ohos/hypium' success https://ohpm.openharmony.cn/ohpm/@ohos/hypium\n\u001b[32minstall completed in 0s 517ms\u001b[39m\n--- 完整输出尾部 ---\nohpm INFO: MetaDataFetcher fetching meta info of package '@ohos/hypium' from https://ohpm.openharmony.cn/ohpm/\nohpm INFO: fetch meta info of package '@ohos/hypium' success https://ohpm.openharmony.cn/ohpm/@ohos/hypium\n\u001b[32minstall completed in 0s 517ms\u001b[39m\n",
+      "autofix": null,
+      "durationMs": 3217,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S4",
+      "cls": "build",
+      "title": "flutter build hap（含 --no-tree-shake-icons）",
+      "status": "fail",
+      "critical": true,
+      "detail": "exit=1，耗时 36.8s；后续用 parse_errors.mjs 解析",
+      "evidence": "$ /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter build hap --release --no-tree-shake-icons\nexit=1\nstdout: start hap build...\nRunning Hvigor task assembleHap...                              \n0 task in total: 0 executed, 0 up-to-date.\nstderr: Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n> hvigor \u001b[91mERROR: \u001b[31mError Code: 00308018 Unknown Error\nError Cannot find module 'flutter-hvigor-plugin'\nRequire stack:\n- /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l4_hybrid/module/ohos/hvigorconfig.ts\n- /storage/Users/currentUser/command-line-tools/hvigor/hvigor/src/base/internal/lifecycle/init.js\n- /storage/Users/currentUser/command-line-tools/hvigor/hvigor/src/base/boot/index.js\n- /storage/Users/currentUser/command-line-tools/hvigor/hvigor/src/cli/main/cli.js\n- /storage/Users/currentUser/command-line-tools/hvigor/hvigor/bin/hvigor.js\n\n* Try the following:\n  > This error is unknown, view the detailed error logs in the '.hvigor > outputs > build-logs' directory in the project directory for analysis, or contact the developer's official website for help.\n  > More info: https://developer.huawei.com/consumer/cn/doc/harmonyos-faqs/faqs-compiling-and-building\n\n\n\u001b[31m* Try:\n> Run with --stacktrace option to get the stack trace.\n> Run with --debug option to get more log output.\n\u001b[39m\n> hvigor \u001b[91mERROR: BUILD FAILED in 175 ms \u001b[39m\nOops! assembleHars failed! please check log.\n--- 完整输出尾部 ---\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n> hvigor \u001b[91mERROR: \u001b[31mError Code: 00308018 Unknown Error\r\nError Cannot find module 'flutter-hvigor-plugin'\nRequire stack:\n- /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l4_hybrid/module/ohos/hvigorconfig.ts\n- /storage/Users/currentUser/command-line-tools/hvigor/hvigor/src/base/internal/lifecycle/init.js\n- /storage/Users/currentUser/command-line-tools/hvigor/hvigor/src/base/boot/index.js\n- /storage/Users/currentUser/command-line-tools/hvigor/hvigor/src/cli/main/cli.js\n- /storage/Users/currentUser/command-line-tools/hvigor/hvigor/bin/hvigor.js\r\n\n* Try the following:\r\n  > This error is unknown, view the detailed error logs in the '.hvigor > outputs > build-logs' directory in the project directory for analysis, or contact the developer's official website for help.\r\n  > More info: https://developer.huawei.com/consumer/cn/doc/harmonyos-faqs/faqs-compiling-and-building\r\n\n\n\u001b[31m* Try:\n> Run with --stacktrace option to get the stack trace.\n> Run with --debug option to get more log output.\n\u001b[39m\n> hvigor \u001b[91mERROR: BUILD FAILED in 175 ms \u001b[39m\nOops! assembleHars failed! please check log.\n",
+      "autofix": null,
+      "durationMs": 36849,
+      "substitutes": [],
+      "nextActions": []
+    }
+  ],
+  "steps": [
+    {
+      "id": "S1",
+      "name": "flutter pub get",
+      "status": "pass",
+      "detail": "exit=0，耗时 2.6s"
+    },
+    {
+      "id": "S2",
+      "name": "har 归集确认（flutter.har / flutter_embedding.har 可解析）",
+      "status": "pass",
+      "detail": "1 个 har：flutter.har(188 项)"
+    },
+    {
+      "id": "S2b",
+      "name": "依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）",
+      "status": "pass",
+      "detail": "预检通过：本地 *_ohos 包没有 file: 引用的 har 依赖，存在性检查跳过；声明上限 4.0 ≥ 实际 Dart 3.14"
+    },
+    {
+      "id": "S3",
+      "name": "ohpm install",
+      "status": "pass",
+      "detail": "exit=0，耗时 3.2s"
+    },
+    {
+      "id": "S4",
+      "name": "flutter build hap（含 --no-tree-shake-icons）",
+      "status": "fail",
+      "detail": "exit=1，耗时 36.8s；后续用 parse_errors.mjs 解析"
+    },
+    {
+      "id": "STOP",
+      "name": "(中止)",
+      "status": "skip",
+      "detail": "S4 是关键步骤，失败后不再执行后续步骤 —— 从属错误会掩盖首错"
+    }
+  ],
+  "hapArtifacts": [],
+  "adapterDrops": [],
+  "gate": {
+    "id": "Gate4(build)",
+    "name": "构建",
+    "open": false,
+    "reason": "关键步骤失败：S4。下一步：node scripts/parse_errors.mjs --build <本文件>",
+    "nextAction": "node scripts/parse_errors.mjs --build /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l4_hybrid/module/.flutter-ohos/build.json",
+    "signedArtifacts": 0,
+    "unsignedArtifacts": 0
+  }
+}

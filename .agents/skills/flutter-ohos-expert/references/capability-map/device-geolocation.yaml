@@ -1,0 +1,36 @@
+schema: flutter-ohos-expert/capability-family@1
+family: device.geolocation
+canonical: device
+aliases:
+  - geolocation
+  - location
+flutter_packages:
+  - geolocator
+flutter_need: "geolocator —— 当前/最后已知位置、持续定位流、定位开关状态与逆地理编码"
+ohos:
+  - module: geoLocationManager
+    kit: LocationKit
+    syscap: SystemCapability.Location.Location.Core
+    symbols: 99
+    note: "getCurrentLocation / getLastLocation / isLocationEnabled / on('locationChange')；请求体 CurrentLocationRequest / LocationRequest"
+  - module: geoLocationManager
+    kit: LocationKit
+    syscap: SystemCapability.Location.Location.Geocoder
+    symbols: 99
+    note: "isGeocoderAvailable / getAddressesFromLocation / getAddressesFromLocationName（先查能力再调用）"
+permission:
+  - ohos.permission.APPROXIMATELY_LOCATION
+  - ohos.permission.LOCATION
+  - ohos.permission.LOCATION_IN_BACKGROUND
+evidence:
+  kind: code
+  detail:
+    - "geolocator_ohos 0.0.3 ohos/src/main/ets/components/plugin/handlers/method_handler/PositionHandler.ets:1 → import geoLocationManager from '@ohos.geoLocationManager'；:14 / :16 getCurrentLocation(request)；:24 getLastLocation"
+    - "同上 PositionStreamHandler.ets:6 LocationRequest；:10 geoLocationManager.on('locationChange', ...)；ServiceStatusStreamHandler.ets:6-7 isLocationEnabled / on('locationEnabledChange')"
+    - "同上 GeocoderHandler.ets:6-16 isGeocoderAvailable / getAddressesFromLocation / getAddressesFromLocationName；GeolocatorOhosPlugin.ets:141 getCountryCode"
+    - "同上 GeolocatorOhosPlugin.ets:68 MethodChannel(..., \"flutter.baseflow.com/geolocator_ohos\")；PermissionHandler.ets:23-51 requestPermissionsFromUser（默认 APPROXIMATELY_LOCATION，后台定位追加 KEEP_BACKGROUND_RUNNING）"
+    - "api-index/by-module.json: geoLocationManager（kit=LocationKit，99 个符号，含 CurrentLocationRequest / LocationRequest / Location / GeoAddress）"
+confidence: high
+gaps:
+  - "适配包 geolocator_ohos 0.0.3 的 SDK 约束为 >=2.19.6 <3.0.0，Dart 3.x 工程无法直接解析；需同代适配包，或直接按本族 API 手写桥接"
+  - "定位精度模式（高精度/省电/仅设备）与后台定位持续时长未真机验证"

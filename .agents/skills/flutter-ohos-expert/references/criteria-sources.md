@@ -2907,3 +2907,24 @@
   期望 `ok=true`、`warns=[]`、`stats.files=24`、`byConfidence.high=23`、`syscaps=34`、`apiIndex=39/39`。
 - **结论**：Flutter 侧 `audio_session` 的 setActive / 中断监听 / 设备变化回调在 OHOS 插件里
   均有对应 API 调用，映射成立，按 high 入库；抢占时序与通话场景组合仍需真机验证，已记入 `gaps`。
+
+## 能力族 device.geolocation（geolocator）新增并以 high 入库
+
+- **一手依据**（代码级契约，`geolocator_ohos` 0.0.3 本地 pub-cache 核对 / 2026-11-26）：
+  `ohos/src/main/ets/components/plugin/handlers/method_handler/PositionHandler.ets:1` →
+  `import geoLocationManager from '@ohos.geoLocationManager'`；`:14` / `:16` `getCurrentLocation(request)`；
+  `:24` `getLastLocation`。`PositionStreamHandler.ets:6` `LocationRequest`；`:10`
+  `geoLocationManager.on('locationChange', ...)`；`ServiceStatusStreamHandler.ets:6-7`
+  `isLocationEnabled()` / `on('locationEnabledChange')`。`GeocoderHandler.ets:6-16`
+  `isGeocoderAvailable` / `getAddressesFromLocation` / `getAddressesFromLocationName`。
+  `GeolocatorOhosPlugin.ets:68` `MethodChannel(..., "flutter.baseflow.com/geolocator_ohos")`；
+  `PermissionHandler.ets:23-51` `requestPermissionsFromUser`（默认 `APPROXIMATELY_LOCATION`，
+  后台定位追加 `KEEP_BACKGROUND_RUNNING`）。
+- **第二处证据**（SDK 索引）：`api-index/by-module.json` 的 `geoLocationManager`
+  为 kit=`LocationKit`、99 个符号，syscap 含 `SystemCapability.Location.Location.Core` /
+  `SystemCapability.Location.Location.Geocoder`，与适配包调用的请求体、地址接口一致。
+- **复跑命令**：`node "$SKILL_DIR"/scripts/capability_map_audit.mjs --api-index references/capability-map/api-index`，
+  期望 `ok=true`、`warns=[]`、`stats.files=25`、`byConfidence.high=24`、`syscaps=36`、`apiIndex=41/41`。
+- **已知限制**：该适配包 `pubspec.yaml` 的 `environment.sdk` 为 `>=2.19.6 <3.0.0`，
+  Dart 3.x 工程无法解析；映射结论仍成立，但安装路径需同代适配包或按本族 API 手写桥接，
+  已写入该族 `gaps`，不把「包可安装」并入置信度口径。

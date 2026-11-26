@@ -1,0 +1,57 @@
+{
+  "schema": "flutter-ohos-expert/provenance@1",
+  "updatedAt": "2026-11-26T01:57:02.125Z",
+  "written": [
+    {
+      "path": "pubspec.yaml",
+      "by": "patch_ohos/t0-ohos-deps",
+      "reason": "注入 1 个 T0 ohos 依赖",
+      "allowedAdds": [
+        "  url_launcher_ohos: 6.3.0"
+      ],
+      "at": "2026-11-26T01:56:52.940Z"
+    },
+    {
+      "path": "test/widget_test.dart",
+      "by": "patch_ohos/flutter-create",
+      "reason": "flutter create 补默认脚手架文件",
+      "sha256": "c9463411df2487fa1aded925911a83e868291ad1ed4e9852cff49920a89f6775",
+      "at": "2026-11-26T01:57:00.699Z"
+    },
+    {
+      "phase": "patch-enum-dep",
+      "path": "/tmp/cand/p3/app/pubspec_overrides.yaml",
+      "firstSeenAt": "2026-11-26T01:57:02.125Z",
+      "lastSeenAt": "2026-11-26T01:57:02.125Z"
+    },
+    {
+      "phase": "patch-enum-dep",
+      "path": "/tmp/cand/p3/app/.flutter-ohos/forks/cupertino_ui/.enum-patch.json",
+      "firstSeenAt": "2026-11-26T01:57:02.125Z",
+      "lastSeenAt": "2026-11-26T01:57:02.125Z"
+    },
+    {
+      "phase": "patch-enum-dep",
+      "path": "/tmp/cand/p3/app/.flutter-ohos/forks/material_ui/.enum-patch.json",
+      "firstSeenAt": "2026-11-26T01:57:02.125Z",
+      "lastSeenAt": "2026-11-26T01:57:02.125Z"
+    },
+    {
+      "path": "integration_test/flutter_ohos_e2e_test.dart",
+      "by": "e2e_probe",
+      "reason": "生成应用内 [E2E] 探针",
+      "sha256": "4b1cde604ccbcc381e423b4da8a9951c179be31d382e289ec93de198fbf145bb",
+      "at": "2026-11-26T01:59:56.158Z"
+    },
+    {
+      "path": "pubspec.yaml",
+      "by": "e2e_probe",
+      "reason": "注入 integration_test dev 依赖",
+      "allowedAdds": [
+        "  integration_test:",
+        "    sdk: flutter"
+      ],
+      "at": "2026-11-26T01:59:56.158Z"
+    }
+  ]
+}

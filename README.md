@@ -18,26 +18,30 @@
 
 | 指标 | 当前值 | 复算入口 |
 |---|---|---|
-| 验收记分卡（工程准备度） | **25%（26/104）** | `acceptance_scorecard.mjs` |
-| 编译成功率（严格口径 / 全量分母） | **0/10（已尝试 1）** | 同上 |
-| 功能完备度 | **1 项目 8/8 = 100%**（`l1_patterns`，分段 E2E，见下注） | `eval_report.mjs` |
-| 人工修复（归档口径） | **0 处（1 项目已测）** | `acceptance_scorecard.mjs` |
-| 已 accept 项目 | **0/10**（完整 `pipeline.json` 尚未产出，见下注） | 同上 |
+| 验收记分卡（工程准备度） | **76.9%（80/104）** | `acceptance_scorecard.mjs` |
+| 编译成功率（严格口径 / 全量分母） | **1/10（10%，已尝试 1；准入归一 1/1）** | 同上 |
+| 功能完备度 | **1 项目 8/8 = 100%**（`l1_patterns`，完整流水线内的 E2E） | `eval_report.mjs` |
+| 人工修复（严格口径） | **0 处（1/10 项目已测）** | `acceptance_scorecard.mjs` |
+| 已 accept 项目 | **1/10**（`l1_patterns`，完整 `pipeline.json`，11 阶段全 pass） | 同上 |
 | 基准集 | **10 个**（L1/L2/L3/L4 = 3/4/2/1），9 个上游实测 loc 中位 **18,056** 行 | `benchmark_audit.mjs` |
 | 测试友好度 | **9/9 上游成员 = strong**（≥9/11） | `benchmark_audit.mjs` |
 | 能力族 | 21 个，6/6 canonical，19 high / 2 medium / 0 low | `capability_map_audit.mjs` |
 | 能力映射 SDK 对照 | 33/33（module / syscap 全命中本地 `api-index`） | `capability_map_audit.mjs --api-index` |
-| 全量自检 | **829 条 / 24 脚本，0 失败** | `selftest_all.mjs` |
+| 全量自检 | **835 条 / 24 脚本，0 失败** | `selftest_all.mjs` |
 
 > **记分卡测的是工程准备度，不是验收达成率。** 分母固定为基准集 10 个项目，没跑、没冻结、
 > 没有产物一律计 0，不给「未涉及」豁免。
 >
-> **两条现状必须说清，不许混淆：**
-> 1. `l1_patterns` 已在 API 26 真机完成 **应用内 E2E 8/8 PASS**、完备度 100%、人工 0 处，
->    但这是分段产物；记分卡的「编译成功率 / 功能完备度 / accept」只认完整 `pipeline.json`，
->    所以当前仍计 0。把分段产物当 accept 就是数字洗绿。
-> 2. 产出完整 `pipeline.json` 的最后一步（`e2e`）需要**设备解锁**；锁屏态下 E2E 必然失败，
->    因此 accept 这一步只能在设备解锁后补齐。
+> **三条现状必须说清，不许混淆：**
+> 1. `l1_patterns` 的 accept 来自**完整 `pipeline.json`**（11 个阶段全 pass、`missingStages=[]`，
+>    e2e 140.9s、8/8 功能点、人工 0 处），证据在 `benchmarks/results/bench-run-20261126-l1_patterns/`；
+>    分段产物不算 accept，`run_pipeline` 会对 `--only` 的账本强制 `accept=false`。
+> 2. 跑 `e2e` 前必须**先解锁并覆盖息屏时间**：HarmonyOS PC 静置数分钟即自动锁屏，
+>    而构建就要 4–6 分钟——锁屏发生在 `e2e` 的 preflight 之前，表现为「应用启动后立即退出」的假失败。
+>    `run_pipeline` 在第一个阶段之前自动完成 `timeout -o 3600000` + `wakeup`，锁屏时再按回车
+>    （`uitest uiInput keyEvent 2054`）并**重读窗口表复核**（`ZOrd` 回 `-1` 才算解锁）；
+>    `e2e_probe` preflight 走同一实现，单跑 `--only e2e` 也会自愈。
+> 3. 其余 9 个项目尚未跑完整流水线：按规则计为「未测」，既不算通过也不算 0 处修复。
 
 ---
 
@@ -45,9 +49,9 @@
 
 | 指标 | 口径 | 当前 |
 |---|---|---|
-| **构建成功率** | `flutter build hap --release --no-tree-shake-icons` 退出码 0 且签名校验通过，分母 = 基准集 10 | 0/10 |
-| **功能完备度** | （已确认可用 + 已显式降级）/ 功能清单总数，不允许「未知」残留 | 1 项目 8/8（分段 E2E） |
-| **人工修复数** | 全流程人工改动行数，目标 0 | 0 处（1 项目归档） |
+| **构建成功率** | `flutter build hap --release --no-tree-shake-icons` 退出码 0 且签名校验通过，分母 = 基准集 10 | **1/10（10%）** |
+| **功能完备度** | （已确认可用 + 已显式降级）/ 功能清单总数，不允许「未知」残留 | **1 项目 8/8 = 100%** |
+| **人工修复数** | 全流程人工改动行数，目标 0 | **0 处（1/10 已测）** |
 
 三条都要能被第三方按 `evidence` 逐项复算；未实测的项目按「未完成」计，不按 0 处、100% 或 null 以外的值计入。
 
@@ -260,7 +264,7 @@ node scripts/acceptance_scorecard.mjs
 ## 断言分布
 
 <details>
-<summary>829 条断言的分布（24 个脚本，0 失败）</summary>
+<summary>835 条断言的分布（24 个脚本，0 失败）</summary>
 
 | 脚本 | 条数 |
 |---|---|
@@ -268,26 +272,26 @@ node scripts/acceptance_scorecard.mjs
 | `gen_bridge` | 102 |
 | `audit_adapter_surface` | 89 |
 | `shared/utils` | 86 |
-| `benchmark_audit` | 67 |
-| `patch_ohos` | 34 |
+| `benchmark_audit` | 68 |
+| `patch_ohos` | 35 |
 | `scan_project` | 31 |
 | `verify_device` | 29 |
 | `build` | 27 |
 | `eval_report` | 26 |
 | `acceptance_scorecard` | 23 |
 | `patch_enum_dep` | 22 |
-| `e2e_probe` | 21 |
+| `e2e_probe` | 23 |
 | `doctor` | 20 |
 | `search_ohos_adaptation` | 20 |
 | `apply_community_override` | 20 |
 | `capability_map_audit` | 19 |
 | `parse_errors` | 17 |
-| `run_pipeline` | 16 |
+| `run_pipeline` | 19 |
 | `audit_ohos_plugins` | 15 |
 | `runtime_matrix` | 13 |
 | `build_api_index` | 10 |
 | `apply_adapter_asset` | 9 |
 | `run_evals` | 6 |
-| **合计** | **829** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
+| **合计** | **835** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
 
 </details>

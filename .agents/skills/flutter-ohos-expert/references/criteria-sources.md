@@ -2171,3 +2171,61 @@
   `android/app/build.gradle` 放进 `kept` 负向集，防止规则放宽后把真实源码也放走。
 - **结论**：只排除 `<android|ios|macos|linux|windows>/Flutter/ephemeral/` 这一层；
   重算 l1_patterns 得 `manualEdits=0 / accept`（/tmp/eval_l1p2.json）。
+
+## P-204 构建期间自动锁屏会让 e2e 假失败（息屏覆盖必须早于 build）
+
+- **一手依据**（真机）：2026-11-26 l1_patterns 第一次全量跑，`build`/`verify` 均 pass，
+  `e2e` 报 `设备处于锁屏状态（窗口列表含 SCBScreenLock）`；
+  `hdc shell "hidumper -s WindowManagerService -a '-a'" | grep SCBScreenLock` 显示
+  `SCBScreenLock13 ... ZOrd=2000`（可见锁屏），而手工 `power-shell wakeup` + 回车
+  `uitest uiInput keyEvent 2054` 后同一窗口变 `ZOrd=-1`。
+- **第二处证据**（对照实验）：解锁并对设备执行 `power-shell timeout -o 3600000` 后，
+  同一条 `run_pipeline` 命令 `e2e` 阶段 `rc=0, 113.9s`，
+  `pipeline.json` 给出 `accept=true / missingStages=[] / featureCompleteness=100.0%（8/8）`
+  （`benchmarks/results/bench-run-20261126-l1_patterns/`）。
+- **结论**：构建本身 4–6 分钟，PC 默认息屏会在这段时间锁屏，而 e2e 的 preflight 在 build 之后——
+  覆盖息屏时间必须提前到阶段循环之前，结束时 `power-shell timeout -r` 还原；
+  run_pipeline P17 锁定「无 hdc 不碰设备 / 有设备 -t 定向 / 还原只 -r 不带 -o」。
+
+## P-205 wakeup 不解锁：解锁必须「回车 + 复核窗口表」，按键 rc=0 不算证据
+
+- **一手依据**（真机）：2026-11-26 第二轮全量跑，`env.deviceKeepAwake` 三条全 `ok:true`
+  （`Override screen off time to 3600000` / `WakeupDevice is called` / `Restore screen off time`），
+  `e2e` 仍 `rc=3、8.9s` 报 `设备处于锁屏状态`。手工 `power-shell wakeup` 后
+  `SCBScreenLock13` 的 `ZOrd` 仍为 `2000`；再发 `uitest uiInput keyEvent 2054` 才变 `-1`。
+- **第二处证据**（设备事实，同一命令两处读数）：
+  `hidumper -s PowerManagerService -a '-a'` 在锁屏态与解锁态都只显示
+  `ScreenOffTime: Timeout=60000ms  OverrideTimeout=3600000ms` —— 息屏覆盖与锁屏状态无关；
+  且 `power-shell timeout -r` 在「没有待还原的覆盖」时打印 `Restore screen off time failed` 但 `rc=0`
+  （幂等，不代表还原失败；同一句在真有覆盖时打印 `Restore screen off time` 并清掉 `OverrideTimeout`）。
+- **第三处证据**（负向单测）：run_pipeline P19 / e2e_probe T21、T21b 用假 `run` 覆盖四条路径——
+  锁屏→回车→复核变 `-1` 才算 `unlocked`；复核仍锁记 `still-locked` 且尝试满 `maxAttempts`；
+  未锁屏时**一个按键都不发**；`judgePreflight` 的失败项必须叫 `screen-locked`（解锁分支依赖该 reason）。
+- **结论**：锁屏是独立系统状态，`wakeup` 只点亮屏幕；判「已解锁」的唯一证据是
+  `WindowManagerService` 窗口表里锁屏窗口 `ZOrd < 0`。`parseScreenLockDump` / `unlockDeviceIfLocked`
+  收敛到 `shared/utils.mjs`，`run_pipeline` 与 `e2e_probe` 共用，避免两处判据漂移。
+
+## P-206 `flutter create` 补的默认文件必须登记进 provenance
+
+- **一手依据**（工具链行为）：干净快照无 `test/`，`flutter create . --platforms ohos` 后
+  `git status --porcelain --untracked-files=all` 新增 `test/widget_test.dart`；
+  该文件的 mtime 晚于 create 调用，属于工具产物而非人工编辑。
+- **第二处证据**（实跑）：同一快照未登记时 eval `manualEdits=1 / accept=false`，
+  登记后重跑 `manualEdits=0 / accept=true / missingStages=[]`
+  （`benchmarks/results/bench-run-20261126-l1_patterns/pipeline.json`）。
+- **第三处证据**（负向单测）：patch_ohos P35 用假 status 对比「调用前已存在」与「调用后新增」两类路径，
+  断言只有新增路径被登记。
+- **结论**：provenance 必须覆盖"工具补脚手架"这类写入，否则"人工修复数=0"这条验收指标
+  对干净树不可复现。
+
+## P-207 产物新鲜度基线是整轮起点，不是收集阶段起点
+
+- **一手依据**（实跑）：干净树全量跑，`eval` 阶段 `startedAt=2026-11-26T01:51:06.512Z`，
+  `provenance.json` mtime `2026-11-26T01:48:46.390Z`（scaffold 阶段写出）→
+  被判 stale 且未复制进结果目录，`missingArtifacts` 留痕。
+- **第二处证据**（代码级契约）：`isArtifactFresh` 只有两个入参（mtime、基线），
+  基线由调用方决定；"上一轮遗留"的定义是早于整轮开始，而非早于某个收集阶段开始。
+- **第三处证据**（负向单测）：run_pipeline P7 同时断言「早于整轮起点→stale」
+  与「整轮内跨阶段 mtime→fresh」，两条方向相反的输入都必须成立。
+- **结论**：跨阶段产物（scaffold 写、eval 收集）是本轮证据；基线错位会让 accept=true 的轮次
+  仍留下"证据缺失"，使结果目录无法独立复核。

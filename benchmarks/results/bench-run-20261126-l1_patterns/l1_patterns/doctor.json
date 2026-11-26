@@ -1,6 +1,6 @@
 {
   "schema": "flutter-ohos-expert/doctor@1",
-  "generatedAt": "2026-11-25T17:58:51.353Z",
+  "generatedAt": "2026-11-26T01:56:23.957Z",
   "platform": {
     "platform": "openharmony",
     "arch": "arm64",
@@ -17,8 +17,8 @@
   "project": "/tmp/cand/p3/app",
   "summary": {
     "total": 26,
-    "pass": 16,
-    "warn": 9,
+    "pass": 17,
+    "warn": 8,
     "fail": 0,
     "skip": 1,
     "criticalFailed": [],
@@ -46,10 +46,10 @@
       "title": "磁盘可用空间",
       "status": "pass",
       "critical": false,
-      "detail": "可用 214.8 GB（来源：df）",
-      "evidence": "$ df -k /tmp/cand/p3/app\nexit=0\nstdout: Filesystem                                            1K-blocks      Used Available Use% Mounted on\n/dev/block/platform/b0000000.hi_pcie/by-name/userdata 471161156 245767432 225262652  53% /system/usr/ohos_icu/icudt72l.dat\nfallback=df",
+      "detail": "可用 212.9 GB（来源：df）",
+      "evidence": "$ df -k /tmp/cand/p3/app\nexit=0\nstdout: Filesystem                                            1K-blocks      Used Available Use% Mounted on\n/dev/block/platform/b0000000.hi_pcie/by-name/userdata 471161156 247771052 223259032  53% /system/usr/ohos_icu/icudt72l.dat\nfallback=df",
       "autofix": null,
-      "durationMs": 26,
+      "durationMs": 27,
       "substitutes": [],
       "nextActions": []
     },
@@ -62,7 +62,7 @@
       "detail": "JDK 17.0.21.0.3（major=17，要求 ≥ 17）",
       "evidence": "$ java -version\nexit=0\nstderr: openjdk version \"17.0.21.0.3\" 2026-10-24\nOpenJDK Runtime Environment Harmonybrew (build 17.0.21.0.3+1)\nOpenJDK 64-Bit Server VM Harmonybrew (build 17.0.21.0.3+1, mixed mode, sharing)\n判据：≥ 17 即可，不要求恰好是 17\n本机 JBR 由 DevEco Studio 自带，必要时可切换到该 JBR",
       "autofix": null,
-      "durationMs": 152,
+      "durationMs": 158,
       "substitutes": [],
       "nextActions": []
     },
@@ -75,7 +75,7 @@
       "detail": "flutter --version 含 ohos 标识（来源：PATH）",
       "evidence": "path=/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter\nsource=PATH\npreferredFromFvmrc=(none)\n候选与选取理由（正式版 > 预发布版；HTTPS > SSH；.fvmrc 指定 > 其他）：\n  1. PATH [setup/⚠️ssh/3.50.0+ohos-1.3.2] ← 选中\n$ /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter --version\nexit=0\nstdout: Flutter 3.50.0+ohos-1.3.2 • channel [user-branch] • git@atomgit.com:oh-flutter/flutter_flutter.git\nFramework • revision efa62dbe3b (7 days ago) • 2026-11-19 08:01:58 +0800\nEngine • hash bf601093ad255aaf5c6d0fc5c4f9acfa60943b2a (revision 371f77202a) (16 days ago) • 2026-11-09 15:57:36.000Z\nTools • Dart 3.14.0 • DevTools 2.61.0",
       "autofix": null,
-      "durationMs": 1319,
+      "durationMs": 1531,
       "substitutes": [],
       "nextActions": []
     },
@@ -88,7 +88,7 @@
       "detail": "frameworkVersion=3.50.0+ohos-1.3.2 dartSdkVersion=3.14.0",
       "evidence": "path=/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/flutter.version.json\nframeworkVersion=3.50.0+ohos-1.3.2\ndartSdkVersion=3.14.0\nchannel=[user-branch]\nrepositoryUrl=git@atomgit.com:oh-flutter/flutter_flutter.git\nengineRevision=371f77202a73e8dff57a8b3bff75bca55c090aee\n判据：版本以本文件为准，不看分支名与目录名\n  （用 type == \"release\" 判断装成功与否会误判：分支装的版本 type 显示 unknownRef，但完全可用）",
       "autofix": null,
-      "durationMs": 1,
+      "durationMs": 3,
       "substitutes": [],
       "nextActions": []
     },
@@ -101,7 +101,7 @@
       "detail": "repositoryUrl 是 SSH（git@atomgit.com:oh-flutter/flutter_flutter.git），但 flutter_tools/pubspec.yaml 无 SSH 依赖 —— 依赖解析不受影响；仅换机时需凭据",
       "evidence": "repositoryUrl=git@atomgit.com:oh-flutter/flutter_flutter.git\nflutter_tools/pubspec.yaml=/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/packages/flutter_tools/pubspec.yaml\npubspecReadable=true\npubspecHasSshGit=false\n判据依据（实测）：repositoryUrl 只是 SDK 仓库的 remote 显示，不等于依赖解析输入；以 pubspec 内容为准",
       "autofix": null,
-      "durationMs": 1,
+      "durationMs": 3,
       "substitutes": [],
       "nextActions": []
     },
@@ -127,7 +127,7 @@
       "detail": "SDK 根 = /storage/Users/currentUser/command-line-tools/sdk（命中层：PATH 反推（hvigorw 上溯））",
       "evidence": "flutter config --ohos-sdk=(not set) (not set)\nOHOS_HOME=(not set) (not set)\nOHOS_SDK_HOME=(not set) (not set)\nPATH 反推（hvigorw 上溯）=/storage/Users/currentUser/command-line-tools/sdk\nresolved=/storage/Users/currentUser/command-line-tools/sdk\nhitLayer=PATH 反推（hvigorw 上溯）\n⚠️ 靠「PATH 反推（hvigorw 上溯）」命中而非显式配置：当前机器能跑，但换机器/换 shell 会失效。建议显式设置 HOS_SDK_HOME 或 flutter config --ohos-sdk",
       "autofix": null,
-      "durationMs": 1317,
+      "durationMs": 1421,
       "substitutes": [],
       "nextActions": []
     },
@@ -135,12 +135,12 @@
       "id": "env.sdk.level",
       "cls": "deveco",
       "title": "★ DEVECO_SDK_HOME 层级正确",
-      "status": "warn",
+      "status": "pass",
       "critical": false,
-      "detail": "DEVECO_SDK_HOME / HOS_SDK_HOME 均未设置（当前靠「PATH 反推（hvigorw 上溯）」命中，能跑但不可复现）",
-      "evidence": "DEVECO_SDK_HOME=(not set)\nHOS_SDK_HOME=(not set)\n实际解析到的 SDK 根：/storage/Users/currentUser/command-line-tools/sdk",
+      "detail": "层级正确，含 openharmony + hms",
+      "evidence": "DEVECO_SDK_HOME=/storage/Users/currentUser/command-line-tools/sdk\nHOS_SDK_HOME=(not set)\n存在 /storage/Users/currentUser/command-line-tools/sdk/default = true\n存在 /storage/Users/currentUser/command-line-tools/sdk/default/openharmony = true\n存在 /storage/Users/currentUser/command-line-tools/sdk/default/hms = true",
       "autofix": null,
-      "durationMs": 0,
+      "durationMs": 1,
       "substitutes": [],
       "nextActions": []
     },
@@ -196,7 +196,7 @@
       "detail": "ohpm 6.0.1",
       "evidence": "resolved=/storage/Users/currentUser/command-line-tools/ohpm/bin/ohpm\nsource=PATH\n$ /storage/Users/currentUser/command-line-tools/ohpm/bin/ohpm -v\nexit=0\nstdout: 6.0.1",
       "autofix": null,
-      "durationMs": 588,
+      "durationMs": 632,
       "substitutes": [],
       "nextActions": []
     },
@@ -209,7 +209,7 @@
       "detail": "hvigorw 7.26.11",
       "evidence": "resolved=/storage/Users/currentUser/command-line-tools/hvigor/bin/hvigorw\nsource=PATH\n$ /storage/Users/currentUser/command-line-tools/hvigor/bin/hvigorw --version\nexit=0\nstdout: 7.26.11",
       "autofix": null,
-      "durationMs": 430,
+      "durationMs": 516,
       "substitutes": [],
       "nextActions": []
     },
@@ -219,10 +219,10 @@
       "title": "hdc 可用（设备操作需要）",
       "status": "pass",
       "critical": false,
-      "detail": "hdc Ver: 3.2.0f（经 DevEco 内置路径命中，未在 PATH：/storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc）",
-      "evidence": "resolved=/storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc\nsource=deveco-builtin\n$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc -v\nexit=0\nstdout: Ver: 3.2.0f",
+      "detail": "hdc Ver: 3.2.0f",
+      "evidence": "resolved=/storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc\nsource=PATH\n$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc -v\nexit=0\nstdout: Ver: 3.2.0f",
       "autofix": null,
-      "durationMs": 53,
+      "durationMs": 58,
       "substitutes": [],
       "nextActions": []
     },
@@ -235,7 +235,7 @@
       "detail": "node v24.18.1（Node ≥ 22 是 DevEco Code 自身前置，本 Skill 不额外增加负担）",
       "evidence": "resolved=node\nsource=PATH\n$ node -v\nexit=0\nstdout: v24.18.1",
       "autofix": null,
-      "durationMs": 43,
+      "durationMs": 45,
       "substitutes": [],
       "nextActions": []
     },
@@ -248,7 +248,7 @@
       "detail": "1.3.12（latest，来源 PATH）",
       "evidence": "resolved=/storage/Users/currentUser/npm/bin/devecocli\nsource=PATH\nversion=1.3.12（读 package.json，未执行 CLI）\n★ 未跑 `--version`：实测该命令固定耗时 4.8s（启动即联网），体检路径上不值得每次都付这笔钱",
       "autofix": null,
-      "durationMs": 26,
+      "durationMs": 28,
       "substitutes": [],
       "nextActions": []
     },
@@ -261,7 +261,7 @@
       "detail": "未配置镜像源 —— 国内网络下首次构建可能卡在产物下载",
       "evidence": "FLUTTER_STORAGE_BASE_URL=(not set)\nPUB_HOSTED_URL=(not set)\n官方推荐值现为 https://storage.flutter-io.cn（国内镜像）\n旧值 https://flutter-ohos.obs.cn-south-1.myhuaweicloud.com 仍可用\n缺失时的症状：Error while initializing the Dart VM（配合 cache 污染）",
       "autofix": null,
-      "durationMs": 0,
+      "durationMs": 1,
       "substitutes": [],
       "nextActions": []
     },
@@ -287,7 +287,7 @@
       "detail": "全部在 PATH",
       "evidence": "ohpm: /storage/Users/currentUser/command-line-tools/ohpm/bin/ohpm\nhvigorw: /storage/Users/currentUser/command-line-tools/hvigor/bin/hvigorw\nnode: /storage/Users/currentUser/command-line-tools/node/bin/node",
       "autofix": null,
-      "durationMs": 70,
+      "durationMs": 72,
       "substitutes": [],
       "nextActions": []
     },
@@ -300,7 +300,7 @@
       "detail": "~/.ohos/config 存在（权限 unknown）",
       "evidence": "path=/storage/Users/currentUser/.ohos/config\nmode=unknown\n判据：hap-sign-tool 要求目录存在；权限 0700 是官方建议",
       "autofix": null,
-      "durationMs": 20,
+      "durationMs": 24,
       "substitutes": [],
       "nextActions": []
     },
@@ -310,10 +310,10 @@
       "title": "签名材料文件",
       "status": "pass",
       "critical": false,
-      "detail": "材料齐全：22 个 .p12 / 22 个 .cer / 22 个 .p7b",
-      "evidence": "path=/storage/Users/currentUser/.ohos/config\nfiles=default_MyApplicationI2N-ov7ZD3FZxit__mTtQuOR7WC0uSY36PWyeShdmRI.cer, default_MyApplicationI2N-ov7ZD3FZxit__mTtQuOR7WC0uSY36PWyeShdmRI.csr, default_MyApplicationI2N-ov7ZD3FZxit__mTtQuOR7WC0uSY36PWyeShdmRI.p12, default_MyApplicationI2N-ov7ZD3FZxit__mTtQuOR7WC0uSY36PWyeShdmRI.p7b, default_ohos_4x8GRAtdVUCUp5KIAXv4bp30z_cWfLuhFvIxaE533BQ=.cer, default_ohos_4x8GRAtdVUCUp5KIAXv4bp30z_cWfLuhFvIxaE533BQ=.csr, default_ohos_4x8GRAtdVUCUp5KIAXv4bp30z_cWfLuhFvIxaE533BQ=.p12, default_ohos_4x8GRAtdVUCUp5KIAXv4bp30z_cWfLuhFvIxaE533BQ=.p7b, default_ohos_5I-Sd3v3JYcCVtfNtL3MWMJLdCvsNIbT37wEH_wbqWE=.cer, default_ohos_5I-Sd3v3JYcCVtfNtL3MWMJLdCvsNIbT37wEH_wbqWE=.csr, default_ohos_5I-Sd3v3JYcCVtfNtL3MWMJLdCvsNIbT37wEH_wbqWE=.p12, default_ohos_5I-Sd3v3JYcCVtfNtL3MWMJLdCvsNIbT37wEH_wbqWE=.p7b, default_ohos_8OnfGDCByy0UIXZj7VOzgtcKD0mYyQViSiqewJf4o3U=.cer, default_ohos_8OnfGDCByy0UIXZj7VOzgtcKD0mYyQViSiqewJf4o3U=.csr, default_ohos_8OnfGDCByy0UIXZj7VOzgtcKD0mYyQViSiqewJf4o3U=.p12, default_ohos_8OnfGDCByy0UIXZj7VOzgtcKD0mYyQViSiqewJf4o3U=.p7b, default_ohos_EPev6I9fA6ueEmhqXyQFIcRUlPLPJYt6qo7m0EsO8-8=.cer, default_ohos_EPev6I9fA6ueEmhqXyQFIcRUlPLPJYt6qo7m0EsO8-8=.csr, default_ohos_EPev6I9fA6ueEmhqXyQFIcRUlPLPJYt6qo7m0EsO8-8=.p12, default_ohos_EPev6I9fA6ueEmhqXyQFIcRUlPLPJYt6qo7m0EsO8-8=.p7b, default_ohos_FVrcpblQP0TtgvDQGi0ZzA87X0JyRx-ulXwfH-NrZxg=.cer, default_ohos_FVrcpblQP0TtgvDQGi0ZzA87X0JyRx-ulXwfH-NrZxg=.csr, default_ohos_FVrcpblQP0TtgvDQGi0ZzA87X0JyRx-ulXwfH-NrZxg=.p12, default_ohos_FVrcpblQP0TtgvDQGi0ZzA87X0JyRx-ulXwfH-NrZxg=.p7b, default_ohos_KuzamnoVrMAJI5jcLh6mvh25J3VdqtBmQT7wUGMrlNU=.cer, default_ohos_KuzamnoVrMAJI5jcLh6mvh25J3VdqtBmQT7wUGMrlNU=.csr, default_ohos_KuzamnoVrMAJI5jcLh6mvh25J3VdqtBmQT7wUGMrlNU=.p12, default_ohos_KuzamnoVrMAJI5jcLh6mvh25J3VdqtBmQT7wUGMrlNU=.p7b, default_ohos_MEPotgNlMTFgoPohx9C3oCyGX6h7hUjbb4GLNj-QuIs=.cer, default_ohos_MEPotgNlMTFgoPohx9C3oCyGX6h7hUjbb4GLNj-QuIs=.csr, default_ohos_MEPotgNlMTFgoPohx9C3oCyGX6h7hUjbb4GLNj-QuIs=.p12, default_ohos_MEPotgNlMTFgoPohx9C3oCyGX6h7hUjbb4GLNj-QuIs=.p7b, default_ohos_MRv47aWx1uOVLO4RMyeagt8B8Kwxq024Gbp8LOfF0J8=.cer, default_ohos_MRv47aWx1uOVLO4RMyeagt8B8Kwxq024Gbp8LOfF0J8=.csr, default_ohos_MRv47aWx1uOVLO4RMyeagt8B8Kwxq024Gbp8LOfF0J8=.p12, default_ohos_MRv47aWx1uOVLO4RMyeagt8B8Kwxq024Gbp8LOfF0J8=.p7b, default_ohos_OU8BRfA6EqpjCu66acUWwlyrfdYG7zw08cLEdO9-KTs=.cer, default_ohos_OU8BRfA6EqpjCu66acUWwlyrfdYG7zw08cLEdO9-KTs=.csr, default_ohos_OU8BRfA6EqpjCu66acUWwlyrfdYG7zw08cLEdO9-KTs=.p12, default_ohos_OU8BRfA6EqpjCu66acUWwlyrfdYG7zw08cLEdO9-KTs=.p7b, default_ohos_PO5b6FKFLSGNeNpLI9MH5Z8NFvnb_dcJZ5U5UIQKLZQ=.cer, default_ohos_PO5b6FKFLSGNeNpLI9MH5Z8NFvnb_dcJZ5U5UIQKLZQ=.csr, default_ohos_PO5b6FKFLSGNeNpLI9MH5Z8NFvnb_dcJZ5U5UIQKLZQ=.p12, default_ohos_PO5b6FKFLSGNeNpLI9MH5Z8NFvnb_dcJZ5U5UIQKLZQ=.p7b, default_ohos_To-swNU0bfrZVyBH43hqnsv11NHCtnyyr63l5PBpTcI=.cer, default_ohos_To-swNU0bfrZVyBH43hqnsv11NHCtnyyr63l5PBpTcI=.csr, default_ohos_To-swNU0bfrZVyBH43hqnsv11NHCtnyyr63l5PBpTcI=.p12, default_ohos_To-swNU0bfrZVyBH43hqnsv11NHCtnyyr63l5PBpTcI=.p7b, default_ohos__8VMdQ96H62KffxOhBF4bwI8XpBnSdHqz8JF_h8BKTo=.cer, default_ohos__8VMdQ96H62KffxOhBF4bwI8XpBnSdHqz8JF_h8BKTo=.csr, default_ohos__8VMdQ96H62KffxOhBF4bwI8XpBnSdHqz8JF_h8BKTo=.p12, default_ohos__8VMdQ96H62KffxOhBF4bwI8XpBnSdHqz8JF_h8BKTo=.p7b, default_ohos_c4Wi_TlPmHYosXM-EZ1BV3aSem5BGIcarRNgae_qqeY=.cer, default_ohos_c4Wi_TlPmHYosXM-EZ1BV3aSem5BGIcarRNgae_qqeY=.csr, default_ohos_c4Wi_TlPmHYosXM-EZ1BV3aSem5BGIcarRNgae_qqeY=.p12, default_ohos_c4Wi_TlPmHYosXM-EZ1BV3aSem5BGIcarRNgae_qqeY=.p7b, default_ohos_ktv_42_OAmspkq8rdtEQ-bOsI0IAhF0fJ8F2JYch0Jc=.cer, default_ohos_ktv_42_OAmspkq8rdtEQ-bOsI0IAhF0fJ8F2JYch0Jc=.csr, default_ohos_ktv_42_OAmspkq8rdtEQ-bOsI0IAhF0fJ8F2JYch0Jc=.p12, default_ohos_ktv_42_OAmspkq8rdtEQ-bOsI0IAhF0fJ8F2JYch0Jc=.p7b, default_ohos_lt5fBAW4zew8g1o0V_LSeheAne8PYbOmOFQK-P4zmFw=.cer, default_ohos_lt5fBAW4zew8g1o0V_LSeheAne8PYbOmOFQK-P4zmFw=.csr, default_ohos_lt5fBAW4zew8g1o0V_LSeheAne8PYbOmOFQK-P4zmFw=.p12, default_ohos_lt5fBAW4zew8g1o0V_LSeheAne8PYbOmOFQK-P4zmFw=.p7b, default_ohos_nNHt4p__AlHtG2JsaxUtoPFN_8rISWZU6K6L7-25aMU=.cer, default_ohos_nNHt4p__AlHtG2JsaxUtoPFN_8rISWZU6K6L7-25aMU=.csr, default_ohos_nNHt4p__AlHtG2JsaxUtoPFN_8rISWZU6K6L7-25aMU=.p12, default_ohos_nNHt4p__AlHtG2JsaxUtoPFN_8rISWZU6K6L7-25aMU=.p7b, default_ohos_vmeRZq1x2sYFuO6ftl7dDK3KmCePRNsq_rcUJAoRdzs=.cer, default_ohos_vmeRZq1x2sYFuO6ftl7dDK3KmCePRNsq_rcUJAoRdzs=.csr, default_ohos_vmeRZq1x2sYFuO6ftl7dDK3KmCePRNsq_rcUJAoRdzs=.p12, default_ohos_vmeRZq1x2sYFuO6ftl7dDK3KmCePRNsq_rcUJAoRdzs=.p7b, default_ohos_w66m1eMgcBtATbn74KBl0TPez-MGxREhhLxOBCbr4oQ=.cer, default_ohos_w66m1eMgcBtATbn74KBl0TPez-MGxREhhLxOBCbr4oQ=.csr, default_ohos_w66m1eMgcBtATbn74KBl0TPez-MGxREhhLxOBCbr4oQ=.p12, default_ohos_w66m1eMgcBtATbn74KBl0TPez-MGxREhhLxOBCbr4oQ=.p7b, default_ohos_xQyXKpbiDCspuR6iStl7Q4qvVlpz-yljgsxftn91uFg=.cer, default_ohos_xQyXKpbiDCspuR6iStl7Q4qvVlpz-yljgsxftn91uFg=.csr, default_ohos_xQyXKpbiDCspuR6iStl7Q4qvVlpz-yljgsxftn91uFg=.p12, default_ohos_xQyXKpbiDCspuR6iStl7Q4qvVlpz-yljgsxftn91uFg=.p7b, default_ohos_yaUZuZXQd7lDNCIIPp6_ZtHGZATSAuBmJejxoMSj-FM=.cer, default_ohos_yaUZuZXQd7lDNCIIPp6_ZtHGZATSAuBmJejxoMSj-FM=.csr, default_ohos_yaUZuZXQd7lDNCIIPp6_ZtHGZATSAuBmJejxoMSj-FM=.p12, default_ohos_yaUZuZXQd7lDNCIIPp6_ZtHGZATSAuBmJejxoMSj-FM=.p7b, default_ohos_zAINUw3kncT9NlbnNwMZNhylnzH3GJ0GaTf3FbAL-8E=.cer, default_ohos_zAINUw3kncT9NlbnNwMZNhylnzH3GJ0GaTf3FbAL-8E=.csr, default_ohos_zAINUw3kncT9NlbnNwMZNhylnzH3GJ0GaTf3FbAL-8E=.p12, default_ohos_zAINUw3kncT9NlbnNwMZNhylnzH3GJ0GaTf3FbAL-8E=.p7b, material\n注意：~/.ohos/config 是按机器生成的，不可随仓库分发；换机器需重新自动签名\n校验签名一致性要比对 SPKI 公钥，不能用 keytool 比证书指纹\n  原因：.p12 里是自签名证书，.cer 是 AGC CA 签发的，签发者不同 → 指纹永远不可能相等",
+      "detail": "材料齐全：23 个 .p12 / 23 个 .cer / 23 个 .p7b",
+      "evidence": "path=/storage/Users/currentUser/.ohos/config\nfiles=default_MyApplicationI2N-ov7ZD3FZxit__mTtQuOR7WC0uSY36PWyeShdmRI.cer, default_MyApplicationI2N-ov7ZD3FZxit__mTtQuOR7WC0uSY36PWyeShdmRI.csr, default_MyApplicationI2N-ov7ZD3FZxit__mTtQuOR7WC0uSY36PWyeShdmRI.p12, default_MyApplicationI2N-ov7ZD3FZxit__mTtQuOR7WC0uSY36PWyeShdmRI.p7b, default_ohos_1JHdaHBzLM-9wiIkgq1W_caerkwYQExsaRSVWJ01V0I=.cer, default_ohos_1JHdaHBzLM-9wiIkgq1W_caerkwYQExsaRSVWJ01V0I=.csr, default_ohos_1JHdaHBzLM-9wiIkgq1W_caerkwYQExsaRSVWJ01V0I=.p12, default_ohos_1JHdaHBzLM-9wiIkgq1W_caerkwYQExsaRSVWJ01V0I=.p7b, default_ohos_4x8GRAtdVUCUp5KIAXv4bp30z_cWfLuhFvIxaE533BQ=.cer, default_ohos_4x8GRAtdVUCUp5KIAXv4bp30z_cWfLuhFvIxaE533BQ=.csr, default_ohos_4x8GRAtdVUCUp5KIAXv4bp30z_cWfLuhFvIxaE533BQ=.p12, default_ohos_4x8GRAtdVUCUp5KIAXv4bp30z_cWfLuhFvIxaE533BQ=.p7b, default_ohos_5I-Sd3v3JYcCVtfNtL3MWMJLdCvsNIbT37wEH_wbqWE=.cer, default_ohos_5I-Sd3v3JYcCVtfNtL3MWMJLdCvsNIbT37wEH_wbqWE=.csr, default_ohos_5I-Sd3v3JYcCVtfNtL3MWMJLdCvsNIbT37wEH_wbqWE=.p12, default_ohos_5I-Sd3v3JYcCVtfNtL3MWMJLdCvsNIbT37wEH_wbqWE=.p7b, default_ohos_8OnfGDCByy0UIXZj7VOzgtcKD0mYyQViSiqewJf4o3U=.cer, default_ohos_8OnfGDCByy0UIXZj7VOzgtcKD0mYyQViSiqewJf4o3U=.csr, default_ohos_8OnfGDCByy0UIXZj7VOzgtcKD0mYyQViSiqewJf4o3U=.p12, default_ohos_8OnfGDCByy0UIXZj7VOzgtcKD0mYyQViSiqewJf4o3U=.p7b, default_ohos_EPev6I9fA6ueEmhqXyQFIcRUlPLPJYt6qo7m0EsO8-8=.cer, default_ohos_EPev6I9fA6ueEmhqXyQFIcRUlPLPJYt6qo7m0EsO8-8=.csr, default_ohos_EPev6I9fA6ueEmhqXyQFIcRUlPLPJYt6qo7m0EsO8-8=.p12, default_ohos_EPev6I9fA6ueEmhqXyQFIcRUlPLPJYt6qo7m0EsO8-8=.p7b, default_ohos_FVrcpblQP0TtgvDQGi0ZzA87X0JyRx-ulXwfH-NrZxg=.cer, default_ohos_FVrcpblQP0TtgvDQGi0ZzA87X0JyRx-ulXwfH-NrZxg=.csr, default_ohos_FVrcpblQP0TtgvDQGi0ZzA87X0JyRx-ulXwfH-NrZxg=.p12, default_ohos_FVrcpblQP0TtgvDQGi0ZzA87X0JyRx-ulXwfH-NrZxg=.p7b, default_ohos_KuzamnoVrMAJI5jcLh6mvh25J3VdqtBmQT7wUGMrlNU=.cer, default_ohos_KuzamnoVrMAJI5jcLh6mvh25J3VdqtBmQT7wUGMrlNU=.csr, default_ohos_KuzamnoVrMAJI5jcLh6mvh25J3VdqtBmQT7wUGMrlNU=.p12, default_ohos_KuzamnoVrMAJI5jcLh6mvh25J3VdqtBmQT7wUGMrlNU=.p7b, default_ohos_MEPotgNlMTFgoPohx9C3oCyGX6h7hUjbb4GLNj-QuIs=.cer, default_ohos_MEPotgNlMTFgoPohx9C3oCyGX6h7hUjbb4GLNj-QuIs=.csr, default_ohos_MEPotgNlMTFgoPohx9C3oCyGX6h7hUjbb4GLNj-QuIs=.p12, default_ohos_MEPotgNlMTFgoPohx9C3oCyGX6h7hUjbb4GLNj-QuIs=.p7b, default_ohos_MRv47aWx1uOVLO4RMyeagt8B8Kwxq024Gbp8LOfF0J8=.cer, default_ohos_MRv47aWx1uOVLO4RMyeagt8B8Kwxq024Gbp8LOfF0J8=.csr, default_ohos_MRv47aWx1uOVLO4RMyeagt8B8Kwxq024Gbp8LOfF0J8=.p12, default_ohos_MRv47aWx1uOVLO4RMyeagt8B8Kwxq024Gbp8LOfF0J8=.p7b, default_ohos_OU8BRfA6EqpjCu66acUWwlyrfdYG7zw08cLEdO9-KTs=.cer, default_ohos_OU8BRfA6EqpjCu66acUWwlyrfdYG7zw08cLEdO9-KTs=.csr, default_ohos_OU8BRfA6EqpjCu66acUWwlyrfdYG7zw08cLEdO9-KTs=.p12, default_ohos_OU8BRfA6EqpjCu66acUWwlyrfdYG7zw08cLEdO9-KTs=.p7b, default_ohos_PO5b6FKFLSGNeNpLI9MH5Z8NFvnb_dcJZ5U5UIQKLZQ=.cer, default_ohos_PO5b6FKFLSGNeNpLI9MH5Z8NFvnb_dcJZ5U5UIQKLZQ=.csr, default_ohos_PO5b6FKFLSGNeNpLI9MH5Z8NFvnb_dcJZ5U5UIQKLZQ=.p12, default_ohos_PO5b6FKFLSGNeNpLI9MH5Z8NFvnb_dcJZ5U5UIQKLZQ=.p7b, default_ohos_To-swNU0bfrZVyBH43hqnsv11NHCtnyyr63l5PBpTcI=.cer, default_ohos_To-swNU0bfrZVyBH43hqnsv11NHCtnyyr63l5PBpTcI=.csr, default_ohos_To-swNU0bfrZVyBH43hqnsv11NHCtnyyr63l5PBpTcI=.p12, default_ohos_To-swNU0bfrZVyBH43hqnsv11NHCtnyyr63l5PBpTcI=.p7b, default_ohos__8VMdQ96H62KffxOhBF4bwI8XpBnSdHqz8JF_h8BKTo=.cer, default_ohos__8VMdQ96H62KffxOhBF4bwI8XpBnSdHqz8JF_h8BKTo=.csr, default_ohos__8VMdQ96H62KffxOhBF4bwI8XpBnSdHqz8JF_h8BKTo=.p12, default_ohos__8VMdQ96H62KffxOhBF4bwI8XpBnSdHqz8JF_h8BKTo=.p7b, default_ohos_c4Wi_TlPmHYosXM-EZ1BV3aSem5BGIcarRNgae_qqeY=.cer, default_ohos_c4Wi_TlPmHYosXM-EZ1BV3aSem5BGIcarRNgae_qqeY=.csr, default_ohos_c4Wi_TlPmHYosXM-EZ1BV3aSem5BGIcarRNgae_qqeY=.p12, default_ohos_c4Wi_TlPmHYosXM-EZ1BV3aSem5BGIcarRNgae_qqeY=.p7b, default_ohos_ktv_42_OAmspkq8rdtEQ-bOsI0IAhF0fJ8F2JYch0Jc=.cer, default_ohos_ktv_42_OAmspkq8rdtEQ-bOsI0IAhF0fJ8F2JYch0Jc=.csr, default_ohos_ktv_42_OAmspkq8rdtEQ-bOsI0IAhF0fJ8F2JYch0Jc=.p12, default_ohos_ktv_42_OAmspkq8rdtEQ-bOsI0IAhF0fJ8F2JYch0Jc=.p7b, default_ohos_lt5fBAW4zew8g1o0V_LSeheAne8PYbOmOFQK-P4zmFw=.cer, default_ohos_lt5fBAW4zew8g1o0V_LSeheAne8PYbOmOFQK-P4zmFw=.csr, default_ohos_lt5fBAW4zew8g1o0V_LSeheAne8PYbOmOFQK-P4zmFw=.p12, default_ohos_lt5fBAW4zew8g1o0V_LSeheAne8PYbOmOFQK-P4zmFw=.p7b, default_ohos_nNHt4p__AlHtG2JsaxUtoPFN_8rISWZU6K6L7-25aMU=.cer, default_ohos_nNHt4p__AlHtG2JsaxUtoPFN_8rISWZU6K6L7-25aMU=.csr, default_ohos_nNHt4p__AlHtG2JsaxUtoPFN_8rISWZU6K6L7-25aMU=.p12, default_ohos_nNHt4p__AlHtG2JsaxUtoPFN_8rISWZU6K6L7-25aMU=.p7b, default_ohos_vmeRZq1x2sYFuO6ftl7dDK3KmCePRNsq_rcUJAoRdzs=.cer, default_ohos_vmeRZq1x2sYFuO6ftl7dDK3KmCePRNsq_rcUJAoRdzs=.csr, default_ohos_vmeRZq1x2sYFuO6ftl7dDK3KmCePRNsq_rcUJAoRdzs=.p12, default_ohos_vmeRZq1x2sYFuO6ftl7dDK3KmCePRNsq_rcUJAoRdzs=.p7b, default_ohos_w66m1eMgcBtATbn74KBl0TPez-MGxREhhLxOBCbr4oQ=.cer, default_ohos_w66m1eMgcBtATbn74KBl0TPez-MGxREhhLxOBCbr4oQ=.csr, default_ohos_w66m1eMgcBtATbn74KBl0TPez-MGxREhhLxOBCbr4oQ=.p12, default_ohos_w66m1eMgcBtATbn74KBl0TPez-MGxREhhLxOBCbr4oQ=.p7b, default_ohos_xQyXKpbiDCspuR6iStl7Q4qvVlpz-yljgsxftn91uFg=.cer, default_ohos_xQyXKpbiDCspuR6iStl7Q4qvVlpz-yljgsxftn91uFg=.csr, default_ohos_xQyXKpbiDCspuR6iStl7Q4qvVlpz-yljgsxftn91uFg=.p12, default_ohos_xQyXKpbiDCspuR6iStl7Q4qvVlpz-yljgsxftn91uFg=.p7b, default_ohos_yaUZuZXQd7lDNCIIPp6_ZtHGZATSAuBmJejxoMSj-FM=.cer, default_ohos_yaUZuZXQd7lDNCIIPp6_ZtHGZATSAuBmJejxoMSj-FM=.csr, default_ohos_yaUZuZXQd7lDNCIIPp6_ZtHGZATSAuBmJejxoMSj-FM=.p12, default_ohos_yaUZuZXQd7lDNCIIPp6_ZtHGZATSAuBmJejxoMSj-FM=.p7b, default_ohos_zAINUw3kncT9NlbnNwMZNhylnzH3GJ0GaTf3FbAL-8E=.cer, default_ohos_zAINUw3kncT9NlbnNwMZNhylnzH3GJ0GaTf3FbAL-8E=.csr, default_ohos_zAINUw3kncT9NlbnNwMZNhylnzH3GJ0GaTf3FbAL-8E=.p12, default_ohos_zAINUw3kncT9NlbnNwMZNhylnzH3GJ0GaTf3FbAL-8E=.p7b, material\n注意：~/.ohos/config 是按机器生成的，不可随仓库分发；换机器需重新自动签名\n校验签名一致性要比对 SPKI 公钥，不能用 keytool 比证书指纹\n  原因：.p12 里是自签名证书，.cer 是 AGC CA 签发的，签发者不同 → 指纹永远不可能相等",
       "autofix": null,
-      "durationMs": 22,
+      "durationMs": 25,
       "substitutes": [],
       "nextActions": []
     },
@@ -326,7 +326,7 @@
       "detail": "在线设备：127.0.0.1:38381",
       "evidence": "cmd=/storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc\n$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc list targets\nexit=0\nstdout: 127.0.0.1:38381",
       "autofix": null,
-      "durationMs": 47,
+      "durationMs": 46,
       "substitutes": [],
       "nextActions": []
     },
@@ -339,7 +339,7 @@
       "detail": "预计会触发 Invalid SDK hash —— S4 阶段必须带 --no-tree-shake-icons",
       "evidence": "flutter sdkRoot: /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter\nhost dart-sdk: /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/dart-sdk (exists=true)\ndart-sdk-ohos candidate: /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/dart-sdk-ohos (exists=true)\ndart-sdk-ohos candidate: /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/artifacts/engine/dart-sdk-ohos (exists=false)\ndart-sdk-ohos candidate: /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/artifacts/engine/darwin-arm64/dart-sdk-ohos (exists=false)\nhost/version: 3.14.0\n\nhost buildId=3.14.0\nohos buildId=(unreadable)\ndart-sdk-ohos 目录=/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/dart-sdk-ohos\n可比对=false，预计不匹配=true\n\n根因：aot_ohos_asset_bundle 的 IconTreeShaker 用 host 侧 dart-sdk 去校验 dart-sdk-ohos 的产物，\n      两边 build ID 不可能一致。属 oh-flutter 工具链自身缺陷，加入自动签名之前就存在。\n结论：这不是项目的错。修法是加参数，不是改项目代码。\n  ✅ flutter build hap --release --no-tree-shake-icons\n  ❌ 禁止用 patch_text 改项目代码规避\n  ❌ 禁止降级为 --debug（release 语义必须保留）\n为什么必须默认带：等失败再重试，每个项目白烧 20 秒 AOT，10 个项目 3 分钟以上，还污染指纹命中统计",
       "autofix": null,
-      "durationMs": 2,
+      "durationMs": 4,
       "substitutes": [],
       "nextActions": []
     },
@@ -352,7 +352,7 @@
       "detail": "dart-sdk-ohos 是 AOT 运行时子集，无 version/revision —— 与 host 无法比对，S4 必带 --no-tree-shake-icons",
       "evidence": "host: /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/dart-sdk (exists=true)\n  version=3.14.0\n  revision=fa8c1270c374c1346931583a17c3b7f278d3822d\n  bin/dartaotruntime=true\nohos: /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/dart-sdk-ohos (exists=true)\n  version=(absent)\n  revision=(absent)\n  bin/dartaotruntime=true\n\nhost 带构建标识（version+revision）=true\nohos 带构建标识（version+revision）=false\n两边可比对 build ID = false\n\n判据来源（本机实测）：\n  host bin/cache/dart-sdk       624 MB，含 bin/{dart,dartvm} + version + revision\n  host bin/cache/dart-sdk-ohos   24 MB，仅含 bin/dartaotruntime + bin/snapshots/frontend_server_aot.dart.snapshot\n  → ohos 侧没有任何构建标识文件，IconTreeShaker 拿什么去比对 host 的 SDK hash？必然失败。\n\n这解释了 Invalid SDK hash 为什么\"必现且与业务无关\"：\n  它不是配置错、不是代码错，是两套 SDK 的形态本身不具备可比性。\n处置：S4 阶段默认带 --no-tree-shake-icons（见 star.invalid_sdk_hash）。\n\n⚠️ 早期版本的这条判据曾写成「String.allMatches 参数类型是否为 Pattern」，已核实为错：\n   Pattern.allMatches(String string, [int start]) 的 String 是被搜索的字符串，不是 pattern 类型，\n   所有 Dart 版本签名都如此。把标准签名误读成\"SDK 差异\"，会让判据自己变成噪音源。",
       "autofix": null,
-      "durationMs": 2,
+      "durationMs": 3,
       "substitutes": [],
       "nextActions": []
     },

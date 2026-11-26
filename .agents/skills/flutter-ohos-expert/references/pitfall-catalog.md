@@ -4816,3 +4816,77 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
 - **实测**：修复后 l1_patterns 重算 eval：`ignoredGenerated=607`、`manualEdits=0`、
   `conclusion=accept`（/tmp/eval_l1p2.json）。
 - **可自动化**：是（eval_report E17 生成物清单加入两条 ephemeral 路径，`kept` 加入三条平台真实文件负向）。
+
+### P-204 【真机】构建期间自动锁屏：e2e 报「应用已启动但立即退出」的假失败
+
+- **现象**：`run_pipeline` 全量跑 l1_patterns，build/verify 全 pass，e2e 直接失败并提示
+  `设备处于锁屏状态（窗口列表含 SCBScreenLock）`；手工 `power-shell wakeup` 后立刻重跑仍是同一个错。
+- **复现条件**：HarmonyOS PC（API 26）在解锁态启动全量流水线，构建 4–6 分钟期间不动设备，
+  系统按默认息屏时间自动锁屏；e2e 的 preflight 在 build 之后才覆盖息屏时间，为时已晚。
+- **判别**：`hdc shell "hidumper -s WindowManagerService -a '-a'" | grep SCBScreenLock`，
+  `ZOrd >= 0` 才是可见锁屏（PC 解锁态仍会有 `ZOrd=-1` 的锁屏窗口，见 P-200）。
+  对照：解锁 + 覆盖息屏时间后，同一条命令 `e2e rc=0、113.9s、8/8`。
+- **修法**：`run_pipeline` 在阶段循环之前执行 `power-shell timeout -o 3600000` + `power-shell wakeup`，
+  跑完 `power-shell timeout -r` 还原；无密码锁屏用 `uitest uiInput keyEvent 2054`（回车）解锁。
+- **实测**：`benchmarks/results/bench-run-20261126-l1_patterns/pipeline.json` →
+  `accept=true`、`missingStages=[]`、`metrics.featureCompleteness=100.0%（8/8）`。
+- **可自动化**：是（run_pipeline P17：无 hdc 不碰设备、有设备必须 `-t` 定向、还原只 `-r` 不带 `-o`）。
+
+### P-205 【真机】`power-shell wakeup` 只点亮锁屏不解锁：必须先回车再复核窗口表
+
+- **现象**：`run_pipeline` 已按 P-204 在 build 前执行了 `timeout -o 3600000` + `wakeup`（三步全 `ok:true`），
+  e2e 仍报 `设备处于锁屏状态（窗口列表含 SCBScreenLock）`，`rc=3`、8.9s。
+- **复现条件**：设备在前一轮跑完/静置后已处于锁屏态再启动全量流水线。
+  `power-shell wakeup` 只把屏幕点亮到**锁屏界面**，`SCBScreenLock13` 的 ZOrd 保持 >= 0；
+  息屏超时覆盖只保证「不熄屏」，不会替人解锁。
+- **判别**（三行，缺一不可）：
+  1. `hidumper -s PowerManagerService -a '-a'` 同时出现 `Timeout=60000ms` 与 `OverrideTimeout=3600000ms`
+     → 覆盖已生效（`power-shell timeout -o` 不覆盖 `Timeout`，另记 `OverrideTimeout`）；
+  2. `hidumper -s WindowManagerService -a '-a' | grep SCBScreenLock13` → `ZOrd >= 0` 才是真锁屏；
+  3. 解锁后再 dump 同一行，`ZOrd` 回到 `-1` 才算解锁成功——按键输出 `No Error` 不算证据。
+- **根因**：把「wakeup + 不熄屏」当成「解锁」。锁屏是独立的系统状态，和解锁没有耦合：
+  息屏超时只控制熄屏，解锁要过 keyguard。
+- **修法**：`shared/utils.mjs` 提供 `parseScreenLockDump` / `unlockDeviceIfLocked`
+  （锁屏才发 `uitest uiInput keyEvent 2054`，发完**再读一次窗口表**复核，仍锁则判 `still-locked`）；
+  `run_pipeline` 起跑前与 `e2e_probe` preflight 都走同一实现，未锁屏时一个按键都不发。
+- **实测**：解锁后全量 `run_pipeline` 通过；设备保持在解锁态（`ZOrd=-1`）跑完整轮，
+  `OverrideTimeout=3600000ms` 期间 100s 无熄屏（见 pipeline.json `env.deviceKeepAwake`）。
+- **可自动化**：是（run_pipeline P19 / e2e_probe T21、T21b：锁屏→回车→复核；复核仍锁→still-locked；
+  未锁屏不得发按键）。
+
+### P-206 【自检/审计】`flutter create` 补的默认文件被记成人工修改，干净树验收假失败
+
+- **现象**：从干净上游快照（无 `test/` 目录）跑全量流水线，`compileSuccess=true`、
+  `featureCompleteness=100.0%（8/8）`，但 `manualEdits=1`、`accept=false`、`missingStages=["eval"]`；
+  `eval-report.json → manualEdits.manualFiles = ["test/widget_test.dart"]`。
+- **复现条件**：快照里没有 `test/`，`patch_ohos` 执行 `flutter create . --platforms ohos` 时
+  Flutter 工具链自动补 `test/widget_test.dart`（部分工程还会补 `web/`）；
+  eval_report 只认 provenance 登记过的改动，未登记即计入人工修改。
+- **判别**：`git status --porcelain --untracked-files=all` 在 `flutter create` 前后各取一次，
+  差集恰为 `flutter create` 新补的未跟踪文件；同一份差集必须出现在 eval 的 manualFiles 里。
+- **根因**：provenance 只记录「我方改了什么」，没有记录「工具在补脚手架时新增了什么」，
+  于是工具产物被当成人工编辑，污染"人工修复数=0"这条验收指标。
+- **修法**：`patch_ohos` 在 `flutter create` 前后各取一次 `git status`，
+  用纯函数 `newUntrackedPaths(before, after)` 只把**调用后新增**的未跟踪路径登记进 provenance
+  （`by: 'patch_ohos/flutter-create'` + `sha256`）；调用前已存在的未跟踪文件不得归因。
+- **实测**：`FLUTTER_CREATE 补默认文件登记：test/widget_test.dart`，provenance 含该条 sha256；
+  干净树全量重跑 `manualEdits=0`、`accept=true`、`missingStages=[]`
+  （`benchmarks/results/bench-run-20261126-l1_patterns/pipeline.json`）。
+- **可自动化**：是（patch_ohos P35 负向：调用前已存在的未跟踪文件不得被登记为工具产物）。
+
+### P-207 【自检/审计】跨阶段产物按「本阶段开始」判旧：`provenance.json` 被误杀，结果目录缺证据
+
+- **现象**：干净树全量跑 `summary.accept=true`，但 `eval` 阶段
+  `missingArtifacts=["provenance.json（上一轮遗留，未复制）"]`、
+  `staleArtifacts=["provenance.json（mtime 2026-11-26T01:48:46.390Z 早于本轮开始 2026-11-26T01:51:06.512Z）"]`；
+  结果目录里没有 `provenance.json`。
+- **复现条件**：`provenance.json` 由 scaffold 阶段（01:47:36 起）写出，eval 阶段把它列为本阶段产物；
+  产物新鲜度基线取的是「本阶段开始」时间。
+- **判别**：产物 mtime **早于收集阶段 startedAt** 但**晚于整轮第一个阶段 startedAt**
+  → 是本轮前序阶段的跨阶段产物，不是上一轮遗留；只有早于整轮起点的才是遗留。
+- **根因**：把"防上一轮残留"实现成"防本阶段之前的任何文件"，把同一轮前序阶段的合法产物一并拒掉。
+  accept 结论没受影响，但证据链断了——结果目录无法独立复核 manualEdits=0 是怎么算出来的。
+- **修法**：阶段循环前记 `roundStartedAt`，`isArtifactFresh` 的基线改为整轮起点；
+  语义从「不早于本阶段开始」改为「不早于整轮开始」，跨阶段产物正常复制。
+- **实测**：修复后同一命令重跑，`provenance.json` 被复制进结果目录，`staleArtifacts` 不再出现。
+- **可自动化**：是（run_pipeline P7：早于整轮起点→stale；整轮内跨阶段 mtime→fresh；NaN→stale）。

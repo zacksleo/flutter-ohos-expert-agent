@@ -36,6 +36,7 @@ import {
   resolveSdkRoot,
   resolveTool,
   run,
+  unlockDeviceIfLocked,
   writeJson,
 } from './shared/utils.mjs';
 
@@ -327,6 +328,42 @@ async function acquireResultsLock(dir, projectId) {
   return { ok: true, lockPath };
 }
 
+/**
+ * resolveTool 的检索参数：把已解出的 SDK 根透传下去。
+ *
+ * ★ 不透传时 resolveTool 会回落到默认安装路径（~/deveco-studio/sdk），
+ *   非默认安装的机器上 hdc 解析为 null —— 防锁屏整段被静默跳过，
+ *   设备照常锁屏，e2e 再次假失败。P18 锁定这个透传。
+ */
+export function toolLookupOpts({ sdkRoot } = {}) {
+  return typeof sdkRoot === 'string' && sdkRoot.trim() ? { sdkRoot } : {};
+}
+
+/**
+ * 设备防锁屏计划（纯函数，P17 锁定）。
+ *
+ * ★ 为什么必须在**第一个阶段之前**执行：实测 l1_patterns 第一次全量跑，
+ *   构建花了 4–6 分钟，HarmonyOS PC 静置期间自动锁屏；等 e2e 自己的 preflight
+ *   去覆盖息屏时间时，屏幕早就锁上了，e2e 只能判「设备处于锁屏状态」——
+ *   一次本来能过的真机验收被环境细节假失败。覆盖息屏时间必须早于 build。
+ *
+ * 没有 hdc（未装 / 未连设备）时返回空计划：流水线的构建与离线阶段照样能跑，
+ * 不能因为"顺手想护一下设备"把没有设备的环境拦死。
+ */
+export function keepAwakePlan({ hdc, device, ms = 3600000 } = {}) {
+  if (!hdc) return { setup: [], restore: [], why: 'no-hdc' };
+  const target = device ? ['-t', String(device)] : [];
+  return {
+    setup: [
+      { id: 'screen-timeout-override', cmd: hdc, args: [...target, 'shell', `power-shell timeout -o ${Number(ms)}`] },
+      { id: 'screen-wakeup', cmd: hdc, args: [...target, 'shell', 'power-shell wakeup'] },
+    ],
+    // 还原必须只还原、不再带 -o：把 -o 和 -r 写在同一句会静默把覆盖留下。
+    restore: [{ id: 'screen-timeout-restore', cmd: hdc, args: [...target, 'shell', 'power-shell timeout -r'] }],
+    why: 'ok',
+  };
+}
+
 async function mainFn() {
   const args = parseArgs();
 
@@ -435,17 +472,21 @@ async function mainFn() {
   if (pathParts.length) envPatch.PATH = [...pathParts, process.env.PATH ?? ''].join(path.delimiter);
 
   const flutterResolved = await resolveFlutter({ cwd: projectDir });
+  const sdkResolved = await resolveSdkRoot({ cwd: projectDir });
   const envFacts = {
     node: process.version,
     flutter: flutterResolved?.path ?? null,
     // 工具链版本：accept 结果必须能回答"哪一版 fork / 哪一版 Dart"。
     toolchain: await readToolchainFacts(flutterResolved?.path),
-    sdkRoot: (await resolveSdkRoot({ cwd: projectDir }))?.resolved ?? null,
-    sdkHitLayer: (await resolveSdkRoot({ cwd: projectDir }))?.hitLayer ?? null,
-    hdc: (await resolveTool('hdc', { cwd: projectDir }))?.path ?? null,
+    sdkRoot: sdkResolved?.resolved ?? null,
+    sdkHitLayer: sdkResolved?.hitLayer ?? null,
+    // ★ 必须把解出的 SDK 根透传给 resolveTool：不透传会回落到 ~/deveco-studio/sdk，
+    //   非默认安装的机器上 hdc 直接解析成 null，防锁屏静默失效（实测 keepAwake=[]）。
+    hdc: (await resolveTool('hdc', { cwd: projectDir, ...toolLookupOpts({ sdkRoot: sdkResolved?.resolved }) }))?.path ?? null,
     DEVECO_SDK_HOME: envPatch.DEVECO_SDK_HOME ?? process.env.DEVECO_SDK_HOME ?? null,
     ...(await repoFacts()),
   };
+  // 防锁屏动作会填进 envFacts.deviceKeepAwake（见阶段循环前的那段）。
 
   const ctx = {
     projectDir,
@@ -460,6 +501,47 @@ async function mainFn() {
     triagePath: path.join(ohosStateDir, 'triage.json'),
     artifactPath: (name) => path.join(ohosStateDir, name),
   };
+
+  // ── 防锁屏：早于 build，避免"构建期间自动锁屏 → e2e 假失败" ──
+  //   只在本次真的要构建或跑 e2e 时动设备；--only scan 这类只读分段不碰设备状态。
+  const scheduledIds = new Set(STAGES.filter((st) => !only || only.includes(st.id)).map((st) => st.id));
+  // 引用同一个数组：先挂到 envFacts 上，跑完恢复动作追加的条目也会出现在证据里。
+  const deviceKeepAwake = [];
+  envFacts.deviceKeepAwake = deviceKeepAwake;
+  const devicePlan = keepAwakePlan({
+    hdc: envFacts.hdc,
+    device: args.device ? String(args.device) : null,
+    ms: 3_600_000,
+  });
+  if ((scheduledIds.has('build') || scheduledIds.has('e2e')) && devicePlan.setup.length) {
+    for (const step of devicePlan.setup) {
+      const r = await run(step.cmd, step.args, { timeoutMs: 20_000 });
+      deviceKeepAwake.push({ id: step.id, ok: r.ok, tail: String(r.stdout ?? r.stderr ?? '').trim().slice(0, 160) });
+    }
+    // ★ wakeup 只点亮锁屏界面，不会解锁。设备起跑前就是锁着的（上一轮结束后自动回锁）
+    //   时，整轮构建都停在锁屏上，e2e 必判 screen-locked。这里先按回车解锁并复核；
+    //   未锁屏则一个按键都不发（避免误触用户前台应用）。证据进 deviceKeepAwake。
+    const unlock = await unlockDeviceIfLocked({
+      hdc: envFacts.hdc,
+      device: args.device ? String(args.device) : null,
+      run,
+      timeoutMs: 20_000,
+    });
+    deviceKeepAwake.push({
+      id: 'screen-unlock',
+      ok: unlock.status === 'unlocked',
+      status: unlock.status,
+      attempts: unlock.attempts,
+      lockedBefore: unlock.first?.locked ?? null,
+    });
+  }
+
+  // ★ 本轮起点：产物新鲜度的基线是「整轮开始」而不是「本阶段开始」。
+  //   实测反例（干净树全量跑）：provenance.json 由 scaffold 阶段写出，
+  //   eval 阶段把它列为本阶段产物时 mtime 早于 eval 的 startedAt，
+  //   被误判成「上一轮遗留」→ 结果目录缺 provenance，证据链断掉。
+  //   跨阶段产物属于本轮；只有早于整轮起点的才是上一轮遗留。
+  const roundStartedAt = Date.now();
 
   const stages = [];
   const failed = [];
@@ -501,10 +583,11 @@ async function mainFn() {
       // ★ 产物新鲜度：上一轮遗留的同名报告不能当本轮的证据。
       //   实测反例：同一结果目录重跑时，verify 阶段提前失败，目录里仍留着上一轮
       //   的 verification-report.json，复制过去后看起来"验证跑过了"。
-      //   只认 mtime 不早于本阶段开始（容 1s 时钟粒度）的产物。
+      //   只认 mtime 不早于整轮开始（容 1s 时钟粒度）的产物；前序阶段为本轮
+      //   产出的跨阶段产物（如 scaffold 写、eval 收集的 provenance.json）不算遗留。
       const mtimeMs = statSync(src).mtimeMs;
-      if (!isArtifactFresh(mtimeMs, startedAt)) {
-        staleArtifacts.push(`${name}（mtime ${new Date(mtimeMs).toISOString()} 早于本轮开始 ${new Date(startedAt).toISOString()}）`);
+      if (!isArtifactFresh(mtimeMs, roundStartedAt)) {
+        staleArtifacts.push(`${name}（mtime ${new Date(mtimeMs).toISOString()} 早于本轮开始 ${new Date(roundStartedAt).toISOString()}）`);
         missingArtifacts.push(`${name}（上一轮遗留，未复制）`);
         continue;
       }
@@ -543,6 +626,14 @@ async function mainFn() {
       stoppedAt = stage.id;
       if (!keepGoing) continue;
       stoppedAt = null;
+    }
+  }
+
+  // 还原息屏时间：跑完就把设备的省电策略还给用户，不留下副作用。
+  if (deviceKeepAwake.length) {
+    for (const step of devicePlan.restore) {
+      const r = await run(step.cmd, step.args, { timeoutMs: 20_000 });
+      deviceKeepAwake.push({ id: step.id, ok: r.ok, tail: String(r.stdout ?? r.stderr ?? '').trim().slice(0, 160) });
     }
   }
 
@@ -692,12 +783,14 @@ export function summarizeGates(stages) {
 
 /** run_pipeline 自检：只测纯函数与参数校验，不真的跑子进程。 */
 /**
- * 产物新鲜度：mtime 早于本阶段开始（容 1s 时钟粒度）判为上一轮遗留。
+ * 产物新鲜度：mtime 早于整轮开始（容 1s 时钟粒度）判为上一轮遗留。
+ * 基线必须是整轮起点而非阶段起点：provenance.json 由 scaffold 阶段产出、
+ * eval 阶段收集，拿 eval 起点当基线会把本轮跨阶段产物误杀。
  * 纯函数，供 P7 负向单测直接喂时间戳。
  */
-export function isArtifactFresh(mtimeMs, stageStartedAtMs) {
-  if (!Number.isFinite(mtimeMs) || !Number.isFinite(stageStartedAtMs)) return false;
-  return mtimeMs + 1000 >= stageStartedAtMs;
+export function isArtifactFresh(mtimeMs, roundStartedAtMs) {
+  if (!Number.isFinite(mtimeMs) || !Number.isFinite(roundStartedAtMs)) return false;
+  return mtimeMs + 1000 >= roundStartedAtMs;
 }
 
 /**
@@ -763,6 +856,67 @@ export async function runPipelineSelfTest() {
       `onlyEval=${onlyEval.accept} missing=${onlyEval.missingStages.join(',')} full=${full.accept} evalBad=${evalBad.accept}`);
   }
 
+  // P18 ★ SDK 根必须透传给工具检索（负向：空值不得造出 sdkRoot:''）
+  {
+    const full = toolLookupOpts({ sdkRoot: '/opt/sdk' });
+    const empty = toolLookupOpts({ sdkRoot: '' });
+    const none = toolLookupOpts();
+    push('P18', '工具检索参数：SDK 根必须透传（负向：空串/缺省不得造出 sdkRoot 参数）',
+      full.sdkRoot === '/opt/sdk' && !('sdkRoot' in empty) && !('sdkRoot' in none),
+      `full=${JSON.stringify(full)} empty=${JSON.stringify(empty)}`);
+  }
+
+  // P17 ★ 防锁屏计划：无 hdc 不得碰设备；有设备必须 -t 定向；还原只还原
+  {
+    const none = keepAwakePlan({});
+    const noDev = keepAwakePlan({ hdc: '/bin/hdc' });
+    const withDev = keepAwakePlan({ hdc: '/bin/hdc', device: '127.0.0.1:38381', ms: 7200000 });
+    const restoreFlat = withDev.restore.flatMap((x) => x.args).join(' ');
+    push('P17', '防锁屏计划：无 hdc 返回空计划（负向，不碰设备）；有设备用 -t 定向；还原只做 -r 不带 -o',
+      none.setup.length === 0 && none.restore.length === 0
+      && noDev.setup.every((x) => x.args[0] === 'shell')
+      && withDev.setup.every((x) => x.args[0] === '-t' && x.args[1] === '127.0.0.1:38381')
+      && withDev.setup.some((x) => x.args.join(' ').includes('timeout -o 7200000'))
+      && withDev.restore.length === 1 && restoreFlat.includes('timeout -r') && !restoreFlat.includes('-o'),
+      `none=${none.setup.length} noDevShell=${noDev.setup.every((x) => x.args[0] === 'shell')} restore=${restoreFlat}`);
+  }
+  // P19 ★ 起跑前解锁：锁屏才发回车，解锁后必须复核；未锁屏不得发按键（负向）
+  {
+    const header = 'WindowName DisplayId Pid WinId Type Mode Flag ZOrd Orientation';
+    const lockedDump = [header, 'SCBScreenLock13 0 4490 18 2110 1 0 2000 0'].join('\n');
+    const unlockedDump = [header, 'SCBScreenLock13 0 4490 18 2110 1 0 -1 0'].join('\n');
+    const makeRun = ({ locked, unlocksAfter }) => {
+      const calls = [];
+      let isLocked = locked;
+      const fn = async (cmd, argv) => {
+        const cmdline = argv.join(' ');
+        calls.push(cmdline);
+        if (cmdline.includes('uitest uiInput keyEvent')) {
+          if (unlocksAfter) isLocked = false;
+          return { ok: true, code: 0, stdout: 'No Error', stderr: '' };
+        }
+        if (cmdline.includes('hidumper')) {
+          return { ok: true, code: 0, stdout: isLocked ? lockedDump : unlockedDump, stderr: '' };
+        }
+        return { ok: true, code: 0, stdout: '', stderr: '' };
+      };
+      return { fn, calls };
+    };
+    const healed = makeRun({ locked: true, unlocksAfter: true });
+    const hopeless = makeRun({ locked: true, unlocksAfter: false });
+    const already = makeRun({ locked: false, unlocksAfter: false });
+    const r1 = await unlockDeviceIfLocked({ hdc: '/bin/hdc', device: 'd1', run: healed.fn, maxAttempts: 2 });
+    const r2 = await unlockDeviceIfLocked({ hdc: '/bin/hdc', device: 'd1', run: hopeless.fn, maxAttempts: 2 });
+    const r3 = await unlockDeviceIfLocked({ hdc: '/bin/hdc', device: 'd1', run: already.fn, maxAttempts: 2 });
+    push('P19', '起跑前解锁：锁屏→回车→复核变 -1 才算解锁；复核仍锁记为 still-locked；未锁屏不发按键（三条负向）',
+      r1.status === 'unlocked' && r1.attempts.length === 1 && r1.attempts[0].lockedAfter === false
+      && r2.status === 'still-locked' && r2.attempts.length === 2
+      && r3.status === 'unlocked' && r3.attempts.length === 0
+      && !already.calls.some((c) => c.includes('keyEvent'))
+      && healed.calls.every((c) => c === 'hidumper -s WindowManagerService -a \'-a\'' || c.includes('uitest uiInput keyEvent 2054') || c.startsWith('-t d1')),
+      JSON.stringify({ healed: r1.status + '/' + r1.attempts.length, hopeless: r2.status + '/' + r2.attempts.length, already: r3.status + '/' + r3.attempts.length }));
+  }
+
   // P6 ★ 负向：同一结果目录的第二个 run_pipeline 必须被锁拒绝
   //    实测事故：两个进程写同一 --results，后结束者用旧快照覆盖了 pipeline.json，
   //    磁盘上出现"产物是全跑的、结论只跑了 build"的自相矛盾账本。
@@ -780,15 +934,19 @@ export async function runPipelineSelfTest() {
   }
 
   // P7 ★ 产物新鲜度：上一轮遗留的同名报告不得算本轮产物（负向）
+  //   同时锁住回归：前序阶段在本轮写出的跨阶段产物（mtime 晚于整轮起点、
+  //   早于收集阶段起点）必须判有效 —— 干净树全量跑里 provenance.json 就栽在这。
   {
-    const stageStart = Date.parse('2026-11-25T01:31:00Z');
+    const roundStart = Date.parse('2026-11-25T01:31:00Z');
     const staleMtime = Date.parse('2026-11-25T01:26:00Z');
-    const freshMtime = Date.parse('2026-11-25T01:31:00Z');
-    push('P7', '产物新鲜度：早于阶段开始的报告判为遗留（负向），本阶段新写的判为有效',
-      isArtifactFresh(staleMtime, stageStart) === false
-      && isArtifactFresh(freshMtime, stageStart) === true
-      && isArtifactFresh(NaN, stageStart) === false,
-      `stale=${isArtifactFresh(staleMtime, stageStart)} fresh=${isArtifactFresh(freshMtime, stageStart)} nan=${isArtifactFresh(NaN, stageStart)}`);
+    const freshMtime = Date.parse('2026-11-25T01:33:00Z');
+    const crossStageMtime = Date.parse('2026-11-25T01:32:00Z');
+    push('P7', '产物新鲜度：早于整轮开始的报告判为遗留（负向），本轮含跨阶段产物判有效',
+      isArtifactFresh(staleMtime, roundStart) === false
+      && isArtifactFresh(freshMtime, roundStart) === true
+      && isArtifactFresh(crossStageMtime, roundStart) === true
+      && isArtifactFresh(NaN, roundStart) === false,
+      `stale=${isArtifactFresh(staleMtime, roundStart)} fresh=${isArtifactFresh(freshMtime, roundStart)} cross=${isArtifactFresh(crossStageMtime, roundStart)} nan=${isArtifactFresh(NaN, roundStart)}`);
   }
 
   // P8 ★ 归档报告同源性：generatedAt 早于阶段开始 / 缺失时间戳都必须拒绝（负向）

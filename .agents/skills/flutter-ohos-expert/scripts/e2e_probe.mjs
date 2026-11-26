@@ -24,7 +24,8 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import {
-  emit, exists, isCliEntry, main, parseArgs, readJson, run,
+  emit, exists, isCliEntry, main, parseArgs, parseScreenLockDump, readJson, run,
+  unlockDeviceIfLocked,
 } from './shared/utils.mjs';
 import { recordProvenance } from './patch_ohos.mjs';
 
@@ -122,6 +123,9 @@ export function planPreflight({ hdc, targets }) {
         why: '检测锁屏：锁屏下 App 起不到前台，VM Service 连不上，会被误判成“启动即崩溃”',
       },
     ],
+    // 锁屏时按回车解锁（无密码锁屏；有密码时回车只弹密码框，仍是安全动作）。
+    // 解锁动作本身不产生"通过"，最终结论只看解锁后的窗口表复核。
+    unlock: { keyEvent: 2054, maxAttempts: 2 },
     restore: { id: 'P9', args: ['shell', 'power-shell timeout -r'] },
   };
 }
@@ -142,25 +146,14 @@ export function planPreflight({ hdc, targets }) {
  *
  * @param {string} output hidumper 原始输出
  * @returns {{locked:boolean, found:number, visible:string[], hidden:string[]}}
+ *
+ * 实现收敛在 shared/utils.mjs（run_pipeline 与 e2e_probe 两个消费者必须同一判据，
+ * 各写一份必然漂移）；这里保留同名导出，历史调用点与自检不用改。
  */
 export function detectScreenLockDump(output) {
-  const rows = [];
-  for (const line of String(output ?? "").split(/\r?\n/)) {
-    const cells = line.trim().split(/\s+/);
-    if (cells.length < 9) continue;
-    if (!/screenlock/i.test(cells[0])) continue;
-    const zord = Number(cells[7]);
-    if (!Number.isFinite(zord)) continue;
-    rows.push({ name: cells[0], zord, visible: zord >= 0 });
-  }
-  const visible = rows.filter((r) => r.visible);
-  return {
-    locked: visible.length > 0,
-    found: rows.length,
-    visible: visible.map((r) => r.name + ":zord=" + r.zord),
-    hidden: rows.filter((r) => !r.visible).map((r) => r.name + ":zord=" + r.zord),
-  };
+  return parseScreenLockDump(output);
 }
+
 /**
  * 收敛前置执行结果：rc=0 不够，必须出现确认串才算生效。
  * 负向：rc=0 但输出没有确认串 → 记 no-confirm-output，不许算 applied。
@@ -210,11 +203,36 @@ async function runPreflight(hdc, plan) {
     const r = await run(hdc, ['-t', plan.target, ...st.args], { timeoutMs: 30_000 });
     ran.push({ id: st.id, ok: r.ok, code: r.code ?? null, output: (r.stdout || '') + (r.stderr || '') });
   }
-  const judged = judgePreflight(plan, ran);
+  let judged = judgePreflight(plan, ran);
+  // 锁屏自愈：设备锁着时先按回车解锁，再读一次窗口表复核。
+  // 只有复核确认不再锁屏才撤销 screen-locked；按键 rc=0 但设备仍锁着 → 保留失败（负向）。
+  let unlock = null;
+  if (plan.unlock && judged.failed.some((f) => f.reason === 'screen-locked')) {
+    unlock = await unlockDeviceIfLocked({
+      hdc, device: plan.target, run, keyEvent: plan.unlock.keyEvent, maxAttempts: plan.unlock.maxAttempts,
+    });
+    // 复核结论以「窗口表里 ZOrd 是否 < 0」为准：探测时若已不锁（例如解锁动作之外的因素），
+    // 恢复同样成立，不应因为 attempts=0 继续判失败。
+    if (unlock.status === 'unlocked') {
+      judged = {
+        ...judged,
+        status: 'applied',
+        failed: judged.failed.filter((f) => f.reason !== 'screen-locked'),
+        recovered: judged.failed.filter((f) => f.reason === 'screen-locked'),
+      };
+    } else {
+      judged = {
+        ...judged,
+        failed: judged.failed.map((f) => (f.reason === 'screen-locked' ? { ...f, unlock } : f)),
+      };
+    }
+  }
   return {
     status: judged.status,
     target: plan.target,
     failed: judged.failed,
+    ...(unlock ? { unlock } : {}),
+    ...(judged.recovered ? { recovered: judged.recovered } : {}),
     evidence: judged.evidence,
     steps: plan.steps.map((st) => ({ id: st.id, why: st.why })),
   };
@@ -931,6 +949,57 @@ async function runSelfTest() {
       JSON.stringify({ d1, d2, d3 }));
   }
 
+  // T21 ★ 锁屏自愈：解锁必须「按回车 → 复核窗口表」，不许拿按键 rc=0 当解锁成功
+  //   【真机】PC 构建 4–6 分钟期间自动锁屏，wakeup 只点亮锁屏，e2e 假失败。
+  {
+    const header = "WindowName DisplayId Pid WinId Type Mode Flag ZOrd Orientation";
+    const lockedDump = [header, "SCBScreenLock13 0 4490 18 2110 1 0 2000 0"].join("\n");
+    const unlockedDump = [header, "SCBScreenLock13 0 4490 18 2110 1 0 -1 0"].join("\n");
+    const fakeRun = (sequence) => {
+      const calls = [];
+      let locked = sequence.locked;
+      const fn = async (cmd, argv) => {
+        const cmdline = argv.join(" ");
+        calls.push(cmdline);
+        if (cmdline.includes("uidumper")) throw new Error("unreachable");
+        if (cmdline.includes("uitest uiInput keyEvent")) {
+          if (sequence.unlocksAfter) locked = false;
+          return { ok: true, code: 0, stdout: "No Error\n", stderr: "" };
+        }
+        if (cmdline.includes("hidumper")) {
+          return { ok: true, code: 0, stdout: locked ? lockedDump : unlockedDump, stderr: "" };
+        }
+        return { ok: true, code: 0, stdout: "", stderr: "" };
+      };
+      return { fn, calls };
+    };
+    const healed = fakeRun({ locked: true, unlocksAfter: true });
+    const hopeless = fakeRun({ locked: true, unlocksAfter: false });
+    const already = fakeRun({ locked: false, unlocksAfter: true });
+    const r1 = await unlockDeviceIfLocked({ hdc: "/bin/hdc", device: "d1", run: healed.fn, maxAttempts: 2 });
+    const r2 = await unlockDeviceIfLocked({ hdc: "/bin/hdc", device: "d1", run: hopeless.fn, maxAttempts: 2 });
+    const r3 = await unlockDeviceIfLocked({ hdc: "/bin/hdc", device: "d1", run: already.fn, maxAttempts: 2 });
+    const noHdc = await unlockDeviceIfLocked({});
+    push("T21", "锁屏自愈：锁屏→回车→复核解锁；复核仍锁→still-locked；未锁屏不得发按键（三条负向）",
+      r1.status === "unlocked" && r1.attempts.length === 1 && r1.attempts[0].lockedAfter === false
+      && healed.calls.filter((c) => c.includes("keyEvent")).length === 1
+      && r2.status === "still-locked" && r2.attempts.length === 2 && r2.attempts.every((a) => a.lockedAfter === true)
+      && r3.status === "unlocked" && r3.attempts.length === 0 && !already.calls.some((c) => c.includes("keyEvent"))
+      && noHdc.status === "skipped"
+      && planPreflight({ hdc: "/bin/hdc", targets: ["d1"] }).unlock?.keyEvent === 2054,
+      JSON.stringify({ healed: r1.status + "/" + r1.attempts.length, hopeless: r2.status + "/" + r2.attempts.length, already: r3.status + "/" + r3.attempts.length }));
+    // planPreflight 的 unlock 配置必须真的会被 runPreflight 用上：锁屏判定失败项为 screen-locked
+    const plan = planPreflight({ hdc: "/bin/hdc", targets: ["d1"] });
+    const judged = judgePreflight(plan, [
+      { id: "P1", ok: true, code: 0, output: "Override screen off time to 3600000" },
+      { id: "P2", ok: true, code: 0, output: "WakeupDevice is called" },
+      { id: "P3", ok: true, code: 0, output: lockedDump },
+    ]);
+    push("T21b", "锁屏失败项必须命名为 screen-locked（runPreflight 的解锁分支依赖这个 reason）",
+      judged.status === "partial" && judged.failed.some((f) => f.reason === "screen-locked"),
+      JSON.stringify(judged.failed));
+  }
+
   const failed = results.filter((r) => !r.pass);
   await emit({
     schema: 'flutter-ohos-expert/e2e-probe-selftest@1',
@@ -1051,8 +1120,9 @@ async function runProbe(args) {
   // 锁屏是"设备状态"不是"应用缺陷"：必须在跑 feature 之前拦下，否则
   // flutter test 的“应用已启动但立即退出”会被记成启动崩溃，归因全错。
   if ((preflight.failed || []).some((f) => f.reason === 'screen-locked')) {
-    throw new Error('设备处于锁屏状态（窗口列表含 SCBScreenLock）：power-shell wakeup 只点亮锁屏，App 到不了前台，'
-      + 'flutter test 会误报“应用已启动但立即退出”。请先解锁设备再重跑；本轮未产生任何 feature 结果，不占分母。');
+    throw new Error('设备处于锁屏状态（可见 SCBScreenLock，ZOrd>=0）：已自动回车解锁并复核，仍未解锁。'
+      + '有密码/安全策略的机器需要人工解锁后重跑；本轮未产生任何 feature 结果，不占分母。'
+      + `解锁证据：${JSON.stringify(preflight.unlock ?? null).slice(0, 400)}`);
   }
 
   // ── 分段续跑 ────────────────────────────────────────────────────────────

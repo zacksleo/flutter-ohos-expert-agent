@@ -224,6 +224,99 @@ export function evidenceFromRun(result, { maxLines = 12 } = {}) {
 }
 
 // ─────────────────────────────────────────────────────────────
+// 设备锁屏（HarmonyOS PC 真机）
+// ─────────────────────────────────────────────────────────────
+
+/**
+ * 解析 `hidumper -s WindowManagerService -a '-a'` 的窗口表，判断设备是否**真的**锁屏。
+ *
+ * 【真机】HarmonyOS PC（API 26）解锁态下仍会列出预分配的隐藏锁屏窗口：
+ *   SCBScreenLock13      0  4490  18  2110 1 0  -1  0  ...
+ *   SCBScreenLockWifiPan 0  4490  19  2127 1 0  -1  0  ...
+ * ZOrd = -1 表示不参与合成（不可见）。只有 ZOrd >= 0 的锁屏窗口才算锁屏，
+ * 按「窗口名出现」判会把正常设备一律误判成锁屏。
+ *
+ * 表头列序：WindowName DisplayId Pid WinId Type Mode Flag ZOrd Orientation（ZOrd 第 8 列）。
+ *
+ * @param {string} output hidumper 原始输出
+ * @returns {{locked:boolean, found:number, visible:string[], hidden:string[]}}
+ */
+export function parseScreenLockDump(output) {
+  const rows = [];
+  for (const line of String(output ?? '').split(/\r?\n/)) {
+    const cells = line.trim().split(/\s+/);
+    if (cells.length < 9) continue;
+    if (!/screenlock/i.test(cells[0])) continue;
+    const zord = Number(cells[7]);
+    if (!Number.isFinite(zord)) continue;
+    rows.push({ name: cells[0], zord, visible: zord >= 0 });
+  }
+  const visible = rows.filter((r) => r.visible);
+  return {
+    locked: visible.length > 0,
+    found: rows.length,
+    visible: visible.map((r) => r.name + ':zord=' + r.zord),
+    hidden: rows.filter((r) => !r.visible).map((r) => r.name + ':zord=' + r.zord),
+  };
+}
+
+/** 锁屏探测的 hdc 参数（无设备依赖，便于负向单测）。 */
+export function screenLockProbeArgs() {
+  return ['shell', "hidumper -s WindowManagerService -a '-a'"];
+}
+
+/** 解锁按键的 hdc 参数：2054 = Enter（HarmonyOS 无密码锁屏回车即解锁）。 */
+export function screenUnlockArgs(keyEvent = 2054) {
+  const n = Number(keyEvent);
+  if (!Number.isInteger(n) || n <= 0) throw new Error('keyEvent 必须是正整数');
+  return ['shell', `uitest uiInput keyEvent ${n}`];
+}
+
+/**
+ * 锁屏则按回车解锁并复核；**未锁屏时不发任何按键**（避免误触前台应用）。
+ *
+ * 为什么要做（【真机】l1_patterns）：构建 4–6 分钟期间 PC 自动锁屏，
+ * `power-shell wakeup` 只点亮锁屏界面，App 起不到前台，e2e 被判 screen-locked。
+ * 解锁后必须**再读一次窗口表**确认 ZOrd 变回 -1，不能只看按键 rc=0 ——
+ * 有密码/有安全策略时按键也会返回 "No Error"，但设备仍然锁着。
+ *
+ * @param {{hdc?:string, device?:string, run?:Function, keyEvent?:number,
+ *          maxAttempts?:number, timeoutMs?:number}} opts
+ * @returns {Promise<{status:string, reason?:string, attempts:Array, first?:object, last?:object}>}
+ */
+export async function unlockDeviceIfLocked({
+  hdc, device, run: runFn, keyEvent = 2054, maxAttempts = 2, timeoutMs = 30_000,
+} = {}) {
+  const exec = runFn ?? run;
+  if (!hdc || typeof exec !== 'function') return { status: 'skipped', reason: 'no-hdc', attempts: [] };
+  const target = device ? ['-t', String(device)] : [];
+  const probe = async () => {
+    const r = await exec(hdc, [...target, ...screenLockProbeArgs()], { timeoutMs });
+    const parsed = parseScreenLockDump((r.stdout ?? '') + (r.stderr ?? ''));
+    return { ...parsed, code: r.code ?? null };
+  };
+  const first = await probe();
+  if (!first.locked) return { status: 'unlocked', attempts: [], first, last: first };
+  const attempts = [];
+  let last = first;
+  const tries = Math.max(1, Number(maxAttempts) || 1);
+  for (let i = 0; i < tries; i += 1) {
+    const u = await exec(hdc, [...target, ...screenUnlockArgs(keyEvent)], { timeoutMs });
+    last = await probe();
+    attempts.push({
+      attempt: i + 1,
+      keyEvent: Number(keyEvent),
+      code: u.code ?? null,
+      output: String(u.stdout ?? u.stderr ?? '').trim().slice(0, 160),
+      lockedAfter: last.locked,
+      visibleAfter: last.visible,
+    });
+    if (!last.locked) break;
+  }
+  return { status: last.locked ? 'still-locked' : 'unlocked', attempts, first, last };
+}
+
+// ─────────────────────────────────────────────────────────────
 // 文件系统
 // ─────────────────────────────────────────────────────────────
 

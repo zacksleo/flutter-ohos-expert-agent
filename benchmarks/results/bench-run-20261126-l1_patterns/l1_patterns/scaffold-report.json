@@ -1,7 +1,7 @@
 {
   "schema": "flutter-ohos-expert/patch-ohos@1",
   "ok": true,
-  "generatedAt": "2026-11-25T17:59:24.622Z",
+  "generatedAt": "2026-11-26T01:57:00.782Z",
   "projectDir": "/tmp/cand/p3/app",
   "projectName": "flutter_design_patterns",
   "bundleName": "com.mangirdaskazlauskas.flutter_design_patterns",
@@ -124,7 +124,7 @@
         "id": "S2",
         "name": "hdc 可执行",
         "pass": true,
-        "detail": null
+        "detail": "/storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc"
       },
       {
         "id": "S3",
@@ -140,6 +140,7 @@
     "SDK 根：/storage/Users/currentUser/command-line-tools/sdk（命中层级 PATH 反推（hvigorw 上溯））；跨 3 个候选根找到 2 个可用版本；har 要求 API=24；compatibleSdkVersion=26.0.0",
     "T0 依赖注入：triage=/tmp/cand/p3/app/.flutter-ohos/triage.json；候选 1，实际注入 1",
     "$ /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter create . --platforms ohos\nexit=0\nstdout: Recreating project ....\n  .idea/libraries/Dart_SDK.xml (created)\n  .idea/libraries/KotlinJavaRuntime.xml (created)\n  .idea/modules.xml (created)\n  .idea/runConfigurations/main_dart.xml (created)\n  .idea/workspace.xml (created)\n  ohos/.gitignore (created)\n  ohos/.idea/.name (created)\nstderr: Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!",
+    "flutter create 补默认文件登记：test/widget_test.dart",
     "har 归集：/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/artifacts/engine/ohos-arm64-release/flutter.har → /tmp/cand/p3/app/ohos/har/flutter.har"
   ],
   "gate": {

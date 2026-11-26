@@ -1,7 +1,7 @@
 {
   "schema": "flutter-ohos-expert/pipeline@1",
   "runId": "bench-run-20261126-l1_patterns",
-  "generatedAt": "2026-11-25T18:03:17.972Z",
+  "generatedAt": "2026-11-26T02:02:17.493Z",
   "project": {
     "id": "l1_patterns",
     "root": "/tmp/cand/p3/app",
@@ -19,10 +19,43 @@
     },
     "sdkRoot": "/storage/Users/currentUser/command-line-tools/sdk",
     "sdkHitLayer": "PATH 反推（hvigorw 上溯）",
-    "hdc": null,
-    "DEVECO_SDK_HOME": null,
-    "commit": "30724056a8c48b659771f24ee579476faa599572",
-    "dirty": true
+    "hdc": "/storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc",
+    "DEVECO_SDK_HOME": "/storage/Users/currentUser/command-line-tools/sdk",
+    "commit": "edcd7e027afb726ec9db40ec88fabe5413266fd4",
+    "dirty": true,
+    "deviceKeepAwake": [
+      {
+        "id": "screen-timeout-override",
+        "ok": true,
+        "tail": "Override screen off time to 3600000"
+      },
+      {
+        "id": "screen-wakeup",
+        "ok": true,
+        "tail": "WakeupDevice is called"
+      },
+      {
+        "id": "screen-unlock",
+        "ok": true,
+        "status": "unlocked",
+        "attempts": [
+          {
+            "attempt": 1,
+            "keyEvent": 2054,
+            "code": 0,
+            "output": "No Error",
+            "lockedAfter": false,
+            "visibleAfter": []
+          }
+        ],
+        "lockedBefore": true
+      },
+      {
+        "id": "screen-timeout-restore",
+        "ok": true,
+        "tail": "Restore screen off time failed"
+      }
+    ]
   },
   "stages": [
     {
@@ -30,8 +63,8 @@
       "label": "阶段 1 环境就绪",
       "status": "pass",
       "rc": 0,
-      "seconds": 5.7,
-      "stdoutBytes": 24090,
+      "seconds": 6.6,
+      "stdoutBytes": 24374,
       "gate": {
         "id": "Gate1",
         "name": "环境就绪",
@@ -47,7 +80,7 @@
         "blockers": null,
         "error": null
       },
-      "startedAt": "2026-11-25T17:58:51.152Z",
+      "startedAt": "2026-11-26T01:56:23.693Z",
       "artifacts": [
         "doctor.json"
       ],
@@ -58,7 +91,7 @@
       "label": "阶段 2 形态扫描",
       "status": "pass",
       "rc": 0,
-      "seconds": 11.5,
+      "seconds": 17,
       "stdoutBytes": 139605,
       "gate": null,
       "parsed": {
@@ -84,7 +117,7 @@
         ],
         "error": null
       },
-      "startedAt": "2026-11-25T17:58:56.886Z",
+      "startedAt": "2026-11-26T01:56:30.255Z",
       "artifacts": [
         "project-graph.json"
       ],
@@ -95,7 +128,7 @@
       "label": "阶段 2 插件分型",
       "status": "pass",
       "rc": 0,
-      "seconds": 6.6,
+      "seconds": 3.6,
       "stdoutBytes": 148270,
       "gate": {
         "id": "Gate2",
@@ -114,7 +147,7 @@
         "blockers": null,
         "error": null
       },
-      "startedAt": "2026-11-25T17:59:08.377Z",
+      "startedAt": "2026-11-26T01:56:47.227Z",
       "artifacts": [
         "triage.json"
       ],
@@ -136,7 +169,7 @@
         "blockers": null,
         "error": null
       },
-      "startedAt": "2026-11-25T17:59:15.014Z",
+      "startedAt": "2026-11-26T01:56:50.841Z",
       "artifacts": [
         "community-adaptation-search.json"
       ],
@@ -147,8 +180,8 @@
       "label": "阶段 2′ 脚手架 + T0 依赖注入",
       "status": "pass",
       "rc": 0,
-      "seconds": 9.4,
-      "stdoutBytes": 5204,
+      "seconds": 9.7,
+      "stdoutBytes": 5338,
       "gate": {
         "id": "Gate3(scaffold)",
         "name": "脚手架",
@@ -165,7 +198,7 @@
         "blockers": null,
         "error": null
       },
-      "startedAt": "2026-11-25T17:59:15.246Z",
+      "startedAt": "2026-11-26T01:56:51.080Z",
       "artifacts": [
         "scaffold-report.json",
         "migration-plan-scaffold.json"
@@ -177,7 +210,7 @@
       "label": "阶段 3 已实测适配资产安装",
       "status": "pass",
       "rc": 0,
-      "seconds": 0.2,
+      "seconds": 0.3,
       "stdoutBytes": 998,
       "gate": {
         "id": "adapter-assets",
@@ -191,7 +224,7 @@
         "blockers": null,
         "error": null
       },
-      "startedAt": "2026-11-25T17:59:24.648Z",
+      "startedAt": "2026-11-26T01:57:00.801Z",
       "artifacts": [
         "adapter-assets.json"
       ],
@@ -202,7 +235,7 @@
       "label": "阶段 4 修复算子 枚举扩展补丁",
       "status": "pass",
       "rc": 0,
-      "seconds": 1.1,
+      "seconds": 1.2,
       "stdoutBytes": 1198,
       "gate": {
         "id": "enum-dep",
@@ -216,7 +249,7 @@
         "blockers": null,
         "error": null
       },
-      "startedAt": "2026-11-25T17:59:24.879Z",
+      "startedAt": "2026-11-26T01:57:01.097Z",
       "artifacts": [],
       "missingArtifacts": []
     },
@@ -225,8 +258,8 @@
       "label": "阶段 4 构建 S1–S8",
       "status": "pass",
       "rc": 0,
-      "seconds": 94.2,
-      "stdoutBytes": 9886,
+      "seconds": 102.1,
+      "stdoutBytes": 9908,
       "gate": {
         "id": "Gate4(build)",
         "name": "构建",
@@ -244,7 +277,7 @@
         "blockers": null,
         "error": null
       },
-      "startedAt": "2026-11-25T17:59:25.937Z",
+      "startedAt": "2026-11-26T01:57:02.280Z",
       "artifacts": [
         "build.json",
         "build-artifacts.json"
@@ -256,8 +289,8 @@
       "label": "阶段 4 设备验证 + 外部探针",
       "status": "pass",
       "rc": 0,
-      "seconds": 69.6,
-      "stdoutBytes": 15049,
+      "seconds": 71.6,
+      "stdoutBytes": 14888,
       "gate": {
         "id": "Gate4(device)",
         "name": "设备验证",
@@ -277,7 +310,7 @@
         "blockers": null,
         "error": null
       },
-      "startedAt": "2026-11-25T18:01:00.158Z",
+      "startedAt": "2026-11-26T01:58:44.352Z",
       "artifacts": [
         "verification-report.json",
         "features.json"
@@ -287,52 +320,72 @@
     {
       "id": "e2e",
       "label": "阶段 4 应用内 E2E 探针",
-      "status": "fail",
-      "rc": 1,
-      "seconds": 68.2,
-      "stdoutBytes": 2498,
+      "status": "pass",
+      "rc": 0,
+      "seconds": 140.9,
+      "stdoutBytes": 5309,
       "gate": {
         "id": "e2e-probe",
-        "open": false
+        "open": true
       },
       "parsed": {
-        "ok": false,
+        "ok": true,
         "schema": "flutter-ohos-expert/e2e-probe@1",
         "gateId": null,
         "gateOpen": null,
         "blockers": null,
         "error": null
       },
-      "startedAt": "2026-11-25T18:02:09.779Z",
+      "startedAt": "2026-11-26T01:59:55.933Z",
       "artifacts": [
         "features.json",
         "e2e-probe.json"
       ],
-      "missingArtifacts": [],
-      "stdoutTail": "00 +0: loading /tmp/cand/p3/app/integration_test/flutter_ohos_e2e_test.dart\",\n          \"start hap build...\",\n          \"Running Hvigor task assembleHap...                              \",\n          \"Wrote auto-signing config \\\"default\\\" into /tmp/cand/p3/app/ohos/build-profile.json5\",\n          \"Auto-signing: existing signing material is still valid.\",\n          \"Running Hvigor task assembleHap...                                 53.2s\",\n          \"✓ Built build/ohos/hap/entry-default-signed.hap.\",\n          \"Execute attach command for bundle: com.mangirdaskazlauskas.flutter_design_patterns\",\n          \"00:00 +0 -1: loading /tmp/cand/p3/app/integration_test/flutter_ohos_e2e_test.dart [E]\",\n          \"  Failed to load \\\"/tmp/cand/p3/app/integration_test/flutter_ohos_e2e_test.dart\\\": Unable to start the app on the device.\",\n          \"00:00 +0 -1: Some tests failed.\",\n          \"\",\n          \"Failing tests:\",\n          \"  /tmp/cand/p3/app/integration_test/flutter_ohos_e2e_test.dart: loading /tmp/cand/p3/app/integration_test/flutter_ohos_e2e_test.dart\",\n          \"\"\n        ],\n        \"stderrTail\": [\n          \"Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\",\n          \"应用已启动但立即退出，未能建立 VM Service 连接。\",\n          \"  最常见的原因是设备锁屏（HarmonyOS 错误码 10106102）；若屏幕已解锁，请检查应用是否启动即崩溃:\",\n          \"  hdc shell hilog | grep com.mangirdaskazlauskas.flutter_design_patterns\",\n          \"\"\n        ]\n      }\n    ],\n    \"unknownStatus\": []\n  }\n}\n",
-      "stderrTail": ""
+      "missingArtifacts": []
     },
     {
       "id": "eval",
       "label": "汇总 三个数字",
-      "status": "skipped",
-      "reason": "前序阶段 e2e 失败，未执行（--keep-going 可忽略）"
+      "status": "pass",
+      "rc": 0,
+      "seconds": 0.5,
+      "stdoutBytes": 3271,
+      "gate": null,
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/eval-report@1",
+        "gateId": null,
+        "gateOpen": null,
+        "blockers": [],
+        "error": null
+      },
+      "startedAt": "2026-11-26T02:02:16.832Z",
+      "artifacts": [
+        "eval-report.json",
+        "provenance.json"
+      ],
+      "missingArtifacts": []
     }
   ],
   "summary": {
-    "stagesRun": 10,
-    "failed": [
-      "e2e"
-    ],
-    "stoppedAt": "e2e",
+    "stagesRun": 11,
+    "failed": [],
+    "stoppedAt": null,
     "gates": {
       "gate1": true,
       "gate3": true,
       "buildGate": true,
       "deviceGate": true,
-      "e2eGate": false
+      "e2eGate": true
     },
-    "metrics": null,
-    "accept": false
+    "metrics": {
+      "compileSuccess": true,
+      "featureCompleteness": "100.0%（8/8）",
+      "featureRatio": 1,
+      "manualEdits": 0,
+      "blockers": []
+    },
+    "accept": true,
+    "missingStages": []
   }
 }

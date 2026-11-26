@@ -1,6 +1,6 @@
 {
   "schema": "flutter-ohos-expert/verify-device@1",
-  "generatedAt": "2026-11-25T18:01:00.376Z",
+  "generatedAt": "2026-11-26T01:58:44.576Z",
   "platform": {
     "platform": "openharmony",
     "arch": "arm64",
@@ -39,7 +39,7 @@
         "bundles": [
           "com.ohos.sceneboard"
         ],
-        "nodes": 182
+        "nodes": 150
       },
       {
         "hostWindowId": "27",
@@ -49,7 +49,7 @@
         "nodes": 94
       },
       {
-        "hostWindowId": "470",
+        "hostWindowId": "508",
         "bundles": [
           "com.mangirdaskazlauskas.flutter_design_patterns"
         ],
@@ -96,10 +96,10 @@
       "title": "签名材料 SPKI 一致性",
       "status": "skip",
       "critical": true,
-      "detail": "无法导出 p12 公钥，SPKI 比对跳过（不判通过）。证书侧：default_MyApplicationI2N-ov7ZD3FZxit__mTtQuOR7WC0uSY36PWyeShdmRI.cer=9c7731c3/07e36073/8f8965ec、default_ohos_1JHdaHBzLM-9wiIkgq1W_caerkwYQExsaRSVWJ01V0I=.cer=9c7731c3/07e36073/526cbcf5、default_ohos_4x8GRAtdVUCUp5KIAXv4bp30z_cWfLuhFvIxaE533BQ=.cer=9c7731c3/07e36073/831fcd87、default_ohos_5I-Sd3v3JYcCVtfNtL3MWMJLdCvsNIbT37wEH_wbqWE=.cer=9c7731c3/07e36073/35749cdb、default_ohos_8OnfGDCByy0UIXZj7VOzgtcKD0mYyQViSiqewJf4o3U=.cer=9c7731c3/07e36073/72e564a6、default_ohos_EPev6I9fA6ueEmhqXyQFIcRUlPLPJYt6qo7m0EsO8-8=.cer=9c7731c3/07e36073/24349277、default_ohos_FVrcpblQP0TtgvDQGi0ZzA87X0JyRx-ulXwfH-NrZxg=.cer=9c7731c3/07e36073/b9b9bb8c、default_ohos_KuzamnoVrMAJI5jcLh6mvh25J3VdqtBmQT7wUGMrlNU=.cer=9c7731c3/07e36073/ebcdc160、default_ohos_MEPotgNlMTFgoPohx9C3oCyGX6h7hUjbb4GLNj-QuIs=.cer=9c7731c3/07e36073/84f53b49、default_ohos_MRv47aWx1uOVLO4RMyeagt8B8Kwxq024Gbp8LOfF0J8=.cer=9c7731c3/07e36073/3ce0636f、default_ohos_OU8BRfA6EqpjCu66acUWwlyrfdYG7zw08cLEdO9-KTs=.cer=9c7731c3/07e36073/dde9327b、default_ohos_PO5b6FKFLSGNeNpLI9MH5Z8NFvnb_dcJZ5U5UIQKLZQ=.cer=9c7731c3/07e36073/f874319f、default_ohos_To-swNU0bfrZVyBH43hqnsv11NHCtnyyr63l5PBpTcI=.cer=9c7731c3/07e36073/39adf87a、default_ohos__8VMdQ96H62KffxOhBF4bwI8XpBnSdHqz8JF_h8BKTo=.cer=9c7731c3/07e36073/b73239f2、default_ohos_c4Wi_TlPmHYosXM-EZ1BV3aSem5BGIcarRNgae_qqeY=.cer=9c7731c3/07e36073/847cbb64、default_ohos_ktv_42_OAmspkq8rdtEQ-bOsI0IAhF0fJ8F2JYch0Jc=.cer=9c7731c3/07e36073/27919fa5、default_ohos_lt5fBAW4zew8g1o0V_LSeheAne8PYbOmOFQK-P4zmFw=.cer=9c7731c3/07e36073/3e2b2b9f、default_ohos_nNHt4p__AlHtG2JsaxUtoPFN_8rISWZU6K6L7-25aMU=.cer=9c7731c3/07e36073/1adcd018、default_ohos_vmeRZq1x2sYFuO6ftl7dDK3KmCePRNsq_rcUJAoRdzs=.cer=9c7731c3/07e36073/54d583e0、default_ohos_w66m1eMgcBtATbn74KBl0TPez-MGxREhhLxOBCbr4oQ=.cer=9c7731c3/07e36073/fce6628d、default_ohos_xQyXKpbiDCspuR6iStl7Q4qvVlpz-yljgsxftn91uFg=.cer=9c7731c3/07e36073/ad004d23、default_ohos_yaUZuZXQd7lDNCIIPp6_ZtHGZATSAuBmJejxoMSj-FM=.cer=9c7731c3/07e36073/9873825b、default_ohos_zAINUw3kncT9NlbnNwMZNhylnzH3GJ0GaTf3FbAL-8E=.cer=9c7731c3/07e36073/be5840a9。设 $OHOS_P12_PASSWORD 后可完成比对。",
+      "detail": "无法导出 p12 公钥，SPKI 比对跳过（不判通过）。证书侧：default_MyApplicationI2N-ov7ZD3FZxit__mTtQuOR7WC0uSY36PWyeShdmRI.cer=9c7731c3/07e36073/8f8965ec、default_ohos_1JHdaHBzLM-9wiIkgq1W_caerkwYQExsaRSVWJ01V0I=.cer=9c7731c3/07e36073/4128a09f、default_ohos_4x8GRAtdVUCUp5KIAXv4bp30z_cWfLuhFvIxaE533BQ=.cer=9c7731c3/07e36073/831fcd87、default_ohos_5I-Sd3v3JYcCVtfNtL3MWMJLdCvsNIbT37wEH_wbqWE=.cer=9c7731c3/07e36073/35749cdb、default_ohos_8OnfGDCByy0UIXZj7VOzgtcKD0mYyQViSiqewJf4o3U=.cer=9c7731c3/07e36073/72e564a6、default_ohos_EPev6I9fA6ueEmhqXyQFIcRUlPLPJYt6qo7m0EsO8-8=.cer=9c7731c3/07e36073/24349277、default_ohos_FVrcpblQP0TtgvDQGi0ZzA87X0JyRx-ulXwfH-NrZxg=.cer=9c7731c3/07e36073/b9b9bb8c、default_ohos_KuzamnoVrMAJI5jcLh6mvh25J3VdqtBmQT7wUGMrlNU=.cer=9c7731c3/07e36073/ebcdc160、default_ohos_MEPotgNlMTFgoPohx9C3oCyGX6h7hUjbb4GLNj-QuIs=.cer=9c7731c3/07e36073/84f53b49、default_ohos_MRv47aWx1uOVLO4RMyeagt8B8Kwxq024Gbp8LOfF0J8=.cer=9c7731c3/07e36073/3ce0636f、default_ohos_OU8BRfA6EqpjCu66acUWwlyrfdYG7zw08cLEdO9-KTs=.cer=9c7731c3/07e36073/dde9327b、default_ohos_PO5b6FKFLSGNeNpLI9MH5Z8NFvnb_dcJZ5U5UIQKLZQ=.cer=9c7731c3/07e36073/f874319f、default_ohos_To-swNU0bfrZVyBH43hqnsv11NHCtnyyr63l5PBpTcI=.cer=9c7731c3/07e36073/39adf87a、default_ohos__8VMdQ96H62KffxOhBF4bwI8XpBnSdHqz8JF_h8BKTo=.cer=9c7731c3/07e36073/b73239f2、default_ohos_c4Wi_TlPmHYosXM-EZ1BV3aSem5BGIcarRNgae_qqeY=.cer=9c7731c3/07e36073/847cbb64、default_ohos_ktv_42_OAmspkq8rdtEQ-bOsI0IAhF0fJ8F2JYch0Jc=.cer=9c7731c3/07e36073/27919fa5、default_ohos_lt5fBAW4zew8g1o0V_LSeheAne8PYbOmOFQK-P4zmFw=.cer=9c7731c3/07e36073/3e2b2b9f、default_ohos_nNHt4p__AlHtG2JsaxUtoPFN_8rISWZU6K6L7-25aMU=.cer=9c7731c3/07e36073/1adcd018、default_ohos_vmeRZq1x2sYFuO6ftl7dDK3KmCePRNsq_rcUJAoRdzs=.cer=9c7731c3/07e36073/54d583e0、default_ohos_w66m1eMgcBtATbn74KBl0TPez-MGxREhhLxOBCbr4oQ=.cer=9c7731c3/07e36073/fce6628d、default_ohos_xQyXKpbiDCspuR6iStl7Q4qvVlpz-yljgsxftn91uFg=.cer=9c7731c3/07e36073/ad004d23、default_ohos_yaUZuZXQd7lDNCIIPp6_ZtHGZATSAuBmJejxoMSj-FM=.cer=9c7731c3/07e36073/9873825b、default_ohos_zAINUw3kncT9NlbnNwMZNhylnzH3GJ0GaTf3FbAL-8E=.cer=9c7731c3/07e36073/be5840a9。设 $OHOS_P12_PASSWORD 后可完成比对。",
       "evidence": "",
       "autofix": null,
-      "durationMs": 3674,
+      "durationMs": 4933,
       "substitutes": [],
       "nextActions": []
     },
@@ -112,7 +112,7 @@
       "detail": "在 hdc 同级 lib、SDK default 与版本目录下均找不到 hap-sign-tool.jar，无法验证签名产物",
       "evidence": "",
       "autofix": null,
-      "durationMs": 1316,
+      "durationMs": 1744,
       "substitutes": [
         "V2"
       ],
@@ -166,8 +166,8 @@
       "title": "冷启 5s 后进程存活",
       "status": "pass",
       "critical": true,
-      "detail": "pid=25912",
-      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell pidof com.mangirdaskazlauskas.flutter_design_patterns\nexit=0\nstdout: 25912",
+      "detail": "pid=54986",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell pidof com.mangirdaskazlauskas.flutter_design_patterns\nexit=0\nstdout: 54986",
       "autofix": null,
       "durationMs": null,
       "substitutes": [],
@@ -180,7 +180,7 @@
       "status": "pass",
       "critical": false,
       "detail": "bm dump 成功",
-      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell bm dump -n com.mangirdaskazlauskas.flutter_design_patterns\nexit=0\nstdout: com.mangirdaskazlauskas.flutter_design_patterns:\n{\n    \"appId\": \"com.mangirdaskazlauskas.flutter_design_patterns_BAqkSXFBFR9qjIGcsY3xLrZuIsMrFXgRfCD4g4Z3eYKYqtd5RwBKpVMFyWLlZLz5EcChRRZkpjVZzjUYUcbeNyo=\",\n    \"appIdentifier\": \"6918748681330606997\",\n    \"appIndex\": 0,\n    \"applicationInfo\": {\n        \"GWPAsanEnabled\": false,\n        \"accessTokenId\": 537186930,\n        \"accessTokenIdEx\": 34896925298,\n        \"accessible\": false,\n        \"allowAppRunWhenDeviceFirstLocked\": false,\n        \"allowArkTsLargeHeap\": false,",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc shell bm dump -n com.mangirdaskazlauskas.flutter_design_patterns\nexit=0\nstdout: com.mangirdaskazlauskas.flutter_design_patterns:\n{\n    \"appId\": \"com.mangirdaskazlauskas.flutter_design_patterns_BGXtyL67gvnPTweBDhYQiSh00sdQwr7TPgjkgaqT0+qMFPcIhQSKZBULVIPw0/kWoJ45agSWmXZzz9oDuxznkBU=\",\n    \"appIdentifier\": \"6918748681330606997\",\n    \"appIndex\": 0,\n    \"applicationInfo\": {\n        \"GWPAsanEnabled\": false,\n        \"accessTokenId\": 537828265,\n        \"accessTokenIdEx\": 34897566633,\n        \"accessible\": false,\n        \"allowAppRunWhenDeviceFirstLocked\": false,\n        \"allowArkTsLargeHeap\": false,",
       "autofix": null,
       "durationMs": null,
       "substitutes": [],
@@ -206,7 +206,7 @@
       "status": "pass",
       "critical": true,
       "detail": "被测窗口 53 个节点，含 XComponent（Flutter 视图已挂载）",
-      "evidence": "{\"attributes\":{\"abilityName\":\"EntryAbility\",\"accessibilityId\":\"0\",\"backgroundColor\":\"#00000000\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[475,292][2405,1579]\",\"bundleName\":\"com.mangirdaskazlauskas.flutter_design_patterns\",\"checkable\":\"false\",\"checked\":\"false\",\"clickable\":\"false\",\"clip\":\"false\",\"description\":\"\",\"displayId\":\"0\",\"enabled\":\"true\",\"focused\":\"true\",\"hashcode\":\"470:0\",\"hierarchy\":\"ROOT470\",\"hint\":\"\",\"hitTestBehavior\":\"HitTestMode.Default\",\"hostWindowId\":\"470\",\"id\":\"\",\"key\":\"\",\"longClickable\":\"false\",\"opacity\":\"1.000000\",\"origBounds\":\"[475,292][2405,1579]\",\"originalText\":\"\",\"pagePath\":\"pages/Index\",\"scrollable\":\"false\",\"selected\":\"false\",\"text\":\"\",\"type\":\"root\",\"visible\":\"true\",\"zIndex\":\"0\"},\"children\":[{\"attributes\":{\"accessibilityId\":\"2\",\"backgroundColor\":\"#FFE5E5EA\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[475,292][2405,1579]\",\"checkable\":\"false\",\"checked\":\"false\",\"clickable\":\"false\",\"clip\":\"false\",\"description\":\"\",\"displayId\":\"0\",\"enabled\":\"true\",\"focused\":\"false\",\"hashcode\":\"470:2\",\"hierarchy\":\"ROOT470,0\",\"hint\":\"\",\"hitTestBehavior\":\"HitTestMode.Default\",\"hostWindowId\":\"470\",\"id\":\"\",\"key\":\"\",\"longClickable\":\"false\",\"opacity\":\"1.000000\",\"origBounds\":\"[475,292][2405,1579]\",\"originalText\":\"\",\"scrollable\":\"false\",\"selected\":\"false\",\"text\":\"\",\"type\":\"ContainerModal\",\"visible\":\"true\",\"zIndex\":\"0\"},\"children\":[{\"attributes\":{\"accessibilityId\":\"4\",\"backgroundColor\":\"#00000000\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[475,292][2405,1\n窗口清单：win=9(com.ohos.sceneboard,313节点)；win=11(com.ohos.sceneboard,182节点)；win=27(com.ohos.sceneboard,94节点)；win=470(com.mangirdaskazlauskas.flutter_design_patterns,53节点)；win=-(?,1节点)",
+      "evidence": "{\"attributes\":{\"abilityName\":\"EntryAbility\",\"accessibilityId\":\"0\",\"backgroundColor\":\"#00000000\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[475,292][2405,1579]\",\"bundleName\":\"com.mangirdaskazlauskas.flutter_design_patterns\",\"checkable\":\"false\",\"checked\":\"false\",\"clickable\":\"false\",\"clip\":\"false\",\"description\":\"\",\"displayId\":\"0\",\"enabled\":\"true\",\"focused\":\"true\",\"hashcode\":\"508:0\",\"hierarchy\":\"ROOT508\",\"hint\":\"\",\"hitTestBehavior\":\"HitTestMode.Default\",\"hostWindowId\":\"508\",\"id\":\"\",\"key\":\"\",\"longClickable\":\"false\",\"opacity\":\"1.000000\",\"origBounds\":\"[475,292][2405,1579]\",\"originalText\":\"\",\"pagePath\":\"pages/Index\",\"scrollable\":\"false\",\"selected\":\"false\",\"text\":\"\",\"type\":\"root\",\"visible\":\"true\",\"zIndex\":\"0\"},\"children\":[{\"attributes\":{\"accessibilityId\":\"2\",\"backgroundColor\":\"#FFE5E5EA\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[475,292][2405,1579]\",\"checkable\":\"false\",\"checked\":\"false\",\"clickable\":\"false\",\"clip\":\"false\",\"description\":\"\",\"displayId\":\"0\",\"enabled\":\"true\",\"focused\":\"false\",\"hashcode\":\"508:2\",\"hierarchy\":\"ROOT508,0\",\"hint\":\"\",\"hitTestBehavior\":\"HitTestMode.Default\",\"hostWindowId\":\"508\",\"id\":\"\",\"key\":\"\",\"longClickable\":\"false\",\"opacity\":\"1.000000\",\"origBounds\":\"[475,292][2405,1579]\",\"originalText\":\"\",\"scrollable\":\"false\",\"selected\":\"false\",\"text\":\"\",\"type\":\"ContainerModal\",\"visible\":\"true\",\"zIndex\":\"0\"},\"children\":[{\"attributes\":{\"accessibilityId\":\"4\",\"backgroundColor\":\"#00000000\",\"backgroundImage\":\"empty source\",\"blur\":\"\",\"bounds\":\"[475,292][2405,1\n窗口清单：win=9(com.ohos.sceneboard,313节点)；win=11(com.ohos.sceneboard,150节点)；win=27(com.ohos.sceneboard,94节点)；win=508(com.mangirdaskazlauskas.flutter_design_patterns,53节点)；win=-(?,1节点)",
       "autofix": null,
       "durationMs": null,
       "substitutes": [],
@@ -244,8 +244,8 @@
       "title": "外部探针功能验证（feature-manifest）",
       "status": "fail",
       "critical": false,
-      "detail": "8 个功能点：PASS 4 / FAIL 4；失败：F04、F06、F07、F08；已交由 e2e-probe 复核",
-      "evidence": "F01 PASS 2558ms :: ok\nF02 PASS 2591ms :: ok\nF03 PASS 2606ms :: ok\nF04 FAIL 2582ms :: 点击定位失败：{\"text\":\"Abstract Factory\"}\nF05 PASS 2589ms :: ok\nF06 FAIL 5075ms :: 控件树里找不到被测应用窗口（控件树里没有 bundleName=com.mangirdaskazlauskas.flutter_design_patterns 的窗口）—— 拒绝在别家窗口上执行点击\nF07 FAIL 2590ms :: 控件树里找不到被测应用窗口（控件树里没有 bundleName=com.mangirdaskazlauskas.flutter_design_patterns 的窗口）—— 拒绝在别家窗口上执行点击\nF08 FAIL 2487ms :: 控件树里找不到被测应用窗口（控件树里没有 bundleName=com.mangirdaskazlauskas.flutter_design_patterns 的窗口）—— 拒绝在别家窗口上执行点击",
+      "detail": "8 个功能点：PASS 3 / FAIL 5；失败：F04、F05、F06、F07、F08；已交由 e2e-probe 复核",
+      "evidence": "F01 PASS 2815ms :: ok\nF02 PASS 2731ms :: ok\nF03 PASS 2861ms :: ok\nF04 FAIL 2809ms :: 点击定位失败：{\"text\":\"Abstract Factory\"}\nF05 FAIL 2816ms :: 点击定位失败：{\"text\":\"Abstract Factory\"}\nF06 FAIL 2822ms :: 点击定位失败：{\"text\":\"Abstract Factory\"}\nF07 FAIL 2749ms :: 点击定位失败：{\"text\":\"Builder\"}\nF08 FAIL 2743ms :: 点击定位失败：{\"text\":\"Builder\"}",
       "autofix": null,
       "durationMs": null,
       "substitutes": [],

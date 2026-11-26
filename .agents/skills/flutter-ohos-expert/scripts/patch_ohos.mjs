@@ -38,6 +38,7 @@ import path from 'node:path';
 import { existsSync } from 'node:fs';
 import os from 'node:os';
 import zlib from 'node:zlib';
+import { createHash } from 'node:crypto';
 import { writeFile, readdir, copyFile, readFile, rm, mkdtemp } from 'node:fs/promises';
 import {
   ARTIFACTS, main, emit, parseArgs, readText, readJson, writeJson,
@@ -536,6 +537,30 @@ export async function repairAppScopeBundleName(ohosDir, projectName, { doWrite }
     await writeFile(p, next, 'utf8');
   }
   return { action: doWrite ? 'repaired' : 'would-repair', before: current, after: fixed };
+}
+
+/**
+ * `flutter create` 会顺手补齐默认脚手架文件。
+ *
+ * 【真机/审计】上游快照里没有 `test/` 时，`flutter create . --platforms ohos` 会新建
+ * `test/widget_test.dart`。它不是人工修改，但 eval_report 只认 provenance ——
+ * 不登记就会被记成「人工修复 1 处」，把干净树的整轮 accept 打成 reject
+ * （2026-11-26 clean tree 全量跑实测：manualEdits=1 / 文件=test/widget_test.dart）。
+ *
+ * 判据：只登记「调用前后新增的未跟踪文件」。调用前就存在的未跟踪文件一律不动 ——
+ * 那是用户自己的东西，不能因为跑了一次脚手架就归因给 agent。
+ *
+ * @param {string} beforePorcelain `git status --porcelain -uall` 调用前输出
+ * @param {string} afterPorcelain  调用后输出
+ * @returns {string[]} 新增的未跟踪路径（相对工程根，已去重）
+ */
+export function newUntrackedPaths(beforePorcelain, afterPorcelain) {
+  const parse = (t) => new Set(String(t ?? '').split(/\r?\n/)
+    .filter((l) => l.startsWith('?? '))
+    .map((l) => l.slice(3).trim())
+    .filter(Boolean));
+  const before = parse(beforePorcelain);
+  return [...parse(afterPorcelain)].filter((p) => !before.has(p));
 }
 
 /**
@@ -1198,6 +1223,12 @@ async function mainFn() {
       //
       //   所以超时后不能直接判失败，必须先看骨架到底建成了没有：
       //   建成了 → 骨架目标已达成，pub 那步留给阶段 4 的 build.mjs（那里有独立证据）。
+      const gitSnapshot = async () => {
+        const g = await run('git', ['-C', projectDir, 'status', '--porcelain', '--untracked-files=all'],
+          { timeoutMs: 30_000 });
+        return g.ok ? String(g.stdout ?? '') : null; // 非 git 工程返回 null：跳过登记，不判失败
+      };
+      const untrackedBefore = await gitSnapshot();
       const res = await run(flutter.path, ['create', '.', '--platforms', 'ohos'], {
         cwd: projectDir, timeoutMs: 120_000,
       });
@@ -1205,6 +1236,32 @@ async function mainFn() {
 
       // 超时/失败后复核骨架完整性：不靠退出码单独下结论
       const skeletonOk = await hasOhosSkeleton(ohosDir);
+
+      // flutter create 补齐的默认文件（实测 test/widget_test.dart）必须登记，
+      // 否则干净树上被记成人工修复。只收 test/ 与 web/ —— 这两个目录只可能来自模板；
+      // ohos/ 与 pubspec.lock 等由既有生成物规则处理，不在这里扩大归因面。
+      if (doWrite && (res.code === 0 || skeletonOk) && untrackedBefore != null) {
+        const untrackedAfter = await gitSnapshot();
+        if (untrackedAfter != null) {
+          const created = newUntrackedPaths(untrackedBefore, untrackedAfter)
+            .filter((p) => p.startsWith('test/') || p.startsWith('web/'));
+          const entries = [];
+          for (const rel of created) {
+            const txt = await readFile(path.join(projectDir, rel), 'utf8').catch(() => null);
+            if (txt == null) continue;
+            entries.push({
+              path: rel,
+              by: 'patch_ohos/flutter-create',
+              reason: 'flutter create 补默认脚手架文件',
+              sha256: createHash('sha256').update(txt, 'utf8').digest('hex'),
+            });
+          }
+          if (entries.length) {
+            await recordProvenance(projectDir, outDir, entries);
+            evidence.push(`flutter create 补默认文件登记：${entries.map((e) => e.path).join(', ')}`);
+          }
+        }
+      }
 
       if (res.code === 0) {
         scaffoldPath = 'flutter-create';
@@ -2003,6 +2060,20 @@ export async function runPatchSelfTest() {
   {
     const r = resolveOutDir('/repo/p', '/abs/results', { cwd: '/repo', existsFn: () => false });
     cases.push({ id: 'P34', name: '绝对 --out 原样使用', pass: r === '/abs/results', got: r });
+  }
+  // P35 ★ flutter create 补的默认文件必须能单独识别出来（负向：调用前已存在的未跟踪文件不算）
+  {
+    const before = '?? test/legacy_test.dart\n M pubspec.yaml\n';
+    const after = '?? test/legacy_test.dart\n?? test/widget_test.dart\n M pubspec.yaml\n?? ohos/AppScope/app.json5\n';
+    const created = newUntrackedPaths(before, after);
+    const none = newUntrackedPaths('', '');
+    cases.push({
+      id: 'P35',
+      name: '只登记 flutter create 新增的未跟踪文件（负向：调用前已存在的未跟踪文件不得被归因）',
+      pass: JSON.stringify(created) === JSON.stringify(['test/widget_test.dart', 'ohos/AppScope/app.json5'])
+        && !created.includes('test/legacy_test.dart') && none.length === 0,
+      got: JSON.stringify({ created, none }),
+    });
   }
 
   return cases;

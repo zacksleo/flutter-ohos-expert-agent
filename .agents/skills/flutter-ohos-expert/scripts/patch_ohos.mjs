@@ -53,12 +53,29 @@ import {
 // ─────────────────────────────────────────────────────────────
 
 /**
- * 注意：这里的模板**故意只保留最小可用集**。
- * 完整模板有 30+ 文件（含 icon.png、test runner、AppScope 资源），
- * 二进制资源没法内联进脚本，所以降级路径生成的工程**不含图标**——
- * 这在 hvigor 构建时会有告警但能通过（图标缺失走系统默认）。
- * 输出里必须显式说明这一点，不能让用户以为骨架是完整的。
+ * 注意：这里的模板是"**能构建的最小集**"，不是官方模板的等价物。
+ *
+ * 早期版本漏掉了 hvigor/hvigor-config.json5、hvigorconfig.ts 与 entry 资源，
+ * 还注释成"图标缺失只是告警" —— 实测（l2_v2ex）说明这是错的：
+ *   · 缺 hvigor-config.json5 → hvigor 直接 00304004 Not Found，构建起不来；
+ *   · 缺 $string/$color/$media 对应资源 → 编译期报资源不存在。
+ * 因此最小集必须包含这些文件，图标用确定性 1×1 PNG 占位（见 BUILTIN_ICON_PNG）。
+ * 仍**不含** ohosTest 测试工程与多语言资源；输出里要显式说明这一点。
  */
+/**
+ * 内置骨架用的占位图标：1×1 RGBA 透明 PNG（70 字节，固定字节序列）。
+ *
+ * 为什么必须内联而不是跳过图标：
+ *   `entry/src/main/module.json5` 里 `icon` / `startWindowIcon` 指向 `$media:icon`，
+ *   `AppScope/app.json5` 指向 `$media:app_icon`。资源缺失会让 hvigor 在编译期直接失败，
+ *   不是"告警走默认图标"（早期注释那样写是错的，l2_v2ex 实测就倒在骨架不全上）。
+ *   这里用确定性字节序列，保证降级路径也能构建、且产物可复算。
+ */
+const BUILTIN_ICON_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNgYGBgAAAABQABeqhXUAAAAABJRU5ErkJggg==',
+  'base64',
+);
+
 const TEMPLATES = {
   'AppScope/app.json5': (v) => `{
   "app": {
@@ -75,6 +92,53 @@ const TEMPLATES = {
   'AppScope/resources/base/element/string.json': () => `{
   "string": [
     { "name": "app_name", "value": "flutter_app" }
+  ]
+}
+`,
+
+  'AppScope/resources/base/media/app_icon.png': () => BUILTIN_ICON_PNG,
+
+  // ★ 以下三条曾整体缺失（l2_v2ex 实测）：缺 hvigor-config.json5 时 hvigor 直接
+  //   00304004 Not Found；缺 entry 资源时 module.json5 的 $string/$color/$media 引用
+  //   在编译期报资源不存在。降级路径必须至少等于"能构建的最小集"。
+  'hvigor/hvigor-config.json5': () => `{
+  "modelVersion": "5.1.0",
+  "dependencies": {
+  }
+}
+`,
+
+  'hvigorconfig.ts': () => `import path from 'path'
+import { injectNativeModules } from 'flutter-hvigor-plugin';
+
+injectNativeModules(__dirname, path.dirname(__dirname))
+`,
+
+  // 逐字取自 flutter_tools/templates/app/ohos.tmpl（唯一变量是 EntryAbility_label 的项目名）
+  'entry/src/main/resources/base/element/string.json': (v) => `{
+  "string": [
+    { "name": "module_desc", "value": "module description" },
+    { "name": "EntryAbility_desc", "value": "description" },
+    { "name": "EntryAbility_label", "value": "${v.projectName ?? 'flutter_app'}" }
+  ]
+}
+`,
+
+  'entry/src/main/resources/base/element/color.json': () => `{
+  "color": [
+    { "name": "start_window_background", "value": "#FFFFFF" }
+  ]
+}
+`,
+
+  'entry/src/main/resources/base/media/icon.png': () => BUILTIN_ICON_PNG,
+
+  'entry/src/main/resources/base/profile/buildinfo.json5': () => `{
+  "string": [
+    {
+      "name": "enable_impeller",
+      "value": "true"
+    }
   ]
 }
 `,
@@ -354,6 +418,27 @@ export async function recordProvenance(projectDir, outDir, entries) {
 }
 
 /**
+ * 取某个顶层段（dependencies / dependency_overrides）子项的实际缩进。
+ *
+ * ★ 真机动机（l2_v2ex，2026-11-26）：该工程 pubspec 用 4 空格缩进
+ *   （`dependencies:\n    flutter:`）。旧实现固定按 2 空格插入，结果是
+ *   `path_provider_ohos: 2.2.1` 后面紧跟 4 空格缩进的 `flutter:` —— YAML 把后者
+ *   当成前者的嵌套映射，`flutter pub get` 直接报
+ *   `Mapping values are not allowed here`，S1 失败。缩进必须跟原文件一致，
+ *   不能假定 Google 风格。
+ */
+function detectBlockChildIndent(lines, headIdx, end) {
+  for (let i = headIdx + 1; i < end; i += 1) {
+    const line = lines[i];
+    if (!line.trim() || /^\s*#/.test(line)) continue;
+    const m = line.match(/^(\s+)\S/);
+    if (m) return m[1];
+    break;
+  }
+  return '  ';
+}
+
+/**
  * 在 pubspec.yaml 的顶层 dependencies 段幂等追加一个依赖（纯函数，零依赖）。
  * 已存在同名依赖时原样返回（changed=false），保证重复执行不产生重复行。
  * 返回 { text, changed, reason }。
@@ -365,24 +450,48 @@ export async function recordProvenance(projectDir, outDir, entries) {
 export function ensurePubspecDependency(pubspecText, depName, version) {
   const text = String(pubspecText ?? '');
   const safeName = String(depName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const depLineRe = new RegExp(`^\\s{2}${safeName}\\s*:`, 'm');
-  if (depLineRe.test(text)) {
-    return { text, changed: false, reason: `依赖 ${depName} 已存在，跳过` };
-  }
-  const entry = `  ${depName}: ${version}`;
   const lines = text.split('\n');
   const headIdx = lines.findIndex((l) => /^dependencies:\s*(#.*)?$/.test(l));
   if (headIdx === -1) {
     // 没有 dependencies 段：在文件开头新建
-    return { text: `dependencies:\n${entry}\n${text}`, changed: true, reason: '新建 dependencies 段' };
+    return { text: `dependencies:\n  ${depName}: ${version}\n${text}`, changed: true, reason: '新建 dependencies 段', line: `  ${depName}: ${version}` };
   }
+  // 段尾 = 下一个顶格非注释行
+  let end = lines.length;
+  for (let i = headIdx + 1; i < lines.length; i += 1) {
+    if (/^[^\s#]/.test(lines[i])) { end = i; break; }
+  }
+  const depLineRe = new RegExp(`^\\s+${safeName}\\s*:`);
+  for (let i = headIdx + 1; i < end; i += 1) {
+    if (depLineRe.test(lines[i])) {
+      return { text, changed: false, reason: `依赖 ${depName} 已存在，跳过` };
+    }
+  }
+  const indent = detectBlockChildIndent(lines, headIdx, end);
+  const entry = `${indent}${depName}: ${version}`;
   lines.splice(headIdx + 1, 0, entry);
-  return { text: lines.join('\n'), changed: true, reason: `在 dependencies 段追加 ${depName}: ${version}` };
+  return { text: lines.join('\n'), changed: true, reason: `在 dependencies 段追加 ${depName}: ${version}`, line: entry };
+}
+
+/**
+ * 取某个依赖声明在 pubspec 里的**实际整行**（含原始缩进）。
+ *
+ * 为什么需要：provenance 的 allowedAdds 要与 `git diff` 逐行核对。工程可能用
+ * 2 空格也可能用 4 空格缩进（l2_v2ex 是 4 空格），写盘时跟随原文件缩进；
+ * 若登记时按固定 2 空格拼字符串，回读就对不上，工具自己的写入被判人工修复。
+ * 因此归因前先回读最终文本，登记真实行。
+ */
+export function findDependencyDeclarationLine(pubspecText, depName) {
+  const safeName = String(depName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`^\\s+${safeName}\\s*:[^\\n]*$`, 'm');
+  const m = re.exec(String(pubspecText ?? ''));
+  return m ? m[0].replace(/\s+$/, '') : null;
 }
 
 /**
  * 幂等写入 dependency_overrides 中的一条依赖（纯函数，零依赖）。
  * 没有该段时新建；已有该段时插到段首，保留其它 override。
+ * 缩进同样跟随原文件（l2_v2ex 的 4 空格风格），否则会制造同样的 YAML 映射错误。
  */
 export function ensureDependencyOverride(pubspecText, depName, version) {
   const text = String(pubspecText ?? '');
@@ -392,20 +501,22 @@ export function ensureDependencyOverride(pubspecText, depName, version) {
   if (headIdx === -1) {
     while (lines.length && lines[lines.length - 1] === '') lines.pop();
     lines.push('', 'dependency_overrides:', `  ${depName}: ${version}`, '');
-    return { text: lines.join('\n'), changed: true, reason: '新建 dependency_overrides 段' };
+    return { text: lines.join('\n'), changed: true, reason: '新建 dependency_overrides 段', line: `  ${depName}: ${version}` };
   }
   let end = lines.length;
   for (let i = headIdx + 1; i < lines.length; i += 1) {
-    if (/^\S/.test(lines[i])) { end = i; break; }
+    if (/^[^\s#]/.test(lines[i])) { end = i; break; }
   }
-  const childRe = new RegExp(`^\\s{2}${safeName}\\s*:`);
+  const childRe = new RegExp(`^\\s+${safeName}\\s*:`);
   for (let i = headIdx + 1; i < end; i += 1) {
     if (childRe.test(lines[i])) {
       return { text, changed: false, reason: `dependency_overrides.${depName} 已存在，跳过` };
     }
   }
-  lines.splice(headIdx + 1, 0, `  ${depName}: ${version}`);
-  return { text: lines.join('\n'), changed: true, reason: `在 dependency_overrides 段追加 ${depName}: ${version}` };
+  const indent = detectBlockChildIndent(lines, headIdx, end);
+  const entry = `${indent}${depName}: ${version}`;
+  lines.splice(headIdx + 1, 0, entry);
+  return { text: lines.join('\n'), changed: true, reason: `在 dependency_overrides 段追加 ${depName}: ${version}`, line: entry };
 }
 
 /**
@@ -492,7 +603,7 @@ export function constraintLowerBound(constraint) {
 
 /** 取 `  pkg: <约束>` 的约束原文；不存在返回 null，非版本源（path/git/sdk）返回 {source:true}。 */
 export function readDependencyConstraint(pubspecText, name) {
-  const re = new RegExp(`^\\s{2}${name}\\s*:\\s*([^\\s#]+)`, 'm');
+  const re = new RegExp(`^\\s+${name}\\s*:\\s*([^\\s#]+)`, 'm');
   const m = re.exec(pubspecText);
   if (!m) return null;
   const v = m[1];
@@ -505,7 +616,7 @@ export function readDependencyConstraint(pubspecText, name) {
  * 返回 { id, reason, warnings }，让上层能把"为什么降轨"写进证据。
  */
 export function resolveAdapterTrack(pubspecText) {
-  const hasDep = (n) => new RegExp(`^\\s{2}${n}\\s*:`, 'm').test(pubspecText);
+  const hasDep = (n) => new RegExp(`^\\s+${n}\\s*:`, 'm').test(pubspecText);
   const warnings = [];
 
   const vib = readDependencyConstraint(pubspecText, 'vibration');
@@ -549,7 +660,7 @@ export function resolveAdapterTrack(pubspecText) {
  *   file_picker_ohos 1.0.1 声明 win32 ^4.1.3，bitsdojo_window 0.1.6 要求 ^5.1.1，
  *   两者无交集导致 pub get 失败；win32 仅桌面实现使用，OHOS 上 override 到 5.15.0 实测可构建。
  */
-export function applyKnownPubspecFixes(pubspecText) {
+export function applyKnownPubspecFixes(pubspecText, { resolvedPackages = null } = {}) {
   const before = String(pubspecText ?? '');
   let text = before;
   const applied = [];
@@ -581,7 +692,7 @@ export function applyKnownPubspecFixes(pubspecText) {
   const trackId = trackSel.id;
   const track = ADAPTER_TRACKS[trackId];
   warnings.push(...trackSel.warnings);
-  const depPresent = (n) => new RegExp(`^\\s{2}${n}\\s*:`, 'm').test(text);
+  const depPresent = (n) => new RegExp(`^\\s+${n}\\s*:`, 'm').test(text);
 
   /** 删除某依赖的所有声明行（dependencies / dependency_overrides 都可能出现）。 */
   const dropDepLines = (name, why) => {
@@ -603,7 +714,7 @@ export function applyKnownPubspecFixes(pubspecText) {
 
   /** 把 `  pkg: <版本约束>` 的版本换成 version；path/git/sdk 源不动。 */
   const pinDepVersion = (name, version) => {
-    const re = new RegExp(`^(\\s{2}${name}\\s*:\\s*)([^\\s#]+)(.*)$`);
+    const re = new RegExp(`^(\\s+${name}\\s*:\\s*)([^\\s#]+)(.*)$`);
     const lines = text.split('\n');
     for (let i = 0; i < lines.length; i += 1) {
       const m = re.exec(lines[i]);
@@ -623,10 +734,14 @@ export function applyKnownPubspecFixes(pubspecText) {
 
   /** 幂等写入/校正一条适配包依赖。已存在则只改版本，绝不产生重复行。 */
   const ensureAdapter = (name, version) => {
-    const re = new RegExp(`^(\\s{2}${name}\\s*:\\s*)([^\\s#]+)(.*)$`, 'm');
+    const re = new RegExp(`^(\\s+${name}\\s*:\\s*)([^\\s#]+)(.*)$`, 'm');
     const m = re.exec(text);
     if (m) {
-      if (m[2] === version) return;
+      if (m[2] === version) {
+        // 已是目标版本（重跑/预置）：也登记实际声明行，保证缩进与最终文件一致。
+        allowedAdds.push(m[0].replace(/\s+$/, ''));
+        return;
+      }
       const from = m[0];
       text = text.replace(re, (_all, head, _cur, tail) => `${head}${version}${tail}`);
       applied.push(`${name}: ${m[2]} → ${version}（${trackId} 轨道）`);
@@ -637,7 +752,9 @@ export function applyKnownPubspecFixes(pubspecText) {
     text = r.text;
     if (r.changed) {
       applied.push(`${name}: ${version}（${trackId} 轨道注入）`);
-      allowedAdds.push(`  ${name}: ${version}`);
+      // ★ 必须记录**实际写入行**（含原文件缩进），否则 4 空格工程回读时
+      //   allowedAdds 对不上 diff，工具自己的写入被 eval 判成人工修复。
+      allowedAdds.push(r.line ?? `  ${name}: ${version}`);
     }
   };
 
@@ -690,11 +807,12 @@ export function applyKnownPubspecFixes(pubspecText) {
     text = r.text;
     if (r.changed) applied.push('dependency_overrides.win32: ^5.15.0');
     matched.push('win32-file-picker-bitsdojo-conflict');
-    allowedAdds.push('', 'dependency_overrides:', '  win32: ^5.15.0');
+    if (r.reason === '新建 dependency_overrides 段') allowedAdds.push('', 'dependency_overrides:');
+    allowedAdds.push(r.line ?? '  win32: ^5.15.0');
   }
 
   // 规则 3.5（P-221 / P-222）：适配包选择 —— 删 legacy-sdk、同代换源、主包前移。
-  const sel = applyAdapterSelection(text);
+  const sel = applyAdapterSelection(text, { resolvedPackages });
   text = sel.text;
   applied.push(...sel.applied);
   matched.push(...sel.matched);
@@ -784,6 +902,14 @@ export const ADAPTER_SELECTION = {
     { adapter: 'device_info_plus_ohos', version: '0.0.8', sdk: '>=2.19.6 <3.0.0', main: 'device_info_plus' },
     { adapter: 'permission_handler_ohos', version: '0.0.8', sdk: '>=2.19.6 <3.0.0', main: 'permission_handler' },
     { adapter: 'flutter_blue_plus_ohos', version: '1.0.2', sdk: '>=2.19.6 <3.0.0', main: 'flutter_blue_plus' },
+    // ★ P-223（l2_wonderous 实测）：connectivity_plus 在本工程只是**传递依赖**
+    //   （internet_connection_checker 3.0.1 → connectivity_plus ^6.1.1），
+    //   主包行不在 pubspec 里，所以只看 pubspec 会把它当"孤儿适配包"保留下来 ——
+    //   结果 `flutter pub get` 输出 version solving failed：适配包 sdk 上限 <3.0.0，
+    //   且接口 ^1.2.4 与 connectivity_plus 6.x 的 ^2.x 无交集。
+    { adapter: 'connectivity_plus_ohos', version: '0.0.3', sdk: '>=2.19.6 <3.0.0', main: 'connectivity_plus',
+      mainMayBeTransitive: true,
+      why: 'sdk 上限 <3.0.0（Dart 3 直接拒绝）+ 接口 ^1.2.4 与 connectivity_plus 6.x/7.x 的 ^2.x 无交集' },
   ],
   preferred: [
     {
@@ -802,6 +928,21 @@ export const ADAPTER_SELECTION = {
       why: 'sdk ^3.9.0 可在 Dart 3 解析；接口 ^4.4.0 落在主包 11.4.0 的 ^4.3.0 内',
     },
   ],
+  // ④ incompatibleGeneration：适配包要求的接口代次只有主包的新大版本才提供，而升主包会
+  //    连锁逼升一整族平台插件 —— 代价大于收益。此时在宿主主包不够新时**移除适配包**，
+  //    让主包按原版本构建（OHOS 上无实现，降级为 T2/T3），而不是硬升主包。
+  incompatibleGeneration: [
+    {
+      adapter: 'share_plus_ohos', version: '1.0.0', main: 'share_plus',
+      compatibleMainFrom: '13.0.0',
+      why: 'share_plus_ohos 1.0.0 依赖 share_plus_platform_interface ^7.0.0，只有 share_plus >=13 用该接口代次；'
+        + 'share_plus 13 又强依赖 win32 ^6，会连锁逼升 device_info_plus(<11 要 win32<6)/package_info_plus(<10 要 win32<6) 等整族 plus 插件，'
+        + '代价远超收益。宿主 Dart 未调用 share_plus 时移除适配包不影响功能，主包保留原版本可正常编译。',
+      evidence: 'l2_v2ex 实测：flutter pub get → "Because share_plus >=11.1.0 <13.0.0 depends on share_plus_platform_interface ^6.1.0 '
+        + 'and every version of share_plus_ohos depends on share_plus_platform_interface ^7.0.0 ... version solving failed"；'
+        + '升 share_plus 13.3.1 后连锁触发 device_info_plus(win32<6) 冲突；移除 share_plus_ohos、保留 share_plus ^12.0.1 后 pub get + build 通过',
+    },
+  ],
   mainUpgrades: [
     {
       adapter: 'audio_session_harmonyos', adapterVersion: '0.0.1', main: 'audio_session',
@@ -814,9 +955,34 @@ export const ADAPTER_SELECTION = {
   ],
 };
 
+/**
+ * 工具链耦合的依赖前移表（与鸿蒙适配无关，但 OHOS 版 Flutter 的版本会把它变成编译错误）。
+ *
+ * 实测（l2_v2ex，Flutter 3.50.0+ohos-1.3.2 / Dart 3.14.0）：
+ *   extended_text_field 16.0.2 vendored 了官方 editable_text.dart，引用
+ *   `ExtendSelectionByPageIntent` —— 该类型在 Flutter 3.44 已被移除，S4 直接报
+ *   `Type 'ExtendSelectionByPageIntent' not found`。17.0.0 的 changelog 正是
+ *   "Migrate to Flutter 3.44.0"，改用新 API，且不改对外接口。
+ *
+ * 闸门用"约束是否放行 17.0.0"实现，不依赖读取 flutter 版本：
+ *   · ^16.x：放行 16 不放行 17 → 升到 ^17.0.0；
+ *   · 已放行 17 → 不动；· ^15.x 或更老（放行 16 也为假）→ 不动（老工具链）。
+ */
+export const TOOLCHAIN_DEP_BUMPS = [
+  {
+    pkg: 'extended_text_field',
+    fromAdmits: '16.0.2',
+    toForbids: '17.0.0',
+    setTo: '^17.0.0',
+    why: '16.x vendored 的 editable_text 引用 Flutter 3.44 已移除的 ExtendSelectionByPageIntent；17.0.0 迁移到 3.44 API',
+    evidence: 'flutter build hap → extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart:4894:31 '
+      + "Type 'ExtendSelectionByPageIntent' not found；升 17.0.0 后该错消失、转为 TargetPlatform.ohos 穷尽 switch（由 patch_enum_dep fork 修）",
+  },
+];
+
 /** 把 `  pkg: <约束>` 整行换成新约束，返回改动与被替换的原文。 */
 function setDependencyConstraint(text, pkg, value) {
-  const re = new RegExp(`^(\\s{2}${pkg}\\s*:\\s*)([^\\s#]+)(.*)$`, 'm');
+  const re = new RegExp(`^(\\s+${pkg}\\s*:\\s*)([^\\s#]+)(.*)$`, 'm');
   const m = re.exec(text);
   if (!m) return { text, changed: false, from: null, to: null };
   const to = `${m[1]}${value}${m[3]}`;
@@ -830,7 +996,7 @@ function setDependencyConstraint(text, pkg, value) {
  *   3) 适配包要求主包前移时，把主包约束改到适配包所在的那条线。
  * 每一步都只在"主包确实在工程里"时动手；主包缺失时只告警（孤儿适配包不替使用者做决定）。
  */
-export function applyAdapterSelection(pubspecText) {
+export function applyAdapterSelection(pubspecText, { resolvedPackages = null } = {}) {
   const before = String(pubspecText ?? '');
   let text = before;
   const applied = [];
@@ -838,13 +1004,35 @@ export function applyAdapterSelection(pubspecText) {
   const allowedAdds = [];
   const allowedReplacements = [];
   const warnings = [];
-  const hasMain = (name) => new RegExp(`^\\s{2}${name}\\s*:`, 'm').test(text);
+  // ★ P-223：主包可能只是传递依赖（不在 pubspec 里），此时"工程里有没有这个主包"
+  //   必须按**已解析的包集合**判，而不是按 pubspec 行。只看 pubspec 会把
+  //   connectivity_plus_ohos 0.0.3 这类不可用适配包当成孤儿保留，pub get 必失败。
+  const hasMain = (name, rule = null) =>
+    new RegExp(`^\\s+${name}\\s*:`, 'm').test(text)
+    || Boolean(rule?.mainMayBeTransitive && resolvedPackages?.has?.(name));
+
+  // 0) 工具链耦合依赖前移（与适配包无关，但 OHOS 版 Flutter 会把它变成编译错误）。
+  for (const rule of TOOLCHAIN_DEP_BUMPS) {
+    const cur = readDependencyConstraint(text, rule.pkg);
+    if (!cur || cur.source) continue;
+    if (constraintAdmits(cur.raw, rule.toForbids) === true) {
+      matched.push(`toolchain-bump-ok:${rule.pkg}`);
+      continue; // 已放行新版本，保持原样
+    }
+    if (constraintAdmits(cur.raw, rule.fromAdmits) !== true) continue; // 老工具链，不动
+    const r = setDependencyConstraint(text, rule.pkg, rule.setTo);
+    if (!r.changed) continue;
+    text = r.text;
+    applied.push(`${rule.pkg}: ${cur.raw} → ${rule.setTo}（${rule.why}）`);
+    matched.push(`toolchain-bump:${rule.pkg}`);
+    allowedReplacements.push({ from: r.from, to: r.to });
+  }
 
   // 1) legacy-sdk 适配包：Dart 3 下 pub 直接拒绝，留着只会把首错伪装成别的形态。
   for (const rule of ADAPTER_SELECTION.legacySdk) {
     const re = new RegExp(`^\\s*${rule.adapter}\\s*:\\s*${rule.version.replace(/\\./g, '\\.')}\\s*$`, 'm');
     if (!re.test(text)) continue;
-    if (!hasMain(rule.main)) {
+    if (!hasMain(rule.main, rule)) {
       // 孤儿 legacy 适配包：主包不在工程里，不替使用者删（P40 的既有约束）。
       warnings.push(`${rule.adapter} ${rule.version} 是 legacy-sdk 适配包，但工程未声明 ${rule.main}：保留原样交由人工判断`);
       continue;
@@ -859,7 +1047,32 @@ export function applyAdapterSelection(pubspecText) {
     matched.push(`adapter-legacy-sdk:${rule.adapter}`);
     for (const line of removed) allowedReplacements.push({ from: line, to: '' });
     warnings.push(`${rule.main} 失去适配包 ${rule.adapter} ${rule.version}（sdk 上限 <3.0.0，Dart 3 无法解析）：`
-      + `OHOS 上该主包无实现，需同代适配包或 T2/T3 降级`);
+      + `OHOS 上该主包无实现，需同代适配包或 T2/T3 降级`
+      + (rule.why ? `；判定依据：${rule.why}` : ''));
+  }
+
+  // 1b) 不兼容代次：适配包要的接口只有主包新大版本才提供，且升主包会连锁逼升整族插件 → 移除适配包。
+  for (const rule of ADAPTER_SELECTION.incompatibleGeneration) {
+    const re = new RegExp(`^\\s*${rule.adapter}\\s*:\\s*${rule.version.replace(/\./g, '\\.')}\\s*$`, 'm');
+    if (!re.test(text)) continue;
+    const cur = readDependencyConstraint(text, rule.main);
+    const admitsNew = cur && !cur.source ? constraintAdmits(cur.raw, rule.compatibleMainFrom) : null;
+    if (admitsNew === true) {
+      matched.push(`adapter-generation-ok:${rule.adapter}`);
+      continue; // 主包已够新，适配包可用
+    }
+    const lines = text.split('\n');
+    const removed = [];
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      if (re.test(lines[i])) { removed.unshift(lines[i]); lines.splice(i, 1); }
+    }
+    text = lines.join('\n');
+    applied.push(`${rule.adapter}: ${rule.version} 已移除（宿主 ${rule.main} 为 ${cur ? cur.raw : '未声明'}，`
+      + `不足 ${rule.compatibleMainFrom}，升主包会连锁逼升整族平台插件）`);
+    matched.push(`adapter-incompatible-generation:${rule.adapter}`);
+    for (const line of removed) allowedReplacements.push({ from: line, to: '' });
+    warnings.push(`${rule.main} 失去适配包 ${rule.adapter} ${rule.version}（需 ${rule.main} >=${rule.compatibleMainFrom} 才提供其接口）：`
+      + `OHOS 上该主包无实现，降级为 T2/T3` + (rule.why ? `；判定依据：${rule.why}` : ''));
   }
 
   // 2) 同代 `_harmonyos` 优先
@@ -883,9 +1096,11 @@ export function applyAdapterSelection(pubspecText) {
         for (const line of hits) allowedReplacements.push({ from: line.replace(/\n$/, ''), to: '' });
       }
     }
-    const have = new RegExp(`^\\s{2}${rule.adapter}\\s*:\\s*([^\\s#]+)`, 'm').exec(text);
+    const have = new RegExp(`^\\s+${rule.adapter}\\s*:\\s*([^\\s#]+)`, 'm').exec(text);
     if (have) {
       if (have[1] === rule.version) {
+        // 重跑/预置场景：适配包已就位，不改文件，但仍要登记实际行供归因核对。
+        allowedAdds.push(have[0].replace(/\s+$/, ''));
         matched.push(`adapter-preferred:${rule.main}`);
         continue;
       }
@@ -900,7 +1115,7 @@ export function applyAdapterSelection(pubspecText) {
       text = r.text;
       if (r.changed) {
         applied.push(`${rule.adapter}: ${rule.version}（同代换源，${rule.why}）`);
-        allowedAdds.push(`  ${rule.adapter}: ${rule.version}`);
+        allowedAdds.push(r.line ?? `  ${rule.adapter}: ${rule.version}`);
       }
     }
     matched.push(`adapter-preferred:${rule.main}`);
@@ -908,7 +1123,7 @@ export function applyAdapterSelection(pubspecText) {
 
   // 3) 适配包要求主包前移
   for (const rule of ADAPTER_SELECTION.mainUpgrades) {
-    const adapterRe = new RegExp(`^\\s{2}${rule.adapter}\\s*:\\s*([^\\s#]+)`, 'm');
+    const adapterRe = new RegExp(`^\\s+${rule.adapter}\\s*:\\s*([^\\s#]+)`, 'm');
     const am = adapterRe.exec(text);
     if (!am) continue;
     if (am[1] !== rule.adapterVersion) {
@@ -976,7 +1191,7 @@ export function applyAdapterTransitiveConflictFixes(pubspecText) {
   const warnings = [];
 
   for (const rule of ADAPTER_TRANSITIVE_CONFLICTS) {
-    const adapterRe = new RegExp(`^\\s{2}${rule.adapter}\\s*:\\s*([^\\s#]+)`, 'm');
+    const adapterRe = new RegExp(`^\\s+${rule.adapter}\\s*:\\s*([^\\s#]+)`, 'm');
     const am = adapterRe.exec(text);
     if (!am) continue; // 负向：工程没有这个适配包
     if (am[1] !== rule.adapterVersion) {
@@ -995,7 +1210,7 @@ export function applyAdapterTransitiveConflictFixes(pubspecText) {
       continue;
     }
 
-    const lineRe = new RegExp(`^(\\s{2}${rule.pkg}\\s*:\\s*)([^\\s#]+)(.*)$`, 'm');
+    const lineRe = new RegExp(`^(\\s+${rule.pkg}\\s*:\\s*)([^\\s#]+)(.*)$`, 'm');
     const lineMatch = lineRe.exec(text);
     if (!lineMatch) {
       warnings.push(`找不到宿主 ${rule.pkg} 依赖行，跳过放宽`);
@@ -1045,6 +1260,35 @@ export function applyAdapterTransitiveConflictFixes(pubspecText) {
 }
 
 /**
+ * 是否是 ADAPTER_SELECTION.legacySdk 里的适配包（P-221 / P-223）。
+ * version 传空时只按名字判。
+ */
+export function isLegacySdkAdapter(name, version) {
+  const v = String(version ?? '').trim().replace(/^[\^~]/, '');
+  return ADAPTER_SELECTION.legacySdk.some((r) => r.adapter === name && (!v || v === r.version));
+}
+
+/**
+ * triage 里被判 T0、但适配包是 legacy-sdk 因而**没有注入**的条目（用于报告）。
+ */
+export function legacySkipsFromTriage(triage) {
+  const out = [];
+  for (const pkg of triage?.packages ?? []) {
+    if (pkg.type !== 'T0') continue;
+    for (const act of pkg.actions ?? []) {
+      if (act?.op !== 'patch-main-pubspec' || !act.dependency || !act.version) continue;
+      if (!isLegacySdkAdapter(act.dependency, act.version)) continue;
+      const rule = ADAPTER_SELECTION.legacySdk.find((r) => r.adapter === act.dependency);
+      out.push({
+        dependency: act.dependency, version: act.version, main: rule?.main ?? pkg.package,
+        sdk: rule?.sdk ?? null, why: rule?.why ?? null, source: pkg.package,
+      });
+    }
+  }
+  return out;
+}
+
+/**
  * 从 triage 的 T0 包中提取需要注入工程 pubspec 的依赖（纯函数）。
  * 只收 op=patch-main-pubspec 且带 dependency/version 的动作。
  */
@@ -1053,9 +1297,11 @@ export function collectT0PubspecDeps(triage) {
   for (const pkg of triage?.packages ?? []) {
     if (pkg.type !== 'T0') continue;
     for (const act of pkg.actions ?? []) {
-      if (act?.op === 'patch-main-pubspec' && act.dependency && act.version) {
-        out.push({ dependency: act.dependency, version: act.version, source: pkg.package });
-      }
+      if (act?.op !== 'patch-main-pubspec' || !act.dependency || !act.version) continue;
+      // ★ P-223：legacy-sdk 适配包一律不注入（Dart 3 下 pub 直接拒绝解析）。
+      //   注入后再删属于"先制造首错再修"，会让 evidence 里多一条与能力无关的失败。
+      if (isLegacySdkAdapter(act.dependency, act.version)) continue;
+      out.push({ dependency: act.dependency, version: act.version, source: pkg.package });
     }
   }
   // 同依赖去重（保留首个）
@@ -1533,21 +1779,64 @@ export async function restorePubspecLock(projectDir, lockBefore) {
   return true;
 }
 
-async function hasOhosSkeleton(ohosDir) {
+/**
+ * 骨架完整性核查：返回 `{ ok, missing }`。
+ *
+ * ★ 为什么不能只查"app.json5 在不在"（P-231，l2_v2ex 实测）：
+ *   该工程的 ohos/ 是降级模板（内置最小集）留下的**残缺骨架**，8 个基础文件都在，
+ *   于是 `ohos/ 已存在 → 跳过生成`，一路 skip 到阶段 4，hvigor 报
+ *   `00304004 Not Found: hvigor/hvigor-config.json5 does not exist`。
+ *   根因有两层：
+ *     ① 必需清单漏了 hvigor 自己的配置（hvigor-config.json5 / hvigorconfig.ts）；
+ *     ② `ohos/ 已存在` 被当成 `骨架完整`，从不复核，残缺目录永远修不好。
+ *   所以这里把"缺了 hvigor 就一定起不来"的文件列进来，并让调用方按 missing 决定是否补齐。
+ *
+ * 资源类文件按 module.json5 的实际引用条件化要求：用户改过资源布局的工程
+ * 只要 module.json5 不引用 $string/$media/$color，就不该被判残缺（避免误报触发重建）。
+ */
+export async function inspectOhosSkeleton(ohosDir) {
   const required = [
     'build-profile.json5',
     'oh-package.json5',
     'hvigorfile.ts',
+    'hvigorconfig.ts',
+    'hvigor/hvigor-config.json5',
     'AppScope/app.json5',
     'entry/build-profile.json5',
     'entry/oh-package.json5',
     'entry/src/main/module.json5',
     'entry/src/main/ets/entryability/EntryAbility.ets',
+    'entry/src/main/ets/pages/Index.ets',
+    'entry/src/main/resources/base/profile/main_pages.json',
   ];
+  const missing = [];
   for (const rel of required) {
-    if (!(await isFile(path.join(ohosDir, rel)))) return false;
+    if (!(await isFile(path.join(ohosDir, rel)))) missing.push(rel);
   }
-  return true;
+  // 条件项：module.json5 引用哪个资源域，就要求对应资源文件存在
+  const moduleText = await readText(path.join(ohosDir, 'entry/src/main/module.json5'));
+  if (moduleText != null) {
+    if (/\$string:/.test(moduleText) && !(await isFile(path.join(ohosDir, 'entry/src/main/resources/base/element/string.json')))) {
+      missing.push('entry/src/main/resources/base/element/string.json');
+    }
+    if (/\$color:/.test(moduleText) && !(await isFile(path.join(ohosDir, 'entry/src/main/resources/base/element/color.json')))) {
+      missing.push('entry/src/main/resources/base/element/color.json');
+    }
+    if (/\$media:/.test(moduleText) && !(await isFile(path.join(ohosDir, 'entry/src/main/resources/base/media/icon.png')))) {
+      missing.push('entry/src/main/resources/base/media/icon.png');
+    }
+  }
+  // AppScope/app.json5 的 $media:app_icon 同理（缺了同样编译期失败）
+  const appScopeText = await readText(path.join(ohosDir, 'AppScope/app.json5'));
+  if (appScopeText != null && /\$media:/.test(appScopeText)
+    && !(await isFile(path.join(ohosDir, 'AppScope/resources/base/media/app_icon.png')))) {
+    missing.push('AppScope/resources/base/media/app_icon.png');
+  }
+  return { ok: missing.length === 0, missing };
+}
+
+async function hasOhosSkeleton(ohosDir) {
+  return (await inspectOhosSkeleton(ohosDir)).ok;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -1748,6 +2037,14 @@ async function mainFn() {
     ? (await readJson(triagePath)).value
     : null;
   const t0Deps = collectT0PubspecDeps(triageLoaded);
+  // legacy-sdk 适配包被跳过时必须显式记账：静默不注入与"忘了注入"在下游无法区分。
+  for (const sk of legacySkipsFromTriage(triageLoaded)) {
+    versionWarnings.push(`T0 适配包 ${sk.dependency} ${sk.version} 是 legacy-sdk（sdk ${sk.sdk}），`
+      + `Dart 3 下不可解析，未注入：${sk.main} 在 OHOS 上无实现，需同代适配包或 T2/T3 降级`
+      + (sk.why ? `（${sk.why}）` : ''));
+  }
+  // 已解析包集合：主包可能只是传递依赖（P-223），删/换适配包要看全图而不是只看 pubspec。
+  const resolvedPackages = new Set((triageLoaded?.packages ?? []).map((p) => p.package).filter(Boolean));
   const injected = [];
   for (const dep of t0Deps) {
     const r = ensurePubspecDependency(workingPubspec, dep.dependency, dep.version);
@@ -1758,7 +2055,7 @@ async function mainFn() {
   // 两处都来自 l1_ollama API 26 真机闭环：simple_icons 14.x 在 Dart 3.14 下
   // extends final class IconData；file_picker_ohos 与 bitsdojo_window 的 win32
   // 约束无交集。写成规则后，干净工程重跑不需要人手改 pubspec。
-  const depFixes = applyKnownPubspecFixes(workingPubspec);
+  const depFixes = applyKnownPubspecFixes(workingPubspec, { resolvedPackages });
   workingPubspec = depFixes.text;
   for (const w of depFixes.warnings ?? []) versionWarnings.push(`依赖轨道：${w}`);
   if ((injected.length || depFixes.changed) && doWrite) {
@@ -1782,7 +2079,12 @@ async function mainFn() {
           : `确认 ${t0Deps.length} 个 T0 依赖已就位（本轮未改写）`,
         // ★ 行级白名单：同一个 pubspec 里还可能有手工升级/override。
         //   只凭"工具写过这个文件"会把人工改动一并吞掉（l1_ollama 实测）。
-        allowedAdds: t0Deps.map((d) => `  ${d.dependency}: ${d.version}`),
+        // ★ 回读最终文本取实际声明行（缩进随原文件）。被 dependency-fixes
+        //   后续移除的依赖在最终文本里不存在，自然不进白名单 —— 它的删除由
+        //   allowedReplacements 覆盖，不会漏判。
+        allowedAdds: t0Deps
+          .map((d) => findDependencyDeclarationLine(workingPubspec, d.dependency))
+          .filter(Boolean),
       }]);
     } catch { /* 旁证丢失时 eval 会保守按人工计，不静默免检 */ }
   }
@@ -1820,10 +2122,24 @@ async function mainFn() {
 
   // ── 步骤 2：生成骨架（或降级）──
   let scaffoldPath = null; // 'flutter-create' | 'builtin-template' | 'existing'
-  if (ohosExists && !force) {
+  // ★ P-231：「ohos/ 已存在」≠「骨架完整」。必须先核查必需文件，残缺就补齐。
+  //   实测（l2_v2ex）：残缺骨架一路 skip 到阶段 4，hvigor 报 00304004
+  //   `hvigor/hvigor-config.json5 does not exist`，而阶段 2′ 的报告却写着 scaffold ok。
+  const skeletonBefore = ohosExists ? await inspectOhosSkeleton(ohosDir) : { ok: false, missing: [] };
+  if (ohosExists && !force && skeletonBefore.ok) {
     scaffoldPath = 'existing';
-    steps.push({ step: 'scaffold', action: 'skip', detail: 'ohos/ 已存在，跳过生成（--force 可强制重建）' });
+    steps.push({ step: 'scaffold', action: 'skip', detail: 'ohos/ 已存在且骨架完整（必需文件复核通过），跳过生成（--force 可强制重建）' });
   } else {
+    if (ohosExists && !force) {
+      steps.push({
+        step: 'scaffold',
+        action: 'repair',
+        ok: false,
+        detail: `ohos/ 已存在但骨架不完整：缺 ${skeletonBefore.missing.length} 个必需文件，不跳过生成`,
+        missing: skeletonBefore.missing,
+      });
+      evidence.push(`骨架残缺复核：${skeletonBefore.missing.join(', ')}`);
+    }
     const flutter = await resolveFlutter({ cwd: projectDir });
     if (flutter?.path) {
       // 优先走官方工具：版本自洽
@@ -1891,7 +2207,9 @@ async function mainFn() {
       } else if (lockBefore != null) {
         evidence.push('pubspec.lock 复核：create 前后逐字节相同，上游锁定未被破坏');
       }
-      if (res.code === 0) {
+      // ★ 退出码 0 不代表骨架完整（P-231）：必须同时看必需文件复核结果，
+      //   否则"create 成功但模板少文件"会一路绿灯到阶段 4 才炸。
+      if (res.code === 0 && skeletonOk) {
         scaffoldPath = 'flutter-create';
         steps.push({ step: 'scaffold', action: 'flutter create . --platforms ohos', ok: true, detail: `由 flutter 工具生成，版本自洽${lockNote}` });
       } else if (skeletonOk) {
@@ -1910,9 +2228,11 @@ async function mainFn() {
         evidence.push('骨架完整性复核：通过（必需文件齐备）');
       } else {
         scaffoldPath = 'builtin-template';
+        const skeletonNow = await inspectOhosSkeleton(ohosDir);
         steps.push({
           step: 'scaffold', action: 'fallback', ok: false,
-          detail: `flutter create 失败（exit=${res.code}${res.timedOut ? ',超时' : ''}）且骨架不完整，降级到内置模板`,
+          detail: `flutter create ${res.code === 0 ? '退出码 0 但' : '失败（exit=' + res.code + (res.timedOut ? ',超时' : '') + '）且'}骨架不完整，降级到内置模板`,
+          ...(skeletonNow.missing.length ? { missing: skeletonNow.missing } : {}),
         });
       }
     } else {
@@ -1922,7 +2242,7 @@ async function mainFn() {
 
     if (scaffoldPath === 'builtin-template' && doWrite) {
       // 降级路径：只用能保证正确的最小集
-      const vars = { bundleName, compatibleSdkVersion: compatibleSdkVersion ?? '5.0.0(12)' };
+      const vars = { bundleName, projectName, compatibleSdkVersion: compatibleSdkVersion ?? '5.0.0(12)' };
       const written = [];
       for (const [rel, render] of Object.entries(TEMPLATES)) {
         const full = path.join(ohosDir, rel);
@@ -1931,15 +2251,19 @@ async function mainFn() {
         await writeFile(full, render(vars), 'utf8');
         written.push(rel);
       }
+      // ★ 写完必须回读复核：降级路径最容易"报告说 ok、实际缺文件"。
+      const skeletonAfter = await inspectOhosSkeleton(ohosDir);
       steps.push({
         step: 'scaffold-files',
         action: 'builtin-template',
-        ok: true,
+        ok: skeletonAfter.ok,
         written,
         // ★ 必须说清降级的代价，不能让用户以为骨架完整
-        caveat: '内置模板只含最小可用集：不含图标二进制、不含 ohosTest、不含 hvigor-config.json5。'
-          + '缺少图标会有构建告警（走系统默认图标），不影响安装。'
-          + '建议后续在有 flutter 工具的机器上重跑一次拿到官方骨架。',
+        caveat: '内置模板等价于"能构建的最小集"：含占位图标（1×1 PNG）、含 hvigor 配置，'
+          + '但**不含** ohosTest 测试工程与多语言资源。'
+          + '建议后续在有 flutter 工具的机器上重跑一次拿到官方骨架。'
+          + (skeletonAfter.ok ? '' : ` 回读复核仍缺：${skeletonAfter.missing.join(', ')}`),
+        ...(skeletonAfter.ok ? {} : { missing: skeletonAfter.missing }),
       });
     }
   }
@@ -2565,6 +2889,29 @@ export async function runPatchSelfTest() {
     cases.push({ id: 'P24', name: '依赖已存在时不重复写入（幂等）', pass: !r.changed && count === 1, got: `changed=${r.changed} count=${count}` });
   }
 
+  // P24b 4 空格缩进的 pubspec：插入必须跟随 4 空格，否则 YAML 把下一行当嵌套映射
+  {
+    const base = 'name: demo\ndependencies:\n    flutter:\n        sdk: flutter\n    foo: ^1.0.0\n';
+    const r = ensurePubspecDependency(base, 'path_provider_ohos', '2.2.1');
+    const again = ensurePubspecDependency(r.text, 'path_provider_ohos', '2.2.1');
+    const lines = r.text.split('\n');
+    const ok = r.changed
+      && lines.includes('    path_provider_ohos: 2.2.1')
+      && !lines.includes('  path_provider_ohos: 2.2.1')
+      && lines.includes('    flutter:')
+      && r.line === '    path_provider_ohos: 2.2.1'
+      && again.changed === false;
+    cases.push({ id: 'P24b', name: '4 空格缩进的 pubspec 注入依赖必须沿用 4 空格（负向：2 空格会破坏 YAML）', pass: ok, got: r.text });
+  }
+
+  // P24c dependency_overrides 注入同样跟随原文件缩进
+  {
+    const base = 'dependency_overrides:\n    foo: 1.0.0\n\nflutter:\n';
+    const r = ensureDependencyOverride(base, 'bar', '2.0.0');
+    const ok = r.changed && /^    bar: 2\.0\.0$/m.test(r.text) && !/^  bar:/m.test(r.text);
+    cases.push({ id: 'P24c', name: 'dependency_overrides 注入跟随原文件缩进（负向：不得写成 2 空格）', pass: ok, got: r.text });
+  }
+
   // P25 collectT0PubspecDeps：只收 T0 + patch-main-pubspec，且去重
   {
     const triage = {
@@ -2930,6 +3277,44 @@ export async function runPatchSelfTest() {
     });
   }
 
+  // ── P54–P55：connectivity_plus_ohos 0.0.3 是 legacy-sdk 适配包（P-223，l2_wonderous 实测） ──
+  {
+    const triage = { packages: [
+      { package: 'connectivity_plus', type: 'T0', actions: [
+        { op: 'patch-main-pubspec', dependency: 'connectivity_plus_ohos', version: '0.0.3' }] },
+      { package: 'shared_preferences', type: 'T0', actions: [
+        { op: 'patch-main-pubspec', dependency: 'shared_preferences_harmonyos', version: '2.5.6' }] },
+    ] };
+    const deps = collectT0PubspecDeps(triage);
+    const skips = legacySkipsFromTriage(triage);
+    const r = applyAdapterSelection(
+      'name: demo\ndependencies:\n  connectivity_plus_ohos: 0.0.3\n',
+      { resolvedPackages: new Set(['connectivity_plus']) });
+    const ok = deps.length === 1 && deps[0].dependency === 'shared_preferences_harmonyos'
+      && skips.length === 1 && skips[0].dependency === 'connectivity_plus_ohos'
+      && skips[0].main === 'connectivity_plus' && /<3\.0\.0/.test(String(skips[0].sdk))
+      && r.changed && !r.text.includes('connectivity_plus_ohos')
+      && r.matched.includes('adapter-legacy-sdk:connectivity_plus_ohos');
+    cases.push({
+      id: 'P54',
+      name: 'P-223：T0 里的 connectivity_plus_ohos 0.0.3 不注入；已存在的行在主包为传递依赖时也删除',
+      pass: ok,
+      got: `deps=${JSON.stringify(deps)} skips=${JSON.stringify(skips)} text=${r.text}`,
+    });
+  }
+  {
+    // 负向：拿不到已解析包集合时不得误删孤儿适配包（P40 的既有约束不能被 P-223 打穿）
+    const r = applyAdapterSelection('name: demo\ndependencies:\n  connectivity_plus_ohos: 0.0.3\n');
+    const ok = !r.changed && r.text.includes('connectivity_plus_ohos')
+      && r.warnings.some((w) => w.includes('保留原样交由人工判断'));
+    cases.push({
+      id: 'P55',
+      name: '负向：无已解析包集合时，legacy 适配包仍按孤儿保留并告警（不被 P-223 顺带删）',
+      pass: ok,
+      got: `changed=${r.changed} warnings=${JSON.stringify(r.warnings)}`,
+    });
+  }
+
   // ── P32/P33：--out 相对路径解析不得把结果目录写进工程内嵌套 ──
   // 实测事故见 resolveOutDir 注释：工程根下不存在、cwd 下存在的结果目录，
   // 必须按 shell 约定解析到 cwd，否则归档 provenance 落错位置。
@@ -3011,6 +3396,141 @@ export async function runPatchSelfTest() {
       name: 'P-209 负向：无 lock 快照时不创建文件；内容一致时不改写',
       pass: nothing === false && unchanged === false && stillThere === 'x: 1\n' && !existsSync(path.join(root, 'no-lock-created')),
       got: `nothing=${nothing} unchanged=${unchanged}`,
+    });
+    await rm(root, { recursive: true, force: true });
+  }
+
+  // ── P56–P58：4 空格缩进 + 不兼容代次 + 工具链耦合前移（P-229 / P-230，l2_v2ex 实测） ──
+  {
+    const text = 'name: demo\ndependencies:\n    share_plus_ohos: 1.0.0\n    share_plus: ^12.0.1\n';
+    const r = applyAdapterSelection(text);
+    const keep = applyAdapterSelection('name: demo\ndependencies:\n  share_plus_ohos: 1.0.0\n  share_plus: ^13.0.0\n');
+    const ok = r.changed && !r.text.includes('share_plus_ohos') && r.text.includes('share_plus: ^12.0.1')
+      && r.matched.includes('adapter-incompatible-generation:share_plus_ohos')
+      && !keep.changed && keep.text.includes('share_plus_ohos'); // 主包 >=13 时保留
+    cases.push({
+      id: 'P56',
+      name: 'P-229：share_plus_ohos 1.0.0 在 share_plus<13 时移除、>=13 时保留（4 空格缩进可读）',
+      pass: ok,
+      got: `drop.changed=${r.changed} keep.changed=${keep.changed} text=${r.text}`,
+    });
+  }
+  {
+    const bump = applyAdapterSelection('name: demo\ndependencies:\n    extended_text_field: ^16.0.2\n');
+    const old = applyAdapterSelection('name: demo\ndependencies:\n  extended_text_field: ^15.0.0\n');
+    const already = applyAdapterSelection('name: demo\ndependencies:\n  extended_text_field: ^17.0.0\n');
+    const ok = bump.changed && bump.text.includes('extended_text_field: ^17.0.0')
+      && bump.matched.includes('toolchain-bump:extended_text_field')
+      && !old.changed && old.text.includes('^15.0.0')
+      && !already.changed && already.matched.includes('toolchain-bump-ok:extended_text_field');
+    cases.push({
+      id: 'P57',
+      name: 'P-230：extended_text_field ^16.x→^17.0.0；^15.x 与已放行 17 均不动',
+      pass: ok,
+      got: `bump=${bump.text} old.changed=${old.changed} already.changed=${already.changed}`,
+    });
+  }
+  {
+    // 回归：4 空格工程的 mainUpgrades 仍要生效（配合 \s+ 改动）
+    const text = 'name: demo\ndependencies:\n    audio_session: ^0.1.18\n    audio_session_harmonyos: 0.0.1\n';
+    const r = applyAdapterSelection(text);
+    const ok = r.changed && r.text.includes('audio_session: ^0.2.4') && !r.text.includes('^0.1.18')
+      && r.matched.includes('adapter-main-upgrade:audio_session');
+    cases.push({
+      id: 'P58',
+      name: '回归：4 空格缩进下 mainUpgrades 仍能读到主包并前移（\\s+ 兼容）',
+      pass: ok,
+      got: r.text,
+    });
+  }
+
+  // P61 ★ P-233：provenance.allowedAdds 必须记录实际写入行（含缩进），
+  //   否则 4 空格工程回读时对不上 diff，工具写入被 eval 判成人工修复（l2_v2ex 实测）。
+  {
+    const text = 'name: demo\ndependencies:\n    device_info_plus: ^11.1.0\n    device_info_plus_ohos: 0.0.5\n';
+    const r = applyKnownPubspecFixes(text);
+    const added = r.allowedAdds.filter((l) => l.includes('device_info_plus_harmonyos'));
+    const lineInText = r.text.split('\n').find((l) => l.includes('device_info_plus_harmonyos')) ?? null;
+    const ok = r.changed && added.length === 1 && added[0] === lineInText && added[0].startsWith('    ');
+    cases.push({
+      id: 'P61',
+      name: 'P-233：4 空格工程 allowedAdds 记录实际写入行（负向：固定 2 空格会与 diff 对不上）',
+      pass: ok,
+      got: `allowedAdds=${JSON.stringify(added)} lineInText=${JSON.stringify(lineInText)}`,
+    });
+  }
+  {
+    const text = 'dependencies:\n    path_provider_harmonyos: 2.1.6\n    flutter:\n        sdk: flutter\n';
+    const got = findDependencyDeclarationLine(text, 'path_provider_harmonyos');
+    const missing = findDependencyDeclarationLine(text, 'no_such_pkg');
+    const ok = got === '    path_provider_harmonyos: 2.1.6' && missing === null;
+    cases.push({
+      id: 'P62',
+      name: 'P-233：findDependencyDeclarationLine 回读真实缩进，缺失依赖返回 null（负向）',
+      pass: ok,
+      got: `got=${JSON.stringify(got)} missing=${JSON.stringify(missing)}`,
+    });
+  }
+
+  // P63 ★ P-233 回归：preferred 规则下适配包已就位（重跑）也必须登记实际行。
+  {
+    const text = 'name: demo\ndependencies:\n    path_provider: ^2.1.1\n    path_provider_harmonyos: 2.1.6\n';
+    const r = applyAdapterSelection(text);
+    const ok = !r.changed && r.allowedAdds.includes('    path_provider_harmonyos: 2.1.6');
+    cases.push({
+      id: 'P63',
+      name: 'P-233：preferred 适配包已就位时 allowedAdds 仍登记实际行（重跑归因）',
+      pass: ok,
+      got: `changed=${r.changed} allowedAdds=${JSON.stringify(r.allowedAdds)}`,
+    });
+  }
+
+  // ── P59–P60：骨架完整性复核（P-231，l2_v2ex 实测 00304004） ──
+  {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'foa-skel-'));
+    const builtin = renderBuiltinTemplates('26.0.0', 'com.example.demo');
+    for (const [rel, content] of Object.entries(builtin)) {
+      const full = path.join(root, rel);
+      await ensureDir(path.dirname(full));
+      await writeFile(full, content);
+    }
+    const full = await inspectOhosSkeleton(root);
+    // 删掉 hvigor 配置 → 必须判残缺并点名该文件
+    await rm(path.join(root, 'hvigor/hvigor-config.json5'));
+    const bad = await inspectOhosSkeleton(root);
+    // 再删 entry 资源 → 条件项也要点名（module.json5 引用了 $string/$media/$color）
+    await rm(path.join(root, 'entry/src/main/resources/base/element/string.json'));
+    const bad2 = await inspectOhosSkeleton(root);
+    const ok = full.ok === true
+      && bad.ok === false && bad.missing.includes('hvigor/hvigor-config.json5')
+      && bad2.ok === false && bad2.missing.includes('entry/src/main/resources/base/element/string.json');
+    cases.push({
+      id: 'P59',
+      name: 'P-231：内置模板落盘后骨架复核通过；缺 hvigor-config.json5 / entry 资源必须判残缺',
+      pass: ok,
+      got: `full.ok=${full.ok} bad.missing=${JSON.stringify(bad.missing)} bad2.missing=${JSON.stringify(bad2.missing)}`,
+    });
+    await rm(root, { recursive: true, force: true });
+  }
+  {
+    // 负向：module.json5 不引用资源时，不得因资源缺失误判残缺（避免误触发重建）
+    const root = await mkdtemp(path.join(os.tmpdir(), 'foa-skel2-'));
+    const builtin = renderBuiltinTemplates('26.0.0', 'com.example.demo');
+    for (const [rel, content] of Object.entries(builtin)) {
+      const full = path.join(root, rel);
+      await ensureDir(path.dirname(full));
+      await writeFile(full, content);
+    }
+    await writeFile(path.join(root, 'entry/src/main/module.json5'), '{\n  "module": { "name": "entry", "type": "entry" }\n}\n');
+    await writeFile(path.join(root, 'AppScope/app.json5'), '{\n  "app": { "bundleName": "com.example.demo" }\n}\n');
+    await rm(path.join(root, 'entry/src/main/resources/base/element/string.json'));
+    await rm(path.join(root, 'AppScope/resources/base/media/app_icon.png'));
+    const r = await inspectOhosSkeleton(root);
+    cases.push({
+      id: 'P60',
+      name: 'P-231 负向：module.json5/app.json5 不引用资源时，资源缺失不算骨架残缺',
+      pass: r.ok === true,
+      got: `ok=${r.ok} missing=${JSON.stringify(r.missing)}`,
     });
     await rm(root, { recursive: true, force: true });
   }

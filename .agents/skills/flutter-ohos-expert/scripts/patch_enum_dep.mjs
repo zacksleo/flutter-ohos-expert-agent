@@ -21,9 +21,15 @@
  *   3. 在 fork 内做三类文本插入，再写 `pubspec_overrides.yaml` 的 path 覆盖。
  *
  * 三类插入（语义：ohos 与 android 同支，Android 系 Material/Cupertino 表现）：
+ *   D `x == TargetPlatform.android ||`（布尔比较）   → 前置 `x == TargetPlatform.ohos ||`
+ *     （**不是**在 `TargetPlatform.android` 前插 `TargetPlatform.ohos ||`：那会写出
+ *      `x == TargetPlatform.ohos || TargetPlatform.android`，把枚举当成 bool，编译期直接红。
+ *      smooth_app 实测 lib/helpers/camera_helper.dart:47 就是这么炸的）
  *   A `    case TargetPlatform.android:`            → 前置一行 `case TargetPlatform.ohos:`
  *     （Dart 的空 case 会贯穿，等价于把 ohos 并进 android 分支）
- *   B `TargetPlatform.android ||`（或模式）          → 前置 `TargetPlatform.ohos ||`
+ *   B `TargetPlatform.android ||`（或模式，仅模式/switch 语境）→ 前置 `TargetPlatform.ohos ||`
+ *     该规则只看得到 `TargetPlatform.android` 这一个锚点、看不到左侧被比较的表达式，
+ *     所以紧邻前文是 `==` / `!=` 时必须让给 D，不许自己插。
  *   C `TargetPlatform.android => expr,`（switch 表达式）→ 复制成 ohos/android 两行
  *
  * 不变量（自检锁定）：
@@ -44,7 +50,10 @@ import { tmpdir } from 'node:os';
 import { existsSync } from 'node:fs';
 import {
   emit, main, parseArgs, readJson, readText, recordProvenance, writeJson, isFile, isCliEntry, sha1,
+  run, resolveFlutter,
 } from './shared/utils.mjs';
+// 只借一个纯函数：判断版本约束是否放行某个版本。重复实现会让两边的语义漂移。
+import { constraintAdmits } from './patch_ohos.mjs';
 
 const SCHEMA = 'flutter-ohos-expert/patch-enum-dep@1';
 const STATE_DIR = '.flutter-ohos';
@@ -83,6 +92,16 @@ export const ENUM_BLOCKERS = [
     brokenFrom: '1.0.0',
     evidence: 'material_ui 的传递依赖；flutter build bundle → 19 处残留报错（cupertino_ui 1.1.7 实测）',
   },
+  {
+    name: 'extended_text_field',
+    // 17.0.0 起迁移到 Flutter 3.44，仍有两处对 TargetPlatform 的穷尽 switch
+    // （lib/src/extended/widgets/text_field.dart、lib/src/official/rendering/editable.dart）。
+    // OHOS 引擎在枚举里加了 ohos → kernel_snapshot 报 not exhaustively matched。
+    // 16.x 另有 Flutter 3.44 已移除 API 的问题，需先把版本前移到 >=17（见 patch_ohos TOOLCHAIN_DEP_BUMPS）。
+    brokenFrom: '17.0.0',
+    evidence: 'l2_v2ex：flutter build hap（extended_text_field 17.0.0 / Flutter 3.50.0+ohos-1.3.2）→ '
+      + 'text_field.dart:215/356、editable.dart:1789 TargetPlatform 穷尽 switch；fork 出 ohos 分支后 S4 通过',
+  },
 ];
 
 // ─────────────────────────────────────────────────────────────
@@ -120,17 +139,55 @@ function prevLineOf(text, offset) {
 const CASE_RE = /^([ \t]*)case TargetPlatform\.android:/gm;
 const OR_RE = /TargetPlatform\.android([ \t]*\|\|)/g;
 const EXPR_RE = /^([ \t]*)TargetPlatform\.android([ \t]*=>[ \t]*)(.+),(?=[ \t]*$)/gm;
+/** 布尔比较的左操作数：只认标识符链（`defaultTargetPlatform` / `p.platform` / `f()`）。 */
+const CMP_LHS = '([A-Za-z_$][\\w$]*(?:\\([^()]*\\))?(?:\\.[A-Za-z_$][\\w$]*(?:\\([^()]*\\))?)*)';
+/** D-修复：已经被旧版算子写坏的形态 `x == TargetPlatform.ohos || TargetPlatform.android`。 */
+const CMP_BROKEN_RE = new RegExp(`${CMP_LHS}[ \\t]*==[ \\t]*TargetPlatform\\.ohos[ \\t]*\\|\\|[ \\t]*TargetPlatform\\.android`, 'g');
+/** D-正常：`x == TargetPlatform.android ||`，在整条比较式前插入 ohos 比较。 */
+const CMP_RE = new RegExp(`${CMP_LHS}[ \\t]*==[ \\t]*TargetPlatform\\.android([ \\t]*\\|\\|)`, 'g');
 
 /**
- * 对一份 Dart 源码做三类插入。纯函数、幂等。
- * 返回 { text, counts: { case, or, expr } }。
+ * 对一份 Dart 源码做四类插入。纯函数、幂等。
+ * 返回 { text, counts: { comparisonRepaired, comparisonInserted, case, or, expr, orSkippedComparison } }。
+ *
+ * 顺序不可换：D 必须最先跑。旧版算子把 `x == TargetPlatform.android ||` 改成了
+ * `x == TargetPlatform.ohos || TargetPlatform.android`（枚举当 bool），D 的"修复"分支
+ * 负责把历史坏形态改回 `x == TargetPlatform.ohos || x == TargetPlatform.android`；
+ * 若 D 在 B 之后跑，B 会先把坏形态再加工一遍，越修越乱。
  */
 export function patchTargetPlatformSwitches(text) {
   const src = String(text ?? '');
-  const counts = { caseInserted: 0, orInserted: 0, exprDuplicated: 0 };
+  const counts = { comparisonRepaired: 0, comparisonInserted: 0, caseInserted: 0, orInserted: 0,
+    exprDuplicated: 0, orSkippedComparison: 0 };
+
+  // D-修复：`x == TargetPlatform.ohos || TargetPlatform.android` → `x == TargetPlatform.ohos || x == TargetPlatform.android`
+  // 这是旧版 B 规则写出来的非法形态；修复后与 D-正常 的输出逐字节一致，故第二次跑不再命中。
+  let out = src.replace(CMP_BROKEN_RE, (m, lhs) => {
+    counts.comparisonRepaired += 1;
+    return `${lhs} == TargetPlatform.ohos || ${lhs} == TargetPlatform.android`;
+  });
+
+  // D-正常：在整条比较式前插入 ohos 比较（幂等：紧邻前文已是同一 lhs 的 ohos 比较就跳过）
+  {
+    const pieces = [];
+    let pos = 0;
+    for (const m of out.matchAll(CMP_RE)) {
+      const start = m.index;
+      const lhs = m[1];
+      const lookback = out.slice(Math.max(0, start - 96), start);
+      if (new RegExp(`${escapeRe(lhs)}[ \\t]*==[ \\t]*TargetPlatform\\.ohos[ \\t]*\\|\\|[ \\t]*$`).test(lookback)) continue;
+      counts.comparisonInserted += 1;
+      pieces.push(out.slice(pos, start), `${lhs} == TargetPlatform.ohos || ${m[0]}`);
+      pos = start + m[0].length;
+    }
+    if (pieces.length) {
+      pieces.push(out.slice(pos));
+      out = pieces.join('');
+    }
+  }
 
   // A：case 标签前置（幂等：上一行已经是 ohos 就跳过）
-  let out = src.replace(CASE_RE, (m, indent, offset, whole) => {
+  out = out.replace(CASE_RE, (m, indent, offset, whole) => {
     if (prevLineOf(whole, offset) === 'case TargetPlatform.ohos:') return m;
     counts.caseInserted += 1;
     return `${indent}case TargetPlatform.ohos:\n${indent}case TargetPlatform.android:`;
@@ -143,19 +200,49 @@ export function patchTargetPlatformSwitches(text) {
     return `${indent}TargetPlatform.ohos${sep}${rhs},\n${indent}TargetPlatform.android${sep}${rhs},`;
   });
 
-  // B：或模式插入（幂等：紧邻前文已是 `TargetPlatform.ohos ||` 就跳过）
+  // B：或模式插入（仅 switch case 的模式语境）。
+  // ★ 紧邻前文是 `==` / `!=` 的一律让给 D：锚点只有 `TargetPlatform.android`，
+  //   在这里插会写出 `x == TargetPlatform.ohos || TargetPlatform.android` 这种把枚举当 bool 的表达式
+  //   （smooth_app lib/helpers/camera_helper.dart:47 实测 kernel 编译直接红）。
+  //   `!=` 语义上已经对 ohos 成立（ohos != android），跳过即正确。
   const pieces = [];
   let pos = 0;
   for (const m of out.matchAll(OR_RE)) {
     const start = m.index;
     const lookback = out.slice(Math.max(0, start - 64), start);
     if (/TargetPlatform\.ohos[ \t]*\|\|[ \t]*$/.test(lookback)) continue;
+    if (/[=!][=][ \t]*$/.test(lookback)) { counts.orSkippedComparison += 1; continue; }
     counts.orInserted += 1;
     pieces.push(out.slice(pos, start), `TargetPlatform.ohos || TargetPlatform.android${m[1]}`);
     pos = start + m[0].length;
   }
   pieces.push(out.slice(pos));
   return { text: pieces.join(''), counts };
+}
+
+/** 正则转义：lhs 来自源码，可能含 `.`（`p.platform`）。 */
+function escapeRe(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** 新增计数器的空值。所有落盘判断必须走 totalOf()，漏掉新键会让"纯修复"被当成 0 插入而跳过写盘。 */
+export function emptyCounts() {
+  return { comparisonRepaired: 0, comparisonInserted: 0, caseInserted: 0, orInserted: 0,
+    exprDuplicated: 0, orSkippedComparison: 0 };
+}
+
+/** 一次 patch 里"文本真的会变"的次数（跳过计数不算）。 */
+export function totalOf(c) {
+  const x = c ?? {};
+  return (x.caseInserted ?? 0) + (x.orInserted ?? 0) + (x.exprDuplicated ?? 0)
+    + (x.comparisonInserted ?? 0) + (x.comparisonRepaired ?? 0);
+}
+
+/** 把一次子统计累加进总统计（保留所有键，键集与 emptyCounts 一致）。 */
+export function addCounts(acc, c) {
+  const out = { ...emptyCounts(), ...acc };
+  for (const k of Object.keys(emptyCounts())) out[k] = (out[k] ?? 0) + ((c ?? {})[k] ?? 0);
+  return out;
 }
 
 /** 渲染一条 path 覆盖（两行，固定缩进；路径统一 posix 分隔符）。 */
@@ -407,7 +494,7 @@ export function applyVersionOverride(text, name, version) {
 /** 逐文件统计将要插入的数量（dry-run 用，不落盘）。 */
 export async function planPatch(forkLibDir) {
   const files = [];
-  const counts = { caseInserted: 0, orInserted: 0, exprDuplicated: 0 };
+  let counts = emptyCounts();
   async function walkDir(dir) {
     const entries = await readdir(dir, { withFileTypes: true });
     for (const e of entries) {
@@ -417,11 +504,9 @@ export async function planPatch(forkLibDir) {
         const text = await readFile(p, 'utf8');
         if (!text.includes('TargetPlatform')) continue;
         const { counts: c } = patchTargetPlatformSwitches(text);
-        const n = c.caseInserted + c.orInserted + c.exprDuplicated;
+        const n = totalOf(c);
         if (n > 0) { files.push({ file: path.relative(forkLibDir, p), insertions: n }); }
-        counts.caseInserted += c.caseInserted;
-        counts.orInserted += c.orInserted;
-        counts.exprDuplicated += c.exprDuplicated;
+        counts = addCounts(counts, c);
       }
     }
   }
@@ -432,6 +517,74 @@ export async function planPatch(forkLibDir) {
 // ─────────────────────────────────────────────────────────────
 // 二、落盘
 // ─────────────────────────────────────────────────────────────
+
+/**
+ * 找出"pubspec 约束已经放行新版本、但 .dart_tool 还停在旧版本"的包。
+ *
+ * ★ 为什么要这一步（P-232，l2_v2ex 实测）：
+ *   `_apply` 判定是否 fork 靠 package_config.json 里的**解析后版本**，而它是上一次
+ *   pub get 的快照。patch 阶段把 `extended_text_field` 从 ^16.0.2 前移到 ^17.0.0 后，
+ *   package_config 仍指向 16.0.2 → 本算子判定"低于 brokenFrom(17.0.0)，不是受害者"→ 不复刻，
+ *   然后构建 S4 报 `TargetPlatform.ohos` 穷尽 switch，白跑一轮。
+ *   所以版本闸门必须承认"约束放行 → 即将解析到新版本"，先补一次 pub get 再判。
+ *
+ * 纯函数：只读文本，不碰文件系统，便于负向单测。
+ */
+export function findStaleWatched({ pubspecText, registry = ENUM_BLOCKERS, packages = [] }) {
+  const out = [];
+  for (const entry of registry) {
+    const resolved = packages.find((p) => p.name === entry.name);
+    if (!resolved || !resolved.version) continue;
+    if (compareVersions(resolved.version, entry.brokenFrom) >= 0) continue; // 已经够新
+    const re = new RegExp(`^[ \\t]{1,8}${entry.name}\\s*:\\s*(.+)$`, 'm');
+    const raw = String(pubspecText ?? '').match(re)?.[1]?.trim().replace(/#.*$/, '').trim();
+    if (!raw || raw.startsWith('git:') || raw.startsWith('path:')) continue;
+    const admits = constraintAdmits(raw, entry.brokenFrom);
+    if (admits === true) out.push({ name: entry.name, constraint: raw, resolved: resolved.version, brokenFrom: entry.brokenFrom });
+  }
+  return out;
+}
+
+/**
+ * 解析落后时补一次 `pub get`（只在 --apply 时调用；plan 模式必须只读）。
+ * 失败不抛：记录 code 后按旧快照继续，由构建阶段给出真正的首错。
+ */
+async function resolveStaleOnce({ projectDir, registry }) {
+  const pubspecPath = path.join(projectDir, 'pubspec.yaml');
+  const pubspecText = existsSync(pubspecPath) ? await readText(pubspecPath) : '';
+  let before;
+  try {
+    before = await readPackageConfig(projectDir);
+  } catch (err) {
+    // 全新工程（没跑过 pub get）也走补解析这条路：读不到快照时，
+    // 只要 pubspec 在，就先解析一次再判，而不是把"没有 package_config"当成终止条件。
+    if (!existsSync(pubspecPath)) throw err;
+    before = [];
+  }
+  const stale = findStaleWatched({ pubspecText, registry, packages: before });
+  if (!stale.length && before.length) return { ran: false, stale, before: null, after: before };
+  if (!stale.length && !before.length) return { ran: false, stale, before: null, after: before, missingConfig: true };
+  const flutter = await resolveFlutter({ cwd: projectDir });
+  const bin = flutter?.path ?? 'flutter';
+  const started = Date.now();
+  const res = await run(bin, ['pub', 'get'], { cwd: projectDir, timeoutMs: 240_000 });
+  const after = await readPackageConfig(projectDir);
+  const detail = (stale.length ? stale : [{ name: '(package_config)', resolved: '缺失', constraint: '—' }]).map((x) => {
+    const now = after.find((p) => p.name === x.name)?.version ?? '?';
+    return `${x.name} ${x.resolved} → ${now}（约束 ${x.constraint}）`;
+  }).join('；');
+  return {
+    ran: true,
+    code: res.code,
+    timedOut: Boolean(res.timedOut),
+    durationMs: Date.now() - started,
+    command: `${bin} pub get`,
+    stale,
+    before,
+    after,
+    detail,
+  };
+}
 
 async function readPackageConfig(projectDir) {
   const p = path.join(projectDir, '.dart_tool', 'package_config.json');
@@ -480,7 +633,7 @@ async function applyToPackage({ projectDir, pkg, includeList }) {
   }
 
   let changed = [];
-  let counts = { caseInserted: 0, orInserted: 0, exprDuplicated: 0 };
+  let counts = emptyCounts();
   const visit = async (dir) => {
     const entries = await readdir(dir, { withFileTypes: true });
     for (const e of entries) {
@@ -490,16 +643,11 @@ async function applyToPackage({ projectDir, pkg, includeList }) {
         const text = await readFile(p, 'utf8');
         if (!text.includes('TargetPlatform')) continue;
         const { text: next, counts: c } = patchTargetPlatformSwitches(text);
-        const n = c.caseInserted + c.orInserted + c.exprDuplicated;
-        if (n > 0) {
+        if (totalOf(c) > 0) {
           await writeFile(p, next, 'utf8');
           changed.push(path.relative(forkDir, p));
         }
-        counts = {
-          caseInserted: counts.caseInserted + c.caseInserted,
-          orInserted: counts.orInserted + c.orInserted,
-          exprDuplicated: counts.exprDuplicated + c.exprDuplicated,
-        };
+        counts = addCounts(counts, c);
       }
     }
   };
@@ -531,14 +679,14 @@ async function applyToPackage({ projectDir, pkg, includeList }) {
  */
 export async function planProjectLib(projectDir) {
   const libDir = path.join(projectDir, 'lib');
-  if (!existsSync(libDir)) return { files: [], counts: { caseInserted: 0, orInserted: 0, exprDuplicated: 0 }, missingLib: true };
+  if (!existsSync(libDir)) return { files: [], counts: emptyCounts(), missingLib: true };
   return planPatch(libDir);
 }
 
 export async function applyProjectLib(projectDir) {
   const libDir = path.join(projectDir, 'lib');
   const filesChanged = [];
-  let counts = { caseInserted: 0, orInserted: 0, exprDuplicated: 0 };
+  let counts = emptyCounts();
   const visit = async (dir) => {
     const entries = await readdir(dir, { withFileTypes: true });
     for (const e of entries) {
@@ -548,16 +696,11 @@ export async function applyProjectLib(projectDir) {
         const text = await readFile(p, 'utf8');
         if (!text.includes('TargetPlatform')) continue;
         const { text: next, counts: c } = patchTargetPlatformSwitches(text);
-        const n = c.caseInserted + c.orInserted + c.exprDuplicated;
-        if (n > 0) {
+        if (totalOf(c) > 0) {
           await writeFile(p, next, 'utf8');
           filesChanged.push(path.relative(projectDir, p));
         }
-        counts = {
-          caseInserted: counts.caseInserted + c.caseInserted,
-          orInserted: counts.orInserted + c.orInserted,
-          exprDuplicated: counts.exprDuplicated + c.exprDuplicated,
-        };
+        counts = addCounts(counts, c);
       }
     }
   };
@@ -580,13 +723,15 @@ export async function applyProjectLib(projectDir) {
   return { counts, filesChanged, marker: filesChanged.length ? markerPath : null };
 }
 
-export async function runApply({ projectDir, include = [], projectLib = false }) {
-  const packages = await readPackageConfig(projectDir);
+export async function runApply({ projectDir, include = [], projectLib = false, resolve = true }) {
   const registry = [...ENUM_BLOCKERS];
   for (const spec of include) {
     const [name, version] = String(spec).split('@');
     if (name && version) registry.push({ name, brokenFrom: version, evidence: '--include 显式登记（调用方负责给证据）' });
   }
+  // ★ P-232：版本闸门要用"解析后"的版本；pubspec 已前移但解析快照没跟上时必须先 pub get。
+  const resolution = resolve ? await resolveStaleOnce({ projectDir, registry }) : null;
+  const packages = resolution?.after ?? await readPackageConfig(projectDir);
   const targets = packages.filter((p) => isEnumBlocked(p.name, p.version, registry));
 
   const overridesPath = path.join(projectDir, OVERRIDES_FILE);
@@ -615,7 +760,16 @@ export async function runApply({ projectDir, include = [], projectLib = false })
     ]);
   }
   const project = projectLib ? await applyProjectLib(projectDir) : null;
-  return { applied, overridesPath, targets, project, overridesMerged: merged.added };
+  const resolutionReport = resolution && resolution.ran
+    ? {
+      ran: true, code: resolution.code, timedOut: resolution.timedOut, durationMs: resolution.durationMs,
+      command: resolution.command,
+      detail: resolution.detail,
+      before: resolution.before.map((x) => `${x.name}@${x.version}`),
+      after: resolution.after.map((x) => `${x.name}@${x.version}`),
+    }
+    : { ran: false, watched: packages.filter((p) => registry.some((e) => e.name === p.name)).map((p) => `${p.name}@${p.version}`) };
+  return { applied, overridesPath, targets, project, overridesMerged: merged.added, resolution: resolutionReport };
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -638,6 +792,45 @@ export async function runSelfTest() {
   const r2b = patchTargetPlatformSwitches(r2.text);
   check('幂等（负向）：或模式第二次跑不得再插一遍', r2b.counts.orInserted === 0 && r2b.text === r2.text, JSON.stringify(r2b.counts));
 
+  // ── P-236（smooth_app 实测）：布尔比较里的 `== TargetPlatform.android ||` ──
+  // 旧版 B 规则在枚举前插 `TargetPlatform.ohos ||`，写出 `x == TargetPlatform.ohos || TargetPlatform.android`，
+  // 把枚举当 bool 用，kernel 编译必红。锚点看不到左侧被比较的表达式，只能让 D 处理整条比较式。
+  const cmpSrc = '  static bool get isSupported =>\n'
+    + '      defaultTargetPlatform == TargetPlatform.android ||\n'
+    + '      defaultTargetPlatform == TargetPlatform.iOS;\n';
+  const rc = patchTargetPlatformSwitches(cmpSrc);
+  const cmpWant = '      defaultTargetPlatform == TargetPlatform.ohos || defaultTargetPlatform == TargetPlatform.android ||\n';
+  check('布尔比较：整条比较式前插 ohos，不得把枚举当 bool', rc.counts.comparisonInserted === 1
+    && rc.text.includes(cmpWant)
+    && !/==[ \t]*TargetPlatform\.ohos[ \t]*\|\|[ \t]*TargetPlatform\.android\b/.test(rc.text),
+  rc.text.replace(/\n/g, '\\n'));
+  check('负向：布尔比较语境下或模式一条都不许插（orInserted 必须 0）',
+    rc.counts.orInserted === 0 && rc.counts.orSkippedComparison === 1, JSON.stringify(rc.counts));
+  const rcb = patchTargetPlatformSwitches(rc.text);
+  check('幂等（负向）：布尔比较第二次跑 0 插入且逐字节不变',
+    rcb.counts.comparisonInserted === 0 && rcb.counts.comparisonRepaired === 0 && rcb.text === rc.text,
+    JSON.stringify(rcb.counts));
+
+  const brokenSrc = 'x == TargetPlatform.ohos || TargetPlatform.android ||\ny;\n';
+  const rfix = patchTargetPlatformSwitches(brokenSrc);
+  check('历史坏形态自愈：`x == ohos || android` 必须补成两条完整比较',
+    rfix.counts.comparisonRepaired === 1 && rfix.text.startsWith('x == TargetPlatform.ohos || x == TargetPlatform.android ||'),
+    rfix.text.replace(/\n/g, '\\n'));
+  check('负向：`!= TargetPlatform.android` 不动（ohos 本来就不等于 android，跳过即语义正确）',
+    patchTargetPlatformSwitches('b = x != TargetPlatform.android || y;\n').text === 'b = x != TargetPlatform.android || y;\n',
+    'ne-invariant');
+
+  const orPatternSrc = '    TargetPlatform.android => 1,\n    TargetPlatform.fuchsia => 2,\n';
+  check('负向：`=>` 分支归 C，不许被 D 的或模式误抓',
+    patchTargetPlatformSwitches(orPatternSrc).counts.comparisonInserted === 0, 'expr-not-comparison');
+
+  const cmpCallSrc = 'const ok = MediaQuery.of(c).platform == TargetPlatform.android ||\n    fallback;\n';
+  const rcall = patchTargetPlatformSwitches(cmpCallSrc);
+  check('左操作数是调用链 `MediaQuery.of(c).platform` 时也要整条前插',
+    rcall.counts.comparisonInserted === 1
+    && rcall.text.includes('MediaQuery.of(c).platform == TargetPlatform.ohos || MediaQuery.of(c).platform == TargetPlatform.android ||'),
+    rcall.text.replace(/\n/g, '\\n'));
+
   const exprSrc = 'return switch (p) {\n  TargetPlatform.iOS => 1,\n  TargetPlatform.android => 0,\n};\n';
   const r3 = patchTargetPlatformSwitches(exprSrc);
   check('switch 表达式：复制 android 分支为 ohos+android 两行', r3.counts.exprDuplicated === 1
@@ -655,6 +848,30 @@ export async function runSelfTest() {
   check('版本闸门：1.11.0/1.11.1 判受害', isEnumBlocked('material_ui', '1.11.0') && isEnumBlocked('material_ui', '1.11.1'), 'material_ui@1.11.1');
   check('版本闸门（负向）：未登记包不判受害', isEnumBlocked('flutter_riverpod', '3.5.0') === false, 'flutter_riverpod@3.5.0');
   check('版本比较：1.9.0 < 1.11.0（字符串比较会判反）', compareVersions('1.9.0', '1.11.0') === -1, '1.9.0 vs 1.11.0');
+
+  // ── P-232：constraint 已前移、解析仍落后 → 必须先 pub get 再判受害者 ──
+  {
+    const pubspec = 'name: demo\ndependencies:\n    extended_text_field: ^17.0.0\n';
+    const stale = findStaleWatched({
+      pubspecText: pubspec,
+      packages: [{ name: 'extended_text_field', version: '16.0.2' }],
+    });
+    const freshAdmits = findStaleWatched({
+      pubspecText: 'name: demo\ndependencies:\n  extended_text_field: ^16.0.2\n',
+      packages: [{ name: 'extended_text_field', version: '16.0.2' }],
+    });
+    const alreadyNew = findStaleWatched({
+      pubspecText: pubspec,
+      packages: [{ name: 'extended_text_field', version: '17.0.0' }],
+    });
+    check('P-232：约束 ^17.0.0 但解析停在 16.0.2 → 判解析落后（需 pub get）',
+      stale.length === 1 && stale[0].name === 'extended_text_field' && stale[0].resolved === '16.0.2',
+      JSON.stringify(stale));
+    check('P-232 负向：约束 ^16.0.2 不放行 17.0.0 → 不算落后',
+      freshAdmits.length === 0, JSON.stringify(freshAdmits));
+    check('P-232 负向：解析已是 17.0.0 → 不算落后',
+      alreadyNew.length === 0, JSON.stringify(alreadyNew));
+  }
 
   const empty = applyPathOverride('', 'material_ui', '.flutter-ohos/forks/material_ui');
   check('overrides：空文件新建顶层段', empty.action === 'inserted' && /^dependency_overrides:\n {2}material_ui:\n {4}path: \.flutter-ohos\/forks\/material_ui\n$/.test(empty.text), empty.text.replace(/\n/g, '\\n'));
@@ -803,6 +1020,38 @@ export async function runSelfTest() {
     }
   }
 
+  // ── P-236：工程 lib/ 里的历史坏形态必须自愈 ──
+  //   旧版算子把 `x == TargetPlatform.android ||` 写成 `x == TargetPlatform.ohos || TargetPlatform.android`
+  //   （枚举当 bool）。修复后这次改动只体现在 comparisonRepaired 上，若落盘判断仍只加
+  //   case/or/expr 三个计数器，这里会静默跳过 —— smooth_app 实测就是"改了算子但文件没变、build 照红"。
+  {
+    const root = await mkdtemp(path.join(tmpdir(), 'enum-heal-'));
+    try {
+      await mkdir(path.join(root, 'lib'), { recursive: true });
+      const target = path.join(root, 'lib', 'camera_helper.dart');
+      const broken = '  static bool get isSupported =>\n'
+        + '      defaultTargetPlatform == TargetPlatform.ohos || TargetPlatform.android ||\n'
+        + '      defaultTargetPlatform == TargetPlatform.iOS;\n';
+      await writeFile(target, broken, 'utf8');
+      const healed = await applyProjectLib(root);
+      const after = await readFile(target, 'utf8');
+      check('P-236 工程 lib/ 自愈：纯 comparisonRepaired 的改动也必须落盘',
+        healed.filesChanged.length === 1
+        && after.includes('defaultTargetPlatform == TargetPlatform.ohos || defaultTargetPlatform == TargetPlatform.android ||')
+        && !/TargetPlatform\.ohos[ \t]*\|\|[ \t]*TargetPlatform\.android\b/.test(after),
+        `${JSON.stringify(healed.counts)} changed=${healed.filesChanged.length}`);
+      const again = await applyProjectLib(root);
+      const afterAgain = await readFile(target, 'utf8');
+      check('P-236 负向：自愈后再跑 0 改动、逐字节不变',
+        again.filesChanged.length === 0 && afterAgain === after, JSON.stringify(again.counts));
+      check('totalOf 把修复计入"文本会变"（负向：跳过计数不得计入）',
+        totalOf({ comparisonRepaired: 1 }) === 1 && totalOf({ orSkippedComparison: 9 }) === 0,
+        `repair=${totalOf({ comparisonRepaired: 1 })} skip=${totalOf({ orSkippedComparison: 9 })}`);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }
+
   // ── runApply 全链（临时目录）：fork + overrides + provenance 落点 ──
   {
     const root = await mkdtemp(path.join(tmpdir(), 'enum-apply-'));
@@ -857,12 +1106,16 @@ async function runCli(args) {
   const projectLib = Boolean(args['include-project']);
 
   if (args.apply) {
-    const { applied, overridesPath, project, overridesMerged } = await runApply({ projectDir, include, projectLib });
-    const lines = applied.map((a) => `${a.name}@${a.version} → ${a.fork}（插入 ${a.insertions.caseInserted} case / ${a.insertions.orInserted} or / ${a.insertions.exprDuplicated} expr，改 ${a.filesChanged} 文件）`);
+    const { applied, overridesPath, project, overridesMerged, resolution } = await runApply({ projectDir, include, projectLib });
+    const lines = [];
+    if (resolution?.ran) {
+      lines.push(`依赖解析：${resolution.command}（${resolution.durationMs}ms，exit=${resolution.code}）→ ${resolution.detail}`);
+    }
+    lines.push(...applied.map((a) => `${a.name}@${a.version} → ${a.fork}（插入 ${a.insertions.caseInserted} case / ${a.insertions.orInserted} or / ${a.insertions.exprDuplicated} expr，改 ${a.filesChanged} 文件）`));
     if (overridesMerged.length) {
       lines.push(`overrides 合并：从 pubspec.yaml 抄入 ${overridesMerged.join(', ')}（pubspec_overrides.yaml 会整体替换 dependency_overrides，漏抄即丢约束）`);
     }
-    if (project && project.filesChanged.length) lines.push(`工程 lib/：改 ${project.filesChanged.length} 文件，插入 ${project.counts.caseInserted} case / ${project.counts.orInserted} or / ${project.counts.exprDuplicated} expr`);
+    if (project && project.filesChanged.length) lines.push(`工程 lib/：改 ${project.filesChanged.length} 文件，插入 ${project.counts.caseInserted} case / ${project.counts.orInserted} or / ${project.counts.exprDuplicated} expr / ${project.counts.comparisonInserted ?? 0} cmp / 修复 ${project.counts.comparisonRepaired ?? 0} cmp`);
     return {
       schema: SCHEMA,
       ok: true,
@@ -872,6 +1125,7 @@ async function runCli(args) {
       applied,
       overridesMerged,
       projectLib: project,
+      resolution,
       evidence: lines.length
         ? lines.join('\n')
         : '未发现登记表中的枚举受害者（material_ui/cupertino_ui 未解析或版本低于 brokenFrom），工程 lib/ 也没有 TargetPlatform 穷尽 switch',
@@ -888,11 +1142,20 @@ async function runCli(args) {
   const plan = [];
   for (const pkg of packages.filter((p) => isEnumBlocked(p.name, p.version, registry))) {
     const libDir = path.join(pkg.rootDir, 'lib');
-    const detail = existsSync(libDir) ? await planPatch(libDir) : { files: [], counts: { caseInserted: 0, orInserted: 0, exprDuplicated: 0 }, missingLib: true };
+    const detail = existsSync(libDir) ? await planPatch(libDir) : { files: [], counts: emptyCounts(), missingLib: true };
     plan.push({ name: pkg.name, version: pkg.version, source: pkg.rootDir, ...detail });
   }
   const projectPlan = projectLib ? await planProjectLib(projectDir) : null;
   const lines = plan.map((p) => `${p.name}@${p.version}: ${p.files.length} 文件待补`);
+  // ★ plan 模式只读：只报告"解析落后"，不替用户跑 pub get
+  const staleWatched = findStaleWatched({
+    pubspecText: existsSync(path.join(projectDir, 'pubspec.yaml')) ? await readText(path.join(projectDir, 'pubspec.yaml')) : '',
+    registry,
+    packages,
+  });
+  if (staleWatched.length) {
+    lines.push(`解析落后（需先 flutter pub get，--apply 会自动补）：${staleWatched.map((x) => `${x.name} ${x.resolved} 但约束 ${x.constraint} 放行 ${x.brokenFrom}`).join('；')}`);
+  }
   if (projectPlan && projectPlan.files.length) lines.push(`工程 lib/：${projectPlan.files.length} 文件待补（${projectPlan.files.map((f) => f.file).join('、')}）`);
   return {
     schema: SCHEMA,
@@ -901,6 +1164,7 @@ async function runCli(args) {
     projectDir,
     packageCount: packages.length,
     watched: packages.filter((x) => ENUM_BLOCKERS.some((e) => e.name === x.name)).map((x) => `${x.name}@${x.version}`),
+    staleWatched,
     plan,
     projectLib: projectPlan,
     evidence: lines.length ? lines.join('\n') : '无登记受害者',

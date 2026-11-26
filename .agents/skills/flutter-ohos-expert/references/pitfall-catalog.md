@@ -5287,5 +5287,355 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   每个 feature 的 `goHome` 之前、以及 `runExternalProbe` 入口，先发
   `aa start -a EntryAbility -b <bundle>` 再 `sleep 1200ms`。
   实测置顶不会重置底部 tab 选择状态，所以可以每个 feature 都做一次。
+  **置顶必须验证真的生效**：`aa start` 返回 0 只说明命令被接受，桌面若同时有窗口动画
+  或被系统弹窗压住，窗口仍在条带状态。`raiseApp()` 置顶后重新 `dumpLayout`，
+  用 `occlusionVerdict()` 比较"被测窗口高度 / 其他应用窗口最大高度"，低于 0.5 就再发一次，
+  最多 3 次。参照系只取**非桌面应用窗口**（排除 `com.ohos.sceneboard` 与空 bundleName），
+  否则桌面根节点 1920px 会把正常窗口 1286px 判成遮挡。
+  V7 白屏检查同样先抓树；**没命中被测窗口或被判遮挡就 `aa start` 后重抓，最多 3 轮**，
+  只对"量具没在最前面"重试，XComponent 缺失仍按白屏判红。三次置顶后仍被压住
+  （典型是系统模态框）只能人工最小化遮挡窗口后复跑，报告里会保留每轮高度判定。
 - **可自动化**：是 —— `verify_device` S30（按 bundle 生成置顶 argv、支持自定义 ability、
-  空 bundle 返回 `null` 不发命令）。
+  空 bundle 返回 `null` 不发命令）、S32（条带 59/1622 判遮挡、正常 1286/1622 放行、
+  只有自己一个窗口时不误判、窗口不在树里判遮挡）、S33（V7 只在未命中/遮挡且未到
+  第 3 轮时重抓；可见树与末轮不重试，防止白等与无限重抓）。
+
+### P-226 【真机】适配包的主包只是**传递依赖**：只按 pubspec 行判"主包在不在"，会把 legacy 适配包当孤儿注入 → 求解失败
+
+- **现象**：`l2_wonderous` 首次流水线在 S1（`flutter pub get`）失败，
+  `version solving failed` 的原文只点名 `connectivity_plus_ohos 0.0.3`：
+  它要求 `environment.sdk >=2.19.6 <3.0.0`（Dart 3.14 直接拒绝），
+  接口又是 `connectivity_plus_platform_interface ^1.2.4`，与主包 6.x/7.x 的 `^2.x` 不相交。
+- **复现条件**：工程 `pubspec.yaml` 里**没有** `connectivity_plus` 行，但
+  `internet_connection_checker 3.0.1` 以 `connectivity_plus ^6.1.1` 把它带进解析图；
+  triage 把 `connectivity_plus` 判成 T0 并给出 `patch-main-pubspec: connectivity_plus_ohos 0.0.3`。
+- **根因**：`applyAdapterSelection()` 的 `hasMain()` 只用正则查 pubspec 文本行。
+  主包是传递依赖时这里判"主包不在工程里"，于是走"孤儿适配包保留"分支（P-199 / P40 的既有约束），
+  适配包被留下/注入，把首错伪装成"上游不可解"。
+- **判别**：`flutter pub get` 失败文本里出现 `*_ohos` 适配包名，而 `pubspec.yaml` 里没有对应主包行；
+  `triages.json` 中该主包 `type=T0` 且 `actions[].dependency` 是 `*_ohos`。
+- **修法**：适配规则加 `mainMayBeTransitive: true`，`hasMain()` 同时查
+  **已解析包集合**（`triage.packages[].package`）；`collectT0PubspecDeps()` 直接跳过
+  legacy-sdk 适配包（不注入再删），跳过动作写进 `versionWarnings`
+  （静默跳过与"忘了注入"下游无法区分）。
+- **实测**：修复后同一命令 `--only patch,adapters,enum-dep,arkts-api,adapter-pin,platform-gate,platform-os-alias,desktop-window,build`
+  退出码 0，build 8/8 pass、`gateOpen=true`、`signedArtifacts=1`，注入清单里不再有 `connectivity_plus_ohos`。
+- **可自动化**：是 —— `patch_ohos --self-test` P54（不注入 + 已存在的行在主包为传递依赖时删除）、
+  P55（负向：拿不到已解析包集合时仍按孤儿保留并告警，不许被顺带删）。
+
+### P-227 【真机】`hdc install -r` 保留应用 data：首启 onboarding 断言第二次跑必红
+
+- **现象**：`l2_wonderous` 的 F01/F02 断言"冷启动进入 onboarding 第 1 页 / 点 3 次 Next 进首页"。
+  首次运行 PASS；重装（`hdc install -r`）后再跑，`穿越过去之旅` / `页 3 之 1.` 一条都读不到，
+  F01/F02 直接 FAIL —— 但应用功能没坏，只是 onboarding 已完成并落盘。
+- **复现条件**：同一台设备、同一份 HAP，先完整走一遍 onboarding，再执行
+  `hdc install -r entry-default-signed.hap` 后启动。
+- **根因**：`install -r` 是覆盖安装，只替换程序文件，不删 `/data/app/el2/.../base/<bundle>`；
+  首启态（引导页、未登录）属于**可变的设备状态**，而验收包把它当成了固定前置。
+  功能清单若不能声明"从干净状态开始"，同一份清单两次运行结论不同，就不叫可复现。
+- **判别**：清单含首启类断言，且首跑 PASS / 重跑 FAIL，两次 `dumpLayout` 的页面文本不同；
+  `bm dump -n <bundle>` 能读到该 bundle 的 data 目录已存在。
+- **修法**：`feature-manifest@1` 增加顶层 `clearAppData: true`；
+  `verify_device.mjs` 在冷启动前 `aa force-stop` + `bm clean -n <bundle> -d`，
+  结果记 **V3b**（critical：声明了但清理失败 → 后面的首启结论不可信，必须红）。
+  只认严格布尔 `true`：写成 `"yes"` / `1` 说明作者以为清了实际没清，必须不生效。
+- **实测**：`hdc shell bm clean -n com.gskinner.flutter.wonders -d` →
+  `clean bundle data files successfully.`；随后 `aa start` 的 `dumpLayout` 回到
+  `Wonderous` / `穿越过去之旅` / `页 3 之 1.` / `Next`（窗口 586，32 节点）。
+- **可自动化**：是 —— `verify_device --self-test` S31（严格 true + 有 bundle 才生成
+  `['shell','bm','clean','-n',<bundle>,'-d']`；未声明 / 字符串 / 数字 / 空 bundle 全部 false）。
+
+### P-228 【真机】pubspec 用 4 空格缩进时，固定 2 空格注入依赖会制造 YAML 映射错误
+
+- **现象**：`l2_v2ex` 完成 patch 后，`flutter pub get` 立即失败，`flutter --version` 也抛
+  `Error on line 38, column 12: Mapping values are not allowed here`，指向 `flutter:` 一行；
+  构建 S1 直接红，后续所有阶段都被跳过。
+- **复现条件**：工程 `pubspec.yaml` 的 `dependencies:` 子项用 **4 空格**缩进
+  （`dependencies:\n    flutter:`），且 triage 产出需要注入 T0 ohos 依赖（l2_v2ex 有 6 个）。
+- **根因**：`ensurePubspecDependency()` 固定按 2 空格插入新行，而原有子项是 4 空格。
+  YAML 把 4 空格的 `flutter:` 解析成上一条 `path_provider_ohos: 2.2.1` 标量的嵌套映射，
+  于是报 "Mapping values are not allowed here"。同一函数的存在性正则写成 `^\s{2}<name>`，
+  **也只能匹配恰好 2 空格**，4 空格工程重跑时会重复插入同名依赖。
+- **判别**：`nl -ba pubspec.yaml` 看到注入行是 2 空格、原依赖是 4 空格；
+  `flutter pub get` 报错行号正好是注入块之后的第一个原有子项。
+- **修法**：`patch_ohos.mjs` 新增 `detectBlockChildIndent()`：取段内第一个非空非注释子项的缩进，
+  `dependencies` 与 `dependency_overrides` 都按该缩进插入；存在性检查改 `^\s+<name>\s*:`。
+  不修改原文件其余行，保持用户风格。
+- **实测**：还原 `l2_v2ex` 的 pubspec 后重跑 patch，新依赖以 4 空格插入；
+  `flutter pub get` 通过，S1 不再失败。
+- **可自动化**：是 —— `patch_ohos --self-test` P24b（4 空格工程注入沿用 4 空格且二次调用幂等）、
+  P24c（`dependency_overrides` 同样跟随缩进，负向断言不得写 2 空格）。
+
+### P-229 【真机】`share_plus_ohos 1.0.0` 与 `share_plus <13` 代次不兼容：升主包代价大于收益，移除适配包
+
+- **现象**：`l2_v2ex` 注入 T0 适配包后，构建 S1（`flutter pub get`）直接失败，
+  原文 `Because share_plus >=11.1.0 <13.0.0 depends on share_plus_platform_interface ^6.1.0
+  and every version of share_plus_ohos depends on share_plus_platform_interface ^7.0.0 ... version solving failed`。
+- **复现条件**：工程 `share_plus: ^12.0.1`，triage 判定 `share_plus` 需注入 `share_plus_ohos: 1.0.0`。
+- **根因**：适配包 1.0.0 依赖 `share_plus_platform_interface ^7.0.0`，该接口代次只有
+  `share_plus >=13` 才使用；而 `share_plus 13` 强依赖 `win32 ^6`，会连锁逼升
+  `device_info_plus`（<11 要 `win32 <6`）、`package_info_plus`（<10 要 `win32 <6`）等整族 plus 插件。
+  这不是"升一个包"，是"升一族插件"，代价远超收益。
+- **判别**：`pub get` 报 `share_plus_platform_interface ^6.1.0` 与 `^7.0.0` 无交集；
+  `share_plus_ohos` 的 pubspec 里 `share_plus_platform_interface: ^7.0.0`。
+- **修法**：`patch_ohos.mjs` 新增 `ADAPTER_SELECTION.incompatibleGeneration`：
+  主包约束**不放行** `compatibleMainFrom` 时移除适配包并告警（保留主包原版本），
+  放行则保留适配包。移除前必须确认宿主 Dart 没有直接调用该插件
+  （`l2_v2ex` 用 `grep -rnE` 核实无 `share_plus` 调用），否则应改走人工决策。
+- **实测**：移除 `share_plus_ohos`、保留 `share_plus ^12.0.1` 后 `pub get` 通过；
+  构建推进到 Dart kernel 编译（后续首错是另一个包，与本条无关）。
+- **可自动化**：是 —— `patch_ohos --self-test` P56（主包 ^12 移除、^13 保留、4 空格缩进可读）。
+
+### P-230 【真机】OHOS 版 Flutter 3.50 移除了 `ExtendSelectionByPageIntent`，`extended_text_field 16.x` 必须前移
+
+- **现象**：S4 报
+  `extended_text_field-16.0.2/lib/src/official/widgets/editable_text.dart:4894:31: Error: Type 'ExtendSelectionByPageIntent' not found`，
+  应用代码一行未改。
+- **复现条件**：工程依赖 `extended_text_field: ^16.0.2`，用 OHOS 分叉 Flutter 3.50.0+ohos-1.3.2 / Dart 3.14.0 构建。
+- **根因**：16.x 把官方 `editable_text.dart` vendor 进包内，引用了 Flutter 3.44 已移除的
+  `ExtendSelectionByPageIntent`；17.0.0 的 changelog 正是 "Migrate to Flutter 3.44.0"，改用新 API 且不改对外接口。
+  这是**工具链耦合**，与鸿蒙适配无关，但 OHOS 分叉的 Flutter 版本会把它变成编译错误。
+- **判别**：报错指向 pub-cache 里的 `extended_text_field-<ver>/lib/src/official/...`；
+  包的 changelog 有 "Flutter 3.44" 迁移记录。
+- **修法**：`patch_ohos.mjs` 新增 `TOOLCHAIN_DEP_BUMPS` 注册表，用"约束是否放行 17.0.0"做闸门：
+  `^16.x` → 改 `^17.0.0`；已放行 17 不动；`^15.x` 不动（老工具链不该被牵连）。
+  前移后该包会命中 `TargetPlatform.ohos` 穷尽 switch，由 `patch_enum_dep` fork 承接（P-232）。
+- **实测**：升 17.0.0 后 `ExtendSelectionByPageIntent` 报错消失，转为 3 处
+  `TargetPlatform` 穷尽 switch（`text_field.dart:215/356`、`editable.dart:1789`）。
+- **可自动化**：是 —— `patch_ohos --self-test` P57（^16→^17、^15 不动、已 17 不动）。
+
+### P-231 【真机】`ohos/` 存在 ≠ 骨架完整：残缺骨架被 skip 到阶段 4 才炸 `00304004`
+
+- **现象**：`l2_v2ex` 阶段 2′ 报告 `scaffold: skip（ohos/ 已存在）`、`ok: true`；
+  阶段 4 构建 S4 报
+  `hvigor ERROR: 00304004 Not Found ... Hvigor config file <工程>/ohos/hvigor/hvigor-config.json5 does not exist`。
+- **复现条件**：工程 `ohos/` 由早期降级模板（内置最小集）生成，缺
+  `hvigor/hvigor-config.json5`、`hvigorconfig.ts`、`entry/src/main/resources/base/element/string.json`、
+  `color.json`、`media/icon.png`；之后重跑流水线。
+- **根因**：两层叠加：① `hasOhosSkeleton()` 的必需清单只有 8 个基础文件，漏了 hvigor 自己的配置；
+  ② 主流程 `if (ohosExists && !force) → skip`，从不复核完整性，残缺目录永远修不好。
+  另外降级模板本身就不是"能构建的最小集"，还注释成"图标缺失只是告警"——实测是编译期错误。
+- **判别**：`ls ohos/hvigor` 为空；`module.json5` 引用了 `$string:`/`$media:`/`$color:` 但对应资源文件不存在；
+  构建首错是 hvigor 资源/配置类的 `00304004`，而不是 Dart 编译错。
+- **修法**：
+  1. `inspectOhosSkeleton()` 返回 `{ ok, missing }`，必需清单补 `hvigorconfig.ts`、
+     `hvigor/hvigor-config.json5`，资源类文件按 `module.json5`/`AppScope/app.json5` 的**实际引用**条件化要求
+     （不引用就不要求，避免误判用户自定义布局）；
+  2. `ohos/ 已存在` 改为"先复核再决定"：残缺则 `action: repair` 并走 `flutter create` 补齐；
+     `flutter create` 退出码 0 也要复核骨架，未补齐则降级模板兜底；
+  3. 降级模板补齐 hvigor 配置、entry 资源与占位图标（1×1 PNG，确定性字节），写完**回读复核**并如实报告。
+- **实测**：修复后在干净树上重跑，`ohos/hvigor/hvigor-config.json5` 与 `hvigorconfig.ts` 由 `flutter create` 生成，
+  构建不再报 `00304004`。
+- **可自动化**：是 —— `patch_ohos --self-test` P59（内置模板落盘后复核通过；删 hvigor 配置 / entry 资源必须判残缺）、
+  P60（负向：`module.json5` 不引用资源时不得误判残缺）。
+
+### P-232 【真机】版本闸门读的是上一次 `pub get` 的快照：约束前移后 fork 被跳过
+
+- **现象**：`patch_enum_dep --apply` 报告"未发现登记表中的枚举受害者"，于是不 fork；
+  但构建 S4 报 `extended_text_field-17.0.0/lib/src/extended/widgets/text_field.dart:215` 等 3 处
+  `TargetPlatform.ohos` 穷尽 switch。
+- **复现条件**：同一轮流水线里，`patch_ohos` 刚把 `extended_text_field` 从 `^16.0.2` 前移到 `^17.0.0`，
+  紧接着跑 `patch_enum_dep`（此时 `.dart_tool/package_config.json` 仍指向 16.0.2）。
+- **根因**：`patch_enum_dep` 用 `package_config.json` 的**已解析版本**判 `version >= brokenFrom`；
+  16.0.2 < 17.0.0 → 判"不是受害者"。真实解析要到构建 S1 的 `pub get` 才更新，晚于本算子。
+- **判别**：pubspec 约束已放行 brokenFrom（如 `^17.0.0`），但 `package_config.json` 里仍是旧版本；
+  `patch_enum_dep` 报告 0 个受害者，同时构建报目标版本目录下的 `TargetPlatform` 错误。
+- **修法**：新增纯函数 `findStaleWatched()`（约束放行 brokenFrom 而解析落后 → 判"解析落后"）与
+  `resolveStaleOnce()`：`--apply` 时先补一次 `flutter pub get` 再判受害者，plan 模式只报告不落盘；
+  顺带让"全新工程没有 `package_config.json`"也能自愈（先解析再判）。
+- **实测**：修复后 `--apply` 输出 `依赖解析：flutter pub get ... → extended_text_field 16.0.2 → 17.0.0`，
+  并对 17.0.0 fork 出 9 个文件、补 43 处 `case TargetPlatform.ohos:`（另有 1 处 `||` 条件）后构建越过该错。
+- **可自动化**：是 —— `patch_enum_dep --self-test` 三条（约束 ^17 + 解析 16.0.2 判落后；`^16.0.2` 不判；已 17.0.0 不判）。
+
+### P-233 【真机】provenance 的 `allowedAdds` 按固定 2 空格登记：4 空格工程把自己的写入判成人工修复
+
+- **现象**：`l2_v2ex` 全量流水线只有 `eval` 失败，`manualEdits=1`，唯一 `manualFiles` 是 `pubspec.yaml`；
+  但该文件的 diff 全部由 `patch_ohos` 写入（5 条 T0 依赖 + `extended_text_field ^16.0.2→^17.0.0`），
+  `.flutter-ohos/provenance.json` 也有 `patch_ohos/t0-ohos-deps` 与 `patch_ohos/dependency-fixes` 两条记录。
+- **复现条件**：工程 pubspec 使用 4 空格缩进（`dependencies:\n    flutter:`），`patch_ohos` 注入/确认依赖后，
+  用 `eval_report` 按 `allowedAdds` 逐行核对 diff。
+- **根因**：登记端按固定 2 空格拼 `  pkg: version`，写盘端 `ensurePubspecDependency` 已改为跟随原文件缩进
+  （4 空格）。回读时新增行是 `    pkg: version`、白名单是 `  pkg: version`，只有缩进不同却对不上，
+  于是工具自己的写入被判成未归因 → 人工修复 +1。
+- **判别**：`git diff --unified=0 -- pubspec.yaml` 的新增行与 `provenance.allowedAdds` 逐行比较，
+  内容相同、仅前导空格不同；`manualFiles` 只有 pubspec.yaml，且每行都能在 provenance 的 `by/reason` 找到对应动作。
+- **修法**：
+  1. `ensurePubspecDependency` / `ensureDependencyOverride` 返回实际写入行 `line`（含原文件缩进），
+     `ensureAdapter`、preferred 同代换源、win32 override 一律登记 `r.line`；
+  2. 重跑时适配包已就位也要登记**实际声明行**（不能只在"本次插入"时登记）；
+  3. T0 归因在写盘完成后用 `findDependencyDeclarationLine()` 回读最终文本，按真实行登记；
+     被 dependency-fixes 后续移除的依赖不进入白名单，其删除由 `allowedReplacements` 覆盖。
+- **实测**：修后重跑 `patch_ohos --write` + `eval_report`，`manualEdits` 从 1 降为 0
+  （`totalChanged=108 / attributedToAgent=108 / manualFiles=[]`）。
+- **可自动化**：是 —— `patch_ohos --self-test` P24b（4 空格插入行）、P61（allowedAdds 等于实际行）、
+  P62（回读缺失依赖返回 null）、P63（重跑时已就位仍登记实际行）。
+
+### P-234 【真机】求解冲突点名自己注入的 `*_ohos` 包：撤注入重解，不要降级上游也不要直接判红
+
+- **现象**：`l3_proxypin` 全量流水线在 S1（`flutter pub get`）失败，`Gate4(build)` 关闭，13 个阶段里
+  只有 `build` 红。`build.json` 的 S1 detail 已经把原文贴出来：
+  `Because no versions of flutter_js match >0.8.7 <0.9.0 and flutter_js 0.8.7 depends on http ^1.0.0,
+  flutter_js ^0.8.7 requires http ^1.0.0. And because every version of flutter_js_ohos depends on http ^0.13.4,
+  flutter_js ^0.8.7 is incompatible with flutter_js_ohos. So, because proxypin depends on both
+  flutter_js_ohos 0.6.8 and flutter_js ^0.8.7, version solving failed.`
+- **复现条件**：上游主包（`flutter_js ^0.8.7`）要求 `http ^1.0.0`，而 pub 上**每个** `flutter_js_ohos`
+  都要求 `http ^0.13.4`；阶段 2′ 按 T0/T1 规则把 `flutter_js_ohos` 注入 `dependencies` 后，
+  `flutter pub get` 的求解区间不相交。注意这类冲突**不是**"适配包落后一两个大版本"那种可以用
+  `dependency_overrides` 折中的情况 —— 传导依赖的约束是硬区间，没有第三个版本可选。
+- **根因**：P-199 把"注入包引起的求解冲突"处理成**只归因、不动作**，理由是"选哪一侧由人决定"。
+  但这条理由只覆盖"主包 vs 适配包之间挑一个版本"，没有覆盖"适配包里根本没有可解版本"。
+  后者若不撤注入，只剩两条错路：① 降级上游主包（违反基准集 G2/「不许为评测改上游依赖」）；
+  ② 让 S1 永远红，把"依赖区间不相交"记成"工具编译不了这个工程"。
+- **判别**：`attributeSolverConflict()` 命中（求解原文点名 `injected` 清单里的包）
+  **且**该包在 pub 上的所有版本与主包约束都不相交 —— 实测形态是 pub 输出里出现
+  `every version of <pkg> depends on <dep> ^x` 与主包 `depends on <dep> ^y` 并列。
+- **修法**：在 S1 失败路径上**循环**跑 `planAdapterDrop()`：命中注入包且本轮没撤过 → 用
+  `removeDependency()` 把该包从 `dependencies` / `dependency_overrides` 删掉（只删我们自己写的那几行，
+  上游 pubspec 一个字节不动），重新 `pub get`；最多撤 3 次。撤掉的记录（包名、轮次、pub 原文、
+  pubspec 行号）写进 `build.json` 的 `adapterDrops`，`gate.reason` 同步点明
+  "这些插件在 ohos 上按无实现降级，构建可过但对应能力不成立"。
+  撤注入**不是**"替人改版本"：工程回到上游原状，G3（上游不含 ohos/）依然成立。
+- **实测（中间证据，build-only）**（`benchmarks/results/bench-20261126-l3_proxypin-r5/l3_proxypin/build.json`）：
+  `l3_proxypin` 第 1 轮撤掉 `flutter_js_ohos`（pubspec.yaml 第 15 行）后**暴露第二个同类冲突** ——
+  `file_picker_ohos 1.0.1` 与 `device_info_plus ^13.3.0`（要求 `win32 ^6.0.1`）区间不相交；第 2 轮撤掉
+  `file_picker_ohos`（第 13 行）后 S1 `exit=0`（6.1s），S1–S7 全绿、产物签名 1 个。
+- **实测（最终验收）**（`benchmarks/results/bench-20261126-l3_proxypin-git-r4/`）：同一条撤注入逻辑在
+  Git 依赖工程上复现 2 轮后，`stagesRun=15`、`failed=[]`、`missingStages=[]`、`buildGate=true`、
+  `deviceGate=true`、`featureCompleteness=100%（6/6）`、`manualEdits=0`、`accept=true`，
+  单测 V10 `PASS 6 / FAIL 0`；`build.gate.reason` 明确记录这两个包按无实现降级。
+  这正是"上限 3 轮"的由来：一次撤注入会解除一层约束、暴露出下一层，单轮只撤一个包而不做循环就仍会红。
+  `build.mjs --self-test` B33–B36 覆盖"命中即撤 / 已撤不重撤 / 未点名不撤 / 只删两段不误删邻居"。
+- **可自动化**：是 —— `planAdapterDrop()` + `removeDependency()` 两个纯函数，
+  `build.mjs --self-test` B33（命中）、B34（两条负向）、B35（删除范围）、B36（不动 dev_dependencies/flutter 段）。
+
+### P-235 【真机】阶段 2 生态检索串行打 pub.dev：120 次探测撞 240s 超时，改用镜像源 + 有界并发
+
+- **现象**：`l3_proxypin` 全量流水线 `bench-20261126-l3_proxypin-git-r3` 在 `triage` 阶段失败：
+  `status=fail`、`rc=null`、`seconds=240`、`stdoutBytes=0`，`missingArtifacts=[triage.json]`。
+  13 个阶段里 `triage` 之后全部 `skipped: 前序阶段 triage 失败`，账本退化成"没跑到分型"，
+  看日志看不到任何判定结论 —— 归因方向会被误引到"插件判型代码坏了"。
+- **复现条件**：工程有 30 个声明 `android`/`ios` 的插件（`l3_proxypin` 实测 30 个），
+  `triage_plugins.mjs` 对每个插件顺序探测 4 个候选名（`fluttertpc_*` / `*_ohos` / `*_ohos_plugin` / `*_harmonyos`），
+  共 120 次 `curl https://pub.dev/api/packages/<name>`。本机实测 pub.dev 单次 **2.832s**，
+  120 次 ≈ 340s > `run_pipeline` 给 triage 的 240s。
+- **根因**：候选探测是**串行 for 循环**，且检索源硬编码 `https://pub.dev` ——
+  用户即使已经设了 `PUB_HOSTED_URL` 镜像（pub get 走镜像），生态检索仍然走直连，
+  形成"包装得上、分型却超时"的半连通状态。4 个候选名之间没有依赖，串行本身就是浪费。
+- **判别**：`pipeline.json` 里 triage 阶段 `seconds` 顶到 `timeoutMs` 且 `stdoutBytes=0`；
+  单独跑 `triage_plugins.mjs --graph ...` 能观察到大量 `curl ... /api/packages/` 进程逐个出现。
+- **修法**：① `resolvePubApiBase()` 复用 `PUB_HOSTED_URL`（`FOH_PUB_API_BASE` 可显式覆盖，
+  末尾斜杠归一，空值回落 `https://pub.dev`）；② `mapLimit()` 对 4 个候选名做有界并发
+  （缺省 8，`FOH_PUB_PROBE_CONCURRENCY` 可调，上限 16），结果按输入顺序回填保证 `triage.json` 可复现；
+  ③ 检索源与并发度写进每条 `ecosystem.pubApiBase` / `probeConcurrency`，验收可复核。
+- **实测**（2026-11-26 / HarmonyOS 7 API 26 / 同一 `/api/packages/device_info_plus`）：
+  pub.dev **2.832s** vs `pub.flutter-io.cn` **0.162s**（约 17 倍）；
+  修复后单包 `detectEcosystem('file_picker')` 端到端 **494ms**（含 200 后取 pubspec 详情）；
+  `bench-20261126-l3_proxypin-git-r3` 之后同一工程重跑 `triage` 正常产出 `triage.json`
+  （162 个包，`unresolved=0`，Gate2 打开）。
+- **可自动化**：是 —— `triage_plugins.mjs --self-test` 新增 HIT 组 5 条：默认源回落、
+  `PUB_HOSTED_URL` 生效且去尾斜杠、显式覆盖优先、显式空串不得覆盖成空 base（负向）、
+  并发度缺省 8 / 合法值生效 / 99 截断为 16 / `0` 回落 8（负向：不得变串行）。
+
+### P-236 【真机】`enum-dep` 的「或模式」把枚举当 bool：`x == TargetPlatform.android ||` 被写成 `x == TargetPlatform.ohos || TargetPlatform.android`
+
+- **现象**：`l3_smoothapp` 全量流水线 `enum-dep` 报 `ok=true`（插入 1 处），`build` 却在 kernel_snapshot 阶段红：
+  `lib/helpers/camera_helper.dart:47:70: Error: A value of type 'TargetPlatform' can't be assigned to a variable of type 'bool'. - ... defaultTargetPlatform == TargetPlatform.ohos || TargetPlatform.android || ^`
+  报错像"上游代码写错"，实际是**工具改错的**：`git diff` 显示那一行是算子写的。
+- **复现条件**：工程 lib/ 或 fork 里存在布尔比较式 `x == TargetPlatform.android ||`（后接另一条 `==` 比较，
+  如 `defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS`），
+  且用 `--include-project`（或 fork 命中）让「或模式」规则跑起来。
+- **根因**：或模式（B）的锚点只有 `TargetPlatform.android ||` 这一段，看不到左侧被比较的表达式，
+  于是机械地前置 `TargetPlatform.ohos ||`，产出 `x == TargetPlatform.ohos || TargetPlatform.android`——
+  `||` 右边是一个**枚举值**而不是 `bool`。同一段文本在 switch case 的模式语境里是合法的
+  （`case TargetPlatform.ohos || TargetPlatform.android || TargetPlatform.fuchsia:`），
+  自检当时只用模式语境做样例，所以 19 条断言全绿也没拦住。
+- **判别**：`grep -nE '==[ \t]*TargetPlatform\.ohos[ \t]*\|\|[ \t]*TargetPlatform\.android' <lib>` 有命中，
+  且 `parse_errors` 报 `A value of type 'TargetPlatform' can't be assigned to a variable of type 'bool'`。
+- **修法**：新增规则 D 处理布尔比较，把**整条比较式**前插：
+  `x == TargetPlatform.ohos || x == TargetPlatform.android ||`；
+  规则 B 收紧为"紧邻前文是 `==` / `!=` 一律让给 D"。`!=` 直接跳过——`x != TargetPlatform.android`
+  对 ohos 本来成立，不需要改。同时 D 带**历史坏形态自愈**：命中 `x == TargetPlatform.ohos || TargetPlatform.android`
+  就补成两条完整比较，已存在的坏工程重跑即修好。
+- **判据修正（同一轮）**：落盘判断原来只累加 `case+or+expr` 三个计数器，而"纯修复"只体现在
+  `comparisonRepaired` 上，于是修好的算子在坏文件上跑出 `filesChanged=[]`——文件没变、build 照红。
+  现统一走 `totalOf()`（含 `comparisonInserted` / `comparisonRepaired`），跳过计数不计入。
+- **实测**：`patch_enum_dep --self-test` 48/48；`l3_smoothapp` 的 `lib/helpers/camera_helper.dart`
+  由坏形态自愈为 `defaultTargetPlatform == TargetPlatform.ohos || defaultTargetPlatform == TargetPlatform.android`，
+  随后 S4 kernel_snapshot 通过（同一工程同一运行时）。
+- **可自动化**：是 —— 自检锁 6 条：整条比较式前插、比较语境下 `orInserted` 必须 0、
+  二次跑逐字节不变、历史坏形态自愈、`!=` 不动、`=>` 分支归 C 不被 D 误抓、调用链左操作数
+  （`MediaQuery.of(c).platform`）+ `totalOf` 把修复计入写盘、工程 lib/ 纯修复必须落盘。
+
+### P-237 【真机】OHOS 的 `Abi` 多出 `ohosArm64`：写死 `@AbiSpecificIntegerMapping` 的 FFI 包在 AOT 阶段 exit 254
+
+- **现象**（`l3_smoothapp`，HarmonyOS 7 / API 26 / Dart 3.14，`bench-20261126-l3_smoothapp-build5`）：
+  `flutter build hap --release` 在 AOT 阶段失败，hvigor 只回显
+  `Error Code: 00308018`，紧跟一行 `Dart snapshot generator failed with exit code 254`。
+  按这两行排查 hvigor / 签名 / SDK 版本全是死路 —— 它们都是包装层。
+- **复现条件**：依赖树里有任意包对 `dart:ffi` 的 `AbiSpecificInteger` 写了**全量**映射表
+  （`@AbiSpecificIntegerMapping({Abi.androidArm: ..., Abi.iosArm64: ..., Abi.linuxArm64: ...})`）。
+  本轮实测 `jni 1.2.1` 的 `lib/_internal.dart` 就是这种写法；它由 `sentry_flutter 10.4.0`
+  间接引入，OHOS 上根本不用 JNI，但常量表照样进 AOT。
+- **根因**：OHOS 的 Flutter fork 给 `dart:ffi` 的 `Abi` 枚举加了 `Abi.ohosArm64`。
+  `@AbiSpecificIntegerMapping` 是**编译期常量表**，缺一个枚举键就是编译错误；
+  真正的错误行只在 `flutter assemble` 的 stdout 里：
+  `Error: error: AbiSpecificInteger 'Int32' is missing mapping for 'ohos_arm64'.`
+- **判别**：`grep -n "missing mapping for 'ohos_" .flutter-ohos/build.json` 有命中即此坑；
+  只看到 254/00308018 而没有该行时，不要猜，先在 S4 evidence 里找第一条 `Error:`。
+- **修法**：`node scripts/patch_abi_mapping.mjs --project <工程> --class <类名> --apply --error "<原始报错>"`。
+  算子按类名反查声明包 → fork 到 `.flutter-ohos/forks/<pkg>/` → 在映射表里补
+  `Abi.ohosArm64: <与 64 位 ARM 锚点相同的值>` → 写 path 覆盖（保留已有 overrides）。
+  值必须取 `linuxArm64`（32 位 `Int32`）或 `androidArm64`，**不许**取 `macosArm64`
+  （该包把它特意写成 `Int64()`，改的是语义不是补映射）；两个锚点都没有时算子拒绝动手。
+- **实测**：`l3_smoothapp` 补 `jni` 的 `Int32` 后 `flutter pub get` 通过，单独跑
+  `flutter assemble ... ohos_aot_bundle_release_ohos-arm64` **exit 0**；随后
+  `bench-20261126-l3_smoothapp-build6` 的 build 阶段 8/8 全过、产出 signed hap。
+- **可自动化**：是 —— `patch_abi_mapping.mjs --self-test` 6/6（含"无 32 位 ARM 锚点必须拒绝"的负向）；
+  `parse_errors.mjs` 新增 `aot-abi-missing-ohos` 与 `aot-snapshot-exit-254` 两条指纹，
+  P20 断言"只有 254 / 别的架构 / exit 255 不得误判"。
+
+### P-238 【真机】`lib/main.dart` 只是入口选择器：不传 `-t` 装上就秒退
+
+- **现象**（`l3_smoothapp` 首次装机）：hap 构建成功、安装成功，`aa start` 后进程瞬间退出，
+  hilog 只有一行 `The app must not be started using the main.dart file`。
+- **复现条件**：工程的 `lib/main.dart` 不是真入口，而是按平台分流的壳，例如
+  `if (Platform.isAndroid) { SystemNavigator.pop(); } else { exit(2); }`。
+  `smooth_app` 的真入口是 `lib/entrypoints/dev/main_dev.dart`（dev 入口用官方 MockedScanner）。
+- **根因**：`flutter build hap` 默认 `-t lib/main.dart`；`build.mjs` 早期没有透传入口参数，
+  于是"编译通过"和"应用能跑"之间断了 —— 构建产物本身是对的，只是压根没进业务代码。
+- **判别**：hilog 有上述原文；或 `hdc shell bm dump -n <bundle>` 正常、`pidof` 为空。
+- **修法**：`run_pipeline.mjs --dart-entrypoint lib/entrypoints/dev/main_dev.dart`，
+  透传给 `build.mjs` 的 `-t`；相对路径按工程根解析（与 flutter 语义一致），
+  入口文件不存在时输出候选入口而不是静默回落 main.dart。`pipeline.json.env.dartEntrypoint`
+  记录实际值，验收可复核。
+- **实测**：`bench-20261126-l3_smoothapp-build5` 的 `build.json` 记录
+  `dartEntrypoint=.../lib/entrypoints/dev/main_dev.dart`；build6 冷启后进程存活（V5 pass），
+  控件树出现 Flutter `XComponent`（V7 pass）。
+- **可自动化**：是 —— `build.mjs --self-test` B37/B38 锁"带入口必须出现 `-t <路径>`"与
+  "不带入口不得凭空加 `-t`"，`hapBuildArgs()` 为纯函数。
+
+### P-239 【真机】`rive_native` 在 OHOS 没有渲染上下文：构建通过、进程存活、窗口全白
+
+- **现象**（`l3_smoothapp` / `rive 0.14.11` → `rive_native 0.1.11`）：
+  build 8/8 全过、安装成功、进程存活，但窗口内容是纯白（未移除的原生 splash）；
+  hilog 依次出现 `MethodChannel# --> method not implemented` 与
+  `Error: MissingPluginException(No implementation found for method getRenderContext on channel rive_native)`，
+  之后 Dart 侧再无任何日志。
+- **复现条件**：依赖链里有 `rive >= 0.14`（走 `rive_native`），且首屏会构建 Rive 控件。
+  `rive_native` 的 `initialize()` 通过 `MethodChannel('rive_native')` 取平台侧创建的
+  render context 指针；没有 OHOS 实现时抛异常，`flutter_native_splash` 的 `remove()`
+  永远走不到，于是停在白屏。
+- **根因**：`rive_native` 是"FFI + 平台插件"双层结构：Dart 侧算渲染，**平台侧必须给出
+  一个 bind 到当前 GPU/纹理注册器的 render context**，并且要带 `librive.so` 的 OHOS 产物。
+  包内只提供 android/ios/macos/windows/linux 的平台实现与预编译库，OHOS 两者都没有。
+- **判别**：V6 命中 `MissingPluginException ... getRenderContext ... rive_native`；
+  同时 V5 进程存活、V7 控件树只有 `XComponent`、V8 截图全白 —— 三者同时成立就是本坑，
+  不是"Flutter 没挂载"也不是"签名问题"。
+- **修法**：没有"改一行 Dart"的合法修法（改业务代码绕开 Rive 属于语义绕过，不做）。
+  要么给 `rive_native` 做 OHOS 渲染后端（native 库 + 纹理注册器 + ArkTS 侧方法通道），
+  要么把工程标为 **build-only / functional-blocked**，不判 accept。本轮结论：`l3_smoothapp`
+  构建可交付、功能未通过，不进已验收列表。
+- **实测**：`bench-20261126-l3_smoothapp-build6` 的 `verification-report.json`：
+  V1/V3/V4/V5/V5b/V7/V8 pass，V6 fail（命中 rive_native），gate 关闭、`accept=false`。
+- **可自动化**：部分 —— V6 的致命模式已能自动拦住；"哪些包需要平台渲染后端"还没有
+  前置判据，本轮不写死名单，避免把未实测的猜测塞进 triage。

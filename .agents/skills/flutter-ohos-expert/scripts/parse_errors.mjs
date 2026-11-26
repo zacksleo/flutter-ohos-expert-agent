@@ -163,6 +163,21 @@ const PATTERNS = [
     fix: '三条路按代价排序：① 换用不再穷尽 switch 的依赖版本（先查 pub 是否已发新版）；② 用 dependency_overrides 指向修好 TargetPlatform.ohos 的 fork；③ 在阶段 4 用确定性补丁给依赖补 case。三种都要在 pubspec 里留 provenance，不许改完不记录。',
   },
   {
+    id: 'aot-abi-missing-ohos',
+    stage: 'dart',
+    re: /AbiSpecificInteger\s+'([A-Za-z0-9_]+)'\s+is\s+missing\s+mapping\s+for\s+'ohos_([A-Za-z0-9_]+)'/,
+    filePattern: '.dart',
+    cause: 'OHOS 的 Flutter fork 给 dart:ffi 的 Abi 枚举多加了 Abi.ohosArm64，而三方 FFI 包用 @AbiSpecificIntegerMapping 给每个 Abi 值写死常量表（实测 jni 1.2.1 的 Int32）。缺一个键就是 AOT 编译期错误：flutter build hap 只留 "Dart snapshot generator failed with exit code 254"，hvigor 再包一层 00308018，真正的错在 flutter assemble 的 stdout 里。',
+    fix: '用报错里的类名跑 `node scripts/patch_abi_mapping.mjs --project <工程> --class <类名> --apply --error "<原始报错>"`：它会反查声明包、fork 到 .flutter-ohos/forks/、按 64 位 ARM 锚点补 ohosArm64 映射并写 path 覆盖；随后 flutter pub get 再重跑构建。锚点缺失时算子会拒绝动手，不要手改成 macosArm64 的值（语义不同）。',
+  },
+  {
+    id: 'aot-snapshot-exit-254',
+    stage: 'dart',
+    re: /Dart snapshot generator failed with exit code 254/,
+    cause: 'AOT（flutter assemble）非零退出的兜底行。254 只是"编译器自己 abort"，原因写在 assemble 输出里（实测 l3_smoothapp 是 AbiSpecificInteger 缺 ohosArm64 映射），不是 hvigor 的错。',
+    fix: '不要改 hvigor 配置，也不要重试同一命令：先在 build.json 的 S4 evidence 里找第一条 `Error:` 行。命中 aot-abi-missing-ohos 就走 patch_abi_mapping.mjs；都没有就说明需要把新的 AOT 错误补进 parse_errors.mjs 的 PATTERNS。',
+  },
+  {
     id: 'dart-compile',
     stage: 'dart',
     re: /(?:Error: [^.]*?(?:isn't defined|not found|is not a subtype)|Compiler message:)/i,
@@ -981,6 +996,28 @@ export function runSelfTest() {
       name: 'icon-treeshake 收紧后仍命中真实错误（两种排版）',
       pass: pattern?.id === 'icon-treeshake' && p2?.id === 'icon-treeshake',
       got: `${pattern?.id ?? '(未分类)'} / ${p2?.id ?? '(未分类)'}`,
+    });
+  }
+
+  // P20 ★ 实测 l3_smoothapp AOT：AbiSpecificInteger 缺 ohosArm64 映射必须命中专用模式；
+  //      （负向）只有 254 / 别的架构缺映射 / 普通 AOT 失败都不得误判成它。
+  {
+    const real = "Error: error: AbiSpecificInteger 'Int32' is missing mapping for 'ohos_arm64'.\nDart snapshot generator failed with exit code 254";
+    const only254 = 'Target ohos_aot_release_ohos-arm64 failed: Dart snapshot generator failed with exit code 254';
+    const otherArch = "Error: error: AbiSpecificInteger 'Int32' is missing mapping for 'android_arm64'.";
+    const otherAbort = 'Dart snapshot generator failed with exit code 255';
+    const hit = classify(real, null).pattern?.id;
+    const g254 = classify(only254, null).pattern?.id;
+    const arch = classify(otherArch, null).pattern?.id;
+    const abort = classify(otherAbort, null).pattern?.id;
+    cases.push({
+      id: 'P20',
+      name: 'AbiSpecificInteger 缺 ohos_arm64 命中 aot-abi-missing-ohos；只有 254 / 别的架构 / 255 不误判',
+      pass: hit === 'aot-abi-missing-ohos'
+        && g254 === 'aot-snapshot-exit-254'
+        && arch !== 'aot-abi-missing-ohos'
+        && abort !== 'aot-abi-missing-ohos',
+      got: `${hit ?? '(未分类)'} / ${g254 ?? '(未分类)'} / ${arch ?? '(未分类)'} / ${abort ?? '(未分类)'}`,
     });
   }
 

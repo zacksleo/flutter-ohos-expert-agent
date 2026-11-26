@@ -21,6 +21,17 @@
  *   命名参数），而适配包只声明下界 ^1.0.2 —— caret 区间不承诺 minor 升级的 API 兼容。
  *   所以判据必须落在"实测编译结论 + 登记版本"，不能写成"求交集"。
  *
+ * 第二条实测（l2_rain 真构建 2026-11-26）：适配包 geolocator_ohos 0.0.3 声明
+ *   geolocator_platform_interface ^4.1.0，pub 会解到 4.4.1，**pub get 成功**，但
+ *   geolocator_platform_interface 4.2.0 起把 Position.timestamp 从 DateTime? 收紧为
+ *   DateTime，适配包仍传可空值，kernel 编译报：
+ *     geolocator_ohos-0.0.3/lib/src/location/position_ohos.dart:73:18:
+ *     Error: The argument type 'DateTime?' can't be assigned to the parameter type 'DateTime'.
+ *   此时只钉 interface 4.1.1 不够：geolocator 14.1.2 要求 interface ^4.4.0，且它的传递依赖
+ *   geolocator_web 4.x 要求 ^4.2.2，4.1.1 与两者都不相交。必须**同时**把主包降级到
+ *   geolocator 11.1.0（它依赖 geolocator_web ^3.0.0，而 web 3.0.0 允许 interface ^4.1.0）。
+ *   实测该组合 pub get 通过、flutter build hap 出 signed hap。故登记表支持一条规则多枚钉版。
+ *
  * 本算子做的事：
  *   1. 从 package_config 取全工程的包版本与每个包对目标接口的约束（evidence 实时复算）；
  *   2. 命中登记表（适配包名 + 适配包版本）且接口未钉在已验证版本时，写
@@ -57,23 +68,65 @@ const OVERRIDES_FILE = 'pubspec_overrides.yaml';
 export const ADAPTER_PINS = [
   {
     id: 'record-platform-interface',
-    main: 'record',
     adapter: 'record_ohos',
     adapterVersions: ['1.0.0'],
-    pin: 'record_platform_interface',
-    to: '1.2.0',
-    resolvedBroken: '1.6.0',
-    why: 'record 6 个平台实现与 1.2.0 系接口绑定；1.3.0 起接口重构（RecordMethodChannel 拆 mixin、'
-      + 'hasPermission 加命名参数），1.6.0 下 RecordLinux 缺 startStream 实现，编译期失败',
+    pins: [
+      {
+        name: 'record_platform_interface',
+        to: '1.2.0',
+        resolvedBroken: '1.6.0',
+        role: 'platform-interface',
+        why: 'record 6 个平台实现与 1.2.0 系接口绑定；1.3.0 起接口重构（RecordMethodChannel 拆 mixin、'
+          + 'hasPermission 加命名参数），1.6.0 下 RecordLinux 缺 startStream 实现，编译期失败',
+      },
+    ],
     evidence: 'flutter build bundle（record 5.2.1 + record_ohos 1.0.0，无钉版）→ '
       + 'record_linux-0.7.2 missing RecordMethodChannelPlatformInterface.startStream；'
       + '钉 1.2.0 后 flutter build hap S1–S7 全过 + 真机 install/start PASS',
+  },
+  {
+    id: 'geolocator-platform-interface',
+    adapter: 'geolocator_ohos',
+    adapterVersions: ['0.0.3'],
+    // 一条规则多枚钉版：只钉 interface 会被 web 4.x 的 ^4.2.2 顶回去，必须同时降主包。
+    pins: [
+      {
+        name: 'geolocator',
+        to: '11.1.0',
+        resolvedBroken: '14.1.2',
+        role: 'main',
+        why: 'geolocator 12+ 的传递依赖 geolocator_web ^4.0.0 实际要求 interface ^4.2.2，'
+          + '与 geolocator_ohos 0.0.3 需要的 4.1.x 不相交；11.1.0 依赖 web ^3.0.0，web 3.0.0 允许 ^4.1.0',
+      },
+      {
+        name: 'geolocator_platform_interface',
+        to: '4.1.1',
+        resolvedBroken: '4.4.1',
+        role: 'platform-interface',
+        why: '4.2.0 起 Position.timestamp 由 DateTime? 收紧为 DateTime；适配包 0.0.3 按可空接口传值，'
+          + 'pub 求解通过、kernel 编译才失败',
+      },
+    ],
+    evidence: 'flutter build hap（rain 1.3.20 + geolocator 14.1.2/interface 4.4.1，无钉版）→ '
+      + 'geolocator_ohos-0.0.3/lib/src/location/position_ohos.dart:73:18 '
+      + "The argument type 'DateTime?' can't be assigned to the parameter type 'DateTime'；"
+      + '钉 geolocator 11.1.0 + interface 4.1.1 后 pub get 通过、flutter build hap 出 signed hap'
+      + '（benchmarks/results/bench-20261126-l2_rain-build3）',
   },
 ];
 
 // ─────────────────────────────────────────────────────────────
 // 一、纯函数
 // ─────────────────────────────────────────────────────────────
+
+/** 归一化规则：新规则用 pins[]，兼容旧的单 pin（pin/to）写法。 */
+export function rulePins(rule) {
+  if (Array.isArray(rule?.pins) && rule.pins.length) return rule.pins;
+  if (rule?.pin && rule?.to) {
+    return [{ name: rule.pin, to: rule.to, resolvedBroken: rule.resolvedBroken ?? null, role: 'platform-interface' }];
+  }
+  return [];
+}
 
 const parseSemver = (s) => {
   const m = /^(\d+)\.(\d+)\.(\d+)/.exec(String(s ?? '').trim());
@@ -162,38 +215,53 @@ export function planPins({ packages, registry = ADAPTER_PINS, readPubspec }) {
       });
       continue;
     }
-    const contributors = [];
-    for (const p of packages) {
-      const text = readPubspec(p);
-      if (!text) continue;
-      const c = dependencyConstraint(text, rule.pin);
-      if (c) contributors.push({ name: p.name, version: p.version, constraint: c, range: constraintRange(c) });
-    }
-    const inter = intersectRanges(contributors.map((c) => c.range));
-    const target = byName.get(rule.pin);
+    const pins = rulePins(rule).map((p) => {
+      const contributors = [];
+      for (const pkg of packages) {
+        const text = readPubspec(pkg);
+        if (!text) continue;
+        const c = dependencyConstraint(text, p.name);
+        if (c) contributors.push({ name: pkg.name, version: pkg.version, constraint: c, range: constraintRange(c) });
+      }
+      const inter = intersectRanges(contributors.map((c) => c.range));
+      const target = byName.get(p.name);
+      return {
+        name: p.name,
+        to: p.to,
+        resolvedBroken: p.resolvedBroken ?? null,
+        role: p.role ?? null,
+        why: p.why ?? rule.why ?? null,
+        resolved: target?.version ?? null,
+        alreadyPinned: target?.version === p.to || null,
+        contributors,
+        intersection: {
+          empty: inter.empty,
+          range: inter.lo ? `>=${fmt(inter.lo)} <${fmt(inter.hi)}` : null,
+          unparsable: inter.unparsable,
+          note: inter.empty
+            ? '约束交集为空 —— 求解器本应失败'
+            : '约束交集非空 —— pub get 能过；断裂发生在编译期签名不匹配，不能靠求解器发现',
+        },
+      };
+    });
+    const first = pins[0] ?? {};
     actions.push({
       rule: rule.id,
       adapter: `${rule.adapter}@${adapter.version}`,
       main: byName.get(rule.main) ? `${rule.main}@${byName.get(rule.main).version}` : null,
-      pin: rule.pin,
-      to: rule.to,
-      resolved: target?.version ?? null,
-      alreadyPinned: target?.version === rule.to || null,
-      contributors,
-      intersection: {
-        empty: inter.empty,
-        range: inter.lo ? `>=${fmt(inter.lo)} <${fmt(inter.hi)}` : null,
-        unparsable: inter.unparsable,
-        note: inter.empty
-          ? '约束交集为空 —— 求解器本应失败'
-          : '约束交集非空 —— pub get 能过；断裂发生在编译期签名不匹配，不能靠求解器发现',
-      },
+      pins,
+      // 兼容字段：老消费方读 pin/to/resolved/contributors 时仍拿到第一枚钉版。
+      pin: first.name ?? null,
+      to: first.to ?? null,
+      resolved: first.resolved ?? null,
+      alreadyPinned: first.alreadyPinned ?? null,
+      contributors: first.contributors ?? [],
+      intersection: first.intersection ?? null,
       evidence: rule.evidence,
     });
   }
   return { actions, refused };
 }
-
 // ─────────────────────────────────────────────────────────────
 // 二、落盘
 // ─────────────────────────────────────────────────────────────
@@ -230,17 +298,33 @@ export async function applyPins({ projectDir, registry = ADAPTER_PINS }) {
   const results = [];
   const written = [];
   for (const a of actions) {
-    const r = applyVersionOverride(yaml, a.pin, a.to);
-    if (r.action === 'kept-block') {
-      results.push({ ...a, action: 'kept-block', note: `${a.pin} 已有 path/git 覆盖，不改写` });
+    // 先整体检查 block：任何一枚目标已被 path/git 覆盖，就整条规则不动，
+    // 避免只钉一半（只降主包不钉接口，或反之）产出更隐蔽的坏组合。
+    const blocked = a.pins.find((p) => {
+      const ex = readExistingVersionOverride(yaml, p.name);
+      return ex.found && ex.isBlock;
+    });
+    if (blocked) {
+      results.push({ ...a, action: 'kept-block', note: `${blocked.name} 已有 path/git 覆盖，整条规则不改写` });
       continue;
     }
-    if (r.action === 'unchanged') {
-      results.push({ ...a, action: 'unchanged', note: `已钉在 ${a.to}` });
-      continue;
+    let mode = 'unchanged';
+    const pinResults = [];
+    for (const p of a.pins) {
+      const r = applyVersionOverride(yaml, p.name, p.to);
+      yaml = r.text;
+      pinResults.push({ name: p.name, to: p.to, action: r.action });
+      if (r.action === 'updated') mode = 'updated';
+      else if (r.action === 'inserted' && mode !== 'updated') mode = 'inserted';
     }
-    yaml = r.text;
-    results.push({ ...a, action: r.action });
+    results.push({
+      ...a,
+      action: mode,
+      pinResults,
+      note: mode === 'unchanged'
+        ? `已钉在 ${a.pins.map((p) => `${p.name}=${p.to}`).join(', ')}`
+        : `写入 ${a.pins.map((p) => `${p.name}=${p.to}`).join(', ')}`,
+    });
   }
   if (results.some((r) => r.action === 'inserted' || r.action === 'updated')) {
     // pubspec_overrides.yaml 整体替换 pubspec.yaml 的 overrides：必须把工程自己的键补回来。
@@ -270,7 +354,7 @@ async function runCli(args) {
       actions,
       refused,
       evidence: actions.length
-        ? actions.map((a) => `${a.pin}: 解析 ${a.resolved} → 钉 ${a.to}；${a.intersection.note}`).join('\n')
+        ? actions.map((a) => `${a.pins.map((p) => `${p.name}: 解析 ${p.resolved} → 钉 ${p.to}`).join('；')}；${a.pins[0]?.intersection?.note ?? ''}`).join('\n')
         : '无登记的适配包钉版组合',
     };
   }
@@ -399,6 +483,98 @@ async function runSelfTest() {
   check('落盘（负向）：同名键已是 path 块 → kept-block，不改写别人的 fork',
     blocked.actions.some((a) => a.action === 'kept-block') && yamlBlocked.includes('../my-rpi-fork'),
     yamlBlocked.replace(/\n/g, '\\n'));
+
+  // ── geolocator 多钉版组合（l2_rain 实测）──────────────────────────────
+  const mkGeoProject = async (tag, { main = '14.1.2', iface = '4.4.1', adapterVersion = '0.0.3' } = {}) => {
+    const dir = path.join(root, `geo-${tag}`);
+    const pkgsDir = path.join(dir, 'packages');
+    await mkdir(path.join(dir, '.dart_tool'), { recursive: true });
+    const entries = [
+      ['rain', '1.3.20', 'name: rain\nversion: 1.3.20\ndependencies:\n  geolocator: ^14.1.2\n  geolocator_ohos: 0.0.3\n', true],
+      ['geolocator', main, `name: geolocator\nversion: ${main}\ndependencies:\n  geolocator_platform_interface: ^${main === '14.1.2' ? '4.4.0' : '4.1.0'}\n`],
+      ['geolocator_ohos', adapterVersion, 'name: geolocator_ohos\nversion: 0.0.3\ndependencies:\n  geolocator_platform_interface: ^4.1.0\n'],
+      ['geolocator_platform_interface', iface, `name: geolocator_platform_interface\nversion: ${iface}\n`],
+    ];
+    const cfg = { configVersion: 2, packages: [] };
+    for (const [name, version, text, isRoot] of entries) {
+      const d = path.join(pkgsDir, `${name}-${version}`);
+      await mkdir(d, { recursive: true });
+      await writeFile(path.join(d, 'pubspec.yaml'), text, 'utf8');
+      cfg.packages.push({ name, rootUri: isRoot ? 'file://../' : `file://${d}`, version });
+    }
+    await writeFile(path.join(dir, '.dart_tool', 'package_config.json'), JSON.stringify(cfg), 'utf8');
+    await writeFile(path.join(dir, 'pubspec.yaml'), 'name: rain\ndependencies:\n  geolocator: ^14.1.2\n  geolocator_ohos: 0.0.3\n', 'utf8');
+    await writeFile(path.join(dir, 'pubspec_overrides.yaml'), 'dependency_overrides:\n  system_info2:\n    path: .flutter-ohos/forks/system_info2\n', 'utf8');
+    return dir;
+  };
+
+  const geoDir = await mkGeoProject('plan');
+  const geoPackages = [];
+  const geoCfg = JSON.parse(await readFile(path.join(geoDir, '.dart_tool', 'package_config.json'), 'utf8'));
+  for (const e of geoCfg.packages) {
+    const rootDir = path.resolve(path.join(geoDir, '.dart_tool'), e.rootUri.replace(/^file:\/\//, ''));
+    const pubspec = path.join(rootDir, 'pubspec.yaml');
+    const version = e.version ?? (await readFile(pubspec, 'utf8')).match(/^version:[ \t]*([^\s]+)/m)?.[1] ?? null;
+    geoPackages.push({ name: e.name, version, rootDir, pubspec });
+  }
+  const geoText = (pkg) => (pkg.pubspec && existsSync(pkg.pubspec) ? readFileSync(pkg.pubspec, 'utf8') : null);
+  const geoPlan = planPins({ packages: geoPackages, readPubspec: geoText });
+  check('geolocator 计划：一条规则产出两枚钉版（主包 + platform interface）',
+    geoPlan.actions.length === 1 && geoPlan.actions[0].pins.length === 2
+    && geoPlan.actions[0].pins[0].name === 'geolocator' && geoPlan.actions[0].pins[0].to === '11.1.0'
+    && geoPlan.actions[0].pins[1].name === 'geolocator_platform_interface' && geoPlan.actions[0].pins[1].to === '4.1.1',
+    JSON.stringify(geoPlan.actions.map((a) => a.pins.map((p) => `${p.name}@${p.resolved}->${p.to}`))));
+  check('geolocator 计划：兼容字段 pin/to 仍指向第一枚（老消费方不破）',
+    geoPlan.actions[0].pin === 'geolocator' && geoPlan.actions[0].to === '11.1.0'
+    && geoPlan.actions[0].resolved === '14.1.2',
+    JSON.stringify([geoPlan.actions[0].pin, geoPlan.actions[0].resolved, geoPlan.actions[0].to]));
+  check('geolocator 计划：interface 的贡献约束交集非空（证明求解器不会失败）',
+    geoPlan.actions[0].pins[1].intersection.empty === false
+    && geoPlan.actions[0].pins[1].contributors.some((c) => c.name === 'geolocator' && c.constraint === '^4.4.0'),
+    JSON.stringify(geoPlan.actions[0].pins[1].intersection));
+
+  const geoNoAdapter = planPins({ packages: geoPackages.filter((p) => p.name !== 'geolocator_ohos'), readPubspec: geoText });
+  check('geolocator 计划（负向）：没有适配包时不动作',
+    geoNoAdapter.actions.length === 0 && geoNoAdapter.refused.length === 0, JSON.stringify(geoNoAdapter));
+  const geoOtherVersion = await mkGeoProject('ver', { adapterVersion: '0.0.4' });
+  const geoCfg2 = JSON.parse(await readFile(path.join(geoOtherVersion, '.dart_tool', 'package_config.json'), 'utf8'));
+  const geoPackages2 = [];
+  for (const e of geoCfg2.packages) {
+    const rootDir = path.resolve(path.join(geoOtherVersion, '.dart_tool'), e.rootUri.replace(/^file:\/\//, ''));
+    const pubspec = path.join(rootDir, 'pubspec.yaml');
+    const version = e.version ?? (await readFile(pubspec, 'utf8')).match(/^version:[ \t]*([^\s]+)/m)?.[1] ?? null;
+    geoPackages2.push({ name: e.name, version, rootDir, pubspec });
+  }
+  const geoRefused = planPins({ packages: geoPackages2, readPubspec: (pkg) => (pkg.pubspec && existsSync(pkg.pubspec) ? readFileSync(pkg.pubspec, 'utf8') : null) });
+  check('geolocator 计划（负向）：适配包版本未登记 → refused，不猜组合',
+    geoRefused.actions.length === 0 && geoRefused.refused.length === 1, JSON.stringify(geoRefused.refused));
+
+  const geoApplied = await applyPins({ projectDir: geoDir });
+  const geoYaml = await readFile(path.join(geoDir, 'pubspec_overrides.yaml'), 'utf8');
+  check('geolocator 落盘：同时写主包降级与 interface 钉版',
+    geoApplied.written.length === 1 && geoYaml.includes('  geolocator: 11.1.0')
+    && geoYaml.includes('  geolocator_platform_interface: 4.1.1')
+    && geoYaml.includes('path: .flutter-ohos/forks/system_info2'),
+    geoYaml.replace(/\n/g, '\\n'));
+  const geoProv = JSON.parse(await readFile(path.join(geoDir, '.flutter-ohos', 'provenance.json'), 'utf8'));
+  check('geolocator provenance：pubspec_overrides.yaml 归到算子（不算人工修复）',
+    geoProv.written.some((e) => e.phase === 'patch-adapter-pin' && String(e.path).endsWith('pubspec_overrides.yaml')),
+    JSON.stringify(geoProv).slice(0, 220));
+  const geoSecond = await applyPins({ projectDir: geoDir });
+  const geoYaml2 = await readFile(path.join(geoDir, 'pubspec_overrides.yaml'), 'utf8');
+  check('geolocator 落盘幂等（负向）：第二次不写、内容逐字节不变',
+    geoSecond.written.length === 0 && geoYaml2 === geoYaml, `written=${geoSecond.written.length}`);
+
+  const geoBlockDir = await mkGeoProject('block');
+  await writeFile(path.join(geoBlockDir, 'pubspec_overrides.yaml'),
+    'dependency_overrides:\n  geolocator:\n    path: ../my-geolocator-fork\n', 'utf8');
+  const geoBlocked = await applyPins({ projectDir: geoBlockDir });
+  const geoBlockYaml = await readFile(path.join(geoBlockDir, 'pubspec_overrides.yaml'), 'utf8');
+  check('geolocator 落盘（负向）：主包已是 path 块 → 整条规则 kept-block，不单独钉 interface',
+    geoBlocked.actions.some((a) => a.action === 'kept-block')
+    && geoBlockYaml.includes('../my-geolocator-fork')
+    && !geoBlockYaml.includes('geolocator_platform_interface'),
+    geoBlockYaml.replace(/\n/g, '\\n'));
 
   return {
     schema: 'flutter-ohos-expert/patch-adapter-pin-selftest@1',

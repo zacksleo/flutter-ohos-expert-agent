@@ -72,6 +72,7 @@ REPORT.md                     ← 人读版：结论 / 环境事实 / 走查表 
 | `home.textExists` / `home.typeExists` | 外部 uitest 探针判断首页的标记 | 由 `verify_device.mjs` 的 `classifyScreen` 读取；与 `homeTexts` 各管一个后端，不能只写一个 |
 | `dismissButtons` | 首启阻断页（兼容性检查、引导页）的按钮文案 | 探针最多点 6 轮并重 dump；仍可见则整轮 SKIP；点击轨迹写入 `features.json.dismissTrail` 与 V10 evidence |
 | `probeBackend` | 功能测量由谁负责：`uitest` 或 `e2e` | `uitest` 时 e2e 阶段停用、V10 保持 critical；缺省按 e2e |
+| `clearAppData` | 冷启动前是否清空应用 data（`true` 才生效） | `hdc install -r` 保留 data，首启引导页/未登录态类断言第二次跑必红；声明 `true` 后 `verify_device.mjs` 在冷启动前执行 `bm clean -n <bundle> -d` 并记 V3b。只认严格布尔 `true`，拼错不静默清数据 |
 
 步骤动作：两端都支持 `click` / `inputText` / `assert`；`back` / `restart` 仅外部 uitest 后端（应用内 E2E 不注入系统返回键与应用重启）。
 

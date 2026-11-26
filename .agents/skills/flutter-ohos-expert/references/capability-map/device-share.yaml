@@ -25,3 +25,4 @@ evidence:
 confidence: high
 gaps:
   - "systemShare 只能拉起系统面板，无法指定目标应用；share_plus 的 sharePositionOrigin 在鸿蒙上无对应语义"
+  - "share_plus_ohos 1.0.0 依赖 share_plus_platform_interface ^7.0.0，只适用于 share_plus >=13；宿主停在 ^12 时代次不兼容，只能保留主包、放弃 OHOS 实现（P-229）"

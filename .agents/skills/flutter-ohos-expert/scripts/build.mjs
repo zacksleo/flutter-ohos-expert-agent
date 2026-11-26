@@ -21,7 +21,7 @@
  */
 
 import path from 'node:path';
-import { readdir } from 'node:fs/promises';
+import { readdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import {
   ARTIFACTS,
@@ -63,6 +63,10 @@ const PUB_GET_TIMEOUT_MS = 4 * 60 * 1000;
 /** S1 回退 `--offline` 的上限：纯本地解析，正常几秒，给足 3 分钟防大工程。 */
 const PUB_GET_OFFLINE_TIMEOUT_MS = 3 * 60 * 1000;
 
+/** ★ P-234：S1 撤注入后重解的上限。一次求解冲突通常只点名 1–2 个注入包，
+ *  设上限是为了防止"撤了又冲突、冲突又撤"把构建预算烧光。 */
+const MAX_ADAPTER_DROPS = 3;
+
 /**
  * 构建步骤定义。
  *
@@ -72,6 +76,31 @@ const PUB_GET_OFFLINE_TIMEOUT_MS = 3 * 60 * 1000;
  * 目录错了的表现是 "No pubspec.yaml found" 或 "hvigorfile.ts not found"，
  * 这类错看起来像项目坏了，其实只是 cwd 不对，所以必须显式建模。
  */
+/**
+ * flutter build hap 的参数装配（纯函数，便于断言）。
+ *
+ * ★ P-238 实测 l3_smoothapp：Flutter 工程的默认 `lib/main.dart` 可能只是
+ *   "入口选择器"，真入口在 `lib/entrypoints/...`。smooth_app 的 main.dart 在非
+ *   Android 上直接 `exit(2)`，日志只有一句
+ *   "The app must not be started using the main.dart file"。
+ *   这种情况下 hap 能装、能 start，但进程 0.5s 内就退出 —— 设备侧表现为
+ *   "启动即崩溃"，根因却在构建入口。必须允许把 `-t <target>` 透传给
+ *   `flutter build hap`，否则这类工程永远过不了 V5。
+ */
+function hapBuildArgs({ mode = 'release', targetPlatform = null, dartEntrypoint = null } = {}) {
+  const args = ['build', 'hap'];
+  if (mode === 'debug') args.push('--debug');
+  else if (mode === 'profile') args.push('--profile');
+  else args.push('--release');
+  // ★ 见文件头注释：不加这条会出现"图标全白"或直接报不支持
+  args.push('--no-tree-shake-icons');
+  // 只在显式给了 target-platform 时才传，否则用项目默认
+  if (targetPlatform) args.push('--target-platform', String(targetPlatform));
+  // 显式入口：参数值必须原样透传（绝对/相对路径都由 flutter 自己解析）
+  if (dartEntrypoint) args.push('-t', String(dartEntrypoint));
+  return args;
+}
+
 const STEPS = [
   {
     id: 'S1',
@@ -110,18 +139,7 @@ const STEPS = [
     name: 'flutter build hap（含 --no-tree-shake-icons）',
     stage: 'flutter',
     cwd: (p) => p.project,
-    build: (ctx) => {
-      const args = ['build', 'hap'];
-      const mode = ctx.mode;
-      if (mode === 'debug') args.push('--debug');
-      else if (mode === 'profile') args.push('--profile');
-      else args.push('--release');
-      // ★ 见文件头注释：不加这条会出现"图标全白"或直接报不支持
-      args.push('--no-tree-shake-icons');
-      // 只在显式给了 target-platform 时才传，否则用项目默认
-      if (ctx.targetPlatform) args.push('--target-platform', ctx.targetPlatform);
-      return { args };
-    },
+    build: (ctx) => ({ args: hapBuildArgs(ctx) }),
     critical: true,
     skipIf: null,
   },
@@ -332,6 +350,77 @@ export function attributeSolverConflict({ solverText = '', injected = [] } = {})
         + '但须确认该实现不会被编进 ohos 目标'
       : '',
   };
+}
+
+/**
+ * ★ P-234：冲突点名的是"我们自己注入的"适配包时，先撤掉**那一行注入**再重解。
+ *
+ * 与 P-199 的分界线：P-199 禁止"替人在两侧之间选版本"（那会改写上游语义）。
+ * 撤掉一行由阶段 2′ 自己加进去的 `*_ohos` 依赖不是选边 —— 撤掉之后工程回到上游原状，
+ * 上游 pubspec 一个字节没动，`upstreamHasOhos` 的前置条件（G3）仍然成立。
+ *
+ * 实测 l3_proxypin（2026-11-26，HarmonyOS 7 / API 26，flutter 3.50.0+ohos-1.3.2）：
+ *   proxypin 依赖 `flutter_js ^0.8.7`（要求 http ^1.0.0），而 pub 上每个
+ *   `flutter_js_ohos` 都要求 http ^0.13.4 —— 两个区间不相交，任何版本组合都无解。
+ *   不撤注入只剩两条错路：降级上游主包（违反基准集「不许为评测改上游依赖」），
+ *   或让 S1 永远红、把一个依赖版本问题记成"工具编译不了这个工程"。
+ *
+ * 返回 `{ drop, reason, solverPair }`；`drop=null` 表示不该由本算子处理。
+ */
+export function planAdapterDrop({ solverText = '', injected = [], dropped = [] } = {}) {
+  const attr = attributeSolverConflict({ solverText, injected });
+  if (!attr.attributed) {
+    return { drop: null, reason: '冲突文本没有点名任何注入的适配包，不做猜测', solverPair: attr.pairLine };
+  }
+  const rest = attr.injectedHit.filter((n) => !dropped.includes(n));
+  if (rest.length === 0) {
+    return { drop: null, reason: `命中的注入包已全部撤过（${dropped.join('、')}），不再重试`, solverPair: attr.pairLine };
+  }
+  return {
+    drop: rest[0],
+    reason: `求解冲突点名注入包 ${rest[0]} —— 先撤掉该注入行再重解（工程回到上游原状）`,
+    solverPair: attr.pairLine,
+  };
+}
+
+/**
+ * 从 pubspec 文本里删掉 `dependencies:` / `dependency_overrides:` 下的一个条目。
+ *
+ * 为什么不用 YAML 库：本仓库不引第三方依赖（AGENTS ②）。删条目只需要按缩进识别
+ * "键行 + 其后更深缩进的块"，这两种写法都要覆盖：
+ *   `  flutter_js_ohos: ^0.6.8`
+ *   `  flutter_js_ohos:\n    git:\n      url: ...`
+ * 返回被删的原始行与行号，供 provenance 留证。
+ */
+export function removeDependency(pubspecText, pkg) {
+  const lines = String(pubspecText).split('\n');
+  const kept = [];
+  const removed = [];
+  const SECTIONS = new Set(['dependencies', 'dependency_overrides']);
+  let section = null;
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    const top = /^([A-Za-z_][\w-]*)\s*:/.exec(line);
+    if (top) { section = top[1]; kept.push(line); continue; }
+    const m = SECTIONS.has(section) ? /^(\s+)([A-Za-z0-9_]+)\s*:(.*)$/.exec(line) : null;
+    if (m && m[2] === pkg) {
+      const indent = m[1].length;
+      removed.push({ section, line: i + 1, text: line });
+      let j = i + 1;
+      while (j < lines.length) {
+        const next = lines[j];
+        if (!next.trim()) { j += 1; continue; }
+        const ind = next.match(/^\s*/)[0].length;
+        if (ind <= indent) break;
+        removed.push({ section, line: j + 1, text: next });
+        j += 1;
+      }
+      i = j - 1;
+      continue;
+    }
+    kept.push(line);
+  }
+  return { text: kept.join('\n'), removed };
 }
 
 /**
@@ -1061,6 +1150,97 @@ async function mainFn() {
         JSON.stringify({ compile: compile.reason, noProfile: noProfile.reason }));
     }
 
+    // B33–B36 ★ P-234：求解冲突点名注入的 *_ohos 包时，撤掉自己注入的那一行再重解
+    {
+      // proxypin 实测原文（flutter_js 0.8.7 要 http ^1.0.0，每个 flutter_js_ohos 要 http ^0.13.4）
+      const real = 'Because no versions of flutter_js match >0.8.7 <0.9.0 and flutter_js 0.8.7 depends on '
+        + 'http ^1.0.0, flutter_js ^0.8.7 requires http ^1.0.0.\n'
+        + 'And because every version of flutter_js_ohos depends on http ^0.13.4, flutter_js ^0.8.7 '
+        + 'is incompatible with flutter_js_ohos.\n'
+        + 'So, because proxypin depends on both flutter_js_ohos 0.6.8 and flutter_js ^0.8.7, '
+        + 'version solving failed.';
+      const plan = planAdapterDrop({ solverText: real, injected: ['flutter_js_ohos'] });
+      push('B33', '（P-234）冲突点名注入包时 drop 必须等于该包，且带上 Because 原文',
+        plan.drop === 'flutter_js_ohos' && /^Because no versions of flutter_js/.test(plan.solverPair),
+        JSON.stringify({ drop: plan.drop, solverPair: plan.solverPair.slice(0, 80) }));
+
+      // 负向①：同一个包撤过一次就不再撤（防"撤了又冲突"死循环）
+      const again = planAdapterDrop({ solverText: real, injected: ['flutter_js_ohos'], dropped: ['flutter_js_ohos'] });
+      // 负向②：冲突文本没点名注入包时不许撤任何依赖（P-199：不替人在两侧选版本）
+      const unrelated = planAdapterDrop({
+        solverText: 'Because foo ^2.0.0 depends on bar ^3.0.0 and baz ^1.0.0 depends on bar ^1.0.0, '
+          + 'version solving failed.',
+        injected: ['file_picker_ohos'],
+      });
+      push('B34', '（P-234 负向）已撤过的包不再撤；未点名注入包的冲突一律不撤（不猜）',
+        again.drop === null && unrelated.drop === null,
+        JSON.stringify({ again: again.reason, unrelated: unrelated.reason }));
+
+      const pubspec = [
+        'name: demo',
+        'environment:',
+        '  sdk: ^3.0.0',
+        'dependencies:',
+        '  flutter:',
+        '    sdk: flutter',
+        '  flutter_js: ^0.8.7',
+        '  flutter_js_ohos: ^0.6.8',
+        '  path: ^1.9.0',
+        'dependency_overrides:',
+        '  flutter_js_ohos:',
+        '    git:',
+        '      url: https://example.invalid/flutter_js_ohos.git',
+        '  win32: ^4.1.3',
+        'flutter:',
+        '  uses-material-design: true',
+        '',
+      ].join('\n');
+      const rm = removeDependency(pubspec, 'flutter_js_ohos');
+      push('B35', 'removeDependency 必须删掉 dependencies 的单行条目与 overrides 的整块（键行 + 更深缩进的 3 行），且不动邻居',
+        rm.removed.length === 4
+        && !/flutter_js_ohos/.test(rm.text)
+        && /\n  flutter_js: \^0\.8\.7\n/.test(rm.text)
+        && /\n  path: \^1\.9\.0\n/.test(rm.text)
+        && /\n  win32: \^4\.1\.3\n/.test(rm.text)
+        && /uses-material-design: true/.test(rm.text),
+        JSON.stringify(rm.removed));
+
+      // 负向③：只改 dependencies 同名键之外的段落 —— dev_dependencies / flutter 段不许被误删
+      const other = [
+        'dev_dependencies:',
+        '  flutter_js_ohos: ^0.6.8',
+        'flutter:',
+        '  assets:',
+        '    - flutter_js_ohos/',
+        '',
+      ].join('\n');
+      const keep = removeDependency(other, 'flutter_js_ohos');
+      push('B36', '（负向）dev_dependencies / flutter 段里的同名键不在删除范围内（只动 dependencies 与 overrides）',
+        keep.removed.length === 0 && keep.text === other,
+        JSON.stringify(keep.removed));
+    }
+
+    // B37–B38 ★ P-238：显式 Dart 入口透传（l3_smoothapp 的 main.dart 是入口选择器）
+    {
+      const withT = hapBuildArgs({ mode: 'release', dartEntrypoint: 'lib/entrypoints/dev/main_dev.dart' });
+      const without = hapBuildArgs({ mode: 'debug' });
+      const tIdx = withT.indexOf('-t');
+      push('B37', '--dart-entrypoint 必须以 -t <path> 透传，且不覆盖 --no-tree-shake-icons',
+        tIdx > 0
+        && withT[tIdx + 1] === 'lib/entrypoints/dev/main_dev.dart'
+        && withT.includes('--no-tree-shake-icons')
+        && tIdx > withT.indexOf('--no-tree-shake-icons')
+        && withT.filter((x) => x === '-t').length === 1,
+        JSON.stringify(withT));
+      push('B38', '（负向）未给入口时不得凭空插入 -t，且 --debug/--release 只出现一个',
+        !without.includes('-t')
+        && without.includes('--debug')
+        && !without.includes('--release')
+        && withT.includes('--release')
+        && !withT.includes('--debug'),
+        JSON.stringify({ without, withT }));
+    }
+
     // B20 负向：没有 Contents 段的路径不许猜，返回 null
     {
       const got = deriveStudioSdkHome('/usr/local/bin/ohpm');
@@ -1085,6 +1265,11 @@ async function mainFn() {
   const outDir = path.resolve(args.out ?? path.join(projectDir, '.flutter-ohos'));
   const mode = args.mode ?? 'release';
   const targetPlatform = args['target-platform'] ?? null;
+  // ★ P-238：显式 Dart 入口。相对路径按**工程根**解析（与 flutter -t 的语义一致）。
+  const dartEntrypointArg = args['dart-entrypoint'] ? String(args['dart-entrypoint']) : null;
+  const dartEntrypoint = dartEntrypointArg
+    ? (path.isAbsolute(dartEntrypointArg) ? dartEntrypointArg : path.join(projectDir, dartEntrypointArg))
+    : null;
   const dryRun = args['dry-run'] === true;
   const only = args.only ? String(args.only).split(',').map((s) => s.trim().toUpperCase()) : null;
 
@@ -1096,6 +1281,7 @@ async function mainFn() {
     project: projectDir,
     mode,
     targetPlatform,
+    dartEntrypoint,
     dryRun,
   });
 
@@ -1135,6 +1321,7 @@ async function mainFn() {
   const ctx = {
     mode,
     targetPlatform,
+    dartEntrypoint,
     project: projectDir,
     ohos: ohosDir,
     buildSdkHome,
@@ -1163,6 +1350,43 @@ async function mainFn() {
     return;
   }
 
+  // ── S4 前置：显式入口存在性 ──
+  // 传错 -t 时 flutter 的报错是 "Target file ... was not found" 之外还可能是
+  // 更早的 "No pubspec.yaml" 类误导信息；这里先给出可复核的候选清单。
+  if (dartEntrypoint && !dryRun && !(await isFile(dartEntrypoint))) {
+    const candidates = [];
+    const entriesRoot = path.join(projectDir, 'lib', 'entrypoints');
+    if (await isDir(entriesRoot)) {
+      let subs = [];
+      try { subs = await readdirNames(entriesRoot); } catch { subs = []; }
+      for (const d of subs) {
+        let files = [];
+        try { files = await readdirNames(path.join(entriesRoot, d)); } catch { files = []; }
+        for (const f of files) {
+          if (f.endsWith('.dart')) candidates.push(`lib/entrypoints/${d}/${f}`);
+        }
+      }
+    }
+    await emit({
+      schema: 'flutter-ohos-expert/build@1',
+      ok: false,
+      error: `--dart-entrypoint 指向的文件不存在：${dartEntrypoint}`,
+      project: projectDir,
+      dartEntrypoint,
+      evidence: {
+        resolved: dartEntrypoint,
+        exists: false,
+        candidates: candidates.sort(),
+      },
+      nextActions: [
+        candidates.length
+          ? `可用的入口（按项目结构扫描得到）：${candidates.sort().join(', ')}`
+          : '该项目 lib/entrypoints/ 下没有扫描到入口；确认应传哪个 -t',
+      ],
+    }, { exitCode: 2 });
+    return;
+  }
+
   // flutter --version 全文留证：Gate 4 要求第三方能复现同样的数字
   const verRun = await run(flutterCmd, ['--version'], { cwd: projectDir, timeoutMs: 60_000 });
   report.meta.flutterVersion = verRun.stdout.trim() || verRun.stderr.trim() || '(取不到)';
@@ -1176,6 +1400,8 @@ async function mainFn() {
 
   const stepResults = [];
   const hapArtifacts = [];
+  /** ★ P-234：S1 撤掉的注入适配包（含求解冲突原文与 pubspec 行号），进 build.json。 */
+  const adapterDrops = [];
 
   // ── S0 文件锁预检（HarmonyOS PC 真机实测）──
   // /tmp（hmfs）上 flock 返回 errno=13，而 flutter_tools 的 runLocked() 对
@@ -1569,25 +1795,26 @@ async function mainFn() {
       // S1 的在线阶段用较短上限（镜像源挂起时不必烧完整份构建预算），
       // 只有在本地已有 package_config 时才这么做 —— 冷缓存必须给足时间下载。
       const warmCache = step.id === 'S1' && typeof stamps?.cfgBefore === 'number';
-      let rr = await run(bin, cmdArgs, {
-        cwd,
-        timeoutMs: warmCache ? PUB_GET_TIMEOUT_MS : BUILD_TIMEOUT_MS,
-        env: runEnv,
-      });
       // 在线 pub get 因网络/超时失败时回退 `--offline`（缓存在本地的工程秒级完成）。
       // 回退是否成立由纯函数判定，reason 原样进 evidence。
-      let pubFallback = null;
-      if (step.id === 'S1') {
-        const decision = decidePubGetFallback({ result: rr, hasPackageConfig: warmCache });
-        if (decision.retry) {
-          const online = rr;
-          const offline = await run(bin, ['pub', 'get', '--offline'], {
-            cwd, timeoutMs: PUB_GET_OFFLINE_TIMEOUT_MS, env: runEnv,
-          });
-          pubFallback = { reason: decision.reason, online, offline };
-          rr = offline;
-        }
-      }
+      // 抽成函数是因为 P-234 撤掉注入行之后要重新求解一次（见下）。
+      const pubGetOnce = async () => {
+        const online = await run(bin, cmdArgs, {
+          cwd,
+          timeoutMs: warmCache ? PUB_GET_TIMEOUT_MS : BUILD_TIMEOUT_MS,
+          env: runEnv,
+        });
+        if (step.id !== 'S1') return { rr: online, pubFallback: null };
+        const decision = decidePubGetFallback({ result: online, hasPackageConfig: warmCache });
+        if (!decision.retry) return { rr: online, pubFallback: null };
+        const offline = await run(bin, ['pub', 'get', '--offline'], {
+          cwd, timeoutMs: PUB_GET_OFFLINE_TIMEOUT_MS, env: runEnv,
+        });
+        return { rr: offline, pubFallback: { reason: decision.reason, online, offline } };
+      };
+      let attemptRes = await pubGetOnce();
+      let rr = attemptRes.rr;
+      let pubFallback = attemptRes.pubFallback;
       // ★ P-218：S4 的签名网络层瞬态失败允许原样重跑一次（两个回合都留证）。
       let signRetry = null;
       if (step.id === 'S4' && !rr.ok) {
@@ -1604,15 +1831,27 @@ async function mainFn() {
       //   静默失败时必须回查 `flutter pub deps`，把真实的求解冲突贴进证据，
       //   否则调用方只能看到下游的编译错误，永远找不到根因。
       if (step.id === 'S1') {
-        const judged = judgePubGetOutcome({
-          ok: rr.ok,
-          output: `${rr.stdout ?? ''}\n${rr.stderr ?? ''}`,
-          lockBefore: stamps.lockBefore,
-          lockAfter: await mtimeOf(lockPath),
-          cfgBefore: stamps.cfgBefore,
-          cfgAfter: await mtimeOf(cfgPath),
-        });
-        if (!judged.ok) {
+        const pubspecPath = path.join(cwd, 'pubspec.yaml');
+        // ★ P-199：冲突是否由阶段 2′ 注入的适配包引入 —— 读 scaffold 报告里的注入清单
+        let injected = [];
+        const scaffoldRaw = await readText(path.join(projectDir, '.flutter-ohos', 'scaffold-report.json'));
+        if (scaffoldRaw) {
+          try {
+            const sc = JSON.parse(scaffoldRaw);
+            const texts = (sc.steps ?? []).map((x) => String(x?.detail ?? '')).join('\n');
+            injected = [...new Set((texts.match(/[a-z0-9_]+_ohos|image_picker_harmonyos/g) ?? []))];
+          } catch { /* 报告损坏时不做归因，不影响失败结论 */ }
+        }
+        for (;;) {
+          const judged = judgePubGetOutcome({
+            ok: rr.ok,
+            output: `${rr.stdout ?? ''}\n${rr.stderr ?? ''}`,
+            lockBefore: stamps.lockBefore,
+            lockAfter: await mtimeOf(lockPath),
+            cfgBefore: stamps.cfgBefore,
+            cfgAfter: await mtimeOf(cfgPath),
+          });
+          if (judged.ok) break;
           // 输出里已经带着求解失败原文时直接用；只有"完全静默"才值得再跑一次 pub deps 回查
           // （pub deps 会重新求解，耗时可达数分钟）。
           let solveDetail = judged.solverText || '';
@@ -1624,34 +1863,64 @@ async function mainFn() {
             solveDetail = (depsRun.stderr || depsRun.stdout || '').trim().slice(0, 1200);
             solveSource = 'flutter pub deps';
           }
-          // ★ P-199：冲突是否由阶段 2′ 注入的适配包引入 —— 读 scaffold 报告里的注入清单
-          const scaffoldRaw = await readText(path.join(projectDir, '.flutter-ohos', 'scaffold-report.json'));
-          let injected = [];
-          if (scaffoldRaw) {
-            try {
-              const sc = JSON.parse(scaffoldRaw);
-              const texts = (sc.steps ?? []).map((x) => String(x?.detail ?? '')).join('\n');
-              injected = [...new Set((texts.match(/[a-z0-9_]+_ohos|image_picker_harmonyos/g) ?? []))];
-            } catch { /* 报告损坏时不做归因，不影响失败结论 */ }
-          }
           const attr = attributeSolverConflict({ solverText: solveDetail, injected });
-          return {
-            status: 'fail',
-            critical: true,
-            detail: judged.detail
-              + (solveDetail ? ` 真实原因（${solveSource}）：${solveDetail.split('\n').slice(-3).join(' ')}` : '')
-              + (attr.detail ? ` ${attr.detail}` : ''),
-            evidence: [
-              evidenceFromRun(rr, { maxLines: 20 }),
-              pubFallback
-                ? `--- S1 在线失败 → 回退 --offline（${pubFallback.reason}）---\n`
-                  + `${evidenceFromRun(pubFallback.online, { maxLines: 6 })}\n${evidenceFromRun(pubFallback.offline, { maxLines: 6 })}`
-                : '',
-              solveDetail ? `--- 求解失败原文（${solveSource}） ---\n${solveDetail}` : '',
-              attr.attributed ? `--- 注入清单命中 ---\n${attr.injectedHit.join(', ')}\n${attr.pairLine}` : '',
-            ].filter(Boolean).join('\n'),
-            durationMs: dur,
-          };
+          const plan = planAdapterDrop({
+            solverText: solveDetail, injected, dropped: adapterDrops.map((d) => d.package),
+          });
+          const atLimit = Boolean(plan.drop) && adapterDrops.length >= MAX_ADAPTER_DROPS;
+          if (!plan.drop || atLimit) {
+            return {
+              status: 'fail',
+              critical: true,
+              detail: judged.detail
+                + (solveDetail ? ` 真实原因（${solveSource}）：${solveDetail.split('\n').slice(-3).join(' ')}` : '')
+                + (attr.detail ? ` ${attr.detail}` : '')
+                + (atLimit ? ` 已撤注入 ${adapterDrops.length} 次达上限，不再继续 —— ${plan.reason}` : ''),
+              evidence: [
+                evidenceFromRun(rr, { maxLines: 20 }),
+                pubFallback
+                  ? `--- S1 在线失败 → 回退 --offline（${pubFallback.reason}）---\n`
+                    + `${evidenceFromRun(pubFallback.online, { maxLines: 6 })}\n${evidenceFromRun(pubFallback.offline, { maxLines: 6 })}`
+                  : '',
+                solveDetail ? `--- 求解失败原文（${solveSource}） ---\n${solveDetail}` : '',
+                attr.attributed ? `--- 注入清单命中 ---\n${attr.injectedHit.join(', ')}\n${attr.pairLine}` : '',
+                adapterDrops.length
+                  ? `--- 本轮已撤的注入（${adapterDrops.length} 处）---\n`
+                    + adapterDrops.map((d) => `${d.package}（第 ${d.round} 轮）：pubspec.yaml 第 ${d.removed.map((x) => x.line).join('/')} 行`).join('\n')
+                  : '',
+              ].filter(Boolean).join('\n'),
+              durationMs: Date.now() - started,
+            };
+          }
+          // ★ P-234：撤掉自己注入的那一行，工程回到上游原状后重解。
+          const before = await readText(pubspecPath);
+          const removal = removeDependency(before, plan.drop);
+          if (removal.removed.length === 0) {
+            return {
+              status: 'fail',
+              critical: true,
+              detail: judged.detail
+                + ` 求解冲突点名注入包 ${plan.drop}，但 pubspec.yaml 的 dependencies / dependency_overrides 里`
+                + '找不到该声明 —— 注入记录与实际文件不一致，先修阶段 2′',
+              evidence: [
+                evidenceFromRun(rr, { maxLines: 20 }),
+                solveDetail ? `--- 求解失败原文（${solveSource}） ---\n${solveDetail}` : '',
+                `--- 注入清单 ---\n${injected.join(', ') || '(空)'}`,
+              ].filter(Boolean).join('\n'),
+              durationMs: Date.now() - started,
+            };
+          }
+          await writeFile(pubspecPath, removal.text, 'utf8');
+          adapterDrops.push({
+            package: plan.drop,
+            round: adapterDrops.length + 1,
+            reason: plan.reason,
+            solverPair: plan.solverPair,
+            removed: removal.removed,
+          });
+          const retried = await pubGetOnce();
+          rr = retried.rr;
+          pubFallback = retried.pubFallback;
         }
       }
 
@@ -1675,10 +1944,20 @@ async function mainFn() {
           ? `exit=0，耗时 ${(dur / 1000).toFixed(1)}s`
           : `exit=${rr.code}${rr.timedOut ? '（超时）' : ''}，耗时 ${(dur / 1000).toFixed(1)}s；后续用 parse_errors.mjs 解析`)
           + (pubFallback ? `（在线失败后回退 --offline：${pubFallback.reason}）` : '')
+          + (adapterDrops.length
+            ? `（撤注入 ${adapterDrops.length} 处：${adapterDrops.map((d) => d.package).join('、')}，`
+              + '该能力按无实现降级，见 adapterDrops）'
+            : '')
           + (signRetry
             ? `（${signRetry.reason}，原样重跑 1 次后 ${signRetry.second.ok ? '成功' : '仍失败'}）`
             : ''),
         evidence: `${evidenceFromRun(rr, { maxLines: 40 })}\n--- 完整输出尾部 ---\n${keep(rr.stderr || rr.stdout)}${fallbackTrail}`
+          + (adapterDrops.length
+            ? `\n--- P-234 已撤注入（重解后通过）---\n`
+              + adapterDrops.map((d) => `- ${d.package}（第 ${d.round} 轮）：${d.reason}\n`
+                + `  冲突原文：${d.solverPair}\n`
+                + `  删除行：${d.removed.map((x) => `${x.section}:${x.line} ${x.text.trim()}`).join(' | ')}`).join('\n')
+            : '')
           + (signRetry
             ? `\n--- S4 首次失败（${signRetry.reason}）→ 原样重跑 ---\n`
               + `${evidenceFromRun(signRetry.first, { maxLines: 8 })}`
@@ -1712,11 +1991,16 @@ async function mainFn() {
     ...report.toJSON(),
     steps: stepResults,
     hapArtifacts,
+    adapterDrops,
     gate: {
       id: 'Gate4(build)',
       name: '构建',
       open: summary.gateOpen,
-      reason: next.reason,
+      reason: next.reason
+        + (adapterDrops.length
+          ? `；已撤注入 ${adapterDrops.length} 处（${adapterDrops.map((d) => d.package).join('、')}）`
+            + '：这些插件在 ohos 上按无实现降级，构建可过但对应能力不成立'
+          : ''),
       nextAction: next.hint,
       // 产物签名是 eval_report 的 C3 判据；这里只如实透出，不影响构建闸门口径
       signedArtifacts: hapArtifacts.filter((h) => h.signed).length,

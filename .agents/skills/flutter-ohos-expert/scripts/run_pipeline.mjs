@@ -62,6 +62,15 @@ const SCAN_INNER_PUB_DEPS_TIMEOUT_MS = 180_000;
 /** 外层留 120s 余量：内层超时后 scan 还要落 JSON、process 退出。 */
 const SCAN_STAGE_TIMEOUT_MS = SCAN_INNER_PUB_DEPS_TIMEOUT_MS + 120_000;
 
+/**
+ * 阶段 2 分型（triage）的生态检索最坏耗时估算（P-235 实测）。
+ * 30 个原生插件 × 4 个候选名 / 8 并发 × 12s 单请求 ≈ 180s；另有命中后取 pubspec 详情的请求。
+ * 旧值 240s 让 120 次串行 curl 直接顶到超时（stdoutBytes=0，看不到任何判定）。
+ * 外层 420s = 最坏 180s + 详情余量 120s + JSON/退出余量 120s。
+ */
+const TRIAGE_PROBE_WORST_CASE_MS = 180_000;
+const TRIAGE_STAGE_TIMEOUT_MS = 420_000;
+
 const STAGES = [
   {
     id: 'doctor',
@@ -85,7 +94,7 @@ const STAGES = [
     id: 'triage',
     label: '阶段 2 插件分型',
     script: 'triage_plugins.mjs',
-    timeoutMs: 240_000,
+    timeoutMs: TRIAGE_STAGE_TIMEOUT_MS,
     artifacts: ['triage.json'],
     argv: (ctx) => ['--graph', ctx.artifactPath('project-graph.json')],
     gateOf: (j) => j?.gate ?? null,
@@ -213,7 +222,10 @@ const STAGES = [
     script: 'build.mjs',
     timeoutMs: 900_000,
     artifacts: ['build.json', 'build-artifacts.json'],
-    argv: (ctx) => ['--project', ctx.projectDir],
+    argv: (ctx) => ['--project', ctx.projectDir,
+      // ★ P-238：main.dart 可能只是入口选择器（smooth_app 非 Android 直接 exit(2)），
+      //   入口必须由调用方显式给出并原样透传，否则表现为装机后秒退。
+      ...(ctx.dartEntrypoint ? ['--dart-entrypoint', ctx.dartEntrypoint] : [])],
     gateOf: (j) => j?.gate ?? null,
   },
   {
@@ -459,6 +471,7 @@ async function mainFn() {
         '--manifest': '功能清单（期望），传给 verify_device 用，不是 eval 的清单',
         '--flutter-bin': 'flutter 可执行文件所在目录，会前置进 PATH',
         '--sdk-home': 'DevEco sdk 根（$TOOL_HOME/sdk），会设 DEVECO_SDK_HOME 并派生 tools PATH',
+        '--dart-entrypoint': 'Dart 入口（flutter -t 的值，相对工程根）；用于 main.dart 只是入口选择器的工程',
         '--only': '只跑指定阶段（逗号分隔）',
         '--keep-going': '阶段失败不中断（默认遇错即停）',
         '--offline': '社区适配检索跳过网络（三源标 degraded，仍产出结构化结果）',
@@ -516,6 +529,8 @@ async function mainFn() {
   const only = args.only ? String(args.only).split(',').map((s) => s.trim().toLowerCase()) : null;
   // 社区适配检索默认联网；--offline 用于无网/受限环境（结果仍结构化，只是三源标 degraded）
   const offline = args.offline === true;
+  // ★ P-238：显式 Dart 入口，相对路径按工程根解析后透传给 build.mjs
+  const dartEntrypoint = args['dart-entrypoint'] ? String(args['dart-entrypoint']) : null;
 
   // ── 环境：把"必须先配好"的东西集中到一处 ──
   // PATH 里只加了 flutter bin 与 DevEco 的 ohpm/hvigor；
@@ -553,6 +568,8 @@ async function mainFn() {
     //   非默认安装的机器上 hdc 直接解析成 null，防锁屏静默失效（实测 keepAwake=[]）。
     hdc: (await resolveTool('hdc', { cwd: projectDir, ...toolLookupOpts({ sdkRoot: sdkResolved?.resolved }) }))?.path ?? null,
     DEVECO_SDK_HOME: envPatch.DEVECO_SDK_HOME ?? process.env.DEVECO_SDK_HOME ?? null,
+    // 入口影响产物内容（不是环境变量，但复核时必须知道用了哪个 -t）
+    dartEntrypoint,
     ...(await repoFacts()),
   };
   // 防锁屏动作会填进 envFacts.deviceKeepAwake（见阶段循环前的那段）。
@@ -569,6 +586,7 @@ async function mainFn() {
     hap: hapArg ?? (await guessHap(projectDir)),
     device,
     triagePath: path.join(ohosStateDir, 'triage.json'),
+    dartEntrypoint,
     sdkHome: sdkResolved?.resolved ?? null,
     artifactPath: (name) => path.join(ohosStateDir, name),
   };
@@ -1050,6 +1068,19 @@ export async function runPipelineSelfTest() {
       outerGreater(scanStage?.timeoutMs, SCAN_INNER_PUB_DEPS_TIMEOUT_MS) === true
       && outerGreater(180_000, 180_000) === false,
       `outer=${scanStage?.timeoutMs} inner=${SCAN_INNER_PUB_DEPS_TIMEOUT_MS} equalCase=${outerGreater(180_000, 180_000)}`);
+  }
+
+  // P16 ★ 回归（P-235）：triage 外层超时必须严格大于生态检索最坏耗时。
+  //   实测事故（l3_proxypin git-r3）：30 插件 × 4 候选串行探测 pub.dev，240s 顶满被外杀，
+  //   triage.json 未产出、后续阶段全部 skipped，账本退化成"没跑到分型"。
+  {
+    const triageStage = STAGES.find((s) => s.id === 'triage');
+    const outerGreater = (outer, inner) =>
+      Number.isFinite(outer) && Number.isFinite(inner) && outer > inner;
+    push('P16', 'triage 外层超时严格大于生态检索最坏耗时（负向：两者相等即红）',
+      outerGreater(triageStage?.timeoutMs, TRIAGE_PROBE_WORST_CASE_MS) === true
+      && outerGreater(180_000, 180_000) === false,
+      `outer=${triageStage?.timeoutMs} worst=${TRIAGE_PROBE_WORST_CASE_MS} equalCase=${outerGreater(180_000, 180_000)}`);
   }
 
   // P10 ★ adapters 必须夹在 patch 与 build 之间（负向：顺序颠倒必须红）

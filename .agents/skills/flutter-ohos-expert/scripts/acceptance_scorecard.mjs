@@ -254,6 +254,42 @@ export function acceptanceNumbers({ runs, ids, nowMs = Date.now(), freshDays = 7
   };
 }
 
+/** 把 allAchieved=false 的原因逐条写出来（每条带实际值）。 */
+export function describeAllAchieved(a) {
+  const reasons = [];
+  if (!a) return ['缺少 acceptance 结果'];
+  if (!(typeof a.compileRate === 'number' && a.compileRate >= 0.8)) {
+    reasons.push(`编译成功率 ${a.compileRate ?? 'null'} < 0.8（分母=${a.denominator ?? 'null'}）`);
+  }
+  if (!(typeof a.featureCompleteness === 'number' && a.featureCompleteness >= 0.8)) {
+    reasons.push(`功能完备度 ${a.featureCompleteness ?? 'null'} < 0.8（已测 ${a.featureMeasured ?? 0} 个项目）`);
+  }
+  if (a.manualEditsMax !== 0) reasons.push(`人工修复最大值 ${a.manualEditsMax ?? 'null'} ≠ 0`);
+  else if (a.manualEditsMeasuredProjects !== a.denominator) {
+    reasons.push(`人工修复只测了 ${a.manualEditsMeasuredProjects}/${a.denominator} 个项目 —— 未测不得按 0 计`);
+  }
+  return reasons;
+}
+
+/**
+ * 三指标是否同时达成（纯函数）。
+ *
+ * ★ 为什么必须是"测满分母"而不是"已测的都为 0"（记分卡实测事故）：
+ *   旧实现只看 manualEditsMax === 0。当 10 个项目只测了 8 个、这 8 个都是 0 时，
+ *   manualEditsMax=0 → allAchieved=true，等于把 2 个未审计项目默认成"0 处修复"。
+ *   这与 S15/S17 的严格口径自相矛盾（未测不得按 0 计），一个通过结论配一个
+ *   没测满的分母，复核的人无法重算。
+ */
+export function judgeAllAchieved(a) {
+  if (!a || typeof a !== 'object') return false;
+  const compileOk = typeof a.compileRate === 'number' && a.compileRate >= 0.8;
+  const featureOk = typeof a.featureCompleteness === 'number' && a.featureCompleteness >= 0.8;
+  const manualOk = a.manualEditsMax === 0
+    && a.denominator > 0
+    && a.manualEditsMeasuredProjects === a.denominator;
+  return Boolean(compileOk && featureOk && manualOk);
+}
+
 /**
  * 分母可达性（纯函数）。
  *
@@ -844,6 +880,21 @@ async function mainFn() {
         JSON.stringify({ blocked3, blocked1: blocked1.reachable, zero: zero.max, over: over.attainable }));
     }
 
+    // S24 ★ 三指标全达成必须"测满分母"：部分项目未审计时不许 allAchieved=true（负向）
+    {
+      const base = { denominator: 4, compileRate: 0.8, featureCompleteness: 1, manualEditsMax: 0, featureMeasured: 4 };
+      const full = judgeAllAchieved({ ...base, manualEditsMeasuredProjects: 4 });
+      const partial = judgeAllAchieved({ ...base, manualEditsMeasuredProjects: 3 });
+      const dirty = judgeAllAchieved({ ...base, manualEditsMeasuredProjects: 4, manualEditsMax: 1 });
+      const noFeature = judgeAllAchieved({ ...base, featureCompleteness: null, manualEditsMeasuredProjects: 4 });
+      const noDenom = judgeAllAchieved({ ...base, denominator: 0, manualEditsMeasuredProjects: 0 });
+      const detail = describeAllAchieved({ ...base, manualEditsMeasuredProjects: 3 });
+      push('S24', 'allAchieved 要求人工修复测满分母；3/4 未测 → false 且说明里点名 3/4（负向）',
+        full === true && partial === false && dirty === false && noFeature === false && noDenom === false
+        && detail.some((x) => x.includes('3/4')),
+        JSON.stringify({ full, partial, dirty, noFeature, noDenom, detail }));
+    }
+
     const failed = results.filter((r) => !r.pass);
     await emit({
       schema: 'flutter-ohos-expert/scorecard-selftest@1',
@@ -932,6 +983,8 @@ async function mainFn() {
   const freshDays = Number(args['fresh-days'] ?? 7);
   const nowMs = Date.parse(args.now ?? '') || Date.now();
   const acceptance = acceptanceNumbers({ runs, ids: benchmarkIds, nowMs, freshDays });
+  // ★ 三指标口径的唯一出口：测满分母才可能 allAchieved（见 judgeAllAchieved 注释）
+  const allAchieved = judgeAllAchieved(acceptance);
   // 归档候选同样受时效约束：超窗的旧审计只能留档，不能当"当前人工修复"。
   const auditFresh = auditCandidates.filter((e) => {
     const t = Date.parse(e.generatedAt ?? '');
@@ -1238,9 +1291,8 @@ async function mainFn() {
         projects: manualAudit.projects,
       },
       acceptedProjects: acceptance.accepted,
-      allAchieved: acceptance.compileRate != null && acceptance.compileRate >= 0.8
-        && acceptance.featureCompleteness != null && acceptance.featureCompleteness >= 0.8
-        && acceptance.manualEditsMax === 0,
+      allAchieved,
+      allAchievedDetail: describeAllAchieved(acceptance),
     },
     completion: {
       percent: s.percent,

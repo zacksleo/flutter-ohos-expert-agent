@@ -239,6 +239,12 @@ Gate3 已不再因为缺 har 而关闭（P-73），但 `build.mjs` 的 S2 仍会
 还需进 `PATH`：`flutter`、`node`、`ohpm`、`hvigorw`、`hdc`、`devecocli`。
 国内网络可设 `FLUTTER_STORAGE_BASE_URL` 与 `PUB_HOSTED_URL` 指向镜像源。
 
+阶段 2 分型的生态候选检索会**复用 `PUB_HOSTED_URL`**（同一个 `/api/packages/<name>` 接口）：
+真机实测 pub.dev 单次约 2.8s、镜像约 0.16s；l3_proxypin 有 30 个原生插件 × 4 个候选名，
+串行探测直接撞上 240s 的阶段超时。需要单独指向另一个检索源时设 `FOH_PUB_API_BASE`
+（优先级高于 `PUB_HOSTED_URL`），候选探测并发度可用 `FOH_PUB_PROBE_CONCURRENCY` 调整
+（缺省 8，上限 16）。检索源会写进 `triage.json` 各条目的 `ecosystem.pubApiBase`，验收时可复核。
+
 ### 9.3 装完怎么验
 
 ```bash

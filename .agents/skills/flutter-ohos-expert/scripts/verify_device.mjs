@@ -658,6 +658,69 @@ async function mainFn() {
           JSON.stringify({ ok, custom, empty: raiseAbilityArgv('') }));
       }
 
+      // 31) clearAppData 声明式清理：只认严格 true + 有 bundle（负向：字符串/未声明/无 bundle 都不得清）
+      {
+        const on = shouldClearAppData({ clearAppData: true }, 'com.demo.app');
+        const offKeep = shouldClearAppData({}, 'com.demo.app');
+        const offStr = shouldClearAppData({ clearAppData: 'yes' }, 'com.demo.app');
+        const offNum = shouldClearAppData({ clearAppData: 1 }, 'com.demo.app');
+        const offNoBundle = shouldClearAppData({ clearAppData: true }, null);
+        const argv = clearAppDataArgv('com.demo.app');
+        push('S31 clearAppData：仅严格 true 且有 bundle 才清理，命令为 bm clean -n <bundle> -d（负向齐全）',
+          on === true && offKeep === false && offStr === false && offNum === false && offNoBundle === false
+          && JSON.stringify(argv) === JSON.stringify(['shell', 'bm', 'clean', '-n', 'com.demo.app', '-d'])
+          && clearAppDataArgv('') === null && clearAppDataArgv(null) === null,
+          JSON.stringify({ on, offKeep, offStr, offNum, offNoBundle, argv }));
+      }
+      // 32) 置顶生效判定：被压成条带必须判 occluded，正常比例/只有自己一个窗口不得误判（负向）
+      {
+        const mkWin = (id, bundle, height) => ({
+          attributes: { hostWindowId: id, bundleName: bundle, bounds: `[0,0][1000,${height}]` },
+          children: [{ attributes: { hostWindowId: id, bounds: `[10,10][990,${height - 10}]` } }],
+        });
+        const desktop = { attributes: { hostWindowId: '', bounds: '[0,0][2880,1920]' } };
+        const strip = {
+          attributes: { type: 'root' },
+          children: [desktop, mkWin('585', 'com.demo.app', 59), mkWin('203', 'com.tencent.workbuddy', 1622)],
+        };
+        const normal = {
+          attributes: { type: 'root' },
+          children: [desktop, mkWin('585', 'com.demo.app', 1286), mkWin('203', 'com.tencent.workbuddy', 1622)],
+        };
+        const alone = { attributes: { type: 'root' }, children: [desktop, mkWin('585', 'com.demo.app', 900)] };
+        const missing = { attributes: { type: 'root' }, children: [desktop, mkWin('203', 'com.tencent.workbuddy', 1622)] };
+        const vStrip = occlusionVerdict(strip, 'com.demo.app');
+        const vNormal = occlusionVerdict(normal, 'com.demo.app');
+        const vAlone = occlusionVerdict(alone, 'com.demo.app');
+        const vMissing = occlusionVerdict(missing, 'com.demo.app');
+        const vNoBundle = occlusionVerdict(normal, '');
+        push('S32 occlusionVerdict：条带(59/1622)判遮挡、正常(1286/1622)放行、单窗口不误判、缺窗口判遮挡（负向）',
+          vStrip.occluded === true && vStrip.appHeight === 59
+          && vNormal.occluded === false && vAlone.occluded === false
+          && vMissing.occluded === true && vNoBundle.occluded === false,
+          JSON.stringify({ strip: vStrip, normal: vNormal, alone: vAlone, missing: vMissing, noBundle: vNoBundle }));
+      }
+
+      // 33) V7 置顶重抓条件：未命中/遮挡才重试，可见树与末轮不重试（负向齐全）
+      {
+        const visible = { matched: true, tree: {} };
+        const occluded = { matched: true, tree: {} };
+        const rows = {
+          visible: shouldRetryLayoutForForeground({ scoped: visible, verdict: { occluded: false }, attempt: 1 }),
+          occluded: shouldRetryLayoutForForeground({ scoped: occluded, verdict: { occluded: true }, attempt: 1 }),
+          second: shouldRetryLayoutForForeground({ scoped: occluded, verdict: { occluded: true }, attempt: 2 }),
+          unmatched: shouldRetryLayoutForForeground({ scoped: { matched: false }, verdict: { occluded: false }, attempt: 1 }),
+          unparsed: shouldRetryLayoutForForeground({ scoped: null, verdict: null, attempt: 1 }),
+          last: shouldRetryLayoutForForeground({ scoped: occluded, verdict: { occluded: true }, attempt: 3 }),
+          over: shouldRetryLayoutForForeground({ scoped: occluded, verdict: { occluded: true }, attempt: 4 }),
+        };
+        push('S33 V7 置顶重抓：可见树不重试、条带/未命中重试、第 3 轮必停（负向）',
+          rows.visible === false && rows.occluded === true && rows.second === true
+          && rows.unmatched === true && rows.unparsed === true
+          && rows.last === false && rows.over === false,
+          JSON.stringify(rows));
+      }
+
     } finally {
       try { await rm(tmp, { recursive: true, force: true }); } catch { /* 忽略 */ }
     }
@@ -681,6 +744,13 @@ async function mainFn() {
   const skipInstall = args['skip-install'] === true;
   const featuresPath = args.manifest ? path.resolve(args.manifest) : null;
   const deferFeatures = args['defer-features'] === true;
+  // 功能清单不只驱动 V10，也决定 V3b 的前置动作（clearAppData），
+  // 所以要在安装之后、冷启动之前就解析一次；V10 复用同一份，不重复读盘。
+  const manifestEarly = featuresPath && await isFile(featuresPath)
+    ? (await readJson(featuresPath))?.value ?? null
+    : null;
+  const manifestPolicy = manifestEarly && /feature-manifest@/.test(String(manifestEarly.schema ?? ''))
+    ? manifestEarly : null;
 
   const report = new ProbeReport({
     schema: 'flutter-ohos-expert/verify-device@1',
@@ -926,6 +996,29 @@ async function mainFn() {
   const bundle = bundleName ?? (await guessBundleName(projectDir));
   report.meta.bundleName = bundle;
 
+  // ── V3b 应用数据清理（可选前置条件）──
+  // 只由功能清单显式声明触发：冷启动类断言（首启引导页、未登录态）要可重复执行，
+  // 而 `hdc install -r` 保留 data 目录。未声明时**不动**用户数据，也不出现在报告里
+  // 假装"已清理"；声明了但命令失败则红 —— 前置条件没做到，后面的断言结论不可信。
+  if (installed && bundle && manifestPolicy) {
+    report.meta.appData = manifestPolicy.clearAppData === true
+      ? 'clearAppData=true（bm clean -d）'
+      : '保留设备上已有应用数据（清单未声明 clearAppData）';
+    if (shouldClearAppData(manifestPolicy, bundle)) {
+      await run(hdc, ['shell', 'aa', 'force-stop', bundle], { cwd: projectDir, timeoutMs: 20_000 });
+      const clrRun = await run(hdc, clearAppDataArgv(bundle), { cwd: projectDir, timeoutMs: 60_000 });
+      report.add({
+        id: 'V3b', cls: 'device', title: '清空应用数据（manifest.clearAppData=true）',
+        status: clrRun.ok ? 'pass' : 'fail',
+        critical: true,
+        detail: clrRun.ok
+          ? `已清空 ${bundle} 的 data 目录，冷启动断言可重复执行`
+          : `bm clean -d 失败（exit=${clrRun.code}）—— 首启类断言会在残留数据上运行，结论不可信`,
+        evidence: evidenceFromRun(clrRun, { maxLines: 10 }),
+      });
+    }
+  }
+
   // 从这一刻起开始抓日志，需要在启动前清空缓冲，否则会读到上一轮的残留
   // hilog 是设备侧命令，必须走 hdc shell
   const hilogClear = hasHdc ? await run(hdc, ['shell', 'hilog', '-r'], { cwd: projectDir, timeoutMs: 15_000 }) : null;
@@ -1034,44 +1127,82 @@ async function mainFn() {
 
   // ── V7 控件树（白屏检测）──
   if (hasHdc) {
-    const dumpRun = await run(hdc, ['shell', 'uitest', 'dumpLayout', '-p', '/data/local/tmp/layout.json'], { cwd: projectDir, timeoutMs: 60_000 });
-    if (dumpRun.ok) {
-      const catRun = await run(hdc, ['shell', 'cat', '/data/local/tmp/layout.json'], { cwd: projectDir, timeoutMs: 30_000 });
-      let rawTree = null;
+    // ★ 自愈置顶（P-225）：桌面随时可能弹出别的程序（RustDesk / ToDesk / WorkBuddy /
+    //   AI 助手）把被测窗口压成条带。此时 dumpLayout 只返回可见的一小段，白屏判定
+    //   拿到的是残缺树。先抓一次；窗口没命中或被判遮挡就 `aa start` 置顶后重抓，
+    //   最多 3 轮。只重试「量具没在最前面」这一种状态，XComponent 缺失仍按白屏判红。
+    const raiseTrail = [];
+    let dumpRun = null;
+    let catRun = null;
+    let rawTree = null;
+    let scoped = null;
+    let verdict = null;
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      dumpRun = await run(hdc, ['shell', 'uitest', 'dumpLayout', '-p', '/data/local/tmp/layout.json'], { cwd: projectDir, timeoutMs: 60_000 });
+      catRun = null;
+      rawTree = null;
+      scoped = null;
+      verdict = null;
+      if (!dumpRun.ok) {
+        raiseTrail.push(`attempt ${attempt}: dumpLayout 失败 exit=${dumpRun.code}`);
+        break;
+      }
+      catRun = await run(hdc, ['shell', 'cat', '/data/local/tmp/layout.json'], { cwd: projectDir, timeoutMs: 30_000 });
       try { rawTree = JSON.parse(catRun.stdout); } catch { rawTree = null; }
+      if (rawTree) {
+        scoped = scopeTreeToBundle(rawTree, report.meta.bundleName);
+        verdict = occlusionVerdict(rawTree, report.meta.bundleName);
+        raiseTrail.push(`attempt ${attempt}: matched=${scoped.matched} ${verdict.occluded ? 'occluded' : 'visible'}（${verdict.reason}）`);
+      } else {
+        raiseTrail.push(`attempt ${attempt}: dumpLayout 返回不可解析`);
+      }
+      if (!shouldRetryLayoutForForeground({ scoped, verdict, attempt })) break;
+      const raiseArgv = raiseAbilityArgv(report.meta.bundleName);
+      if (!raiseArgv) break;
+      const raiseRun = await run(hdc, raiseArgv, { cwd: projectDir, timeoutMs: 30_000 });
+      raiseTrail.push(`attempt ${attempt}: aa start rc=${raiseRun.code}`);
+      await sleep(1200);
+    }
+    if (dumpRun?.ok) {
       // ★ 必须先把整棵桌面树收敛到被测应用的窗口（P-169）。
       //   HarmonyOS PC 的 dumpLayout 会把桌面上**所有窗口**都吐出来（实测 5 个：
       //   系统设置 292 节点、任务栏 220、通知中心 94、提醒弹窗 34、被测应用 31）。
       //   不裁剪时 "nodeCount > 0" 永远成立 —— 应用白屏也能因为桌面上别家窗口的节点而"通过"。
-      const scoped = rawTree
-        ? scopeTreeToBundle(rawTree, report.meta.bundleName)
-        : { tree: null, matched: false, reason: 'dumpLayout 返回不可解析' };
-      const nodeCount = scoped.matched ? countNodes(scoped.tree) : 0;
-      const hasXComponent = scoped.matched ? /XComponent/i.test(JSON.stringify(scoped.tree)) : false;
+      const matched = Boolean(scoped?.matched);
+      const nodeCount = matched ? countNodes(scoped.tree) : 0;
+      const hasXComponent = matched ? /XComponent/i.test(JSON.stringify(scoped.tree)) : false;
       const inventory = rawTree ? windowInventory(rawTree) : [];
-      report.meta.treeScope = { matched: scoped.matched, reason: scoped.reason, windows: inventory };
+      report.meta.treeScope = {
+        matched,
+        reason: scoped?.reason ?? '无控件树',
+        windows: inventory,
+        raiseTrail,
+      };
       const invText = inventory.length
         ? `窗口清单：${inventory.map((wd) => `win=${wd.hostWindowId || '-'}(${wd.bundles.join(',') || '?'},${wd.nodes}节点)`).join('；')}`
         : '';
+      const retryText = raiseTrail.length > 1 ? `；置顶轨迹：${raiseTrail.join('；')}` : '';
+      const occludedText = verdict?.occluded ? `；置顶重试后仍被遮挡：${verdict.reason}` : '';
       report.add({
         id: 'V7', cls: 'device', title: '控件树可达性（uitest dumpLayout）',
         // XComponent 是 Flutter 自绘层的宿主。没有它 = Flutter 视图没起来 = 白屏
-        status: scoped.matched && nodeCount > 0 && hasXComponent ? 'pass' : 'fail',
+        status: matched && nodeCount > 0 && hasXComponent ? 'pass' : 'fail',
         critical: true,
-        detail: scoped.matched
+        detail: matched
           ? (nodeCount > 0 && hasXComponent
-            ? `被测窗口 ${nodeCount} 个节点，含 XComponent（Flutter 视图已挂载）`
-            : `${nodeCount} 个节点但不含 XComponent —— Flutter 视图未挂载，页面是白屏`)
+            ? `被测窗口 ${nodeCount} 个节点，含 XComponent（Flutter 视图已挂载）${occludedText}${retryText}`
+            : `${nodeCount} 个节点但不含 XComponent —— Flutter 视图未挂载，页面是白屏${occludedText}${retryText}`)
           : `控件树里找不到被测应用 ${report.meta.bundleName ?? '(未知 bundleName)'} 的窗口`
-            + `（${scoped.reason}）—— 桌面其它窗口的节点不能拿来充数。${invText}`,
-        evidence: (scoped.matched ? JSON.stringify(scoped.tree) : catRun.stdout).slice(0, 1500)
-          + (invText ? `\n${invText}` : ''),
+            + `（${scoped?.reason ?? '无控件树'}）—— 桌面其它窗口的节点不能拿来充数。${invText}${retryText}`,
+        evidence: (matched ? JSON.stringify(scoped.tree) : (catRun?.stdout ?? '')).slice(0, 1500)
+          + (invText ? `\n${invText}` : '')
+          + (raiseTrail.length ? `\n置顶轨迹：${raiseTrail.join('；')}` : ''),
       });
     } else {
       report.add({
         id: 'V7', cls: 'device', title: '控件树可达性',
         status: 'warn', critical: false,
-        detail: `uitest dumpLayout 失败（exit=${dumpRun.code}）`,
+        detail: `uitest dumpLayout 失败（exit=${dumpRun?.code}）`,
         evidence: evidenceFromRun(dumpRun, { maxLines: 10 }),
       });
     }
@@ -1267,10 +1398,9 @@ async function mainFn() {
   }
 
   // ── V10 外部探针驱动（不依赖应用 [E2E]，读 feature-manifest 用 uitest 逐项验证）──
-  if (hasHdc && featuresPath && await isFile(featuresPath)) {
-    const loaded = await readJson(featuresPath);
-    const manifest = loaded?.value ?? null;
-    if (manifest && /feature-manifest@/.test(String(manifest.schema ?? ''))) {
+  if (hasHdc && manifestPolicy) {
+    const manifest = manifestPolicy;
+    {
       const probeFeatures = await runExternalProbe(hdc, manifest, projectDir, bundle);
       const cnt = (s) => probeFeatures.filter((f) => f.status === s).length;
       const passed = cnt('PASS');
@@ -1664,13 +1794,124 @@ export function raiseAbilityArgv(bundle, ability = 'EntryAbility') {
   return ['shell', 'aa', 'start', '-a', ability, '-b', bundle];
 }
 
-/** 设备侧：把被测应用置顶并留出窗口动画时间。返回是否发出命令。 */
+/**
+ * 置顶是否真的生效：把整桌面各窗口的可见高度拉出来，看被测窗口有没有被压成"条带"。
+ *
+ * ★ 真机动机（HarmonyOS PC 7.0.0.109 / API 26）：桌面随时会弹出别的程序（RustDesk、
+ *   ToDesk、WorkBuddy、AI 助手…）并抢走焦点。被压住的 Flutter 窗口在 dumpLayout 里
+ *   只剩一条可见条带（实测窗口根节点高度 1286 → 59），此时：
+ *     - 坐标点击落到别家窗口上；
+ *     - 文本断言只能读到条带里那几个节点。
+ *   只看"窗口在不在树里"判不出这种状态（条带也在树里），必须比较**高度**。
+ *   参照系取"非桌面应用窗口"的最大高度：桌面/状态栏节点（com.ohos.sceneboard、
+ *   空 bundleName）本身就比应用窗口小或大，混进来会让比例失真。
+ */
+export function isDesktopChrome(window) {
+  const bundles = Array.isArray(window?.bundles) ? window.bundles : [];
+  if (bundles.length === 0) return true; // 空 bundleName = 桌面根/装饰层
+  return bundles.every((b) => /^com\.ohos\.(sceneboard|desktop)$/.test(String(b)));
+}
+
+/** 每个 hostWindowId 的可见高度与所属 bundle（取该窗口内最大 bounds 高度）。 */
+export function windowHeightProfile(tree) {
+  const m = new Map();
+  const walk = (n) => {
+    if (!n || typeof n !== 'object') return;
+    const a = n.attributes ?? {};
+    const key = String(a.hostWindowId ?? '');
+    const b = parseBounds(a.bounds);
+    if (b) {
+      const e = m.get(key) ?? { hostWindowId: key, height: 0, bundles: new Set() };
+      e.height = Math.max(e.height, b.y2 - b.y1);
+      if (a.bundleName) e.bundles.add(String(a.bundleName));
+      m.set(key, e);
+    }
+    for (const c of n.children ?? []) walk(c);
+  };
+  walk(tree);
+  return [...m.values()].map((e) => ({ hostWindowId: e.hostWindowId, height: e.height, bundles: [...e.bundles] }));
+}
+
+/**
+ * 置顶判定（纯函数，供 S32 正负单测）。
+ * occluded=true 时调用方应重新 `aa start`（用户手动最小化/别的程序抢焦点都能自愈）。
+ * 参照高度按"应用窗口"取，避免拿桌面根节点（1920px）当分母把正常窗口判死。
+ */
+export function occlusionVerdict(tree, bundleName, ratio = 0.5) {
+  if (!tree || typeof tree !== 'object') return { occluded: true, reason: '控件树为空', appHeight: 0, refHeight: 0 };
+  const target = String(bundleName ?? '');
+  if (!target) return { occluded: false, reason: '没有 bundleName，不做置顶判定', appHeight: 0, refHeight: 0 };
+  const profile = windowHeightProfile(tree);
+  const ours = profile.filter((w) => w.bundles.includes(target));
+  if (ours.length === 0) return { occluded: true, reason: '控件树里没有被测窗口', appHeight: 0, refHeight: 0 };
+  const appHeight = Math.max(...ours.map((w) => w.height));
+  const appRefs = profile.filter((w) => !isDesktopChrome(w) && !w.bundles.includes(target)).map((w) => w.height);
+  const refHeight = appRefs.length ? Math.max(...appRefs) : 0;
+  if (!(appHeight > 0) || !(refHeight > 0)) {
+    // 只有自己一个应用窗口，或拿不到 bounds：没有可比对象，不能据此判"被遮挡"。
+    return { occluded: false, reason: '无可比参照窗口', appHeight, refHeight };
+  }
+  if (appHeight >= refHeight * ratio) {
+    return { occluded: false, reason: `高度 ${appHeight} >= ${Math.round(refHeight * ratio)}（参照 ${refHeight}）`, appHeight, refHeight };
+  }
+  return { occluded: true, reason: `窗口被压成条带 ${appHeight}/${refHeight}`, appHeight, refHeight };
+}
+
+/**
+ * V7 是否要「置顶后重抓控件树」（纯函数，供 S33 正负单测）。
+ *
+ * ★ 为什么只重试这两类：
+ *   ① 树里没有被测窗口（matched=false）—— 可能是应用没起来，也可能是窗口被别家
+ *      程序完全盖住；先 `aa start` 一次再判，避免把"被挡住"记成"白屏"。
+ *   ② 命中但高度被压成条带（occluded=true）—— 此时树是残缺的，继续判 XComponent
+ *      等于拿半棵树下结论。
+ *   正常可见的树**不重试**：否则每个工程白等 1.2s×2，且 aa start 会平白打断
+ *   输入焦点。XComponent 缺失也不重试 —— 那是应用自己的白屏，置顶改变不了结论。
+ *   到 maxAttempts 必须停，防止窗口真被钉住时无限重抓。
+ */
+export function shouldRetryLayoutForForeground({ scoped, verdict, attempt, maxAttempts = 3 } = {}) {
+  if (!(attempt < maxAttempts)) return false;
+  if (!scoped || scoped.matched !== true) return true;
+  return verdict?.occluded === true;
+}
+
+/**
+ * 功能清单是否要求"先清空应用数据再冷启动"（manifest.clearAppData）。
+ *
+ * ★ 真机动机（l2_wonderous）：首启 onboarding intro 只在 data 目录为空时出现，
+ *   而 `hdc install -r` 保留应用数据。第二次跑功能清单时 intro 断言必失败 ——
+ *   同一份清单两次运行结果不同，就不叫验收。声明式清理把"首次启动"变成可复现前置条件。
+ * 只认严格布尔 true：写成 "yes"/1 说明清单作者以为清了、实际没清，必须红而不是静默通过。
+ */
+export function shouldClearAppData(manifest, bundle) {
+  return Boolean(bundle) && manifest?.clearAppData === true;
+}
+
+/** 设备侧清理应用数据的 argv（纯函数）。bm clean -d 只删 data，不卸载、不需要重装。 */
+export function clearAppDataArgv(bundle) {
+  if (!bundle) return null;
+  return ['shell', 'bm', 'clean', '-n', String(bundle), '-d'];
+}
+
+/**
+ * 设备侧：把被测应用置顶，并**验证置顶真的生效**（最多 3 次）。
+ * 返回是否最终确认置顶（拿不到控件树时退回"命令是否发出"）。
+ */
 async function raiseApp(hdc, projectDir, bundle) {
   const argv = raiseAbilityArgv(bundle);
   if (!argv) return false;
-  const r = await run(hdc, argv, { cwd: projectDir, timeoutMs: 30_000 });
-  await sleep(1200);
-  return r.ok;
+  let lastOk = false;
+  let verdict = null;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    const r = await run(hdc, argv, { cwd: projectDir, timeoutMs: 30_000 });
+    lastOk = r.ok;
+    await sleep(attempt === 1 ? 1200 : 900);
+    const tree = await captureLayout(hdc, projectDir);
+    if (!tree) continue;
+    verdict = occlusionVerdict(tree, bundle);
+    if (!verdict.occluded) return true;
+  }
+  return lastOk;
 }
 
 async function goHome(hdc, projectDir, manifest = null, bundle = null) {

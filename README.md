@@ -18,28 +18,34 @@
 
 | 指标 | 当前值 | 复算入口 |
 |---|---|---|
-| 验收记分卡（工程准备度） | **76.9%（80/104）** | `acceptance_scorecard.mjs` |
-| 编译成功率（严格口径 / 全量分母） | **3/10（30%，已尝试 3；准入归一 3/3）** | 同上 |
-| 功能完备度 | **3 项目 = 100%**（`l1_patterns` 8/8 E2E、`l1_sidekick` 9/9 uitest、`l2_deer` 6/6 uitest） | `eval_report.mjs` |
-| 人工修复（严格口径） | **0 处（3/10 项目已测）** | `acceptance_scorecard.mjs` |
-| 已 accept 项目 | **3/10**（`l1_patterns`、`l1_sidekick`、`l2_deer`，完整 `pipeline.json`） | 同上 |
+| 验收记分卡（工程准备度） | **92.3%（96/104）** | `acceptance_scorecard.mjs` |
+| 编译成功率（严格口径 / 全量分母） | **9/10（90%，已尝试 9；准入归一 9/9）** | 同上 |
+| 功能完备度 | **7 项目 = 100%**（累计 47/47 项全部「可用或显式降级」） | `eval_report.mjs` |
+| 人工修复（严格口径） | **0 处（8/10 项目已测）** | `acceptance_scorecard.mjs` |
+| 已 accept 项目 | **7/10**（`l1_patterns`、`l1_sidekick`、`l1_xiaozhi`、`l2_deer`、`l2_v2ex`、`l2_wonderous`、`l3_proxypin`，完整 `pipeline.json`） | 同上 |
 | 基准集 | **10 个**（L1/L2/L3/L4 = 3/4/2/1），9 个上游实测 loc 中位 **18,056** 行 | `benchmark_audit.mjs` |
 | 测试友好度 | **9/9 上游成员 = strong**（≥9/11） | `benchmark_audit.mjs` |
 | 能力族 | 22 个，6/6 canonical，20 high / 2 medium / 0 low | `capability_map_audit.mjs` |
 | 能力映射 SDK 对照 | 36/36（module / syscap 全命中本地 `api-index`） | `capability_map_audit.mjs --api-index` |
-| 全量自检 | **904 条 / 27 脚本，0 失败** `selftest_all.mjs` |
+| 全量自检 | **1014 条 / 30 脚本，0 失败** `selftest_all.mjs` |
 
 > **记分卡测的是工程准备度，不是验收达成率。** 分母固定为基准集 10 个项目，没跑、没冻结、
 > 没有产物一律计 0，不给「未涉及」豁免。
 >
-> **三条现状必须说清，不许混淆：**
-> 1. 两个 accept 都来自**完整 `pipeline.json`**（`missingStages=[]`）：
->    `l1_patterns` 8/8（应用内 E2E）、`l1_sidekick` 9/9（外部 uitest），人工修复均为 0。
->    证据分别在 `benchmarks/results/bench-run-20261126-l1_patterns/` 与
->    `benchmarks/results/bench-20261126-l1_sidekick/`；分段产物不算 accept。
+> **四条现状必须说清，不许混淆：**
+> 1. 7 个 accept 全部来自**完整 `pipeline.json`**（`missingStages=[]`、`manualEdits=0`），
+>    功能断言分别为 `l1_patterns` 8/8、`l1_sidekick` 9/9、`l1_xiaozhi` 5/5、`l2_deer` 6/6、
+>    `l2_v2ex` 6/6、`l2_wonderous` 7/7、`l3_proxypin` 6/6，合计 47/47；证据在
+>    `benchmarks/results/` 下各项目最新一轮目录（如 `bench-20261126-l3_proxypin-git-r4/`），
+>    分段产物不算 accept。
 > 2. 设备侧结论：构建期间 HarmonyOS PC 会自动锁屏，`run_pipeline` 在开跑前覆盖息屏时间，
 >    锁屏时按回车并重读窗口表复核（`ZOrd` 回 `-1` 才算解锁），用于避免「启动即退出」的假失败。
-> 3. 其余 7 个项目尚未跑完整流水线：按规则计为「未测」，既不算通过也不算 0 处修复。
+> 3. 构建成功率已达 9/10（90%）：`l2_rain`、`l3_smoothapp` 均构建通过但功能受阻，按 build-only 计、
+>    不入 accept——`l2_rain` 运行期报 `IsarError: Unsupported processor architecture "ohos_arm64"`；
+>    `l3_smoothapp`（全阶段流水线 `bench-20261126-l3_smoothapp-full`）因 `rive_native` 无 OHOS 渲染上下文、
+>    V6 命中 `MissingPluginException`，停在 splash。`l4_hybrid` 尚未构建。
+> 4. 距 full accept 仍有两处硬阻塞：`allAchieved=false`——人工修复只在 8/10 个项目可算
+>    （`l3_smoothapp` 是非 git 仓库、`l4_hybrid` 未跑，均不得按 0 计）；C4 未过——基准集 `frozen=false`。
 
 ---
 
@@ -47,9 +53,9 @@
 
 | 指标 | 口径 | 当前 |
 |---|---|---|
-| **构建成功率** | `flutter build hap --release --no-tree-shake-icons` 退出码 0 且签名校验通过，分母 = 基准集 10 | **3/10（30%）** |
-| **功能完备度** | （已确认可用 + 已显式降级）/ 功能清单总数，不允许「未知」残留 | **3 项目 = 100%（8/8 + 9/9 + 6/6）** |
-| **人工修复数** | 全流程人工改动行数，目标 0 | **0 处（3/10 已测）** |
+| **构建成功率** | `flutter build hap --release --no-tree-shake-icons` 退出码 0 且签名校验通过，分母 = 基准集 10 | **9/10（90%）** |
+| **功能完备度** | （已确认可用 + 已显式降级）/ 功能清单总数，不允许「未知」残留 | **7 项目 = 100%（47/47）** |
+| **人工修复数** | 全流程人工改动行数，目标 0 | **0 处（8/10 已测）** |
 
 三条都要能被第三方按 `evidence` 逐项复算；未实测的项目按「未完成」计，不按 0 处、100% 或 null 以外的值计入。
 
@@ -79,12 +85,12 @@ G7 blocker 分散：同一上游 blocker 在分母里最多 1 个未修复成员
 |---|---|---|---|---|---|---|
 | 1 | `l1_patterns` | L1 | 6,673 | 1 | **11 strong** | 已真机 E2E 8/8，最小闭环 |
 | 2 | `l1_sidekick` | L1 | 10,641 | 11 | **11 strong** | 已真机 uitest 9/9（window_manager + flutter_acrylic） |
-| 3 | `l1_xiaozhi` | L1 | 11,006 | 14 | **11 strong** | 轻量 + 插件面 |
+| 3 | `l1_xiaozhi` | L1 | 11,006 | 14 | **11 strong** | 轻量 + 插件面，已真机验收 5/5 |
 | 4 | `l2_rain` | L2 | 18,056 | 15 | **11 strong** | 中等规模 |
-| 5 | `l2_v2ex` | L2 | 19,398 | 15 | **11 strong** | 中等规模 |
-| 6 | `l2_wonderous` | L2 | 23,407 | 5 | 10 strong | 插件面偏窄（5 < L2 区间 8） |
+| 5 | `l2_v2ex` | L2 | 19,398 | 15 | **11 strong** | 中等规模，已真机 uitest 6/6 |
+| 6 | `l2_wonderous` | L2 | 23,407 | 5 | 10 strong | 插件面偏窄（5 < L2 区间 8），已真机 uitest 7/7 |
 | 7 | `l2_deer` | L2 | 16,604 | 11 | 10 strong | 2 个 blocker，均登记修复算子 |
-| 8 | `l3_proxypin` | L3 | 69,402 | 9 | **11 strong** | 大工程，1 处平台增量豁免 |
+| 8 | `l3_proxypin` | L3 | 69,402 | 9 | **11 strong** | 大工程，已真机 6/6（30 插件、1 处平台增量豁免） |
 | 9 | `l3_smoothapp` | L3 | 98,396 | 20 | **11 strong** | 能力面最广，生成代码已排除 |
 | — | `l4_hybrid` | L4 | 8,000（target） | 0 | — | 自建 `.har` 样板，未落地，单列 |
 
@@ -161,7 +167,7 @@ node "$SKILL_DIR"/scripts/apply_adapter_asset.mjs --project . --write
 | 映射 syscap | 31 | 全部经本地 `api-index` 核对 |
 | 高置信度 | 20（90.9%） | 有适配包源码行号，或「文档 + API 索引」两处独立证据 |
 | 中置信度 | 2 | `text-to-speech` / `file-picker`：仅 SDK 索引，未做代码级核对 |
-| 已知缺口 | 33 | 见各文件 `gaps`，每条写明下一步核实方式 |
+| 已知缺口 | 34 | 见各文件 `gaps`，每条写明下一步核实方式 |
 | SDK 索引对照 | 36/36 | `--api-index` 逐条校验 module / syscap |
 
 **质量下限已写成断言**：`capability_map_audit.mjs` 的 CM1–CM14 锁结构（canonical、alias 去重、
@@ -174,7 +180,7 @@ CM15–CM19 锁真实索引对照与 high 置信度下限（≥8）。未提供 
 1. 把 2 个 medium 升 high：读 `flutter_tts_ohos`、`file_picker_ohos` 适配包源码，补类名/方法/行号级证据。
 2. 扩能力族：桌面窗口已补（`device.desktop-window`）；继续补 `camera` / `geolocation` / `webview` / `in-app-purchase` / `audio-session`，
    每加一族都要求映射数 ≥1、syscap 经索引核对，不凑数。
-3. 消化 33 条 gaps：能写成真机探针的转成 `verify_device` 用例，不能验证的降级为明确「不支持」并给替代方案。
+3. 消化 34 条 gaps：能写成真机探针的转成 `verify_device` 用例，不能验证的降级为明确「不支持」并给替代方案。
 
 ---
 
@@ -264,31 +270,31 @@ node scripts/acceptance_scorecard.mjs
 ## 断言分布
 
 <details>
-<summary>955 条断言的分布（29 个脚本，0 失败）</summary>
+<summary>1014 条断言的分布（30 个脚本，0 失败）</summary>
 
 | 脚本 | 条数 |
 |---|---|
-| `triage_plugins` | 110 |
+| `triage_plugins` | 117 |
 | `gen_bridge` | 108 |
 | `audit_adapter_surface` | 89 |
 | `shared/utils` | 86 |
 | `benchmark_audit` | 68 |
-| `patch_ohos` | 53 |
-| `verify_device` | 33 |
-| `build` | 32 |
+| `patch_ohos` | 65 |
+| `patch_enum_dep` | 48 |
+| `build` | 38 |
+| `verify_device` | 36 |
 | `scan_project` | 31 |
-| `patch_enum_dep` | 35 |
-| `patch_adapter_pin` | 19 |
-| `patch_arkts_api` | 17 |
+| `patch_adapter_pin` | 28 |
 | `eval_report` | 26 |
+| `acceptance_scorecard` | 24 |
 | `e2e_probe` | 24 |
-| `acceptance_scorecard` | 23 |
-| `doctor` | 20 |
-| `search_ohos_adaptation` | 20 |
 | `apply_community_override` | 20 |
+| `doctor` | 20 |
+| `parse_errors` | 20 |
+| `run_pipeline` | 20 |
+| `search_ohos_adaptation` | 20 |
 | `capability_map_audit` | 19 |
-| `run_pipeline` | 19 |
-| `parse_errors` | 19 |
+| `patch_arkts_api` | 17 |
 | `audit_ohos_plugins` | 15 |
 | `runtime_matrix` | 13 |
 | `patch_platform_gate` | 11 |
@@ -296,7 +302,8 @@ node scripts/acceptance_scorecard.mjs
 | `build_api_index` | 10 |
 | `apply_adapter_asset` | 9 |
 | `patch_desktop_window` | 9 |
+| `patch_abi_mapping` | 6 |
 | `run_evals` | 6 |
-| **合计** | **955** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
+| **合计** | **1014** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
 
 </details>

@@ -693,6 +693,67 @@ export function candidateNamesFor(name) {
 }
 
 /**
+ * pub 检索 API 的基础地址。
+ *
+ * ★ 为什么可配置（真机实测）：
+ *   候选适配包探测走的是 `https://pub.dev/api/packages/<name>`。在 HarmonyOS PC
+ *   真机上单次请求约 2.8s，而 `PUB_HOSTED_URL=https://pub.flutter-io.cn` 镜像
+ *   同接口约 0.16s（相差约 17 倍）。l3_proxypin 实测：30 个原生插件 × 4 个候选名
+ *   顺序探测，240s 的 triage 阶段超时被杀，stdoutBytes=0，整条流水线在阶段 2 断掉。
+ *   复用用户已经设好的 PUB_HOSTED_URL 是最小改动：pub get 与生态检索走同一个源，
+ *   不会出现"包装上了、适配包探测却超时"的半连通状态。
+ *
+ * 优先级：FOH_PUB_API_BASE（显式覆盖）> PUB_HOSTED_URL（镜像）> https://pub.dev。
+ * 末尾斜杠会被去掉，避免拼出 `//api/packages`。
+ */
+export function resolvePubApiBase(env = process.env) {
+  const raw = String(env?.FOH_PUB_API_BASE || env?.PUB_HOSTED_URL || 'https://pub.dev').trim();
+  const base = raw.replace(/\/+$/, '');
+  return base || 'https://pub.dev';
+}
+
+/**
+ * 候选探测的并发度。默认 8，可用 FOH_PUB_PROBE_CONCURRENCY 调整，上限 16。
+ *
+ * 4 个候选名之间没有依赖，串行探测纯属浪费。并发后单个包的探测时延从
+ * `4 × 单次请求` 降到约 `1 × 单次请求`；并发上限 16 是防止把镜像/网络打满。
+ * 非法值（空串、0、负数、非数字）一律回落默认 8 —— 不静默变成"串行"。
+ */
+export function resolvePubProbeConcurrency(env = process.env) {
+  const n = Number.parseInt(String(env?.FOH_PUB_PROBE_CONCURRENCY ?? ''), 10);
+  if (!Number.isFinite(n) || n < 1) return 8;
+  return Math.min(n, 16);
+}
+
+/**
+ * 有界并发 map：结果按输入顺序返回（不按完成顺序），保证 triage.json 逐字节可复现。
+ */
+/**
+ * 把检索口径（源 base + 并发度）落进 B 步骤的 evidence，便于验收时逐条复核。
+ * 离线模式没有 pubApiBase，返回空对象，JSON 里就不出现这两个字段。
+ */
+export function ecosystemChainEvidence(eco) {
+  if (!eco || !eco.pubApiBase) return {};
+  return { evidence: { pubApiBase: eco.pubApiBase, probeConcurrency: eco.probeConcurrency } };
+}
+
+export async function mapLimit(items = [], limit = 8, fn) {
+  const out = new Array(items.length);
+  let cursor = 0;
+  const width = Math.max(1, Math.min(limit, items.length));
+  const worker = async () => {
+    for (;;) {
+      const i = cursor;
+      cursor += 1;
+      if (i >= items.length) return;
+      out[i] = await fn(items[i], i);
+    }
+  };
+  await Promise.all(Array.from({ length: width }, worker));
+  return out;
+}
+
+/**
  * 从版本号里取 major。解析不出来（null / 非数字 / 缺失）返回 null —— 不做猜测。
  */
 export function parseMajorVersion(version) {
@@ -794,40 +855,43 @@ export async function detectEcosystem(pkg, opts = {}) {
     };
   }
 
-  const candidates = [];
-  for (const cand of [names.cpf, names.union, names.unionAlt, names.harmonyos]) {
-    // 查 pub.dev。注意 N3：不看 platforms 字段，只看包是否存在及其 pubspec
-    const r = await run('curl', ['-sS', '-m', '12', '-o', '/dev/null', '-w', '%{http_code}',
-      `https://pub.dev/api/packages/${encodeURIComponent(cand)}`], { timeoutMs: 20_000 });
+  const apiBase = resolvePubApiBase(opts.env ?? process.env);
+  const probeConcurrency = resolvePubProbeConcurrency(opts.env ?? process.env);
+  const probe = async (cand) => {
+    // 查 pub 检索 API。注意 N3：不看 platforms 字段，只看包是否存在及其 pubspec
+    const url = `${apiBase}/api/packages/${encodeURIComponent(cand)}`;
+    const r = await run('curl', ['-sS', '-m', '12', '-o', '/dev/null', '-w', '%{http_code}', url],
+      { timeoutMs: 20_000 });
     const code = r.stdout.trim();
     if (code === '200') {
       // 取 pubspec 看是否真有 ohos 平台声明（N1/N3）
-      const detail = await run('curl', ['-sS', '-m', '12',
-        `https://pub.dev/api/packages/${encodeURIComponent(cand)}`], { timeoutMs: 20_000 });
+      const detail = await run('curl', ['-sS', '-m', '12', url], { timeoutMs: 20_000 });
       let latest = null;
       let platforms = null;
-      let decidedBy = 'pub-api-pubspec';
       try {
         const j = JSON.parse(detail.stdout);
         latest = j.latest?.version ?? null;
         platforms = j.latest?.pubspec?.flutter?.plugin?.platforms ?? null;
       } catch { /* JSON 失败则保持 null，标 unknown */ }
       const hasOhos = Boolean(platforms?.ohos);
-      candidates.push({
+      return {
         name: cand,
         exists: true,
         httStatus: 200,
         latest,
         hasOhosPlatform: hasOhos,
         // N1：判定依据必须是实际字段
-        decidedBy,
-      });
-    } else if (code === '404') {
-      candidates.push({ name: cand, exists: false, httpStatus: 404, decidedBy: 'pub-api-status' });
-    } else {
-      candidates.push({ name: cand, exists: null, httpStatus: code || null, decidedBy: 'inconclusive' });
+        decidedBy: 'pub-api-pubspec',
+      };
     }
-  }
+    if (code === '404') {
+      return { name: cand, exists: false, httpStatus: 404, decidedBy: 'pub-api-status' };
+    }
+    return { name: cand, exists: null, httpStatus: code || null, decidedBy: 'inconclusive' };
+  };
+  // 4 个候选名互相独立：有界并发探测，结果仍按候选顺序回填（见 mapLimit 注释）。
+  const candidates = await mapLimit(
+    [names.cpf, names.union, names.unionAlt, names.harmonyos], probeConcurrency, probe);
 
   const found = pickEcosystemHit(candidates, pkg.version);
   const allConclusive = candidates.every((c) => c.exists !== null);
@@ -841,6 +905,8 @@ export async function detectEcosystem(pkg, opts = {}) {
     searchStatus,
     candidates,
     searchedAs,
+    pubApiBase: apiBase,
+    probeConcurrency,
     // 只有 confirmed-absent 才允许往下走判定 C（N8）
     decidedBy: 'pub-api',
     note: searchStatus === 'unknown'
@@ -1318,6 +1384,7 @@ export async function triagePackage(pkg, ctx) {
     answer: eco.searchStatus,
     reasons: eco.candidates.map((c) => `${c.name}: exists=${c.exists} hasOhos=${c.hasOhosPlatform ?? '?'} (${c.decidedBy})`),
     note: eco.note,
+    ...ecosystemChainEvidence(eco),
   });
 
   if (eco.searchStatus === 'confirmed-exists') {
@@ -2544,6 +2611,47 @@ export function runSelfTest() {
         usable: 2,
         rejected: ['device_info_plus_ohos@0.0.8：major≠13，排在同代候选之后'],
       },
+    },
+    {
+      // l3_proxypin 实测：pub.dev 2.8s/次、镜像 0.16s/次；顺序探测 120 次直接耗尽 240s。
+      name: '检索源：未配置时回落 pub.dev（正例）',
+      got: resolvePubApiBase({}),
+      want: 'https://pub.dev',
+    },
+    {
+      name: '检索源：PUB_HOSTED_URL 生效且去掉末尾斜杠',
+      got: resolvePubApiBase({ PUB_HOSTED_URL: 'https://pub.flutter-io.cn/' }),
+      want: 'https://pub.flutter-io.cn',
+    },
+    {
+      name: '检索源：FOH_PUB_API_BASE 优先于 PUB_HOSTED_URL',
+      got: resolvePubApiBase({ FOH_PUB_API_BASE: 'https://mirror.example', PUB_HOSTED_URL: 'https://pub.flutter-io.cn' }),
+      want: 'https://mirror.example',
+    },
+    {
+      name: '检索源：显式空串不得覆盖成空 base（负向）',
+      got: resolvePubApiBase({ FOH_PUB_API_BASE: '  ', PUB_HOSTED_URL: '' }),
+      want: 'https://pub.dev',
+    },
+    {
+      name: '探测并发：缺省 8、合法值生效、超上限截断、非法值回落（负向：0 不得变串行）',
+      got: [
+        resolvePubProbeConcurrency({}),
+        resolvePubProbeConcurrency({ FOH_PUB_PROBE_CONCURRENCY: '3' }),
+        resolvePubProbeConcurrency({ FOH_PUB_PROBE_CONCURRENCY: '99' }),
+        resolvePubProbeConcurrency({ FOH_PUB_PROBE_CONCURRENCY: '0' }),
+      ],
+      want: [8, 3, 16, 8],
+    },
+    {
+      name: 'B 步骤 evidence：在线检索带 pubApiBase/probeConcurrency',
+      got: ecosystemChainEvidence({ pubApiBase: 'https://pub.flutter-io.cn', probeConcurrency: 8 }),
+      want: { evidence: { pubApiBase: 'https://pub.flutter-io.cn', probeConcurrency: 8 } },
+    },
+    {
+      name: 'B 步骤 evidence：离线无 pubApiBase 时不得伪造字段（负向）',
+      got: [ecosystemChainEvidence(null), ecosystemChainEvidence({ searchStatus: 'unknown' })],
+      want: [{}, {}],
     },
   ];
   const candidateResults = candidateCases.map((c) => {

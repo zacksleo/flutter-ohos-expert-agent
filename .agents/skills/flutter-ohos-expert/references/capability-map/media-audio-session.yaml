@@ -25,6 +25,7 @@ evidence:
     - "同上 OhosAudioManager.ets:18 import audio from '@ohos.multimedia.audio'；:239 audioSessionManager: audio.AudioSessionManager；:244 getAudioManager()"
     - "同上 OhosAudioManager.ets:250-257 getRoutingManager().on(\"deviceChange\", ...) 转发设备增删；:333-347 setInterruptionEventListener 用 on/off('audioSessionDeactivated')；:360-371 setActive 构造 AudioSessionStrategy 调 activateAudioSession"
     - "api-index/by-module.json: multimedia.audio（kit=AudioKit，102 个符号；含 AudioSessionManager / AudioSessionStrategy / AudioSessionDeactivatedReason）"
+    - "【真机】HarmonyOS 7.0.0.109 / API 26：audio_session 0.2.4 + audio_session_harmonyos 0.0.1，探针启动即完成 AudioSession.instance + configure(AudioSessionConfiguration.music())，hilog 输出 PROBE: session-configured，随后 just_audio 正常起播（duration-ms=2000 / position-ms=2000 / completed）"
 confidence: high
 gaps:
   - "音频焦点抢占与中断恢复只核对了 SDK 协议，尚未真机验证多应用并发播放时的 activate/deactivate 时序"

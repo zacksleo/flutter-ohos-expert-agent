@@ -5724,3 +5724,99 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
 - **实测**：真机 L4 `bench-20261126-l4_hybrid-run4` 的 pipeline S5 找到并安装 `.ohos/entry/build/.../entry-default-signed.hap`，
   V4/V5/V5b（安装、冷启、进程存活）全 pass。
 - **可自动化**：部分 —— 精确候选路径可直接测；完整产物位置依赖真实 hvigor 输出，由真机一轮 accept 兜底。
+
+### P-244 【真机】工程放在 `/tmp`（hmfs）时 `build_hooks` 空转 5 分钟后报无法获取 `hooks_runner` 锁
+
+- **现象**：`flutter build hap --release` 连续两次都在约 5 分钟后失败：
+  ```
+  Could not acquire the lock to <proj>/.dart_tool/hooks_runner/shared/objective_c/.lock.
+  Target build_hooks failed: TimeoutException after 0:05:00.000000: Could not acquire the lock to .../objective_c/.lock.
+  ```
+  期间 `ps -ef` 看不到任何子编译进程，`.lock` 始终 0 字节。同一工程整体搬到
+  `/storage/Users/currentUser/...` 后，同一条命令直接越过 hooks 进入 ArkTS 编译。
+- **复现条件**：工程目录位于 HarmonyOS PC 的 `/tmp`（该挂载点是 `hmfs`）。
+  依赖闭包里出现带 `hook/build.dart` 的包（实测 `objective_c 9.6.4`，由 just_audio 链路带入）即触发。
+- **根因**：`hooks_runner` 用 `RandomAccessFile.lock(FileLock.exclusive)`（底层 flock）
+  串行化 `hooks_runner/shared/<pkg>/`。hmfs 上 flock 直接返回 `EACCES`（errno 13），
+  重试循环永远拿不到锁，5 分钟超时后抛 `TimeoutException`，被 hvigor 再包成 00308018。
+  与插件、签名、SDK 都无关。
+- **判别**：最小复现（Dart 3 自带 SDK 即可）：
+  ```bash
+  cat > /tmp/locktest.dart <<'DART'
+  import 'dart:io';
+  Future<void> main() async {
+    final raf = await File('/tmp/x.lock').open(mode: FileMode.write);
+    try { await raf.lock(FileLock.exclusive); print('acquired'); }
+    catch (e) { print('lock-failed: $e'); }
+    await raf.close();
+  }
+  DART
+  "$FLUTTER_ROOT/bin/cache/dart-sdk/bin/dart" run /tmp/locktest.dart
+  # /tmp → PathAccessException ... errno = 13；/storage/... → acquired
+  ```
+  另可 `awk '$2=="/tmp"' /proc/mounts` 看到 `hmfs`。
+- **修法**：把工程放到 `/storage/...`（hmdfs）或任一支持 flock 的目录再构建；
+  不要重复重试、不要改 hvigor 配置、不要删 `.lock`（删了下次还会生成并再次失败）。
+  构建脚本选临时目录时也不要默认 `/tmp`。
+- **实测**：`/tmp/audio_probe_20261126` 两次 311s 失败（hilog 无任何应用日志）；
+  迁移到 `/storage/Users/currentUser/probes/audio_probe_20261126` 后首次构建 62.8s 成功产出
+  `entry-default-signed.hap`（25.9MB）。
+- **可自动化**：部分 —— 已加错误指纹 `hooks-lock-timeout-nonflock`，构建输出命中即直接给出
+  "换目录/查文件系统"的处置；"目标目录是否支持 flock"仍靠上面的最小探测脚本确认。
+
+### P-245 【真机】API 26 给 `media.MediaSource` 加了 `enableOfflineCache` / `getID`，`just_audio_harmonyos 0.0.1` 编译失败
+
+- **现象**：`flutter build hap --release` 在 ArkTS 阶段失败：
+  ```
+  ERROR: 10505001 ArkTS Compiler Error
+  Class '.../just_audio_harmonyos-0.0.1/ohos/src/main/ets/MediaSource".default' incorrectly implements
+  interface '...@ohos.multimedia.media".default.MediaSource'.
+  Type 'MediaSource' is missing the following properties from type 'MediaSource': enableOfflineCache, getID
+  ```
+- **复现条件**：API 26 SDK + `just_audio_harmonyos 0.0.1`（`export default class MediaSource implements media.MediaSource`）。
+- **根因**：SDK 的 `@ohos.multimedia.media.d.ts` 在 `interface MediaSource` 上新增了
+  `enableOfflineCache(enable: boolean): void`（since 23）与 `getID(): string`（since 26）。
+  插件按旧接口实现，ArkTS 的 `implements` 会逐成员核对，少一个就编译失败。
+- **判别**：
+  ```bash
+  grep -n "enableOfflineCache\|getID(" \
+    "$DEVECO_SDK_HOME/default/openharmony/ets/api/@ohos.multimedia.media.d.ts"
+  grep -n "implements media.MediaSource" <pkg>/ohos/src/main/ets/MediaSource.ets
+  ```
+  两条同时成立、且报错点名这两个成员 → 就是本坑，不是语法错误。
+- **修法**：fork 适配包补两个成员后 `dependency_overrides` 指向本地副本：
+  ```ts
+  enableOfflineCache(enable: boolean): void { /* 不需要离线缓存，空实现 */ }
+  getID(): string { return this.id; }
+  ```
+  补齐后同一工程（API 26）构建通过，并在真机上跑通 2s 本地音频的
+  `duration-ms=2000 → playing → position-ms=2000 → completed`。
+- **实测**：`/storage/Users/currentUser/probes/audio_probe_20261126`，
+  未补丁时 66s 编译失败；补丁后 `flutter build hap --release` 62.8s 成功，安装启动后
+  hilog 的 `PROBE:` 行完整走完播放生命周期。
+- **可自动化**：部分 —— 已加错误指纹 `arkts-media-source-interface-drift`（含负向：
+  普通 `ArkTS:ERROR` 不得命中）；补成员仍属确定性代码改动，尚未做成自动算子。
+
+### P-246 【真机】`just_audio` 本地 asset 播放缺 `path_provider_ohos`：`getTemporaryDirectory` 抛 `MissingPluginException`
+
+- **现象**：接入 `just_audio` + `just_audio_harmonyos` 后构建安装都正常，一进
+  `setAsset()` 就停在 `ProcessingState.loading`，hilog 输出：
+  ```
+  PROBE: error=MissingPluginException(No implementation found for method getTemporaryDirectory
+  on channel plugins.flutter.io/path_provider)
+  ```
+- **复现条件**：只显式依赖 `just_audio` / `just_audio_harmonyos`（+ audio_session 系），
+  依赖里没有 `path_provider_ohos`，且播放的是本地 asset。
+- **根因**：`just_audio` 加载本地 asset 时先把资源写入临时目录（`path_provider.getTemporaryDirectory()`），
+  这是主包 Dart 代码的行为，与 OHOS 适配层无关；`path_provider` 的 OHOS 实现拆在
+  `path_provider_ohos` 里，不随主包或音频适配包自动带入，于是通道无人注册。
+- **判别**：hilog 里同时出现 `MissingPluginException` 与通道名
+  `plugins.flutter.io/path_provider` / 方法 `getTemporaryDirectory`；
+  若换成网络 URL 播放不再触发（只影响本地 asset 路径）。
+- **修法**：`flutter pub add path_provider path_provider_ohos`（实测 `path_provider_ohos 2.2.1`），
+  重新 `flutter pub get` → 构建 → 安装。补上后同一探针输出
+  `duration-ms=2000`、`state playing=true`、`position-ms=2000`、`ProcessingState.completed`。
+- **实测**：同一探针工程，缺 `path_provider_ohos` 时在 0.1s 内抛上述异常；
+  补上后 `flutter build hap --release` 75.5s 成功，真机 hilog 走完播放全生命周期。
+- **可自动化**：是 —— 已加错误指纹 `runtime-path-provider-missing-temporary-dir`，
+  且负向断言要求普通 `MissingPluginException` 仍归 `dart-missing-plugin`，不得被泛化。

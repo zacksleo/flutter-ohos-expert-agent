@@ -2984,3 +2984,73 @@
   期望 `ok=true`、`warns=[]`、`stats.files=28`、`byConfidence.high=27`、`syscaps=38`、`apiIndex=47/47`。
 - **已知限制**：该适配包 `environment.sdk` 为 `>=2.19.6 <3.0.0`，Dart 3.x 无法解析；
   映射结论成立但安装需同代适配包或手写桥接，已写入 `gaps`。
+
+## P-244 HarmonyOS PC 的 `/tmp`（hmfs）不支持 flock，`hooks_runner` 锁超时
+
+- **一手依据**（真机，HarmonyOS 7.0.0.109 / API 26 / 2026-11-26）：
+  `/tmp/audio_probe_20261126` 连续两次 `flutter build hap --release --no-tree-shake-icons`，
+  均在 311s 左右失败，输出
+  `Could not acquire the lock to <proj>/.dart_tool/hooks_runner/shared/objective_c/.lock.`
+  与 `Target build_hooks failed: TimeoutException after 0:05:00`；期间无任何子编译进程，
+  `.lock` 始终 0 字节。
+- **第二处证据**（文件系统 / 工具链行为）：`awk '$2=="/tmp"' /proc/mounts` → `hmfs`；
+  用 Dart SDK 直接复现 `File.lock(FileLock.exclusive)`：
+  `/tmp/...` → `PathAccessException: lock failed ... errno = 13`；
+  `/storage/Users/currentUser/...`（hmdfs）→ `acquired`。同工程迁到 `/storage/...` 后
+  首次构建 62.8s 成功产出 `entry-default-signed.hap`。
+- **复跑命令**：
+  ```bash
+  "$FLUTTER_ROOT/bin/cache/dart-sdk/bin/dart" run /tmp/locktest.dart   # errno 13
+  # 将同一脚本的路径换成 /storage/... 再跑 → acquired
+  ```
+- **结论**：构建目录必须落在支持 flock 的文件系统；已加指纹
+  `hooks-lock-timeout-nonflock`（`parse_errors --self-test` P21 正向 + 负向
+  "只有 TimeoutException 不得命中"）。
+
+## P-245 API 26 `media.MediaSource` 接口新增成员导致 `just_audio_harmonyos 0.0.1` 编译失败
+
+- **一手依据**（真机编译，API 26 / 2026-11-26）：
+  `just_audio_harmonyos-0.0.1/ohos/src/main/ets/MediaSource.ets:27`
+  `implements media.MediaSource`，报
+  `Type 'MediaSource' is missing the following properties from type 'MediaSource': enableOfflineCache, getID`
+  （10505001 ArkTS Compiler Error）。
+- **第二处证据**（SDK 元数据）：`@ohos.multimedia.media.d.ts` 的 `interface MediaSource`
+  含 `enableOfflineCache(enable: boolean): void`（`@since 23`）与 `getID(): string`（`@since 26.0.0`）；
+  插件这两个成员均不存在（同类只有 `getId()`，大小写不同，不能算实现接口）。
+- **复跑命令**：
+  ```bash
+  grep -n "enableOfflineCache\|getID(" "$DEVECO_SDK_HOME/default/openharmony/ets/api/@ohos.multimedia.media.d.ts"
+  grep -n "enableOfflineCache\|getID(" <pkg>/ohos/src/main/ets/MediaSource.ets
+  ```
+- **负向单测**：`parse_errors --self-test` P21 —— 普通 `ArkTS:ERROR ... is not assignable`
+  必须仍归 `arkts-syntax`，不得被 `arkts-media-source-interface-drift` 抢走。
+- **结论**：fork 适配包补 `enableOfflineCache` 空实现 + `getID()` 返回已有 id 字段；
+  补齐后同一工程 API 26 构建通过，真机播放验证见下条。
+
+## 能力族 media.audio-playback / media.audio-session 真机端到端验证通过（API 26）
+
+- **一手依据**（真机，HarmonyOS 7.0.0.109 / API 26 / 2026-11-26）：
+  探针工程 `/storage/Users/currentUser/probes/audio_probe_20261126`，依赖
+  `just_audio 0.10.6` + `just_audio_harmonyos 0.0.1`（本地补丁版）+
+  `audio_session 0.2.4` + `audio_session_harmonyos 0.0.1` +
+  `path_provider 2.1.6` + `path_provider_ohos 2.2.1`，播放 `assets/probe.wav`（2s 440Hz PCM）。
+  hilog（`XComFlutterOHOS_Native` 的 flutter settings log）按序输出：
+  `PROBE: session-configured` → `state ... loading` → `buffering` → `ready` →
+  `duration-ms=2000` → `state playing=true` → `play-called` → `position-ms=2000` →
+  `ProcessingState.completed` → `paused` → `done`。
+- **第二处证据**（运行时行为对照）：仅加音频适配包、不加 `path_provider_ohos` 时，
+  同一探针在 0.1s 内抛
+  `MissingPluginException(No implementation found for method getTemporaryDirectory on channel plugins.flutter.io/path_provider)`，
+  状态停在 `loading`；补包后恢复 —— 说明音频会话与播放通道本身可用，
+  失败点是本地 asset 的缓存目录依赖。
+- **复跑命令**：
+  ```bash
+  cd /storage/Users/currentUser/probes/audio_probe_20261126
+  flutter build hap --release --no-tree-shake-icons
+  hdc install -r build/ohos/hap/entry-default-signed.hap
+  hdc shell hilog -r; hdc shell aa start -a EntryAbility -b com.example.audio_probe
+  hdc shell hilog -x | grep -F "PROBE:"
+  ```
+- **结论**：`media.audio-playback` 与 `media.audio-session` 从"源码映射 high"升级为
+  "源码映射 + 真机通路验证"；seek/倍速/播放列表与锁屏媒体键仍是未验证项，保留在 `gaps`，
+  不因一次播放成功抬高结论范围。

@@ -93,6 +93,23 @@ const PATTERNS = [
     fix: 'hdc list targets 确认；真机需开发者模式 + USB 调试授权；模拟器需先启动。',
   },
 
+  {
+    id: 'hooks-lock-timeout-nonflock',
+    stage: 'build',
+    re: /Could not acquire the lock[^\n]*hooks_runner[^\n]*\.lock/i,
+    cause: 'hooks_runner 用 flock 串行化 .dart_tool/hooks_runner/shared/<pkg>/；工程目录所在文件系统不支持 flock（实测 HarmonyOS PC 的 /tmp 是 hmfs，lock 直接 EACCES errno 13）时，会空转 5 分钟后抛 TimeoutException，被 hvigor 包成 00308018。与插件、签名、SDK 无关。',
+    fix: '把工程移到支持 flock 的目录（实测 /storage/... 的 hmdfs 可用）再构建；不要重试同一命令、不要删 .lock、不要改 hvigor。最小验证：对目标目录跑一次 Dart File.lock(FileLock.exclusive)，能 acquired 才会构建成功。',
+  },
+
+  {
+    id: 'arkts-media-source-interface-drift',
+    stage: 'arkts',
+    re: /incorrectly implements interface[\s\S]{0,200}?MediaSource|missing the following properties from type 'MediaSource'/i,
+    filePattern: '.ets',
+    cause: '适配包的 MediaSource 类按旧 SDK 实现 media.MediaSource；API 23 新增 enableOfflineCache(boolean)、API 26 新增 getID(): string，ArkTS implements 逐成员核对，少一个就编译失败。实测 just_audio_harmonyos 0.0.1 在 API 26 直接报错。',
+    fix: 'fork 适配包补齐缺失成员（enableOfflineCache 空实现、getID 返回已有 id 字段），用 dependency_overrides 指向本地副本；补齐后构建与真机播放均通过（P-245）。',
+  },
+
   // ── ArkTS 语法 / 类型（0030xxxx 系列）──
   {
     id: 'arkts-syntax',
@@ -138,6 +155,14 @@ const PATTERNS = [
   },
 
   // ── Dart / Flutter ──
+  {
+    id: 'runtime-path-provider-missing-temporary-dir',
+    stage: 'runtime',
+    re: /MissingPluginException[^\n]*getTemporaryDirectory/i,
+    cause: 'just_audio 等包播放本地 asset 时用 path_provider.getTemporaryDirectory() 落缓存，而 path_provider 的 OHOS 实现拆在 path_provider_ohos 里，未加入依赖时通道无人注册。实测表现是 setAsset 后停在 loading。',
+    fix: 'flutter pub add path_provider path_provider_ohos（实测 2.2.1），重新 pub get / 构建 / 安装（P-246）。',
+  },
+
   {
     id: 'dart-missing-plugin',
     stage: 'runtime',
@@ -1018,6 +1043,45 @@ export function runSelfTest() {
         && arch !== 'aot-abi-missing-ohos'
         && abort !== 'aot-abi-missing-ohos',
       got: `${hit ?? '(未分类)'} / ${g254 ?? '(未分类)'} / ${arch ?? '(未分类)'} / ${abort ?? '(未分类)'}`,
+    });
+  }
+
+  // P21 ★ 实测 audio_probe（HarmonyOS 7 / API 26）三连：/tmp 无 flock 的 hooks 锁超时、
+  //      MediaSource 接口漂移、path_provider 缺 OHOS 实现。各自必须命中专用指纹；
+  //      （负向）只有 TimeoutException / 普通 ArkTS 错误 / 普通 MissingPluginException 不得被抢走。
+  {
+    const lockReal = [
+      'Could not acquire the lock to /tmp/audio_probe/.dart_tool/hooks_runner/shared/objective_c/.lock.',
+      'Target build_hooks failed: TimeoutException after 0:05:00.000000: Could not acquire the lock to .../objective_c/.lock.',
+      'ERROR: Error Code: 00308018 Unknown Error',
+    ].join('\n');
+    const lockNoise = 'Target build_hooks failed: TimeoutException after 0:05:00.000000';
+    const mediaReal = [
+      'ERROR: 10505001 ArkTS Compiler Error',
+      "Error Message: Class '.../MediaSource'.default' incorrectly implements interface '...media'.default.MediaSource'.",
+      "Type 'MediaSource' is missing the following properties from type 'MediaSource': enableOfflineCache, getID",
+    ].join('\n');
+    const arktsPlain = "ArkTS:ERROR File: Foo.ets:1:1\nType 'string' is not assignable to type 'number'.";
+    const ppReal = 'PROBE: error=MissingPluginException(No implementation found for method getTemporaryDirectory on channel plugins.flutter.io/path_provider)';
+    const mpPlain = 'MissingPluginException(No implementation found for method getRenderContext on channel rive_native)';
+    const ids = {
+      lock: classify(lockReal, null).pattern?.id,
+      lockNoise: classify(lockNoise, null).pattern?.id,
+      media: classify(mediaReal, null).pattern?.id,
+      arkts: classify(arktsPlain, null).pattern?.id,
+      pp: classify(ppReal, null).pattern?.id,
+      mp: classify(mpPlain, null).pattern?.id,
+    };
+    cases.push({
+      id: 'P21',
+      name: 'API 26 三连指纹：hooks 锁超时 / MediaSource 接口漂移 / path_provider 缺实现各自命中，普通错误不被抢走',
+      pass: ids.lock === 'hooks-lock-timeout-nonflock'
+        && ids.lockNoise !== 'hooks-lock-timeout-nonflock'
+        && ids.media === 'arkts-media-source-interface-drift'
+        && ids.arkts === 'arkts-syntax'
+        && ids.pp === 'runtime-path-provider-missing-temporary-dir'
+        && ids.mp === 'dart-missing-plugin',
+      got: Object.entries(ids).map(([k, v]) => `${k}=${v ?? '(未分类)'}`).join(' '),
     });
   }
 

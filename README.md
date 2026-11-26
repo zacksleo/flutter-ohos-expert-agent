@@ -27,7 +27,7 @@
 | 测试友好度 | **9/9 上游成员 = strong**（≥9/11） | `benchmark_audit.mjs` |
 | 能力族 | 28 个，6/6 canonical，27 high / 1 medium / 0 low | `capability_map_audit.mjs` |
 | 能力映射 SDK 对照 | 47/47（module / syscap 全命中本地 `api-index`） | `capability_map_audit.mjs --api-index` |
-| 全量自检 | **1022 条 / 30 脚本，0 失败** | `selftest_all.mjs` |
+| 全量自检 | **1023 条 / 30 脚本，0 失败** | `selftest_all.mjs` |
 
 > **两条口径必须说清：**
 > 1. **记分卡测工程准备度，不是验收达成率。** 分母固定为基准集 10 个项目，没跑、没产物一律计 0，不给「未涉及」豁免；三指标是否达成以 `acceptance` 字段为准。
@@ -260,7 +260,7 @@ node scripts/acceptance_scorecard.mjs
 ## 断言分布
 
 <details>
-<summary>1022 条断言的分布（30 个脚本，0 失败）</summary>
+<summary>1023 条断言的分布（30 个脚本，0 失败）</summary>
 
 | 脚本 | 条数 |
 |---|---|
@@ -280,7 +280,7 @@ node scripts/acceptance_scorecard.mjs
 | `e2e_probe` | 24 |
 | `apply_community_override` | 20 |
 | `doctor` | 20 |
-| `parse_errors` | 20 |
+| `parse_errors` | 21 |
 | `run_pipeline` | 20 |
 | `search_ohos_adaptation` | 20 |
 | `capability_map_audit` | 19 |
@@ -294,6 +294,6 @@ node scripts/acceptance_scorecard.mjs
 | `patch_desktop_window` | 9 |
 | `patch_abi_mapping` | 6 |
 | `run_evals` | 6 |
-| **合计** | **1022** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
+| **合计** | **1023** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
 
 </details>

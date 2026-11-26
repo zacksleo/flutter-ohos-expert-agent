@@ -1,0 +1,38 @@
+schema: flutter-ohos-expert/capability-family@1
+family: media.print
+canonical: media
+aliases:
+  - pdf-print
+  - system-print
+flutter_packages:
+  - printing
+flutter_need: "printing —— 把 PDF 交给系统打印框架，弹出打印面板并跟踪打印任务状态"
+ohos:
+  - module: print
+    kit: BasicServicesKit
+    syscap: SystemCapability.Print.PrintFramework
+    symbols: 65
+    note: "print.print(jobName, PrintDocumentAdapter, PrintAttributes, context) 拉起系统打印；PrintDocumentAdapter.onStartLayoutWrite 写 PDF，onJobStateChanged 回传 PRINT_TASK_SUCCEED"
+evidence:
+  kind: code
+  detail:
+    - "printing_ohos 1.0.1 ohos/src/main/ets/components/plugin/PrintingPlugin.ets:43 → new MethodChannel(binding.getBinaryMessenger(), \"net.nfet.printing\")"
+    - "同上 :53-73 只处理 printPdf/cancelJob/sharePdf/convertHtml/printingInfo/rasterPdf；没有 listPrinters 分支，未命中即 result.notImplemented()"
+    - "同上 :91-97 printingInfo 返回 canPrint/canListPrinters/canShare/canRaster/canConvertHtml/directPrint"
+    - "PrintingJob.ets:228 → print.print('printing_pdf', printAdapter, printAttributes, context)；:199-204 onJobStateChanged 用 PRINT_TASK_SUCCEED 判成功"
+  runtime:
+    device: "OpenHarmony-7.0.0.109（API 26，MNTXM-24B，ohos-arm64）"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_f_20261127（release/AOT，logs/build_print_cancel_removed.txt、logs/run4_no_print_permission.txt、logs/run5_print_permission.txt、logs/shot_print_dialog.jpeg）"
+    packages: "printing 5.15.1 + printing_ohos 1.0.1（补丁：移除 API 26 已删除的 print.cancelPrintJob）"
+    observed:
+      - "Printing.info → canPrint=true canListPrinters=false canShare=true canRaster=true canConvertHtml=false directPrint=false"
+      - "Printing.listPrinters() → MissingPluginException(No implementation found for method listPrinters on channel net.nfet.printing)"
+      - "宿主声明 ohos.permission.PRINT 后，Printing.layoutPdf(pdf=2179 B) 拉起系统打印面板，界面显示 PROBE F PRINT OK 与 Print to PDF"
+      - "未声明 ohos.permission.PRINT 时 printkit 报 E_PRINT_NO_PERMISSION/201，layoutPdf 在 25 s 后 TimeoutException（run4_no_print_permission.txt）"
+      - "未点击「开始打印」，layoutPdf 在 25 s 后 TimeoutException；打印完成回调仍未验证"
+confidence: high
+gaps:
+  - "API 26 的 @ohos.print 已删除 cancelPrintJob，printing_ohos 1.0.1 原样构建报 Property 'cancelPrintJob' does not exist on type 'typeof print'；需 assets/adapters/printing_ohos/1.0.1（P-265）"
+  - "listPrinters 未实现，canListPrinters=false；UI 不应把「选择打印机」当作可用能力"
+  - "只验证到系统打印面板弹出，未点击开始打印，PDF 输出与 onCompleted 成功路径未验证；取消任务在当前补丁下只清空 jobId，不真正撤销系统任务"
+  - "宿主未声明 ohos.permission.PRINT 时 printkit 返回 E_PRINT_NO_PERMISSION/201，Dart Future 挂起直到 25 s 超时（P-266）"

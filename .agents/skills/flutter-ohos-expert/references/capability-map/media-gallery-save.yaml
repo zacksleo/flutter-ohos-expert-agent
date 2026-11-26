@@ -1,0 +1,40 @@
+schema: flutter-ohos-expert/capability-family@1
+family: media.gallery-save
+canonical: media
+aliases:
+  - gallery-save
+  - save-image-to-gallery
+flutter_packages:
+  - gal
+flutter_need: "gal —— 把图片/视频字节或文件保存到系统相册，含权限探测与用户确认保存"
+ohos:
+  - module: file.photoAccessHelper
+    kit: MediaLibraryKit
+    syscap: SystemCapability.FileManagement.PhotoAccessHelper.Core
+    symbols: 81
+    note: "photoAccessHelper.getPhotoAccessHelper(context) 取相册帮助类；createAsset(PhotoType.IMAGE/VIDEO) 在系统确认后落库"
+  - module: multimedia.image
+    kit: ImageKit
+    syscap: SystemCapability.Multimedia.Image.Core
+    symbols: 140
+    note: "putImageBytes 用 image.createImageSource(bytes) 解码并读 mimeType，决定临时文件扩展名"
+evidence:
+  kind: code
+  detail:
+    - "gal_ohos 1.0.0 ohos/src/main/ets/GalOhosPlugin.ets:31 → new MethodChannel(binding.getBinaryMessenger(), 'gal')"
+    - "同上 :49-56 case 'hasAccess'/'requestAccess' 直接 success(context !== null && toAlbum !== true)，不申请持久授权（系统按次弹保存确认框）"
+    - "同上 :57-61 putImage/putImageBytes/putVideo 汇入 save()；:149 photoAccessHelper.getPhotoAccessHelper(context)；:154 PhotoType.IMAGE/VIDEO"
+    - "gal 2.3.3 lib/src/gal.dart 直接走 MethodChannel('gal') 的 hasAccess/putImageBytes；gal 3.0.1 已改名 hasPermission/requestPermission，与 gal_ohos 1.0.0 的 case 不一致（P-264）"
+  runtime:
+    device: "OpenHarmony-7.0.0.109（API 26，MNTXM-24B，ohos-arm64；gal 2.3.3 成功）/ HarmonyOS-7.0.0.115（API 26，MNTXM-24B；gal 3.0.1 负向）"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_f_20261127（release/AOT，logs/run2.txt、logs/run10_gal233_final.txt、logs/shot_run10.jpeg）"
+    packages: "gal 2.3.3 + gal_ohos 1.0.0"
+    observed:
+      - "Gal.hasAccess() → true"
+      - "Gal.putImageBytes(1 像素 PNG, name=probe_f_gal) 弹出系统保存对话框「允许 bundle_probe_f_20261127 保存 1 张图片？」"
+      - "点允许后返回 OK（整段耗时 38.7 s，含人工点击）；默认入口最终复跑 run10 在系统确认后 23.4 s 返回 OK，all::done"
+confidence: high
+gaps:
+  - "gal 3.0.1 + gal_ohos 1.0.0 不兼容：HarmonyOS 7.0.0.115 上 Dart 调 hasPermission 报 MissingPluginException(No implementation found for method hasPermission on channel gal)，必须锁 gal 2.3.3（P-264）"
+  - "未在系统相册重新查询确认新增资产；自定义 album、视频保存与拒绝/取消保存未验证"
+  - "toAlbum=true 固定返回 false，自定义相册在系统确认保存模型下不支持"

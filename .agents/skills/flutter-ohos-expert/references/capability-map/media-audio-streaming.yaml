@@ -1,0 +1,37 @@
+schema: flutter-ohos-expert/capability-family@1
+family: media.audio-streaming
+canonical: media
+aliases:
+  - audio-streamer
+  - pcm-stream
+flutter_packages:
+  - audio_streamer
+flutter_need: "audio_streamer —— 从麦克风持续拿 PCM 浮点采样流，用于实时音量/波形分析"
+ohos:
+  - module: multimedia.audio
+    kit: AudioKit
+    syscap: SystemCapability.Multimedia.Audio.Capturer
+    symbols: 102
+    note: "audio.createAudioCapturer({streamInfo, capturerInfo})；SOURCE_TYPE_MIC + S16LE 单声道；capturer.on('readData') 逐块回传 PCM"
+permission:
+  - ohos.permission.MICROPHONE
+evidence:
+  kind: code
+  detail:
+    - "audio_streamer_ohos 0.0.2 ohos/src/main/ets/components/plugin/AudioStreamerPlugin.ets:34 → new MethodChannel(messenger, 'audio_streamer.methodChannel')"
+    - "同上 :59-68 onListen 解析 sampleRate，只校验 8000..96000 后直接 startRecording；没有权限申请"
+    - "同上 :76-98 audio.createAudioCapturer({streamInfo:{samplingRate, CHANNEL_1, S16LE, RAW}, capturerInfo:{SOURCE_TYPE_MIC}})，:101-111 readData 转 float 后 eventSink.success"
+  runtime:
+    device: "OpenHarmony-7.0.0.109（API 26，MNTXM-24B，ohos-arm64；48000 成功）/ HarmonyOS-7.0.0.115（API 26，MNTXM-24B；权限与双采样率对照）"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_f_20261127（release/AOT，logs/run8_audio_no_mic.txt、logs/run9_audio_rates_mic.txt、logs/run3_audio48k.txt）"
+    packages: "audio_streamer 5.0.0 + audio_streamer_ohos 0.0.2"
+    observed:
+      - "未授予 MICROPHONE：48000 Hz 也报 SetAudioStreamInfo failed → capturer is nullptr → errorCode:-62980116，stream chunks=0 samples=0"
+      - "授权后同一入口 48000 Hz 296 chunks / 284160 samples，44100 Hz 297 chunks / 261954 samples，均 error=none"
+      - "48000 Hz firstChunk len=960 head=[0.0, 0.0, 0.0]；start 之后 actualSampleRate=48000，start 之前调用 4 s TimeoutException"
+confidence: high
+gaps:
+  - "插件不申请麦克风权限；未授权时错误是通用的 SetAudioStreamInfo/-62980116，容易被误判为 44100 不支持；授权后 44100/48000 都可用（P-267）"
+  - "宿主必须在 module.json5 声明 MICROPHONE（含 reason/usedScene）并 requestPermissionsFromUser，检查 authResult===0 后再 start"
+  - "actualSampleRate 在 start 前调用会超时；停止采集、前后台切换与多实例未验证"
+  - "首个 chunk 为全 0，只证明采集通路与采样数；真实声音内容/编码正确性未验证"

@@ -126,6 +126,34 @@ channel 协议；`app_settings` 没变，`wakelock` 改 Pigeon type id，
 `connectivity_plus` 改返回类型与 platform_interface 版本，
 `flutter_timezone` 只改通道名（两端都要改）。
 
+### 5.2 主包约束过旧但 `_ohos` 自带 Dart API：直接依赖适配包
+
+`brightness_volume 1.0.3` 的 `environment.sdk` 过旧，`pub get` 直接拒绝；
+而 `brightness_volume_ohos 1.0.0` 本身就是完整的 Dart API 包（`lib/brightness_volume.dart`
+导出 `BVUtils`，通道名 `brightness_volume`），不依赖主包。
+这种情况**不需要 fork 主包**：在 `pubspec.yaml` 直接写
+`brightness_volume_ohos: ^1.0.0`，业务代码
+`import 'package:brightness_volume_ohos/brightness_volume.dart';` 即可。
+真机已验证亮度/音量 getter、`setBrightness`、`setVolume` 与磁盘空间读取。
+
+判据：适配包有 `lib/` 且导出与主包等价的公开 API，ArkTS 侧通道不依赖主包注入。
+若适配包只有 ArkTS、没有 Dart 入口（例如 `screen_brightness_ohos`），则不能这样用，
+仍要主包 + override / fork。
+
+### 5.3 `dartPluginClass` 缺失不等于适配包不可用：看主包的接法
+
+同一个「适配包只有 `pluginClass`」的形状，结果取决于主包怎么取平台实现：
+
+| 主包接法 | 缺 `dartPluginClass` 的后果 | 实例 |
+|---|---|---|
+| 平台接口单例（`GeocodingPlatform.instance`） | Flutter 不实例化 Dart 实现，主包拿到默认实现，空指针 | `geocoding_ohos 1.0.0`（P-261） |
+| 主包 Dart 自己 `MethodChannel('gal')` | 不需要 Dart 平台实现，通道直连原生 | `gal_ohos 1.0.0`（P-264） |
+| 主包平台接口默认实现就是 `MethodChannel` | 默认实现可用，通道直连原生 | `upgrade_kit_ohos 1.0.1` |
+
+所以审查顺序是：**先看主包 `Platform.instance` 的默认值和方法分发**，再看适配包
+`flutter.plugin.platforms.ohos` 有没有 `dartPluginClass`；只凭字段缺失就判死会误伤
+`gal` / `upgrade_kit`，只凭编译通过就判活会漏掉 `geocoding` 的运行时空指针。
+
 ## 六、`file:` har 声明与实际文件（P-15）
 
 多个 pub.dev 包在 `oh-package.json5` 里声明 `file:./har/flutter.har` 或

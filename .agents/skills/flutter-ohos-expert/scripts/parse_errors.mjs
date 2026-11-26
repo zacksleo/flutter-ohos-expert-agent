@@ -110,6 +110,14 @@ const PATTERNS = [
     fix: 'fork 适配包补齐缺失成员（enableOfflineCache 空实现、getID 返回已有 id 字段），用 dependency_overrides 指向本地副本；补齐后构建与真机播放均通过（P-245）。',
   },
 
+  {
+    id: 'build-print-ohos-api26-cancel-removed',
+    stage: 'arkts',
+    re: /Property 'cancelPrintJob' does not exist on type 'typeof print'/i,
+    filePattern: '.ets',
+    cause: 'API 26 的 @ohos.print 删除了 cancelPrintJob；printing_ohos 1.0.1 的 PrintingJob.cancelJob() 仍调用 print.cancelPrintJob，ArkTS 逐成员核对直接编译失败。',
+    fix: '用 assets/adapters/printing_ohos/1.0.1 锁定资产，或手工移除该调用并保留 printingJobId 清空与 onCompleted(false, message)；取消能力降级为本地回调，打印启动路径不变。见 P-265。',
+  },
   // ── ArkTS 语法 / 类型（0030xxxx 系列）──
   {
     id: 'arkts-syntax',
@@ -218,6 +226,30 @@ const PATTERNS = [
     filePattern: '.log',
     cause: 'flutter_downloader_ohos 1.12.0 在 enqueue 阶段显式拒绝 showNotification=false，直接 result.error(8,...)，任务不会创建；且每次 enqueue 都强制弹系统保存选择器。',
     fix: '鸿蒙端固定传 showNotification: true；需要静默下载到应用私有目录时改用 request.agent 自行实现，或 fork 适配包去掉 DocumentViewPicker。见 P-263。',
+  },
+  {
+    id: 'runtime-print-ohos-permission-201',
+    stage: 'runtime',
+    re: /no permission to access print service[\s\S]{0,80}?ErrorCode:\[201\]/i,
+    filePattern: '.log',
+    cause: '宿主 entry/module.json5 未声明 ohos.permission.PRINT（system_grant，normal 级，支持 2in1）时，printkit 以 ErrorCode:[201] 拒绝；printing 的 Dart Future 不会立即失败，而是一直挂起直到调用方超时。',
+    fix: '在宿主 module.json5 的 requestPermissions 补 {"name":"ohos.permission.PRINT"} 后重装；再用 Printing.layoutPdf 确认系统打印面板弹出。见 P-266。',
+  },
+  {
+    id: 'runtime-audio-streamer-missing-mic-permission',
+    stage: 'runtime',
+    re: /SetAudioStreamInfo failed[\s\S]{0,300}?(?:errorCode:-62980116|capturer is nullptr)/i,
+    filePattern: '.log',
+    cause: 'audio_streamer_ohos 0.0.2 不申请 ohos.permission.MICROPHONE，直接把 Dart 传入的 sampleRate 交给 audio.createAudioCapturer；未授权时 44100/48000 Hz 都可能在 SetAudioStreamInfo 阶段返回 -62980116（capturer 为 nullptr），事件流 0 chunk，Dart 侧只看到空流。',
+    fix: '宿主在 module.json5 声明 MICROPHONE（含 reason/usedScene），启动时 requestPermissionsFromUser 并检查 authResult===0 后再 start；不要用固定 48000 Hz 绕过权限问题。见 P-267。',
+  },
+  {
+    id: 'runtime-gal-ohos-method-name-mismatch',
+    stage: 'runtime',
+    re: /No implementation found for method (?:hasPermission|requestPermission) on channel gal/i,
+    filePattern: '.log',
+    cause: 'gal 3.0.1 把 Dart 侧 hasAccess/requestAccess 改名为 hasPermission/requestPermission；gal_ohos 1.0.0 原生 onMethodCall 仍只处理 hasAccess/requestAccess，通道已通但方法名对不上，运行时 MissingPluginException。',
+    fix: '锁 gal 2.3.3 + gal_ohos 1.0.0（方法名与通道契约一致）；不要只升主包到 3.x。见 P-264。',
   },
   {
     id: 'dart-missing-plugin',
@@ -1352,6 +1384,78 @@ export function runSelfTest() {
       name: '下载器 showNotification=false 的原生拒绝命中专用指纹，只有 task=null 不被抢走',
       pass: ids.real === 'runtime-flutter-downloader-show-notification-false'
         && ids.noise !== 'runtime-flutter-downloader-show-notification-false',
+      got: Object.entries(ids).map(([k, v]) => `${k}=${v ?? '(未分类)'}`).join(' '),
+    });
+  }
+
+  // P30 ★ 实测 bundle_probe_f(API 26)：printing_ohos 1.0.1 在 API 26 调用已删除的
+  //      print.cancelPrintJob；普通 ArkTS 语法错误不得被抢走。
+  {
+    const real = "Property 'cancelPrintJob' does not exist on type 'typeof print'\nAt PrintingJob.ets:144";
+    const noise = "Property 'foo' does not exist on type 'typeof bar'";
+    const ids = {
+      real: classify(real, null).pattern?.id,
+      noise: classify(noise, null).pattern?.id,
+    };
+    cases.push({
+      id: 'P30',
+      name: 'printing_ohos API 26 的 cancelPrintJob 缺失命中专用指纹，普通 Property 错误不被抢走',
+      pass: ids.real === 'build-print-ohos-api26-cancel-removed'
+        && ids.noise !== 'build-print-ohos-api26-cancel-removed',
+      got: Object.entries(ids).map(([k, v]) => `${k}=${v ?? '(未分类)'}`).join(' '),
+    });
+  }
+
+  // P31 ★ 实测 bundle_probe_f(API 26)：未声明 ohos.permission.PRINT 时 printkit 201；
+  //      只有 ErrorCode:[201] 不足以判因，必须出现 print service 权限文本。
+  {
+    const real = 'printkit: CheckPermission ... Current tokenId permission is -1\nprintkit: no permission to access print service, ErrorCode:[201]';
+    const noise = 'print service unavailable, ErrorCode:[201]';
+    const ids = {
+      real: classify(real, null).pattern?.id,
+      noise: classify(noise, null).pattern?.id,
+    };
+    cases.push({
+      id: 'P31',
+      name: '打印服务 201 权限拒绝命中专用指纹，普通 201 不被抢走',
+      pass: ids.real === 'runtime-print-ohos-permission-201'
+        && ids.noise !== 'runtime-print-ohos-permission-201',
+      got: Object.entries(ids).map(([k, v]) => `${k}=${v ?? '(未分类)'}`).join(' '),
+    });
+  }
+
+  // P32 ★ 实测 bundle_probe_f(API 26)：未授权 MICROPHONE 时 44100/48000 Hz
+  //      都可能在 SetAudioStreamInfo 阶段失败；普通采集错误不得被抢走。
+  {
+    const real = 'AudioCapturer: [comm][InitAudioStream]SetAudioStreamInfo failed\nAudioCapturer: [CreateCapturer]capturer is nullptr\nAudioCapturer: [SendCapturerCreateError] ... errorCode:-62980116';
+    const noise = 'AudioCapturer: createAudioCapturer failed errorCode:-1';
+    const ids = {
+      real: classify(real, null).pattern?.id,
+      noise: classify(noise, null).pattern?.id,
+    };
+    cases.push({
+      id: 'P32',
+      name: '缺少麦克风权限导致 AudioCapturer 初始化失败命中专用指纹，普通采集错误不被抢走',
+      pass: ids.real === 'runtime-audio-streamer-missing-mic-permission'
+        && ids.noise !== 'runtime-audio-streamer-missing-mic-permission',
+      got: Object.entries(ids).map(([k, v]) => `${k}=${v ?? '(未分类)'}`).join(' '),
+    });
+  }
+
+  // P33 ★ 实测 bundle_probe_f(API 26)：gal 3.0.1 + gal_ohos 1.0.0 方法名错配；
+  //      其他通道的 MissingPluginException 仍归通用指纹。
+  {
+    const real = 'PROBE_F::gal::ERR MissingPluginException(No implementation found for method hasPermission on channel gal)';
+    const noise = 'MissingPluginException(No implementation found for method foo on channel bar)';
+    const ids = {
+      real: classify(real, null).pattern?.id,
+      noise: classify(noise, null).pattern?.id,
+    };
+    cases.push({
+      id: 'P33',
+      name: 'gal 方法名错配命中专用指纹，其他 MissingPluginException 归通用指纹',
+      pass: ids.real === 'runtime-gal-ohos-method-name-mismatch'
+        && ids.noise !== 'runtime-gal-ohos-method-name-mismatch',
       got: Object.entries(ids).map(([k, v]) => `${k}=${v ?? '(未分类)'}`).join(' '),
     });
   }

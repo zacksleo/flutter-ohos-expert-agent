@@ -1,0 +1,32 @@
+schema: flutter-ohos-expert/capability-family@1
+family: device.appgallery-update
+canonical: device
+aliases:
+  - app-update
+  - appgallery-update
+flutter_packages:
+  - upgrade_kit
+flutter_need: "upgrade_kit —— 查询应用市场是否有新版本，并拉起系统更新对话框"
+ohos:
+  - module: core.appgalleryservice.updateManager
+    kit: AppGalleryKit
+    syscap: SystemCapability.AppGalleryService.Distribution.Update
+    symbols: 9
+    note: "updateManager.checkAppUpdate(context) 返回 UpdateAvailableCode；showUpdateDialog(context) 返回 ShowUpdateResultCode"
+evidence:
+  kind: code
+  detail:
+    - "upgrade_kit_ohos 1.0.1 ohos/src/main/ets/components/plugin/UpgradeKitOhosPlugin.ets:27 → new MethodChannel(binding.getBinaryMessenger(), 'upgrade_kit')"
+    - "同上 :48-53 case 'checkAppUpdate' / 'showUpdateDialog'；:71 checkAppUpdate(context)；:92 showUpdateDialog(context)"
+    - "同上 :73 UpdateAvailableCode.LATER_VERSION_EXIST；:94 ShowUpdateResultCode.SHOW_DIALOG_SUCCESS"
+  runtime:
+    device: "OpenHarmony-7.0.0.109（API 26，MNTXM-24B，ohos-arm64）"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_f_20261127（release/AOT，logs/run1b.txt、logs/run5_print_permission.txt）"
+    packages: "upgrade_kit 1.0.1 + upgrade_kit_ohos 1.0.1"
+    observed:
+      - "checkOhosStoreUpdate() → noUpdate，耗时 39-55 ms"
+      - "showOhosUpdateDialog() → notShown，耗时 62 ms（测试包在应用市场没有可用更新）"
+confidence: high
+gaps:
+  - "测试包没有可用更新，只有 / 安装 / 下载进度与重启路径未验证"
+  - "upgrade_kit_ohos 只有 pluginClass、没有 dartPluginClass，但主包平台接口默认走 MethodChannel，实测可用；不能据此推断所有联合插件都缺 Dart 注册"

@@ -6296,3 +6296,98 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   `6a325823f6abf013f6f1f49176244e0c769e4787f4a8a486e5bbadc5304ddf50` 与 HTTP 源一致。
 - **可自动化**：是 —— 新增指纹 `runtime-flutter-downloader-show-notification-false`
   （parse_errors self-test P29）。
+
+### P-264 【真机】`gal 3.0.1 + gal_ohos 1.0.0` 方法名错配：`hasPermission` 无人接听，`hasAccess` 才有实现
+
+- **现象**：`gal 3.0.1` 一调 `Gal.hasPermission()` 就抛
+  `MissingPluginException(No implementation found for method hasPermission on channel gal)`，
+  耗时 0 ms，后续 `putImageBytes` 根本没执行；同一探针把主包降回 `gal 2.3.3`（`Gal.hasAccess()`）后保存成功。
+- **复现条件**：`bundle_probe_f_20261127`，`pubspec.yaml` 写 `gal: 3.0.1` + `gal_ohos: ^1.0.0`，
+  release/AOT，HarmonyOS 7.0.0.115 / API 26（gal 3.0.1 负向）；
+  gal 2.3.3 的成功证据在 OpenHarmony 7.0.0.109 / API 26。探针 `lib/main.dart` 的 `probeGal()` 先调权限再调保存。
+- **根因**：`gal 3.0.1` 的 `lib/src/gal.dart:83-84` 走 `hasPermission`、
+  `:108-109` 走 `requestPermission`；`gal_ohos 1.0.0` 的 `GalOhosPlugin.ets:49-56`
+  只 `case 'hasAccess'/'requestAccess'`，其余 `result.notImplemented()`。
+  通道名两边都是 `gal`，所以不是通道没注册，而是**方法名分代**。
+- **判别**：异常文本必须同时出现 `method hasPermission`（或 `requestPermission`）与 `channel gal`；
+  其他通道的 `MissingPluginException` 归 `dart-missing-plugin`，不得套用本条。
+- **修法**：锁 `gal 2.3.3 + gal_ohos 1.0.0`（`hasAccess/requestAccess` 与原生 case 一致）；
+  或 fork `gal_ohos` 增加 `hasPermission/requestPermission` 两个 case。不要只升主包到 3.x。
+- **实测**：`logs/run6_gal3_mismatch.txt`（HarmonyOS 7.0.0.115，3.0.1 报 `hasPermission` 缺失）；
+  `logs/run2.txt`（OpenHarmony 7.0.0.109，2.3.3 `hasAccess=true`，系统保存框点允许后 `putImageBytes::OK`）。
+- **可自动化**：是 —— 指纹 `runtime-gal-ohos-method-name-mismatch`（parse_errors 自检 P33）。
+
+### P-265 【真机】`printing_ohos 1.0.1` 在 API 26 调用已删除的 `print.cancelPrintJob`，HAP 构建失败
+
+- **现象**：`flutter build hap --release` 在 ArkTS 编译阶段失败：
+  ```text
+  Property 'cancelPrintJob' does not exist on type 'typeof print'
+  At PrintingJob.ets:144
+  ```
+  与 Dart 代码、签名、依赖解析无关，删掉该调用后同一工程 52 s 构建通过。
+- **复现条件**：`printing 5.15.1 + printing_ohos 1.0.1`，API 26 SDK（`compatibleSdkVersion: 26.0.0`），
+  release/AOT；`PrintingJob.cancelJob()` 里调用 `print.cancelPrintJob(this.printingJobId)`。
+- **根因**：API 26 的 `@ohos.print.d.ts` 已移除 `cancelPrintJob`；适配包按旧 SDK 写的取消路径没有版本分支。
+- **判别**：报错类型必须是 `typeof print` 且方法名为 `cancelPrintJob`；普通的
+  `Property 'xxx' does not exist` 归 `arkts-syntax`，不得套用本条。
+- **修法**：用 `assets/adapters/printing_ohos/1.0.1` 锁定资产，或手工移除该调用并保留
+  `printingJobId = null` 与 `onCompleted(this, false, message)`。**取消能力降级为本地回调**，
+  不会真正撤销系统打印任务；打印启动与 `onJobStateChanged` 路径不变。
+- **实测**：未打补丁时 `flutter build hap --release` exit 1，日志
+  `logs/build_print_cancel_removed.txt` 第 1220 行报同一句 `typeof print` / `:144:13`；
+  恢复补丁后同一工程 exit 0，并拉起系统打印面板（`logs/run5_print_permission.txt`、
+  `logs/shot_print_dialog.jpeg`）。
+- **可自动化**：是 —— 指纹 `build-print-ohos-api26-cancel-removed`（parse_errors 自检 P30）。
+
+### P-266 【真机】`printing` 未声明 `ohos.permission.PRINT`：printkit 返回 201，Dart Future 挂起而不是报错
+
+- **现象**：`Printing.layoutPdf()` 25 s 后 `TimeoutException`，Dart 侧没有任何异常；
+  hilog 同时出现：
+  ```text
+  printkit: CheckPermission ... Current tokenId permission is -1
+  printkit: no permission to access print service, ErrorCode:[201]
+  ```
+- **复现条件**：`printing 5.15.1 + printing_ohos 1.0.1`，release/AOT；宿主
+  `entry/src/main/module.json5` 未声明 `ohos.permission.PRINT`。
+- **根因**：`PRINT` 是 `system_grant`（normal 级，支持 2in1），安装即授予，但**必须写进宿主
+  module.json5**；launch 打印服务的 token 没有该权限时 printkit 直接拒绝，适配包没有把失败
+  转成 `result.error`，Dart Future 永远 pending。
+- **判别**：日志必须出现 `no permission to access print service` 与 `ErrorCode:[201]` 的组合；
+  若报 `MissingPluginException` 说明是通道没注册，不是权限问题。
+- **修法**：在宿主 `module.json5` 的 `requestPermissions` 补
+  `{"name": "ohos.permission.PRINT"}`，重新构建安装；随后 `layoutPdf` 能拉起系统打印面板。
+- **实测**：未声明权限时 `-t lib/run4.dart` 运行，`logs/run4_no_print_permission.txt`
+  第 4565-4572 行出现 `Current tokenId permission is -1`、`no permission to access print service,
+  ErrorCode:[201]`、`E_PRINT_NO_PERMISSION`，Dart 在 25 s 后 `TimeoutException`；
+  补权限后 `logs/run5_print_permission.txt` 拉起面板，截图 `logs/shot_print_dialog.jpeg`
+  （`PROBE F PRINT OK` + `Print to PDF`）。
+- **可自动化**：是 —— 指纹 `runtime-print-ohos-permission-201`（parse_errors 自检 P31）。
+
+### P-267 【真机】`audio_streamer_ohos 0.0.2` 不申请麦克风权限：未授权时 AudioCapturer 初始化失败，不是采样率问题
+
+- **现象**：未授予 `ohos.permission.MICROPHONE` 时，48000 Hz 也一样失败：
+  ```text
+  AudioCapturer: [comm][InitAudioStream]SetAudioStreamInfo failed
+  AudioCapturer: [CreateCapturer]capturer is nullptr
+  AudioCapturer: [SendCapturerCreateError] ... errorCode:-62980116
+  ```
+  Dart 侧只看到空的 `audioStream`，`actualSampleRate` 4 s `TimeoutException`，没有权限类异常。
+- **对照**：同一入口用 `atm perm -g -i <tokenId> -p ohos.permission.MICROPHONE` 授权后，
+  48000 Hz 收到 296 chunks / 284160 samples，44100 Hz 收到 297 chunks / 261954 samples，
+  两条都 `error=none`。所以 **-62980116 是权限缺失，不是 44100 不被支持**。
+- **复现条件**：`audio_streamer 5.0.0 + audio_streamer_ohos 0.0.2`，release/AOT，
+  HarmonyOS 7.0.0.115 / API 26 / PC；宿主未声明或未动态授予 `MICROPHONE`。
+- **根因**：`AudioStreamerPlugin.ets:59-68` 只校验 sampleRate 范围就调用
+  `audio.createAudioCapturer`（`:76-98`），没有任何 `requestPermissionsFromUser`；
+  无权限时音频服务在 `SetAudioStreamInfo` 阶段返回通用码 -62980116，
+  插件也没有把创建失败转成 EventChannel error。
+- **判别**：同一次会话里 44100 与 48000 都报 `SetAudioStreamInfo failed` + `-62980116`，
+  授权后同一入口两个采样率都成功 → 权限问题。只有单一采样率失败且换码，
+  才按采样率/格式兼容问题另立条目。
+- **修法**：宿主 `module.json5` 声明 `ohos.permission.MICROPHONE`（含 `reason` / `usedScene`），
+  Ability 启动时 `requestPermissionsFromUser` 并检查 `authResult === 0` 后再 start；
+  不要用「固定 48000」绕权限问题。
+- **实测**：`logs/run8_audio_no_mic.txt`（未授权，48000 失败、chunks=0）；
+  `logs/run9_audio_rates_mic.txt`（授权后 48000/44100 均成功）；早前
+  `logs/run3_audio48k.txt` 的 48000 成功可作复跑对照。
+- **可自动化**：是 —— 指纹 `runtime-audio-streamer-missing-mic-permission`（parse_errors 自检 P32）。

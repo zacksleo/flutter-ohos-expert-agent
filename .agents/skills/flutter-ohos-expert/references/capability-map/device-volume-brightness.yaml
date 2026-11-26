@@ -1,0 +1,57 @@
+schema: flutter-ohos-expert/capability-family@1
+family: device.volume-brightness
+canonical: device
+aliases:
+  - brightness-volume
+  - volume-control
+flutter_packages:
+  - brightness_volume_ohos
+flutter_need: "brightness_volume_ohos —— 应用窗口亮度、MEDIA 流音量、屏幕常亮与磁盘剩余空间"
+ohos:
+  - module: window
+    kit: ArkUI
+    syscap: SystemCapability.Window.SessionManager
+    symbols: 102
+    note: "getMainWindowSync() 取主窗口；setWindowBrightness(0..1) 设应用级亮度，setWindowBrightness(-1) 取消覆盖"
+  - module: settings
+    kit: BasicServicesKit
+    syscap: SystemCapability.Applications.Settings.Core
+    symbols: 111
+    note: "getValueSync(...settings.display.SCREEN_BRIGHTNESS_STATUS, '128', DEVICE_SHARED) 读系统亮度（0..255 折算 0..1）"
+  - module: multimedia.audio
+    kit: AudioKit
+    syscap: SystemCapability.Multimedia.Audio.Volume
+    symbols: 102
+    note: "AudioVolumeManager.getVolume / setVolume 读写 STREAM_MUSIC（MEDIA）音量"
+  - module: file.statvfs
+    kit: CoreFileKit
+    syscap: SystemCapability.FileManagement.File.FileIO
+    symbols: 6
+    note: "statfs 读可用块数/块大小，换算 freeDiskSpace"
+  - module: file.storageStatistics
+    kit: CoreFileKit
+    syscap: SystemCapability.FileManagement.StorageService.SpatialStatistics
+    symbols: 12
+    note: "storageStatistics.getTotalSize / getFreeSize 读分区总量与剩余量"
+evidence:
+  kind: code
+  detail:
+    - "brightness_volume_ohos 1.0.0 ohos/src/main/ets/components/plugin/BrightnessVolumePlugin.ets:24-36 import audio / statfs / storageStatistics / window / settings"
+    - "同上 :101-103 通道 'brightness_volume' 使用 DoubleSafeMessageCodec（所有 number 按 FLOAT64 编码，避免整数值 double 被写成 int 导致 Dart as double 抛 TypeError）"
+    - "同上 :155-173 brightness/setBrightness/resetCustomBrightness/isKeptOn/keepOn/volume/setVolume/freeDiskSpace/totalDiskSpace 方法分派"
+    - "同上 :275-292 setWindowBrightness(v)；:307-330 reset 调 setWindowBrightness(-1)；:230-256 系统亮度读 settings.SCREEN_BRIGHTNESS_STATUS"
+    - "lib/brightness_volume.dart:8-27 通道 'brightness_volume' 的 Dart 侧 API（BVUtils）"
+  runtime:
+    device: "OpenHarmony-7.0.0.109（API 26，MNTXM-24B，ohos-arm64；首次 getter/setter）/ HarmonyOS-7.0.0.115（API 26，MNTXM-24B；reset 后跨进程读回）"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_f_20261127（release/AOT，logs/run1b.txt、logs/run5_print_permission.txt）"
+    packages: "brightness_volume_ohos 1.0.0（直接依赖适配包，主包 brightness_volume 1.0.3 SDK 约束过旧）"
+    observed:
+      - "read brightness=0.10196078431372549 volume=0.0 keptOn=false freeMb=196092.1015625 totalMb=460118.31640625"
+      - "setVolume(0.4) → readBack=0.4，恢复原值 0.0；setBrightness(0.5) → readBack=0.5"
+      - "resetCustomBrightness() 返回后读回 0.4980392156862745，未回到本次测试前的 0.10196078431372549（HarmonyOS 7.0.0.115）；下一次进程启动仍读到 0.4980392156862745"
+confidence: high
+gaps:
+  - "setBrightness + resetCustomBrightness 后亮度读回仍是自定义值 0.498，且跨进程保留；设备初始亮度已被污染，需在干净初值下复现并确认 setWindowBrightness(-1) 是否真正恢复系统亮度（暂不写成已修复）"
+  - "音量写的是 MEDIA 流；通话音量、铃声流与静音/振动模式未验证"
+  - "freeDiskSpace/totalDiskSpace 只验证 getter 数值，低空间、多分区与 statfs/storageStatistics 差异未验证"
+  - "主包 brightness_volume 1.0.3 的 environment.sdk 过旧，当前直接依赖 brightness_volume_ohos 的 Dart API；见 dependency-strategies §五"

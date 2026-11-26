@@ -1,0 +1,20 @@
+{
+  "schema": "flutter-ohos-expert/adapter-asset@1",
+  "package": "printing_ohos",
+  "version": "1.0.1",
+  "kind": "ohos-bridge",
+  "capability": "printing",
+  "pluginPlatforms": null,
+  "files": [
+    {
+      "path": "ohos/src/main/ets/components/plugin/PrintingJob.ets",
+      "sha256": "112462a9765cc0ab522956bb29ee92ed5100e494a848ab0bb2c978f495bbd7ce",
+      "bytes": 8441
+    }
+  ],
+  "notes": "API 26 的 @ohos.print 已删除 print.cancelPrintJob，printing_ohos 1.0.1 原样构建报 Property 'cancelPrintJob' does not exist on type 'typeof print'（P-265）。资产只移除该调用并保留 printingJobId 清空与 onCompleted(false, message)，取消任务能力降级为本地回调，不真正撤销系统打印任务；打印启动与 onJobStateChanged 路径不变。",
+  "verified": {
+    "device": "OpenHarmony-7.0.0.109（API 26，MNTXM-24B，ohos-arm64）",
+    "evidence": "/storage/Users/currentUser/probes/bundle_probe_f_20261127/logs/run5_print_permission.txt + logs/shot_print_dialog.jpeg（补丁后构建通过，layoutPdf 拉起系统打印面板）"
+  }
+}

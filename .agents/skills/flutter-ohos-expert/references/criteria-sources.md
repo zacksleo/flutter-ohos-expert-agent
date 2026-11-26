@@ -2981,7 +2981,7 @@
   与 `core.scan.detectBarcode`（8 符号），kit=`ScanKit`，
   syscap=`SystemCapability.Multimedia.Scan.ScanBarcode`。
 - **复跑命令**：`node "$SKILL_DIR"/scripts/capability_map_audit.mjs --api-index references/capability-map/api-index`，
-  该轮期望 `ok=true`、`stats.files=32`、`byConfidence.high=31`、`syscaps=40`、`apiIndex=55/55`；当前基线已随能力族扩充变为 `files=35`、`high=34`、`syscaps=42`、`apiIndex=60/60`。
+  该轮期望 `ok=true`、`stats.files=32`、`byConfidence.high=31`、`syscaps=40`、`apiIndex=55/55`；当前基线已扩充为 `files=40`、`high=39`、`syscaps=48`、`apiIndex=70/70`。
 - **已知限制**：该适配包 `environment.sdk` 为 `>=2.19.6 <3.0.0`，Dart 3.x 无法解析；
   映射结论成立但安装需同代适配包或手写桥接，已写入 `gaps`。
 
@@ -3337,3 +3337,47 @@
 - **结论**：新增 P-261/P-262/P-263 与三条运行时指纹；
   新增 `device.geocoding`、`media.pdf-view`、`network.background-download` 三个能力族，
   并给 `media.audio-recording` / `permission.biometric` 补真机边界证据。
+
+### 第五批（Probe F）五个插件的能力族运行时证据
+
+- `media.gallery-save`：`gal 2.3.3 + gal_ohos 1.0.0`，`hasAccess=true`；
+  `putImageBytes` 弹出系统保存对话框，点允许后返回 `OK`。未回相册查询新增资产。
+- `media.print`：`printing 5.15.1 + printing_ohos 1.0.1`（API 26 补丁），
+  `canPrint=true canListPrinters=false canShare=true`；`listPrinters` 未实现；
+  未声明 `ohos.permission.PRINT` 时 `layoutPdf` 触发 `E_PRINT_NO_PERMISSION/201` 并 25 s 超时；
+  补权限后 `layoutPdf(2179 B)` 拉起系统打印面板，未点开始打印。
+- `media.audio-streaming`：`audio_streamer 5.0.0 + audio_streamer_ohos 0.0.2`；
+  未授予 `MICROPHONE` 时 44100/48000 Hz 都报 `SetAudioStreamInfo/-62980116`；
+  授权后同一入口 44100/48000 Hz 均成功；默认入口最终复跑 48000 Hz 6 s
+  收 297 chunks / 285120 samples，`actualSampleRateAfterStart=48000`。
+- `device.appgallery-update`：`upgrade_kit 1.0.1 + upgrade_kit_ohos 1.0.1`；
+  `check=noUpdate`（39-55 ms）、`showOhosUpdateDialog=notShown`（62 ms），无可用更新。
+- `device.volume-brightness`：`brightness_volume_ohos 1.0.0` 直接依赖；
+  亮度/音量 getter 与两个 setter 生效，`resetCustomBrightness()` 后亮度仍读回 0.498，
+  跨进程保持，写入 gaps。
+
+- **一手依据**（运行时行为）：`bundle_probe_f_20261127` release/AOT 日志
+  `logs/run1.txt`、`logs/run1b.txt`、`logs/run2.txt`、`logs/run3_audio48k.txt`、
+  `logs/run4_no_print_permission.txt`、`logs/run5_print_permission.txt`、
+  `logs/run6_gal3_mismatch.txt`、`logs/build_print_cancel_removed.txt`、
+  `logs/run8_audio_no_mic.txt`、`logs/run9_audio_rates_mic.txt`、
+  `logs/run10_gal233_final.txt`，截图 `logs/shot_gal_dialog.jpeg`、
+  `logs/shot_print_dialog.jpeg`、`logs/shot_run10.jpeg`。
+- **第二处证据**（代码级契约）：`gal_ohos` 的 `GalOhosPlugin.ets:31/:49-56/:57-61/:149/:154`；
+  `gal 3.0.1` 的 `lib/src/gal.dart:83-84/:108-109`；
+  `printing_ohos` 的 `PrintingPlugin.ets:43/:53-73/:91-97`、`PrintingJob.ets:142-149/:199-204/:228`；
+  `audio_streamer_ohos` 的 `AudioStreamerPlugin.ets:34/:59-68/:76-101`；
+  `upgrade_kit_ohos` 的 `UpgradeKitOhosPlugin.ets:27/:48-53/:71/:92`；
+  `brightness_volume_ohos` 的 `BrightnessVolumePlugin.ets:24-36/:101-103/:155-173/:230-330`。
+- **复现命令**：探针目录内 `flutter build hap --release -t lib/main.dart` 后
+  `hdc install -r build/ohos/hap/entry-default-signed.hap`，清 hilog 后
+  `hdc shell aa start -b com.example.bundle_probe_f_20261127 -a EntryAbility`；
+  gal 3.0.1 负向对照只改 `pubspec.yaml` 与 `Gal.hasPermission()`，日志见
+  `logs/run6_gal3_mismatch.txt`；打印权限对照用 `-t lib/run4.dart`，补权限前后分别见
+  `logs/run4_no_print_permission.txt` 与 `logs/run5_print_permission.txt`；
+  音频权限对照用 `-t lib/run_audio_rates.dart`，授权前后分别见
+  `logs/run8_audio_no_mic.txt` 与 `logs/run9_audio_rates_mic.txt`。
+- **结论**：新增 P-264/P-265/P-266/P-267 与四条运行时指纹；
+  新增 `media.gallery-save`、`media.print`、`media.audio-streaming`、
+  `device.appgallery-update`、`device.volume-brightness` 五个能力族；
+  `printing_ohos 1.0.1` 的 API 26 补丁进入适配资产库（第 10 个资产）。

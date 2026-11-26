@@ -1,0 +1,74 @@
+{
+  "schema": "flutter-ohos-expert/provenance@1",
+  "updatedAt": "2026-11-26T07:38:57.306Z",
+  "written": [
+    {
+      "path": "pubspec.yaml",
+      "by": "patch_ohos/t0-ohos-deps",
+      "reason": "注入 7 个 T0 ohos 依赖",
+      "allowedAdds": [
+        "  device_info_plus_harmonyos: 13.3.0",
+        "  vibration_ohos: 0.0.3",
+        "  path_provider_ohos: 2.2.1",
+        "  webview_flutter_harmonyos: 4.14.1",
+        "  image_picker_harmonyos: 1.2.4",
+        "  url_launcher_ohos: 6.3.0",
+        "  shared_preferences_ohos: 2.2.0"
+      ],
+      "at": "2026-11-26T07:14:20.886Z"
+    },
+    {
+      "path": "pubspec.yaml",
+      "by": "patch_ohos/dependency-fixes",
+      "reason": "应用 4 条依赖兼容修正",
+      "allowedAdds": [
+        "  vibration_harmonyos: 0.0.1"
+      ],
+      "allowedReplacements": [
+        {
+          "from": "  vibration_ohos: 0.0.3",
+          "to": ""
+        },
+        {
+          "from": "  device_info_plus: 13.3.0",
+          "to": "  device_info_plus: 13.0.0"
+        },
+        {
+          "from": "  device_info_plus_harmonyos: 13.3.0",
+          "to": "  device_info_plus_harmonyos: 0.0.5"
+        }
+      ],
+      "at": "2026-11-26T07:14:20.892Z"
+    },
+    {
+      "phase": "patch-enum-dep",
+      "path": "/storage/Users/currentUser/.cache/foh-bench/l2_deer/pubspec_overrides.yaml",
+      "firstSeenAt": "2026-11-26T07:14:40.026Z",
+      "lastSeenAt": "2026-11-26T07:38:55.848Z"
+    },
+    {
+      "phase": "patch-enum-dep",
+      "path": "/storage/Users/currentUser/.cache/foh-bench/l2_deer/.flutter-ohos/forks/cupertino_ui/.enum-patch.json",
+      "firstSeenAt": "2026-11-26T07:14:40.026Z",
+      "lastSeenAt": "2026-11-26T07:38:55.848Z"
+    },
+    {
+      "phase": "patch-enum-dep",
+      "path": "/storage/Users/currentUser/.cache/foh-bench/l2_deer/.flutter-ohos/forks/material_ui/.enum-patch.json",
+      "firstSeenAt": "2026-11-26T07:14:40.026Z",
+      "lastSeenAt": "2026-11-26T07:38:55.848Z"
+    },
+    {
+      "phase": "patch_platform_os_alias",
+      "path": ".flutter-ohos/forks/system_info2/lib/src/platform/kernel.dart",
+      "firstSeenAt": "2026-11-26T07:14:41.495Z",
+      "lastSeenAt": "2026-11-26T07:38:57.306Z"
+    },
+    {
+      "phase": "patch_platform_os_alias",
+      "path": "pubspec_overrides.yaml",
+      "firstSeenAt": "2026-11-26T07:14:41.495Z",
+      "lastSeenAt": "2026-11-26T07:38:57.306Z"
+    }
+  ]
+}

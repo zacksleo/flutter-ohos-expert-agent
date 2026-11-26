@@ -38,7 +38,7 @@ import {
   emit, isCliEntry, main, parseArgs, readText, recordProvenance,
   resolveUpstreamPackageSourceDir, writeJson,
 } from './shared/utils.mjs';
-import { applyPathOverride, mergeUpstreamOverrides } from './patch_enum_dep.mjs';
+import { applyPathOverride, mergeUpstreamOverrides, removePathOverride } from './patch_enum_dep.mjs';
 
 const SCHEMA = 'flutter-ohos-expert/patch-desktop-window@1';
 const STATE_DIR = '.flutter-ohos';
@@ -358,8 +358,63 @@ function mergeOverrideText(yamlText, pubspecText, name, relPath) {
   return { text: applied.text, action: applied.action, upstreamAdded: merged.added };
 }
 
+/**
+ * 纯函数：判断工程是否**确实依赖**某个包。
+ *
+ * 为什么不能只查 pub-cache：`resolvePackageSourceDir` 在 package_config 未命中时
+ * 会回退到 pub-cache —— 只要本机缓存过这个包，就会把"项目根本没依赖它"误判成
+ * "可从 pub-cache 修补"。l2_deer 实测：项目只依赖 window_manager，本机缓存里有
+ * bitsdojo_window，算子给它插了 fork override，引入 bitsdojo_window_windows
+ * 的 win32 ^5.1.1，与工程自带的 win32 6.4.0 冲突，pub get 直接求解失败。
+ *
+ * 返回 { present: true|false|null, by }：null = 没有任何可用证据（调用方保留旧行为）。
+ * 证据优先级：package_config（已解析依赖全集）> pubspec.lock > 工程图 > pubspec 直依赖。
+ */
+export function packagePresenceFromTexts(texts, name) {
+  const { packageConfigText, lockText, graphText, pubspecText } = texts ?? {};
+  if (packageConfigText) {
+    try {
+      const cfg = JSON.parse(packageConfigText);
+      const names = new Set((cfg.packages ?? []).map((p) => p?.name));
+      return { present: names.has(name), by: 'package-config' };
+    } catch { /* 落到其它证据 */ }
+  }
+  if (lockText) {
+    const re = new RegExp(`^\\s{2}${name}:\\s*$`, 'm');
+    return { present: re.test(lockText), by: 'pubspec-lock' };
+  }
+  if (graphText) {
+    try {
+      const graph = JSON.parse(graphText);
+      const names = new Set((graph.packages ?? []).map((p) => p?.name));
+      return { present: names.has(name), by: 'project-graph' };
+    } catch { /* 落到 pubspec */ }
+  }
+  if (pubspecText) {
+    const re = new RegExp(`^\\s{2}${name}\\s*:`, 'm');
+    return { present: re.test(pubspecText), by: 'pubspec' };
+  }
+  return { present: null, by: 'none' };
+}
+
 export async function planOne({ projectDir, version = KNOWN.bitsdojo_window.version } = {}) {
   const meta = KNOWN.bitsdojo_window;
+  // ★ 先确认工程真的依赖它，再聊"能不能补"。
+  const presence = packagePresenceFromTexts({
+    packageConfigText: await readText(path.join(projectDir, '.dart_tool', 'package_config.json')),
+    lockText: await readText(path.join(projectDir, 'pubspec.lock')),
+    graphText: await readText(path.join(projectDir, STATE_DIR, 'project-graph.json')),
+    pubspecText: await readText(path.join(projectDir, 'pubspec.yaml')),
+  }, 'bitsdojo_window');
+  if (presence.present === false) {
+    return {
+      package: 'bitsdojo_window',
+      status: 'not-present',
+      ok: true,
+      reason: 'package-not-in-project',
+      evidence: { by: presence.by, note: `pub-cache 里有同名包，但工程的 ${presence.by} 不含它` },
+    };
+  }
   const found = await resolveUpstreamPackageSourceDir(projectDir, 'bitsdojo_window', version);
   if (!found.dir) {
     return { package: 'bitsdojo_window', status: 'not-present', ok: true, reason: 'package-not-in-project', evidence: { by: found.by } };
@@ -404,10 +459,31 @@ export async function planOne({ projectDir, version = KNOWN.bitsdojo_window.vers
 
 export async function runApply({ projectDir, version = KNOWN.bitsdojo_window.version } = {}) {
   const plan = await planOne({ projectDir, version });
-  if (!plan.ok || plan.status === 'not-present') {
-    return { plan, written: [], overridesAction: 'none' };
-  }
   const forkRel = path.posix.join(FORKS_DIR, 'bitsdojo_window');
+  if (!plan.ok || plan.status === 'not-present') {
+    // ★ not-present 也要清理上一次留下的 fork 与 override：否则"修错了"的痕迹会
+    //   一直挂在工程里（l2_deer 实测：误插的 bitsdojo override 让 win32 6.4.0 与
+    //   bitsdojo_window_windows 的 ^5.1.1 无交集，pub get 求解失败）。
+    const overridesPath = path.join(projectDir, OVERRIDES_FILE);
+    let overridesAction = 'none';
+    const written = [];
+    if (existsSync(overridesPath)) {
+      const yaml = await readFile(overridesPath, 'utf8');
+      const removed = removePathOverride(yaml, 'bitsdojo_window', forkRel);
+      if (removed.action === 'removed') {
+        await writeFile(overridesPath, removed.text, 'utf8');
+        written.push(path.relative(projectDir, overridesPath));
+        overridesAction = 'removed-stale';
+      }
+    }
+    if (existsSync(path.join(projectDir, forkRel))) {
+      await rm(path.join(projectDir, forkRel), { recursive: true, force: true });
+    }
+    if (written.length) {
+      await recordProvenance(path.join(projectDir, STATE_DIR), PROVENANCE_PHASE, written);
+    }
+    return { plan, written, overridesAction };
+  }
   const forkAbs = path.join(projectDir, forkRel);
   await rm(forkAbs, { recursive: true, force: true });
   await mkdir(path.dirname(forkAbs), { recursive: true });
@@ -490,9 +566,11 @@ async function runCli(args) {
       notPresent: result.evidence.status === 'not-present' ? 1 : 0,
       failed: result.ok ? 0 : 1,
     },
-    note: args.apply
-      ? 'fork 已写入 .flutter-ohos/forks/bitsdojo_window，复用 window_manager 通道'
-      : 'dry-run：未写任何文件',
+    note: result.evidence.status === 'not-present'
+      ? '工程未依赖 bitsdojo_window，未写入 fork（若存在上次的 fork/override 已清理）'
+      : args.apply
+        ? 'fork 已写入 .flutter-ohos/forks/bitsdojo_window，复用 window_manager 通道'
+        : 'dry-run：未写任何文件',
   };
   if (args.apply) await writeJson(path.join(projectDir, STATE_DIR, REPORT_FILE), payload);
   await emit(payload, { exitCode: payload.ok ? 0 : 1 });
@@ -615,6 +693,53 @@ async function runSelfTest() {
     }
   }
 
+  // D8 纯函数：依赖判定按 package_config > lock > graph > pubspec，任一证据说"没有"
+  //    就不能让 pub-cache 的缓存副本把项目骗成"有这个依赖"。
+  {
+    const cfgNo = JSON.stringify({ packages: [{ name: 'window_manager' }] });
+    const cfgYes = JSON.stringify({ packages: [{ name: 'window_manager' }, { name: 'bitsdojo_window' }] });
+    const lockNo = 'packages:\n  window_manager:\n    version: "0.5.2"\n';
+    const lockYes = 'packages:\n  bitsdojo_window:\n    version: "0.1.6"\n';
+    const graphNo = JSON.stringify({ packages: [{ name: 'window_manager' }] });
+    const pubspecNo = 'name: app\ndependencies:\n  window_manager: 0.5.2\n';
+    const pubspecYes = 'name: app\ndependencies:\n  bitsdojo_window: 0.1.6\n';
+    const checks = [
+      ['pc-no', packagePresenceFromTexts({ packageConfigText: cfgNo }, 'bitsdojo_window'), false, 'package-config'],
+      ['pc-yes', packagePresenceFromTexts({ packageConfigText: cfgYes }, 'bitsdojo_window'), true, 'package-config'],
+      ['lock-no', packagePresenceFromTexts({ lockText: lockNo }, 'bitsdojo_window'), false, 'pubspec-lock'],
+      ['lock-yes', packagePresenceFromTexts({ lockText: lockYes }, 'bitsdojo_window'), true, 'pubspec-lock'],
+      ['graph-no', packagePresenceFromTexts({ graphText: graphNo }, 'bitsdojo_window'), false, 'project-graph'],
+      ['pubspec-no', packagePresenceFromTexts({ pubspecText: pubspecNo }, 'bitsdojo_window'), false, 'pubspec'],
+      ['pubspec-yes', packagePresenceFromTexts({ pubspecText: pubspecYes }, 'bitsdojo_window'), true, 'pubspec'],
+    ];
+    const ok = checks.every(([, got, want, by]) => got.present === want && got.by === by)
+      && packagePresenceFromTexts({}, 'bitsdojo_window').present === null;
+    push('D8', '依赖判定：四种证据都正确，无证据返回 null（不得默认 present）',
+      ok, checks.map(([id, got]) => `${id}=${got.present}/${got.by}`).join(' '));
+  }
+
+  // D9 端到端负向：lock 里没有 bitsdojo_window（本机 pub-cache 有）→ 必须 not-present，
+  //    不得插 fork override 去引入 bitsdojo_window_windows 的 win32 ^5.1.1。
+  {
+    const root = await mkdtemp(path.join(tmpdir(), 'desktop-window-absent-'));
+    try {
+      await writeFile(path.join(root, 'pubspec.yaml'), 'name: app\ndependencies:\n  window_manager: 0.5.2\n  win32: 6.4.0\n', 'utf8');
+      await writeFile(path.join(root, 'pubspec.lock'), 'packages:\n  window_manager:\n    version: "0.5.2"\n  win32:\n    version: "6.4.0"\n', 'utf8');
+      const stale = 'dependency_overrides:\n  bitsdojo_window:\n    path: .flutter-ohos/forks/bitsdojo_window\n  intl: ^0.20.2\n';
+      await writeFile(path.join(root, 'pubspec_overrides.yaml'), stale, 'utf8');
+      await mkdir(path.join(root, '.flutter-ohos', 'forks', 'bitsdojo_window'), { recursive: true });
+      const r = await runApply({ projectDir: root });
+      const ov = await readFile(path.join(root, 'pubspec_overrides.yaml'), 'utf8');
+      const forkLeft = existsSync(path.join(root, '.flutter-ohos', 'forks', 'bitsdojo_window'));
+      push('D9', '负向：lock 不含该包时 not-present，并清掉上次误插的 override/fork（保留其它 override）',
+        r.plan.status === 'not-present' && r.overridesAction === 'removed-stale'
+        && !ov.includes('bitsdojo_window') && ov.includes('intl: ^0.20.2') && !forkLeft,
+        `status=${r.plan.status} action=${r.overridesAction} fork=${forkLeft}`);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }
+
   const failed = results.filter((r) => !r.pass);
   const out = { schema: 'flutter-ohos-expert/self-test@1', script: 'patch_desktop_window.mjs', ok: failed.length === 0, total: results.length, failed: failed.length, results };
   await emit(out, { exitCode: failed.length ? 1 : 0 });
@@ -631,4 +756,4 @@ if (isCliEntry(import.meta.url)) {
   await main('patch-desktop-window', cli);
 }
 
-export default { patchAppWindowText, planOne, runApply, OHOS_WINDOW_DART, KNOWN };
+export default { patchAppWindowText, planOne, runApply, OHOS_WINDOW_DART, KNOWN, packagePresenceFromTexts };

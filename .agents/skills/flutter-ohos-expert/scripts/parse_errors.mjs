@@ -79,6 +79,13 @@ const PATTERNS = [
     fix: '删掉 ~/.ohos/config 下对应的 p7b/cer 后重新自动签名；或用 DevEco 重新申请调试证书。',
   },
   {
+    id: 'sign-agc-autosign-failed',
+    stage: 'sign',
+    re: /Auto-signing failed:\s*(?:FormatException|SocketException|HandshakeException|ClientException|HttpException)/i,
+    cause: 'AGC 自动签名在 HTTP 响应解码/网络层失败：实测 provision/add 偶发返回非 UTF-8（或空）响应体，Flutter 侧直接 utf8 解码抛 FormatException，把一次可重试的 5xx 伪装成"签名配置错误"。',
+    fix: '先用同一条 build 命令重跑一次（实测第二次即成功并产出 signed.hap）。仍失败再按提示用 DevEco 配置调试签名；不要把该失败当成需要加参数绕过的问题。',
+  },
+  {
     id: 'device-not-found',
     stage: 'runtime',
     re: /(?:no (?:device|target) (?:found|connected)|device[^.]*?not found|hdc[^.]*?(?:error|fail)[^.]*?device)/i,
@@ -166,7 +173,7 @@ const PATTERNS = [
   {
     id: 'icon-treeshake',
     stage: 'dart',
-    re: /tree[- ]shake[- ]icons/i,
+    re: /(?:tree[- ]shake[- ]icons[^\n]{0,120}(?:not supported|unsupported|isn't supported|cannot)|(?:Error|not supported|cannot)[^\n]{0,80}tree[- ]shake[- ]icons)/i,
     cause: '鸿蒙 target 不支持字体 tree-shaking。',
     fix: 'flutter build hap 加 --no-tree-shake-icons。build.mjs 已默认带此参数。',
   },
@@ -239,6 +246,23 @@ const PATTERNS = [
  *   Dart 的错则是单行 + 缩进的代码片段。
  *   所以按"错误起始行"切块，块边界是下一条错误起始行。
  */
+/**
+ * 去掉证据里的命令回显行（`$ <cmd>` / `exit=<n>`）。
+ *
+ * ★ 为什么必须去掉：build.json 的 evidence 会把"执行了什么命令"放在最前面。
+ *   如果命令里带 `--no-tree-shake-icons` 这类参数，正则就会把**参数本身**
+ *   当成错误证据（实测：S4 因 AGC 自动签名 FormatException 失败，却被
+ *   误判为 icon-treeshake）。命令是输入，不是诊断材料。
+ */
+export function stripCommandEcho(text) {
+  if (!text) return '';
+  return String(text)
+    .split(/\r?\n/)
+    .filter((l) => !/^\s*\$\s/.test(l) && !/^\s*exit=\d+\s*$/.test(l))
+    .join('\n')
+    .trim();
+}
+
 function splitErrorBlocks(text) {
   if (!text) return [];
   const lines = text.split(/\r?\n/);
@@ -490,7 +514,7 @@ async function mainFn() {
   const seen = new Set();
 
   for (const chunk of rawChunks) {
-    const blocks = splitErrorBlocks(chunk.text);
+    const blocks = splitErrorBlocks(stripCommandEcho(chunk.text));
     for (const b of blocks) {
       const loc = extractLocation(b.text);
       const { pattern, code } = classify(b.text, loc);
@@ -923,6 +947,40 @@ export function runSelfTest() {
       name: '指纹库坏行容错：坏行计数并跳过，好行全部保留',
       pass: entries.length === 2 && bad.length === 1 && entries.map((e) => e.id).join(',') === 'a,c',
       got: `entries=${entries.map((e) => e.id).join(',')} bad=${bad.length}`,
+    });
+  }
+
+  // P18 ★ 实测 l2_deer S4：证据里的命令回显带 --no-tree-shake-icons，
+  //      真实失败是 AGC 自动签名 FormatException。命令参数不得被当成错误证据。
+  {
+    const evidence = [
+      '$ /path/to/flutter build hap --release --no-tree-shake-icons',
+      'exit=1',
+      'stdout: start hap build...',
+      'Auto-signing: requesting debug provisioning profile from AGC...',
+      'stderr: Auto-signing failed: FormatException: Missing extension byte (at offset 4)',
+      '请通过DevEco Studio打开ohos工程后配置调试签名',
+    ].join('\n');
+    const stripped = stripCommandEcho(evidence);
+    const blocks = splitErrorBlocks(stripped);
+    const ids = blocks.map((b) => classify(b.text, null).pattern?.id ?? '(未分类)');
+    cases.push({
+      id: 'P18',
+      name: '命令回显不参与分类：带 --no-tree-shake-icons 的 AGC 签名失败不得判成 icon-treeshake',
+      pass: !ids.includes('icon-treeshake') && ids.includes('sign-agc-autosign-failed'),
+      got: ids.join(','),
+    });
+  }
+
+  // P19 ★ 负向保护：真正的 tree-shake-icons 错误仍必须命中（收紧正则不能把真错丢掉）
+  {
+    const { pattern } = classify('Error: tree-shake-icons is not supported for target ohos', null);
+    const { pattern: p2 } = classify('Error: Font subsetting failed: tree-shake-icons is not supported', null);
+    cases.push({
+      id: 'P19',
+      name: 'icon-treeshake 收紧后仍命中真实错误（两种排版）',
+      pass: pattern?.id === 'icon-treeshake' && p2?.id === 'icon-treeshake',
+      got: `${pattern?.id ?? '(未分类)'} / ${p2?.id ?? '(未分类)'}`,
     });
   }
 

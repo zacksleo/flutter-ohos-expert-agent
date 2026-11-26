@@ -457,6 +457,23 @@ async function mainFn() {
         && missing === null && Array.isArray(byCoords._coords),
         JSON.stringify({ byText: !!byText, byRegion: !!byRegion, missing, byCoords: byCoords._coords }));
 
+      const twoInputs = {
+        attributes: { type: 'root', bounds: '[0,0][100,100]' },
+        children: [
+          { attributes: { type: 'TextInput', text: '13800138000', bounds: '[0,0][100,10]' } },
+          { attributes: { type: 'TextInput', text: '', bounds: '[0,10][100,20]' } },
+        ],
+      };
+      const firstDefault = locateNode(flattenNodes(twoInputs), { type: 'TextInput' }, 100, 100);
+      const secondInput = locateNode(flattenNodes(twoInputs), { type: 'TextInput', nth: 1 }, 100, 100);
+      const outOfRange = locateNode(flattenNodes(twoInputs), { type: 'TextInput', nth: 5 }, 100, 100);
+      push('S16b locateNode 支持 nth 选中第 n 个同类节点；越界返回 null（负向）',
+        firstDefault?.attributes?.text === '13800138000'
+        && secondInput?.attributes?.bounds === '[0,10][100,20]'
+        && outOfRange === null,
+        JSON.stringify({ first: firstDefault?.attributes?.text ?? null,
+          second: secondInput?.attributes?.bounds ?? null, outOfRange }));
+
       const goodExpect = evalExpectation(sampleTree, { textExists: ['设置'], typeExists: 'XComponent' }, 1280, 2832);
       const badExpect = evalExpectation(sampleTree, { textExists: ['主机地址'], nodeCountMin: 100 }, 1280, 2832);
       push('S17 evalExpectation 满足时通过，缺文本/节点不足时失败（负向）',
@@ -1443,13 +1460,20 @@ export function regionOf(bounds, screenW, screenH, originX = 0, originY = 0) {
 
 /**
  * 按 locator 在扁平节点里找节点。
- * 支持 text / textContains / type / position / coords；条件取交集。
+ * 支持 text / textContains / type / position / coords / nth；条件取交集。
+ *
+ * ★ nth（0 基）：同页存在多个同类控件（典型：登录页两个 TextInput —— 手机号 + 密码）
+ *   时，text 型选择器无法区分空值输入框，position 也会被「清空」按钮干扰。
+ *   实测 deer：定位第 2 个 TextInput（密码框）只能靠下标，否则总命中手机号框。
+ *   nth 越界返回 null（不夹取到最后一个），让调用方明确报「定位失败」而不是点错控件。
  */
 export function locateNode(nodes, locator, screenW, screenH, originX = 0, originY = 0) {
   if (!locator || typeof locator !== 'object') return null;
   if (Array.isArray(locator.coords)) {
     return { attributes: { bounds: `[0,0][0,0]`, _synthetic: true }, _coords: locator.coords };
   }
+  const nth = Number.isInteger(locator.nth) && locator.nth >= 0 ? locator.nth : 0;
+  let seen = 0;
   for (const n of nodes) {
     const a = n.attributes ?? {};
     if (locator.type && a.type !== locator.type) continue;
@@ -1457,6 +1481,7 @@ export function locateNode(nodes, locator, screenW, screenH, originX = 0, origin
     if (locator.text !== undefined && text !== locator.text) continue;
     if (locator.textContains !== undefined && !text.includes(locator.textContains)) continue;
     if (locator.position && regionOf(a.bounds, screenW, screenH, originX, originY) !== locator.position) continue;
+    if (seen < nth) { seen += 1; continue; }
     return n;
   }
   return null;

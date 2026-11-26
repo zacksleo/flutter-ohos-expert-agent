@@ -224,6 +224,114 @@ export function evidenceFromRun(result, { maxLines = 12 } = {}) {
 }
 
 // ─────────────────────────────────────────────────────────────
+// 目录文件锁探测（flutter 的 SwiftPM 锁依赖 flock）
+// ─────────────────────────────────────────────────────────────
+
+/**
+ * 用于探测的 Dart 源码（内联，逐字节确定；不运行时读外部文件）。
+ *
+ * 三种结局分开报：
+ *   LOCK_OK          —— flock 可用
+ *   LOCK_UNSUPPORTED —— 平台层面不支持（flutter 自己会跳过加锁，不算故障）
+ *   LOCK_FAIL        —— 其余 FileSystemException（errno 13/37 等）—— flutter 会**无限重试**
+ */
+const LOCK_PROBE_SRC = `import 'dart:io';
+void main(List<String> args) {
+  final f = File(args[0]);
+  f.parent.createSync(recursive: true);
+  RandomAccessFile? raf;
+  try {
+    raf = f.openSync(mode: FileMode.write);
+    raf.lockSync();
+    stdout.writeln('LOCK_OK ' + f.path);
+  } on UnsupportedError catch (e) {
+    stdout.writeln('LOCK_UNSUPPORTED ' + f.path + ' :: ' + e.toString());
+  } on UnimplementedError catch (e) {
+    stdout.writeln('LOCK_UNSUPPORTED ' + f.path + ' :: ' + e.toString());
+  } catch (e) {
+    stdout.writeln('LOCK_FAIL ' + f.path + ' :: ' + e.toString());
+  } finally {
+    try { raf?.closeSync(); } catch (_) {}
+  }
+}
+`;
+
+/**
+ * 解析锁探测输出。
+ *
+ * 三态必须分开（负向样本：把 UNSUPPORTED 当故障会让不支持锁的平台被误伤；
+ * 把 FAIL 当 UNSUPPORTED 会让 HarmonyOS PC 上的 /tmp 一路挂到天荒地老）。
+ * 返回 { kind: 'ok'|'unsupported'|'fail'|'unknown' }。
+ */
+export function judgeLockProbeOutput(text) {
+  const t = String(text ?? '');
+  if (/LOCK_OK/.test(t)) return { kind: 'ok' };
+  if (/LOCK_UNSUPPORTED/.test(t)) return { kind: 'unsupported' };
+  if (/LOCK_FAIL/.test(t)) return { kind: 'fail' };
+  return { kind: 'unknown' };
+}
+
+/**
+ * 探测某个目录能否对文件加 flock。
+ *
+ * 为什么这条必须实测、不能按平台判断（HarmonyOS PC 实测）：
+ *   `/tmp`（hmfs）上 `lockSync()` 返回 FileSystemException errno=13，
+ *   而 flutter_tools 的 `runLocked()` 在 FileSystemException 上**每 50ms 重试、永不超时**。
+ *   于是 `flutter pub get` / `build hap` 会永久挂起在
+ *   "Waiting for another flutter command to release the Swift Package Manager lock..."，
+ *   CPU 0%、无报错，看起来像网络问题，实则是工程所在卷不支持文件锁。
+ *   `UnsupportedError` 分支 flutter 会跳过加锁继续跑，所以**只有 FileSystemException 才是故障**。
+ *
+ * @param {object} opts { dartBin, dir }
+ * @returns {Promise<{ok: boolean|null, detail: string, evidence: string}>}
+ *          ok=null 表示无 dart 可执行文件、探测不了（调用方不要据此判失败）
+ */
+export async function probeFileLock({ dartBin, dir } = {}) {
+  if (!dartBin || !(await isFile(dartBin))) {
+    return { ok: null, detail: '找不到 dart 可执行文件，跳过文件锁探测（不等于通过）', evidence: `dartBin=${dartBin ?? '(null)'}` };
+  }
+  await ensureDir(dir);
+  const probeSrc = path.join(dir, '.foh-lock-probe.dart');
+  const probeLock = path.join(dir, '.foh-lock-probe.lock');
+  const { writeFile, unlink } = await import('node:fs/promises');
+  await writeFile(probeSrc, LOCK_PROBE_SRC, 'utf8');
+  let r;
+  try {
+    r = await run(dartBin, [probeSrc, probeLock], { cwd: dir, timeoutMs: 60_000 });
+  } finally {
+    for (const f of [probeSrc, probeLock]) {
+      try { await unlink(f); } catch { /* 本来就没了 */ }
+    }
+  }
+  const text = `${r.stdout ?? ''}\n${r.stderr ?? ''}`.trim();
+  const evidence = [
+    `$ dart ${probeSrc} ${probeLock}`,
+    `exit=${r.code}${r.timedOut ? ' (timeout)' : ''}`,
+    headLines(text, 6),
+  ].filter(Boolean).join('\n');
+  const verdict = judgeLockProbeOutput(text);
+  if (verdict.kind === 'ok') {
+    return { ok: true, detail: '目录支持 flock', evidence };
+  }
+  if (verdict.kind === 'unsupported') {
+    return {
+      ok: true,
+      detail: '平台不支持文件锁，flutter 会跳过该锁（UnsupportedError 分支），不阻塞构建',
+      evidence,
+    };
+  }
+  if (verdict.kind === 'fail') {
+    return {
+      ok: false,
+      detail: '目录不支持 flock（lockSync 抛 FileSystemException）—— flutter 的 SwiftPM 锁会每 50ms 重试且永不超时，'
+        + 'pub get / build hap 会永久挂起。把工程放到支持文件锁的卷（如用户主目录下的 projects/），不要放在 /tmp 这类受限挂载点。',
+      evidence,
+    };
+  }
+  return { ok: null, detail: '探测输出无法判定（既无 LOCK_OK 也无 LOCK_FAIL）', evidence };
+}
+
+// ─────────────────────────────────────────────────────────────
 // 设备锁屏（HarmonyOS PC 真机）
 // ─────────────────────────────────────────────────────────────
 

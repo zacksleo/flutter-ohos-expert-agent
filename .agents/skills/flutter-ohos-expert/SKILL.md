@@ -159,10 +159,19 @@ dart-platform-guard / channel-method-drift / method-gap / method-hang / desktop-
 > 而 `battery_plus 7.1.2 + battery_plus_ohos 0.0.3` 版本号差一个大版本、适配包 Dart 文件 0 字节，
 > 却因注册同名 MethodChannel 而 `level=100 state=full` 全绿。**落后 → 审计，不是直接判死。**
 >
-> ⚠️ **安装期冲突要单独查。** `device_info_plus_ohos 0.0.8` 把 `flutter_lints` 写进运行依赖，
-> 且接口包停在 `^7.0.0`；主包 `>=13.1.0` 要 `^8.1.0`。表现是 `pub get` 直接 version solving failed，
-> 不是运行期缺面。`audit_adapter_surface.mjs` 会输出 `install-blocked` 和两侧约束原文；
-> 解法是降主包到 `^12.4.0` + `pubspec_overrides.yaml` 覆盖错误 lints，而不是硬试。
+> ⚠️ **安装期冲突要单独查，且先找同代适配包、再考虑降主包。** `device_info_plus_ohos 0.0.8`
+> 把 `flutter_lints` 写进运行依赖，且接口包停在 `^7.0.0`；主包 `>=13.1.0` 要 `^8.1.0`。
+> 表现是 `pub get` 直接 version solving failed，不是运行期缺面。`audit_adapter_surface.mjs`
+> 会输出 `install-blocked` 和两侧约束原文。**优先换源**：同代的
+> `device_info_plus_harmonyos 13.3.0` 声明 `device_info_plus ^13.3.0` + 接口包 `^8.1.0`，
+> 宿主只改一行依赖，主包版本 / 业务代码 / dev 依赖全不动（`patch_ohos` 的
+> `ADAPTER_TRACKS['same-generation']` 自动做这件事）。
+>
+> ⚠️ **一个工程里所有适配包必须同轨。** `vibration` 只有独立发版的 `vibration_harmonyos 0.0.x`，
+> 而它硬依赖 `device_info_plus_harmonyos ^0.0.5` —— 只要工程里有 vibration，
+> device_info 也必须降到兼容轨（主包钉 `13.0.0` + 适配包 `0.0.5`）；混用同代 13.3.0 会因
+> 接口包 `8.1.0` 与 `<=8.0.0` 无交集再次求解失败。`resolveAdapterTrack()` 按 pubspec 里
+> 实际出现的依赖决定整组轨道，并在 `warnings` 里说明降轨理由。
 
 > ⚠️ **SIG 的 monorepo 不能只取主包目录。** `openharmony-sig/flutter_sqflite` 里
 > `sqflite/pubspec.yaml` 用 `sqflite_ohos: {path: ../sqflite_ohos}` 指向同级的原生实现包，
@@ -577,6 +586,11 @@ node "$SKILL_DIR"/scripts/run_pipeline.mjs --project <工程目录> --id <条目
 # ★ --device 必须传 `flutter devices` 的名字（如 ohos-local），不是 hdc 的 `ip:port`。
 #   hdc target 与 Flutter 设备发现是两套命名空间；传错时 build/verify 仍全绿，
 #   但 e2e 会秒失败 "No supported devices found"（P-191）。
+
+# ★ 工程目录不要放 /tmp。HarmonyOS PC 的 /tmp（hmfs）不支持 flock，
+#   flutter_tools 的 SwiftPM 锁会每 50ms 重试且**永不超时** → pub get / build hap 无输出挂起。
+#   结果目录放 /tmp 没问题（只写文件不加锁）。doctor 的 env.project.lock 与 build 的 S0
+#   会在 1 秒内拦下并提示换卷，不必等到超时（P-214）。
 
 # 分段集成测试（先便宜后贵；--offline 让社区检索不联网）
 node "$SKILL_DIR"/scripts/run_pipeline.mjs --project <工程> --id <id> --results /tmp/itest \

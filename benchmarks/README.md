@@ -45,6 +45,10 @@ node .agents/skills/flutter-ohos-expert/scripts/run_pipeline.mjs \
 >
 > `--sdk-home` 只做环境归一（`DEVECO_SDK_HOME` + ohpm/hvigor/hdc 的 PATH），
 > 判据仍由各阶段自己给，不在编排层做第二套判定。
+> **工程目录不要放在 `/tmp`**（HarmonyOS PC 的 `/tmp` 不支持 `flock`，flutter 的
+> SwiftPM 锁会无限重试，`pub get` 无输出挂起）。`_cache/` 在仓库内，天然可用；
+> 需要独立工作区时放用户主目录（如 `~/.cache/foh-bench/<id>`）。doctor 的
+> `env.project.lock` 与 build 的 `S0` 会提前拦下并给出换卷提示。
 
 结果目录结构（`results/<run-id>/`）：
 
@@ -69,9 +73,10 @@ REPORT.md                     ← 人读版：结论 / 环境事实 / 走查表 
 | `dismissButtons` | 首启阻断页（兼容性检查、引导页）的按钮文案 | 探针最多点 6 轮并重 dump；仍可见则整轮 SKIP；点击轨迹写入 `features.json.dismissTrail` 与 V10 evidence |
 | `probeBackend` | 功能测量由谁负责：`uitest` 或 `e2e` | `uitest` 时 e2e 阶段停用、V10 保持 critical；缺省按 e2e |
 
-步骤只有两种动作：`click` 与 `assert`。
+步骤动作：两端都支持 `click` / `inputText` / `assert`；`back` / `restart` 仅外部 uitest 后端（应用内 E2E 不注入系统返回键与应用重启）。
 
-- `locator` 支持 `text` / `textContains` / `type` / `position` / `coords`，条件取交集；
+- `locator` 支持 `text` / `textContains` / `type` / `position` / `coords` / `nth`，条件取交集；
+  `nth` 为 0 基，用于同页多个同类控件（如登录页的两个 `TextInput`），越界返回 `null` 而不是夹到最后一个；
 - `position` 取 `topLeft` / `topRight` / `bottomLeft` / `bottomRight`，
   按**窗口内相对象限**判定（多窗口下窗口原点非零，不能拿桌面绝对坐标直接比）；
 - `expect` 支持 `textExists` / `textNotExists` / `textContains` / `nodeCountMin`。

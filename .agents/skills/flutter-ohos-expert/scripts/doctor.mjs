@@ -28,7 +28,7 @@ import {
   run, emit, parseArgs, main, probePlatform, classifyHost, resolveSdkRoot, readSdkPkgVersions,
   collectSdkAcrossRoots,
   resolveTool, resolveFlutter, walk,
-  evidenceFromRun, headLines,
+  evidenceFromRun, headLines, probeFileLock,
 } from './shared/utils.mjs';
 import {
   detect as detectDevecoCli, install as installDevecoCli,
@@ -249,6 +249,48 @@ async function checkJdk(rep) {
         `本机 JBR 由 DevEco Studio 自带，必要时可切换到该 JBR`,
       ].join('\n'),
     };
+  });
+}
+
+/**
+ * ④b 工程所在卷是否支持文件锁。
+ *
+ * 【真机】HarmonyOS PC（API 26）：`/tmp`（hmfs）上 `RandomAccessFile.lockSync()` 返回
+ *   FileSystemException (OS Error: Permission denied, errno = 13)。flutter_tools 的
+ *   `runLocked()` 只对 UnimplementedError/UnsupportedError 放行，对 FileSystemException
+ *   **每 50ms 重试且没有超时** → `flutter pub get` 永久挂在
+ *   "Waiting for another flutter command to release the Swift Package Manager lock..."。
+ *   这个检查把"工程放在不支持的卷上"从无限挂起变成 Gate 1 的一条 fail。
+ */
+async function checkProjectVolumeLock(rep, ctx) {
+  await rep.guarded('env.project.lock', 'env', '工程目录支持文件锁（flutter 的 SwiftPM 锁依赖 flock）', async () => {
+    const f = ctx.flutter ?? await resolveFlutter({ cwd: ctx.projectDir });
+    const dartBin = f?.sdkRoot
+      ? path.join(f.sdkRoot, 'bin', 'cache', 'dart-sdk', 'bin', 'dart')
+      : null;
+    if (!dartBin || !(await isFile(dartBin))) {
+      return {
+        status: 'skip',
+        detail: 'Flutter/Dart 未就位，无法探测文件锁（不代表通过）',
+        evidence: `dartBin=${dartBin ?? '(null)'}`,
+      };
+    }
+    const dir = path.join(ctx.projectDir, '.flutter-ohos');
+    const r = await probeFileLock({ dartBin, dir });
+    if (r.ok === true) return { status: 'pass', detail: r.detail, evidence: r.evidence };
+    if (r.ok === false) {
+      return {
+        status: 'fail',
+        critical: true,
+        detail: r.detail,
+        evidence: `${r.evidence}\n工程目录：${ctx.projectDir}`,
+        nextActions: [
+          '把工程迁到支持文件锁的卷（如 ~/projects/<工程>）后重跑 doctor',
+          '迁移后应看到 env.project.lock=pass 且 evidence 里出现 LOCK_OK',
+        ],
+      };
+    }
+    return { status: 'warn', detail: r.detail, evidence: r.evidence };
   });
 }
 
@@ -1096,6 +1138,7 @@ async function probeEnv(projectDir) {
   await checkDisk(rep, projectDir);
   await checkJdk(rep);
   await checkFlutter(rep, ctx);
+  await checkProjectVolumeLock(rep, ctx);
   await checkDeveco(rep);
   await checkToolchain(rep, ctx);
   await checkEnvVars(rep);

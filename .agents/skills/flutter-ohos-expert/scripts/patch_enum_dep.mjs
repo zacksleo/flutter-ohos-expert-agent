@@ -205,6 +205,31 @@ export function readExistingPathOverride(text, name) {
 }
 
 /**
+ * 删除一条 path 覆盖（纯函数）。expectedPath 不为 null 时只删指向该路径的块，
+ * 指向别处的同名覆盖原样保留 —— 别的算子/用户可能也在用它。
+ * 若删除后 dependency_overrides 段已空，连同段头一起删掉，不留空壳。
+ */
+export function removePathOverride(text, name, expectedPath = null) {
+  const src = String(text ?? '');
+  const ex = readExistingPathOverride(src, name);
+  if (!ex.found) return { text: src, action: 'absent' };
+  if (expectedPath && ex.path !== expectedPath) return { text: src, action: 'kept-foreign' };
+  const sec = findOverridesSection(src);
+  let next = [...sec.lines.slice(0, ex.blockStart), ...sec.lines.slice(ex.blockEnd)];
+  const after = next.join('\n');
+  const sec2 = findOverridesSection(after);
+  if (sec2.start >= 0) {
+    let hasChild = false;
+    for (let i = sec2.start + 1; i < sec2.end; i += 1) {
+      const t = sec2.lines[i].trim();
+      if (t && !t.startsWith('#')) { hasChild = true; break; }
+    }
+    if (!hasChild) next = [...sec2.lines.slice(0, sec2.start), ...sec2.lines.slice(sec2.end)];
+  }
+  return { text: next.join('\n'), action: 'removed' };
+}
+
+/**
  * 从 `pubspec.yaml` 文本里取出顶层 `dependency_overrides` 段，按包名切成文本块。
  *
  * ★ 为什么必须这么做（实测根因，不是推测）：

@@ -19,15 +19,15 @@
 | 指标 | 当前值 | 复算入口 |
 |---|---|---|
 | 验收记分卡（工程准备度） | **76.9%（80/104）** | `acceptance_scorecard.mjs` |
-| 编译成功率（严格口径 / 全量分母） | **2/10（20%，已尝试 2；准入归一 2/2）** | 同上 |
-| 功能完备度 | **2 项目 = 100%**（`l1_patterns` 8/8 E2E、`l1_sidekick` 9/9 uitest） | `eval_report.mjs` |
-| 人工修复（严格口径） | **0 处（2/10 项目已测）** | `acceptance_scorecard.mjs` |
-| 已 accept 项目 | **2/10**（`l1_patterns`、`l1_sidekick`，完整 `pipeline.json`） | 同上 |
+| 编译成功率（严格口径 / 全量分母） | **3/10（30%，已尝试 3；准入归一 3/3）** | 同上 |
+| 功能完备度 | **3 项目 = 100%**（`l1_patterns` 8/8 E2E、`l1_sidekick` 9/9 uitest、`l2_deer` 6/6 uitest） | `eval_report.mjs` |
+| 人工修复（严格口径） | **0 处（3/10 项目已测）** | `acceptance_scorecard.mjs` |
+| 已 accept 项目 | **3/10**（`l1_patterns`、`l1_sidekick`、`l2_deer`，完整 `pipeline.json`） | 同上 |
 | 基准集 | **10 个**（L1/L2/L3/L4 = 3/4/2/1），9 个上游实测 loc 中位 **18,056** 行 | `benchmark_audit.mjs` |
 | 测试友好度 | **9/9 上游成员 = strong**（≥9/11） | `benchmark_audit.mjs` |
 | 能力族 | 22 个，6/6 canonical，20 high / 2 medium / 0 low | `capability_map_audit.mjs` |
 | 能力映射 SDK 对照 | 36/36（module / syscap 全命中本地 `api-index`） | `capability_map_audit.mjs --api-index` |
-| 全量自检 | **882 条 / 27 脚本，0 失败** `selftest_all.mjs` |
+| 全量自检 | **904 条 / 27 脚本，0 失败** `selftest_all.mjs` |
 
 > **记分卡测的是工程准备度，不是验收达成率。** 分母固定为基准集 10 个项目，没跑、没冻结、
 > 没有产物一律计 0，不给「未涉及」豁免。
@@ -39,7 +39,7 @@
 >    `benchmarks/results/bench-20261126-l1_sidekick/`；分段产物不算 accept。
 > 2. 设备侧结论：构建期间 HarmonyOS PC 会自动锁屏，`run_pipeline` 在开跑前覆盖息屏时间，
 >    锁屏时按回车并重读窗口表复核（`ZOrd` 回 `-1` 才算解锁），用于避免「启动即退出」的假失败。
-> 3. 其余 8 个项目尚未跑完整流水线：按规则计为「未测」，既不算通过也不算 0 处修复。
+> 3. 其余 7 个项目尚未跑完整流水线：按规则计为「未测」，既不算通过也不算 0 处修复。
 
 ---
 
@@ -47,9 +47,9 @@
 
 | 指标 | 口径 | 当前 |
 |---|---|---|
-| **构建成功率** | `flutter build hap --release --no-tree-shake-icons` 退出码 0 且签名校验通过，分母 = 基准集 10 | **2/10（20%）** |
-| **功能完备度** | （已确认可用 + 已显式降级）/ 功能清单总数，不允许「未知」残留 | **2 项目 = 100%（8/8 + 9/9）** |
-| **人工修复数** | 全流程人工改动行数，目标 0 | **0 处（2/10 已测）** |
+| **构建成功率** | `flutter build hap --release --no-tree-shake-icons` 退出码 0 且签名校验通过，分母 = 基准集 10 | **3/10（30%）** |
+| **功能完备度** | （已确认可用 + 已显式降级）/ 功能清单总数，不允许「未知」残留 | **3 项目 = 100%（8/8 + 9/9 + 6/6）** |
+| **人工修复数** | 全流程人工改动行数，目标 0 | **0 处（3/10 已测）** |
 
 三条都要能被第三方按 `evidence` 逐项复算；未实测的项目按「未完成」计，不按 0 处、100% 或 null 以外的值计入。
 
@@ -264,20 +264,20 @@ node scripts/acceptance_scorecard.mjs
 ## 断言分布
 
 <details>
-<summary>882 条断言的分布（27 个脚本，0 失败）</summary>
+<summary>904 条断言的分布（27 个脚本，0 失败）</summary>
 
 | 脚本 | 条数 |
 |---|---|
+| `triage_plugins` | 110 |
 | `gen_bridge` | 108 |
-| `triage_plugins` | 106 |
 | `audit_adapter_surface` | 89 |
 | `shared/utils` | 86 |
 | `benchmark_audit` | 68 |
-| `patch_ohos` | 37 |
-| `verify_device` | 31 |
+| `patch_ohos` | 45 |
+| `verify_device` | 32 |
+| `build` | 32 |
 | `scan_project` | 31 |
 | `patch_enum_dep` | 29 |
-| `build` | 27 |
 | `eval_report` | 26 |
 | `e2e_probe` | 24 |
 | `acceptance_scorecard` | 23 |
@@ -286,15 +286,15 @@ node scripts/acceptance_scorecard.mjs
 | `apply_community_override` | 20 |
 | `capability_map_audit` | 19 |
 | `run_pipeline` | 19 |
-| `parse_errors` | 17 |
+| `parse_errors` | 19 |
 | `audit_ohos_plugins` | 15 |
 | `runtime_matrix` | 13 |
+| `patch_platform_gate` | 11 |
 | `patch_platform_os_alias` | 11 |
 | `build_api_index` | 10 |
-| `patch_platform_gate` | 10 |
 | `apply_adapter_asset` | 9 |
-| `patch_desktop_window` | 7 |
+| `patch_desktop_window` | 9 |
 | `run_evals` | 6 |
-| **合计** | **882** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
+| **合计** | **904** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
 
 </details>

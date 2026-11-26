@@ -32,7 +32,9 @@ import {
   exists,
   isDir,
   isFile,
+  judgeLockProbeOutput,
   parseArgs,
+  probeFileLock,
   readJson,
   readText,
   resolveFlutter,
@@ -47,6 +49,19 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 /** 构建超时：首次构建要下 har、跑 hvigor、编译 ArkTS，5 分钟不够。 */
 const BUILD_TIMEOUT_MS = 15 * 60 * 1000;
+
+/**
+ * S1 在线 `flutter pub get` 的墙钟上限。
+ *
+ * 为什么单独设而不是共用 BUILD_TIMEOUT_MS（deer 实测）：
+ *   镜像源（pub.flutter-io.cn）抖动时，`pub get` 会在联网校验阶段**静默挂起**，
+ *   既不输出也不退出，一路耗掉 15 分钟全量构建预算，最后才被判超时。
+ *   依赖已经全部在本地缓存（package_config.json 存在）时，在线阶段等 4 分钟
+ *   足够区分"慢"和"挂"；超时后回退 `--offline` 几秒就能完成解析。
+ */
+const PUB_GET_TIMEOUT_MS = 4 * 60 * 1000;
+/** S1 回退 `--offline` 的上限：纯本地解析，正常几秒，给足 3 分钟防大工程。 */
+const PUB_GET_OFFLINE_TIMEOUT_MS = 3 * 60 * 1000;
 
 /**
  * 构建步骤定义。
@@ -375,6 +390,60 @@ export function judgePubGetOutcome({
       + 'pubspec.lock / .dart_tool/package_config.json —— 依赖图实际未刷新（P-198）。'
       + '后续 S4 会用上一次的旧依赖图编译，真实原因（多半是版本求解冲突）会被伪装成编译错误。',
   };
+}
+
+/**
+ * 判断 S1 在线 `flutter pub get` 失败后是否回退 `--offline`。
+ *
+ * 适用面（deer 实测两次）：
+ *   - 在线阶段超时（`timedOut=true`），或输出里有连接类错误（SocketException /
+ *     Failed host lookup / Connection closed|refused|reset|timed out / 502|503|504）；
+ *   - 且 `.dart_tool/package_config.json` 已存在（本地缓存能支撑离线解析）。
+ * 不适用面：
+ *   - 版本求解冲突（`version solving failed` / `Because ... incompatible`）——
+ *     离线重试只会原样复现，还多花一次时间，必须直接把求解原文交给 parse_errors；
+ *   - 没有 package_config（冷缓存），离线必然失败，不许假装能修。
+ *
+ * 返回 `{ retry, reason }`，reason 会原样进 evidence，保证"为什么回退"可复核。
+ */
+export function decidePubGetFallback({ result, hasPackageConfig } = {}) {
+  if (!result || result.ok) return { retry: false, reason: '在线 pub get 未失败' };
+  const text = `${result.stdout ?? ''}\n${result.stderr ?? ''}`;
+  if (/version solving failed/i.test(text) || /Because .+incompatible with/i.test(text)) {
+    return { retry: false, reason: '版本求解冲突，回退 --offline 无意义' };
+  }
+  if (!hasPackageConfig) {
+    return { retry: false, reason: '没有 .dart_tool/package_config.json，本地缓存不足以离线解析' };
+  }
+  if (result.timedOut) return { retry: true, reason: '在线 pub get 超时（镜像源挂起）' };
+  const net = text.match(/SocketException|Failed host lookup|Connection (?:closed|refused|reset|timed out)|TimeoutException|OS Error: Connection|(?:^|\D)(?:502|503|504)(?:\D|$)/i);
+  if (net) return { retry: true, reason: `在线 pub get 网络失败（${net[0].trim()}）` };
+  return { retry: false, reason: '非网络类失败，不猜' };
+}
+
+/**
+ * 判断 `flutter build hap` 失败后是否值得**原样重跑一次**（P-218）。
+ *
+ * 实测（HarmonyOS PC 7.0.0.109 / API 26，l2_deer）：
+ *   AGC 自动签名在 provision/add 偶发返回非 UTF-8 响应体，flutter_tools 解码抛
+ *   `Auto-signing failed: FormatException: Missing extension byte (at offset 4)`；
+ *   同一条命令立即重跑即成功并产出 signed hap（32.2MB，201.8s）。
+ *   这是服务端瞬态 + 客户端解码不宽容，重跑是唯一不需要改工具链的确定性动作。
+ *
+ * 只在**且仅在**以下条件同时成立时重试：
+ *   - 命中签名网络层瞬态信号（Auto-signing failed + Format/Socket/Handshake/Client/Http Exception）；
+ *   - 输出里没有 ArkTS / hvigor / Dart 的真实编译错误（有真错时重跑只是浪费 3 分钟）。
+ * 不适用：签名配置缺失（signingConfigs not configured）—— 重跑不会改变结果。
+ */
+export function decideHapSigningRetry({ result } = {}) {
+  if (!result || result.ok) return { retry: false, reason: '构建未失败' };
+  const text = `${result.stdout ?? ''}\n${result.stderr ?? ''}`;
+  const transient = text.match(/Auto-signing failed:\s*(FormatException|SocketException|HandshakeException|ClientException|HttpException)/i);
+  if (!transient) return { retry: false, reason: '不是签名网络层瞬态失败' };
+  if (/ArkTS:ERROR|BUILD FAILED|Cannot find module '@ohos\//i.test(text)) {
+    return { retry: false, reason: '输出里同时存在编译/打包错误，重跑不会改变结果' };
+  }
+  return { retry: true, reason: `AGC 自动签名瞬态失败（${transient[1]}）` };
 }
 
 /**
@@ -930,6 +999,68 @@ async function mainFn() {
         JSON.stringify({ attributed: unrelated.attributed }));
     }
 
+    // B28–B29 ★ deer 实测：在线 pub get 挂起 12 分钟，本地缓存其实完整
+    {
+      const timedOut = decidePubGetFallback({
+        result: { ok: false, timedOut: true, stdout: '', stderr: '' }, hasPackageConfig: true,
+      });
+      const netErr = decidePubGetFallback({
+        result: { ok: false, timedOut: false, stdout: '', stderr: 'SocketException: Failed host lookup: pub.flutter-io.cn' },
+        hasPackageConfig: true,
+      });
+      const solver = decidePubGetFallback({
+        result: { ok: false, timedOut: false, stdout: 'Because foo ^2.0.0 depends on bar ^1.0.0, version solving failed.', stderr: '' },
+        hasPackageConfig: true,
+      });
+      const cold = decidePubGetFallback({
+        result: { ok: false, timedOut: true, stdout: '', stderr: '' }, hasPackageConfig: false,
+      });
+      push('B28', '在线 pub get 超时/网络失败且缓存完整时必须回退 --offline，reason 可复核',
+        timedOut.retry === true && netErr.retry === true
+        && /超时/.test(timedOut.reason), JSON.stringify({ timedOut, netErr }));
+      push('B29', '（负向）版本求解冲突或冷缓存时不得回退 --offline（不猜，直接交给 parse_errors）',
+        solver.retry === false && cold.retry === false,
+        JSON.stringify({ solver: solver.reason, cold: cold.reason }));
+    }
+
+    // B30 ★ HarmonyOS PC 真机：/tmp 不支持 flock → flutter 的 SwiftPM 锁无限重试
+    {
+      const okR = judgeLockProbeOutput('LOCK_OK /tmp/x/.foh-lock-probe.lock');
+      const unsup = judgeLockProbeOutput('LOCK_UNSUPPORTED /tmp/x :: Unsupported operation: lockSync');
+      const bad = judgeLockProbeOutput(
+        "LOCK_FAIL /tmp/x/.foh-lock-probe.lock :: FileSystemException: lock failed, path = '/tmp/x' (OS Error: Permission denied, errno = 13)",
+      );
+      const none = judgeLockProbeOutput('some unrelated output');
+      push('B30', '锁探测三态可分：OK/UNSUPPORTED/FAIL/未知；errno=13 必须落在 fail（flutter 会无限重试）',
+        okR.kind === 'ok' && unsup.kind === 'unsupported' && bad.kind === 'fail' && none.kind === 'unknown',
+        JSON.stringify({ ok: okR.kind, unsup: unsup.kind, bad: bad.kind, none: none.kind }));
+    }
+
+    // B31–B32 ★ P-218：AGC 自动签名瞬态失败可重跑，编译错误不许重跑
+    {
+      const transient = decideHapSigningRetry({
+        result: {
+          ok: false, code: 1, stdout: 'Auto-signing: requesting debug provisioning profile from AGC...\n',
+          stderr: 'Auto-signing failed: FormatException: Missing extension byte (at offset 4)\n'
+            + '请通过DevEco Studio打开ohos工程后配置调试签名',
+        },
+      });
+      const compile = decideHapSigningRetry({
+        result: {
+          ok: false, code: 1, stdout: 'Auto-signing: done.\nRunning Hvigor task assembleHap...\n',
+          stderr: "ERROR: ArkTS:ERROR File: ohos/entry/src/main/ets/Foo.ets:12:5\nProperty 'x' does not exist",
+        },
+      });
+      const noProfile = decideHapSigningRetry({
+        result: { ok: false, code: 1, stdout: '', stderr: 'ERROR: The signingConfig is not configured' },
+      });
+      push('B31', '（P-218）AGC 自动签名 FormatException 判定可重跑一次，reason 带上异常类型',
+        transient.retry === true && transient.reason.includes('FormatException'), JSON.stringify(transient));
+      push('B32', '（P-218 负向）编译错误/签名配置缺失都不许重跑（重跑不改变结果）',
+        compile.retry === false && noProfile.retry === false,
+        JSON.stringify({ compile: compile.reason, noProfile: noProfile.reason }));
+    }
+
     // B20 负向：没有 Contents 段的路径不许猜，返回 null
     {
       const got = deriveStudioSdkHome('/usr/local/bin/ohpm');
@@ -1046,9 +1177,41 @@ async function mainFn() {
   const stepResults = [];
   const hapArtifacts = [];
 
+  // ── S0 文件锁预检（HarmonyOS PC 真机实测）──
+  // /tmp（hmfs）上 flock 返回 errno=13，而 flutter_tools 的 runLocked() 对
+  // FileSystemException **每 50ms 重试、永不超时**：pub get / build hap 永久挂在
+  // "Waiting for another flutter command to release the Swift Package Manager lock..."。
+  // 这一步把"工程放在不支持的卷上"从 15 分钟静默挂起变成 1 秒内的带修法失败。
+  const dartBin = flutterRes?.sdkRoot
+    ? path.join(flutterRes.sdkRoot, 'bin', 'cache', 'dart-sdk', 'bin', 'dart')
+    : null;
+  const lockProbe = await probeFileLock({ dartBin, dir: outDir });
+  report.meta.fileLockProbe = {
+    ok: lockProbe.ok,
+    detail: lockProbe.detail,
+    probedDir: outDir,
+    dart: dartBin,
+  };
+  if (lockProbe.ok === false && !dryRun) {
+    const blocked = report.add({
+      id: 'S0', cls: 'build', title: '工程目录文件锁预检（flock）',
+      status: 'fail', critical: true, detail: lockProbe.detail, evidence: lockProbe.evidence,
+      nextActions: [
+        '把工程迁到支持文件锁的卷（如 ~/projects/<工程>）后重跑；不要放在 /tmp 这类受限挂载点',
+        '重跑本脚本确认 S0 转为 pass（evidence 里应出现 LOCK_OK）',
+      ],
+    });
+    stepResults.push({ id: 'S0', name: blocked.title, status: 'fail', detail: blocked.detail });
+    stepResults.push({
+      id: 'STOP', name: '(中止)', status: 'skip',
+      detail: 'S0 失败：此卷上构建会永久挂起在 SwiftPM 文件锁重试里，先换卷再重跑',
+    });
+  }
+
   // ★ 注意：only 列表在解析时已统一 toUpperCase，比较时 step.id 也必须 toUpperCase，
   //   否则 'S2b' 这类混合大小写 id 永远匹配不上（实测踩过：--only S2b 全部被判"未在列表中"）。
-  for (const step of STEPS) {
+  const stepsToRun = lockProbe.ok === false && !dryRun ? [] : STEPS;
+  for (const step of stepsToRun) {
     if (only && !only.includes(step.id.toUpperCase())) {
       stepResults.push({ id: step.id, name: step.name, status: 'skip', detail: '未在 --only 列表中' });
       continue;
@@ -1402,11 +1565,39 @@ async function mainFn() {
         ? { lockBefore: await mtimeOf(lockPath), cfgBefore: await mtimeOf(cfgPath) }
         : null;
 
-      const rr = await run(bin, cmdArgs, {
+      const runEnv = buildSdkHome ? { DEVECO_SDK_HOME: buildSdkHome } : {};
+      // S1 的在线阶段用较短上限（镜像源挂起时不必烧完整份构建预算），
+      // 只有在本地已有 package_config 时才这么做 —— 冷缓存必须给足时间下载。
+      const warmCache = step.id === 'S1' && typeof stamps?.cfgBefore === 'number';
+      let rr = await run(bin, cmdArgs, {
         cwd,
-        timeoutMs: BUILD_TIMEOUT_MS,
-        env: buildSdkHome ? { DEVECO_SDK_HOME: buildSdkHome } : {},
+        timeoutMs: warmCache ? PUB_GET_TIMEOUT_MS : BUILD_TIMEOUT_MS,
+        env: runEnv,
       });
+      // 在线 pub get 因网络/超时失败时回退 `--offline`（缓存在本地的工程秒级完成）。
+      // 回退是否成立由纯函数判定，reason 原样进 evidence。
+      let pubFallback = null;
+      if (step.id === 'S1') {
+        const decision = decidePubGetFallback({ result: rr, hasPackageConfig: warmCache });
+        if (decision.retry) {
+          const online = rr;
+          const offline = await run(bin, ['pub', 'get', '--offline'], {
+            cwd, timeoutMs: PUB_GET_OFFLINE_TIMEOUT_MS, env: runEnv,
+          });
+          pubFallback = { reason: decision.reason, online, offline };
+          rr = offline;
+        }
+      }
+      // ★ P-218：S4 的签名网络层瞬态失败允许原样重跑一次（两个回合都留证）。
+      let signRetry = null;
+      if (step.id === 'S4' && !rr.ok) {
+        const decision = decideHapSigningRetry({ result: rr });
+        if (decision.retry) {
+          const first = rr;
+          rr = await run(bin, cmdArgs, { cwd, timeoutMs: BUILD_TIMEOUT_MS, env: runEnv });
+          signRetry = { reason: decision.reason, first, second: rr };
+        }
+      }
       const dur = Date.now() - started;
 
       // ★ P-198：S1 的通过条件不是 exit 0，而是依赖图真的刷新了。
@@ -1452,6 +1643,10 @@ async function mainFn() {
               + (attr.detail ? ` ${attr.detail}` : ''),
             evidence: [
               evidenceFromRun(rr, { maxLines: 20 }),
+              pubFallback
+                ? `--- S1 在线失败 → 回退 --offline（${pubFallback.reason}）---\n`
+                  + `${evidenceFromRun(pubFallback.online, { maxLines: 6 })}\n${evidenceFromRun(pubFallback.offline, { maxLines: 6 })}`
+                : '',
               solveDetail ? `--- 求解失败原文（${solveSource}） ---\n${solveDetail}` : '',
               attr.attributed ? `--- 注入清单命中 ---\n${attr.injectedHit.join(', ')}\n${attr.pairLine}` : '',
             ].filter(Boolean).join('\n'),
@@ -1469,13 +1664,25 @@ async function mainFn() {
         return [...ls.slice(0, 40), `... (省略 ${ls.length - 60} 行) ...`, ...ls.slice(-20)].join('\n');
       };
 
+      const fallbackTrail = pubFallback
+        ? `\n--- S1 在线失败 → 回退 --offline（${pubFallback.reason}）---\n`
+          + `${evidenceFromRun(pubFallback.online, { maxLines: 6 })}\n${evidenceFromRun(pubFallback.offline, { maxLines: 6 })}`
+        : '';
       return {
         status: rr.ok ? 'pass' : 'fail',
         critical: step.critical,
-        detail: rr.ok
+        detail: (rr.ok
           ? `exit=0，耗时 ${(dur / 1000).toFixed(1)}s`
-          : `exit=${rr.code}${rr.timedOut ? '（超时）' : ''}，耗时 ${(dur / 1000).toFixed(1)}s；后续用 parse_errors.mjs 解析`,
-        evidence: `${evidenceFromRun(rr, { maxLines: 40 })}\n--- 完整输出尾部 ---\n${keep(rr.stderr || rr.stdout)}`,
+          : `exit=${rr.code}${rr.timedOut ? '（超时）' : ''}，耗时 ${(dur / 1000).toFixed(1)}s；后续用 parse_errors.mjs 解析`)
+          + (pubFallback ? `（在线失败后回退 --offline：${pubFallback.reason}）` : '')
+          + (signRetry
+            ? `（${signRetry.reason}，原样重跑 1 次后 ${signRetry.second.ok ? '成功' : '仍失败'}）`
+            : ''),
+        evidence: `${evidenceFromRun(rr, { maxLines: 40 })}\n--- 完整输出尾部 ---\n${keep(rr.stderr || rr.stdout)}${fallbackTrail}`
+          + (signRetry
+            ? `\n--- S4 首次失败（${signRetry.reason}）→ 原样重跑 ---\n`
+              + `${evidenceFromRun(signRetry.first, { maxLines: 8 })}`
+            : ''),
         durationMs: dur,
       };
     }, { critical: step.critical });

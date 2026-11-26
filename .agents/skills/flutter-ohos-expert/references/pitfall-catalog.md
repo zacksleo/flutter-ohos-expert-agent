@@ -1959,6 +1959,9 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   1. 主包降到 `device_info_plus: ^12.4.0`（其接口包要求与 7.x 有交集）；
   2. 宿主 `pubspec_overrides.yaml` 写 `flutter_lints: ^6.0.0`，抵消适配包误放的运行期 lints；
   3. 重新 `flutter pub get`，再跑真机探针。
+  > ★ 2026-11-26 补充：这条路要降主包 + 降宿主 dev 依赖，代价较大。若主包是 13.x，
+  > **优先换同代适配包** `device_info_plus_harmonyos 13.3.0`（只改一行依赖，主包不动），
+  > 见 P-215。只有找不到同代适配包时才用上面这条降级路线。
 - **实测**：修后 `device_info_plus.platform=ohos`，`keys=[manufacture,softwareModel,featureVersion,productSeries,brand,seniorVersion]`；
   8 项探针由 `ok=6 fail=2` 变为 `ok=7 fail=1`（剩余失败是 P-82）。
 - **可自动化**：是（`audit_adapter_surface.mjs` A11–A13 的约束交集断言 + `install-blocked`）。
@@ -4982,3 +4985,166 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
 - **修法**：V10 先测量再选后端；只有该应用文本为 0 时才 skip 并说明改用 E2E。
 - **实测**：Sidekick 走 uitest 9/9 PASS；l1_patterns 仍按文本为 0 走应用内 E2E。
 - **可自动化**：是（S26/S26b 已锁 `flutterContentTextCount` 只数 XComponent 内文本）。
+
+### P-214 【真机】工程放在 `/tmp`：`flutter pub get` 永久挂在 SwiftPM 文件锁重试
+
+- **现象**：`flutter pub get` 不报错也不结束，CPU 0%，`pubspec.lock` 已经在第一次解析时被写过，
+  之后十几分钟没有任何输出。`flutter pub get -v` 的末尾停在
+  `Waiting to be able to obtain lock of Swift Package Manager directory: <工程>/ios/Flutter/ephemeral/.swift_pm.lock`
+  与 `Waiting for another flutter command to release the Swift Package Manager lock...`，
+  看起来像"另一个 flutter 进程没退出"或"网络太慢"。
+- **复现条件**：HarmonyOS PC（5.x / 7.0.0.109，API 26），工程位于 `/tmp/...`
+  （`/tmp` 是 hmfs 挂载：`rw,nosuid,nodev,noatime,hmmac=inherit_parent,user_xattr,acl`）。
+  与工程内容无关，空工程同样复现；同一工程搬到 `~/...` 后立即恢复正常。
+- **根因**：该卷上 `RandomAccessFile.lockSync()` 返回
+  `FileSystemException: lock failed ... (OS Error: Permission denied, errno = 13)`；
+  而 flutter_tools 的 `runLocked()`（`swift_package_manager.dart` 的 `_fileSystem.runLocked`）
+  只对 `UnimplementedError` / `UnsupportedError` 放行，对 `FileSystemException`
+  **每 50ms 重试一次且没有超时**，于是永久挂起。`generatePluginsSwiftPackage` 在
+  `pub get` 的插件注册阶段无条件执行，与非 Apple 平台无关。
+- **判别**：Dart 一行探针即可区分"卷不支持锁"与"锁被占用"——
+  在目标目录 `openSync(FileMode.write)` + `lockSync()`：`LOCK_OK` = 可用；
+  `LOCK_UNSUPPORTED` = 平台不支持（flutter 会跳过，不算故障）；`LOCK_FAIL errno=13` = 本坑。
+  同时 `ps` 里只有一个 flutter 进程、CPU 0%，可排除"真的有别的命令持锁"。
+  `mount | grep ' /tmp '` 显示 hmfs。
+- **修法**：工程放到支持文件锁的卷（用户主目录下，如 `~/projects/<工程>`），
+  不要用 `/tmp` 做工程工作区；结果目录、临时 JSON 仍可放 `/tmp`（那里只写文件、不加锁）。
+  在脚本里前置探测：doctor 的 `env.project.lock`（Gate 1）与 build 的 `S0`
+  会在 1 秒内失败并给出换卷提示，不再等 4–15 分钟超时。
+- **可自动化**：是 —— `probeFileLock` / `judgeLockProbeOutput`（build 自检 B30），
+  doctor `env.project.lock`、build `S0` 两条闸门。
+
+### P-215 【真机】`<pkg>_ohos` 与主包差一代时，先找同代 `<pkg>_harmonyos`，不要先降主包
+
+- **现象**：`flutter_deer` 同时依赖 `device_info_plus: 13.3.0` 与
+  `device_info_plus_ohos: 0.0.8`，`flutter pub get` 输出：
+  ```
+  Because device_info_plus 13.3.0 depends on device_info_plus_platform_interface ^8.1.0
+  and every version of device_info_plus_ohos depends on device_info_plus_platform_interface ^7.0.0,
+  device_info_plus 13.3.0 is incompatible with device_info_plus_ohos.
+  ```
+  exit code 0，但 `.dart_tool/package_config.json` 未更新 —— 若只看退出码，会把
+  "依赖图没变" 带进 S4 编译，真正的版本求解冲突会被伪装成编译错误（P-198 同理）。
+- **复现条件**：主包 `>=13.1.0` + `device_info_plus_ohos 0.0.8`。适配包两条硬约束都在
+  `dependencies:` 段：`device_info_plus_platform_interface: ^7.0.0` 和
+  `flutter_lints: ^2.0.0`（后者本应是 dev_dependencies）。
+- **第二处证据**（同一台机器、同一次会话，两条 `flutter pub get`）：
+  ```bash
+  # 降主包那条路：先被错误 lints 拦住，降到 ^2.0.3 后才解析通过（但宿主 dev 依赖被迫回退）
+  device_info_plus: 12.4.0 + device_info_plus_ohos: 0.0.8 + flutter_lints: ^2.0.3
+  → Changed 21 dependencies!   (win32 5.15.0 / win32_registry 2.1.0)
+  # 换源那条路：主包不动，只换适配包
+  device_info_plus: 13.3.0 + device_info_plus_harmonyos: 13.3.0
+  → Changed 20 dependencies!   (device_info_plus_platform_interface 8.1.0)
+  ```
+  `device_info_plus_harmonyos@13.3.0` 的 pubspec：`environment.sdk >=3.10.0 <4.0.0`、
+  `flutter >=3.38.1`、`dependencies: device_info_plus ^13.3.0 + 接口包 ^8.1.0`，
+  `platforms.ohos.pluginClass=DeviceInfoPlusPlugin`。
+- **根因**：适配包按主包版本序列发版（`_harmonyos` 系列与主包同 major），接口代际天然一致；
+  `_ohos` 系列独立发版（0.0.x），接口包停在上一个 major。二者不是"新旧版本"，是**两套发版序列**。
+- **判别**：候选检索时不要只看检索顺序；比 major：
+  `pickEcosystemHit(candidates, mainVersion)` → 同 major 的候选优先，
+  triage 输出 `B→PICK` 步骤记录 picked/rejected 及理由。
+  找不到同代候选时保持原顺序（`battery_plus 7.1.2 + battery_plus_ohos 0.0.3` 真机全绿，
+  这种独立发版序列不得被"没有同代"判死）。
+- **修法**：`patch_ohos.mjs` 的 `ADAPTER_TRACKS['same-generation']` 把
+  `device_info_plus_ohos: 0.0.8` 换成 `device_info_plus_harmonyos: 13.3.0`：
+  只改一行依赖，主包版本、业务代码、宿主 dev 依赖全部不动；两个适配包并存时删掉旧行
+  （避免注册两套实现）。找不到同代适配包时走 P-216 的整组降轨，不再单独降主包。
+- **可自动化**：是 —— triage 自检 HIT 组（同代优先 / 无同代回落 / 版本不可解析不臆断 /
+  选择证据），`patch_ohos` 自检 P38–P41（正向换源 / 12.x 降兼容轨 / 缺主包负向 / 重复行幂等）。
+
+### P-216 【真机】同一工程内适配包必须同轨：`vibration` 没有同代轨时整组降 legacy-0x
+
+- **现象**：device_info 换到同代轨后，下一处首错变成
+  ```
+  Because vibration 3.2.1 depends on vibration_platform_interface ^0.1.1
+  and vibration_ohos >=0.0.3 depends on vibration_platform_interface ^0.0.3,
+  version solving failed.
+  ```
+  把 `vibration_ohos 0.0.3` 换成 `vibration_harmonyos 0.0.1` 后仍失败：
+  ```
+  Because vibration_harmonyos 0.0.1 depends on device_info_plus_harmonyos ^0.0.5
+  and flutter_deer depends on device_info_plus_harmonyos 13.3.0, version solving failed.
+  ```
+- **复现条件**：工程同时依赖 `device_info_plus >=13.3` 与 `vibration 3.x`。前者只有
+  同代轨（13.3.0）与兼容轨（0.0.5）可选；`vibration_harmonyos` 只有 0.0.x，且它把
+  `device_info_plus_harmonyos` 钉在 `^0.0.5` —— 轨道选择会从 vibration 传递到 device_info。
+- **三组实测**（同一台机、同一 Flutter 3.50.0+ohos-1.3.2 / Dart 3.14.0）：
+  ```
+  # A 同代 device_info + vibration_harmonyos → 失败（vibration_harmonyos 硬依赖 device_info 适配包 ^0.0.5）
+  device_info_plus_harmonyos: 13.3.0 + vibration_harmonyos: 0.0.1
+  # B 混轨 → 失败（接口包 8.1.0 与兼容轨 <=8.0.0 无交集）
+  device_info_plus: 13.3.0 + device_info_plus_harmonyos: 0.0.5
+  + vibration: 3.2.1 + vibration_harmonyos: 0.0.1
+  # C 兼容轨整组 → 通过
+  device_info_plus: 13.0.0 + device_info_plus_harmonyos: 0.0.5
+  + vibration: 3.2.1 + vibration_harmonyos: 0.0.1
+  → Changed 23 dependencies!
+  ```
+- **根因**：pub 只做版本求解，不会替工程切换"发版序列"。`device_info_plus >=13.3` 的
+  接口包是 `^8.1.0`，兼容轨适配包的上限是 `<=8.0.0`；`vibration_harmonyos` 依赖的
+  `device_info_plus_harmonyos ^0.0.5` 又锁死了兼容轨。三者不能各选各的。
+- **判别**：工程里只要有一个主包**没有同代轨适配包**（当前是 vibration），整组就降到
+  legacy-0x；降轨时若 device_info 主包可能解到 `>=13.3`，必须钉到 `13.0.0`。
+  主包 `>=14` 时两条轨都无解 —— 只告警不改写，交 T2。
+- **修法**：`ADAPTER_TRACKS` 表 + `resolveAdapterTrack()`（返回 `{id, reason, warnings}`）
+  统一决定整组版本；`patch_ohos` 删除 `device_info_plus_ohos` / `vibration_ohos` 旧行、
+  校正已在的适配包版本、二次执行幂等；所有改动写入 provenance 的
+  `allowedAdds` / `allowedReplacements`，不被算成人工修复。
+- **可自动化**：是 —— `patch_ohos` 自检 P38–P45（同代正向 / 12.x 降轨 / 缺主包负向 /
+  并存清理幂等 / 整组兼容轨 / 无 device_info 负向 / >=14 只告警 / 约束解析器四类）。
+
+### P-217 【真机】pub-cache 里有包 ≠ 工程依赖它：桌面窗口补丁必须按 `package_config` 判存在性
+
+- **现象**：`l2_deer` 只依赖 `window_manager`，桌面窗口算子却给 `bitsdojo_window` 写了
+  fork override；下一次 `flutter pub get` 版本求解失败 —— 工程钉 `win32 6.4.0`，
+  而 fork 引入的 `bitsdojo_window_windows` 要求 `win32 ^5.1.1`，两者无交集。
+  修后同一工程的 `.flutter-ohos/desktop-window.json` 输出：
+  ```json
+  {"package":"bitsdojo_window","status":"not-present","patch":{
+    "by":"package-config","note":"pub-cache 里有同名包，但工程的 package-config 不含它"}}
+  ```
+- **复现条件**：本机 pub-cache 装过 `bitsdojo_window`（任何别的工程拉的），当前工程并不依赖它，
+  且算子旧版本按"包源目录存在"就补 fork override。
+- **根因**：`resolveUpstreamPackageSourceDir()` 只能证明"本机有这个包"，不能证明"当前工程依赖它"；
+  把 pub-cache 命中当成工程依赖，会凭空引入 `bitsdojo_window_windows` 的传递约束。
+- **判别**：按证据优先级判定存在性：`.dart_tool/package_config.json`（解析后依赖全集）>
+  `pubspec.lock` > `.flutter-ohos/project-graph.json` > `pubspec.yaml`；四层都读不到时返回
+  `present=null`，**不默认 present**。输出 `by` 字段写明命中哪一层。
+- **修法**：`packagePresenceFromTexts()` 统一判定；`present=false` 时返回 `not-present` 且 `ok=true`，
+  并**清理上次残留的 fork override**（只删 `bitsdojo_window` 那一条，保留其它 override），
+  重复执行幂等。
+- **可自动化**：是 —— `patch_desktop_window` D8（四层证据正反例 + 无证据返回 null）、
+  D9（lock 不含该包 → `not-present`，清掉过期 override/fork 且保留 `intl` override）。
+
+### P-218 【真机】AGC 自动签名 `FormatException` 是网络层瞬态：同命令重跑一次即成功，编译错误不许重跑
+
+- **现象**：S4 构建停在 `Auto-signing: requesting debug provisioning profile from AGC...`：
+  ```
+  stderr: ... Auto-signing failed: FormatException: Missing extension byte (at offset 4)
+  请通过DevEco Studio打开ohos工程后配置调试签名
+  ```
+  不改任何文件、同一条命令重跑，162.6s 后成功产出
+  `build/ohos/hap/entry-default-signed.hap`（32.2MB，exit=0）。
+- **复现条件**：HarmonyOS PC 7.0.0.109 / API 26，AGC 自动签名链路偶发异常响应。
+  对 provision 端点直接探测（同一次会话 07:00:58Z）返回：
+  ```
+  HTTP/1.1 502 the teamId invalid
+  Content-Length: 0
+  Server: elb
+  ```
+  是网关层 502/空体，不是证书或 team 配置错误 —— 同账号紧接着重跑即成功。
+- **根因**：自动签名把 AGC 响应体直接按 UTF-8 解码，网关 502 的截断/空体触发 `FormatException`；
+  错误文案却引导"去 DevEco 配签名"，把可重试的瞬态失败伪装成配置问题。
+  同时 `parse_errors` 把证据里的命令回显（`... --no-tree-shake-icons`）当成错误文本，
+  把这次签名失败误判成 `icon-treeshake`。
+- **判别**：只有命中 `Auto-signing failed: (FormatException|SocketException|HandshakeException|ClientException|HttpException)`，
+  且**没有** `ArkTS:ERROR` / `BUILD FAILED` / `Cannot find module '@ohos/` 时才可重跑；
+  `signingConfig is not configured` 属配置缺失，重跑无意义。分类前先剥掉 `$ <cmd>` / `exit=<n>` 回显行。
+- **修法**：`build.mjs` 的 `decideHapSigningRetry()` 只对上述网络层瞬态允许**一次**重试；
+  `parse_errors.mjs` 新增 `sign-agc-autosign-failed` 模式与 `stripCommandEcho()`，
+  并把 `icon-treeshake` 正则收紧到"真实错误句式"，避免参数名被当证据。
+- **可自动化**：是 —— `build` B31/B32（瞬态可重试、编译错误/签名缺配置不重试），
+  `parse_errors` P18（命令回显带 `--no-tree-shake-icons` 的签名失败不得判成 icon-treeshake）、
+  P19（收紧后真实 tree-shake 错误仍命中）。

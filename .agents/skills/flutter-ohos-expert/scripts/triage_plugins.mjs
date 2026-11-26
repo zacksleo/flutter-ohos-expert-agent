@@ -693,15 +693,75 @@ export function candidateNamesFor(name) {
 }
 
 /**
+ * 从版本号里取 major。解析不出来（null / 非数字 / 缺失）返回 null —— 不做猜测。
+ */
+export function parseMajorVersion(version) {
+  const m = /^\s*v?(\d+)\./.exec(String(version ?? ''));
+  if (!m) return null;
+  return Number(m[1]);
+}
+
+/**
  * 从检索候选里挑出**真正可用**的适配包：必须 exists===true 且 hasOhosPlatform===true。
  *
  * ★ 只按"包存在"挑选是错的：同名包可能存在却没声明 platforms.ohos（或 pubspec 解析失败），
  *   拿它当"已适配"会让结论变成假的。hasOhosPlatform 缺失（解析失败）同样不接受 ——
  *   这时正确结论是 unknown（N8），不是 confirmed-exists。
- * 抽成纯函数是为了能被单测直接钉住"存在但无 ohos ≠ 适配"。
+ *
+ * ★ 同代优先（l2_deer 实测）：`device_info_plus_ohos 0.0.8` 与 `device_info_plus_harmonyos
+ *   13.3.0` 同时存在时，候选检索顺序（_ohos 先于 _harmonyos）会挑中 0.0.8；而 0.0.8 的
+ *   接口包约束停在 7.x，与主包 13.x 要求的 8.1.0 无交集，`flutter pub get` 直接报
+ *   version solving failed。把"候选 major 与主包 major 相同"的候选优先，可以不改主包版本
+ *   就落到同代适配包（同代 = 适配包按主包版本序列发版，接口代际天然一致）。
+ *   major 拿不到时保持原顺序（不臆断），battery_plus 7.1.2 + battery_plus_ohos 0.0.3
+ *   这种"独立发版序列但真机可用"的实例因此不受影响。
+ *
+ * 抽成纯函数是为了能被单测直接钉住"存在但无 ohos ≠ 适配"与"同代优先"。
  */
-export function pickEcosystemHit(candidates = []) {
-  return (candidates ?? []).find((c) => c.exists === true && c.hasOhosPlatform === true) ?? null;
+export function pickEcosystemHit(candidates = [], mainVersion = null) {
+  const usable = (candidates ?? []).filter((c) => c.exists === true && c.hasOhosPlatform === true);
+  if (!usable.length) return null;
+  const mainMajor = parseMajorVersion(mainVersion);
+  if (mainMajor !== null) {
+    const aligned = usable.find((c) => parseMajorVersion(c.latest ?? c.version) === mainMajor);
+    if (aligned) return aligned;
+  }
+  return usable[0];
+}
+
+/**
+ * 候选选择的可复核证据：列出生效候选与每个候选被判为"可用/不可用"的原因。
+ * 下游（triage 报告、patch_ohos 注入）据此说明为什么是这个包而不是另一个。
+ */
+export function explainEcosystemPick(candidates = [], mainVersion = null) {
+  const usable = (candidates ?? []).filter((c) => c.exists === true && c.hasOhosPlatform === true);
+  const picked = pickEcosystemHit(candidates, mainVersion);
+  const mainMajor = parseMajorVersion(mainVersion);
+  return {
+    mainVersion: mainVersion ?? null,
+    mainMajor,
+    picked: picked?.name ?? null,
+    pickedVersion: picked?.latest ?? picked?.version ?? null,
+    reason: !picked
+      ? 'no-usable-candidate'
+      : (mainMajor !== null && parseMajorVersion(picked.latest ?? picked.version) === mainMajor
+        ? 'same-generation-preferred'
+        : 'first-usable-by-search-order'),
+    considered: (candidates ?? []).map((c) => ({
+      name: c.name,
+      version: c.latest ?? c.version ?? null,
+      usable: c.exists === true && c.hasOhosPlatform === true,
+      exists: c.exists ?? null,
+      hasOhosPlatform: c.hasOhosPlatform ?? null,
+    })),
+    rejected: usable
+      .filter((c) => c !== picked)
+      .map((c) => `${c.name}@${c.latest ?? c.version ?? '?'}：${
+        mainMajor !== null
+          ? `major≠${mainMajor}，排在同代候选之后`
+          : '检索顺序靠后'
+      }`),
+  };
 }
 
 /**
@@ -769,7 +829,7 @@ export async function detectEcosystem(pkg, opts = {}) {
     }
   }
 
-  const found = pickEcosystemHit(candidates);
+  const found = pickEcosystemHit(candidates, pkg.version);
   const allConclusive = candidates.every((c) => c.exists !== null);
 
   let searchStatus;
@@ -1262,9 +1322,25 @@ export async function triagePackage(pkg, ctx) {
 
   if (eco.searchStatus === 'confirmed-exists') {
     // 与 detectEcosystem 同源：只认 exists 且已声明 platforms.ohos 的候选包。
-    const hit = pickEcosystemHit(eco.candidates);
+    // ★ 同代优先：主包 13.x 时必须先看 13.x 的适配包，而不是检索顺序上更靠前的 0.0.x。
+    const hit = pickEcosystemHit(eco.candidates, pkg.version);
     // N1 闸门：判 T0 必须有实际字段依据
     assertNever({ decidedBy: hit.decidedBy }, 'N1');
+
+    // 候选选择留痕：多个可用候选并存时，说明为什么挑这一个（含每个被排除候选的理由）。
+    const pickEvidence = explainEcosystemPick(eco.candidates, pkg.version);
+    if (pickEvidence.considered.filter((c) => c.usable).length > 1) {
+      chain.push({
+        step: 'B→PICK',
+        question: '多个可用候选，为什么选这一个？',
+        answer: `${hit.name}@${hit.latest ?? '?'}（${pickEvidence.reason}）`,
+        reasons: [
+          `主包 ${pkg.name}@${pkg.version} 的 major=${pickEvidence.mainMajor}`,
+          ...pickEvidence.rejected,
+        ],
+        evidence: pickEvidence,
+      });
+    }
 
     // ★ N9：形态必须看**主包自己**的 platforms。
     //   拿候选包的 hasOhosPlatform 当依据是错的 —— 候选包是 <name>_ohos，
@@ -2413,6 +2489,61 @@ export function runSelfTest() {
         return [h?.name, h?.latest];
       })(),
       want: ['x_harmonyos', '1.2.4'],
+    },
+    {
+      // l2_deer 实测：device_info_plus 13.3.0 + device_info_plus_ohos 0.0.8 安装期 version
+      // solving failed（接口包 7.x vs 8.1.0）；同代的 device_info_plus_harmonyos 13.3.0
+      // 与主包同 major。检索顺序里 _ohos 在前，必须靠"同代优先"才能挑中可用的那个。
+      name: '同代优先：主包 13.x 时跳过检索顺序更靠前的 0.0.x，选同 major 候选',
+      got: pickEcosystemHit([
+        { name: 'device_info_plus_ohos', exists: true, hasOhosPlatform: true, latest: '0.0.8' },
+        { name: 'device_info_plus_harmonyos', exists: true, hasOhosPlatform: true, latest: '13.3.0' },
+      ], '13.3.0')?.name ?? null,
+      want: 'device_info_plus_harmonyos',
+    },
+    {
+      // 负向：不能因为"有 major 匹配"就把真机实测可用的独立发版序列判死。
+      // battery_plus 7.1.2 + battery_plus_ohos 0.0.3 真机全绿，无同代候选时必须回落首个。
+      name: '负向：没有同代候选时保持检索顺序（battery_plus 0.0.3 实例不得被跳过）',
+      got: pickEcosystemHit([
+        { name: 'battery_plus_ohos', exists: true, hasOhosPlatform: true, latest: '0.0.3' },
+      ], '7.1.2')?.name ?? null,
+      want: 'battery_plus_ohos',
+    },
+    {
+      // 负向：主包版本缺失/不可解析时不做代际推断，保持检索顺序
+      name: '负向：主包版本不可解析时不臆断同代，保持检索顺序',
+      got: (() => {
+        const cands = [
+          { name: 'p_ohos', exists: true, hasOhosPlatform: true, latest: '0.0.9' },
+          { name: 'p_harmonyos', exists: true, hasOhosPlatform: true, latest: '9.0.0' },
+        ];
+        return [pickEcosystemHit(cands)?.name ?? null, pickEcosystemHit(cands, 'latest')?.name ?? null];
+      })(),
+      want: ['p_ohos', 'p_ohos'],
+    },
+    {
+      // 证据：被跳过的候选必须写明理由，否则"为什么不是另一个"无法复核
+      name: '候选选择证据：记下 selected 与每个被排除候选的理由',
+      got: (() => {
+        const e = explainEcosystemPick([
+          { name: 'device_info_plus_ohos', exists: true, hasOhosPlatform: true, latest: '0.0.8' },
+          { name: 'device_info_plus_harmonyos', exists: true, hasOhosPlatform: true, latest: '13.3.0' },
+          { name: 'device_info_plus_ohos_plugin', exists: false, hasOhosPlatform: null },
+        ], '13.3.0');
+        return {
+          picked: e.picked,
+          reason: e.reason,
+          usable: e.considered.filter((c) => c.usable).length,
+          rejected: e.rejected,
+        };
+      })(),
+      want: {
+        picked: 'device_info_plus_harmonyos',
+        reason: 'same-generation-preferred',
+        usable: 2,
+        rejected: ['device_info_plus_ohos@0.0.8：major≠13，排在同代候选之后'],
+      },
     },
   ];
   const candidateResults = candidateCases.map((c) => {

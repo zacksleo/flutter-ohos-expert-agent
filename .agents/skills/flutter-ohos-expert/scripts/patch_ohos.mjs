@@ -409,6 +409,137 @@ export function ensureDependencyOverride(pubspecText, depName, version) {
 }
 
 /**
+ * 适配包「轨道」表（P-215 / P-216）。
+ *
+ * 背景：同一个主包在 pub 上常有两套鸿蒙实现，且**互不兼容**：
+ *   · 同代轨（same-generation）：适配包版本号跟随主包 major（`device_info_plus_harmonyos 13.3.0`
+ *     要求主包 ^13.3.0、接口包 ^8.1.0）；
+ *   · 兼容轨（legacy-0x）：适配包独立 0.0.x 发版，放宽主包区间但把接口包钉在 <=8.0.0
+ *     （`device_info_plus_harmonyos 0.0.5` 允许主包 >=11 <14、接口包 >=7.0.0 <=8.0.0）。
+ *
+ * 一个工程的**所有适配包必须来自同一条轨**：pub 只做版本求解，不会替你切换轨道。
+ * 实测（Dart 3.14 / Flutter 3.50.0+ohos）：
+ *   · 同代轨 device_info_plus_harmonyos 13.3.0 + vibration_harmonyos 0.0.1 → 失败
+ *     （`vibration_harmonyos` 硬依赖 `device_info_plus_harmonyos ^0.0.5`）；
+ *   · 同代轨 + 兼容轨混用（13.3.0 + 0.0.5）→ 失败（接口包 8.1.0 vs <=8.0.0 无交集）；
+ *   · 兼容轨整组（device_info_plus 13.0.0 + device_info_plus_harmonyos 0.0.5
+ *     + vibration 3.2.1 + vibration_harmonyos 0.0.1）→ 解析通过。
+ *
+ * 选择规则（确定性，不猜）：
+ *   1) 工程里有 vibration 主包（没有同代轨适配包）→ 整组降到 legacy-0x；
+ *   2) device_info_plus 的版本约束**不允许** 13.3.0（如 12.x）→ 也用 legacy-0x，
+ *      否则同代适配包会反过来要求 ^13.3.0，制造新的不相交约束；
+ *   3) 其余情况留在同代轨（改动最小，主包版本不动）。
+ * 任何一步读不出确定结论时都返回 warnings 交给人/T2 判定，绝不静默猜。
+ */
+export const ADAPTER_TRACKS = {
+  'same-generation': {
+    device_info_plus: { adapter: 'device_info_plus_harmonyos', version: '13.3.0', mainPin: null },
+    vibration: null,
+  },
+  'legacy-0x': {
+    device_info_plus: { adapter: 'device_info_plus_harmonyos', version: '0.0.5', mainPin: '13.0.0' },
+    vibration: { adapter: 'vibration_harmonyos', version: '0.0.1', mainPin: null },
+  },
+};
+
+/** 取 "13.3.0" → [13,3,0]；解析不出来返回 null。 */
+export function parseVersionTriple(v) {
+  const m = /^\s*v?(\d+)\.(\d+)\.(\d+)/.exec(String(v ?? ''));
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+
+function cmpTriple(a, b) {
+  for (let i = 0; i < 3; i += 1) { if (a[i] !== b[i]) return a[i] - b[i]; }
+  return 0;
+}
+
+/**
+ * 判断 pubspec 版本约束是否**允许**某个具体版本。
+ * 只支持出现过的写法：精确 `1.2.3`、caret `^1.2.3`、`>=1.2.3 <2.0.0`、`any`。
+ * 解析不了的写法（git/path、复合表达式）返回 null —— 调用方必须按"不知道"处理。
+ */
+export function constraintAdmits(constraint, target) {
+  const c = String(constraint ?? '').trim();
+  const t = parseVersionTriple(target);
+  if (!t) return null;
+  if (c === 'any') return true;
+  let m = /^\^(\d+)\.(\d+)\.(\d+)$/.exec(c);
+  if (m) {
+    const lo = [Number(m[1]), Number(m[2]), Number(m[3])];
+    const hi = lo[0] > 0 ? [lo[0] + 1, 0, 0]
+      : lo[1] > 0 ? [0, lo[1] + 1, 0] : [0, 0, lo[2] + 1];
+    return cmpTriple(t, lo) >= 0 && cmpTriple(t, hi) < 0;
+  }
+  m = /^(\d+)\.(\d+)\.(\d+)$/.exec(c);
+  if (m) return cmpTriple(t, [Number(m[1]), Number(m[2]), Number(m[3])]) === 0;
+  m = /^>=\s*(\d+)\.(\d+)\.(\d+)\s+<\s*(\d+)\.(\d+)\.(\d+)$/.exec(c);
+  if (m) {
+    const lo = [Number(m[1]), Number(m[2]), Number(m[3])];
+    const hi = [Number(m[4]), Number(m[5]), Number(m[6])];
+    return cmpTriple(t, lo) >= 0 && cmpTriple(t, hi) < 0;
+  }
+  return null;
+}
+
+/** 取版本约束的下界（exact / caret / >= 均可）；解析不了返回 null。 */
+export function constraintLowerBound(constraint) {
+  const c = String(constraint ?? '').trim();
+  if (c === 'any') return [0, 0, 0];
+  const m = /^(?:\^|>=)?\s*(\d+)\.(\d+)\.(\d+)/.exec(c);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+
+/** 取 `  pkg: <约束>` 的约束原文；不存在返回 null，非版本源（path/git/sdk）返回 {source:true}。 */
+export function readDependencyConstraint(pubspecText, name) {
+  const re = new RegExp(`^\\s{2}${name}\\s*:\\s*([^\\s#]+)`, 'm');
+  const m = re.exec(pubspecText);
+  if (!m) return null;
+  const v = m[1];
+  if (/^(path|git|sdk)$/i.test(v) || v.startsWith('$')) return { source: true, raw: v };
+  return { source: false, raw: v };
+}
+
+/**
+ * 选轨道。只按 pubspec 里**实际出现的依赖与版本约束**判断，不按"包名像什么"判断。
+ * 返回 { id, reason, warnings }，让上层能把"为什么降轨"写进证据。
+ */
+export function resolveAdapterTrack(pubspecText) {
+  const hasDep = (n) => new RegExp(`^\\s{2}${n}\\s*:`, 'm').test(pubspecText);
+  const warnings = [];
+
+  const vib = readDependencyConstraint(pubspecText, 'vibration');
+  const hasVibAdapter = hasDep('vibration_ohos') || hasDep('vibration_harmonyos');
+  if (vib && hasVibAdapter) {
+    return {
+      id: 'legacy-0x',
+      reason: '工程含 vibration 主包，而 vibration 没有同代轨适配包（只有独立发版的 0.0.x），整组必须走 legacy-0x',
+      warnings,
+    };
+  }
+
+  const di = readDependencyConstraint(pubspecText, 'device_info_plus');
+  if (di && !di.source) {
+    const ok = constraintAdmits(di.raw, '13.3.0');
+    if (ok === null) {
+      warnings.push(`device_info_plus 的约束 "${di.raw}" 无法静态判定是否允许 13.3.0，按 legacy-0x 处理`);
+      return { id: 'legacy-0x', reason: 'device_info_plus 约束无法解析，保守降轨', warnings };
+    }
+    if (!ok) {
+      return {
+        id: 'legacy-0x',
+        reason: `device_info_plus 约束 "${di.raw}" 不允许 13.3.0，同代适配包会要求 ^13.3.0，必须降 legacy-0x`,
+        warnings,
+      };
+    }
+  } else if (di && di.source) {
+    warnings.push('device_info_plus 使用 path/git/sdk 源，跳过版本对齐（由人工/T2 判定）');
+  }
+
+  return { id: 'same-generation', reason: '没有触发降轨的主包，留在同代轨', warnings };
+}
+
+/**
  * 已实测的 pubspec 依赖兼容修正。只处理有双证据的确定性规则，不做"猜版本"。
  *
  * 规则 1（Dart 3.14 / P-46）：
@@ -425,6 +556,7 @@ export function applyKnownPubspecFixes(pubspecText) {
   const matched = [];
   const allowedAdds = [];
   const allowedReplacements = [];
+  const warnings = [];
 
   if (/^\s{2}simple_icons:\s*\^14\.6\.1\s*$/m.test(text)) {
     text = text.replace(/^(\s{2}simple_icons:\s*)\^14\.6\.1\s*$/m, '$1^16.23.0');
@@ -437,6 +569,118 @@ export function applyKnownPubspecFixes(pubspecText) {
       from: '  simple_icons: ^14.6.1',
       to: '  simple_icons: ^16.23.0',
     });
+  }
+
+  // 规则 3（P-215 / P-216）：适配包同轨换源 + 弃用包清理。
+  // 理由与实测证据见 ADAPTER_TRACKS 注释。要点：
+  //   · 工程里只要出现 vibration（没有同代轨适配包），整组降到 legacy-0x；
+  //   · 同一工程内**不允许两套适配包并存**（device_info_plus_ohos / vibration_ohos 与
+  //     *_harmonyos 同时注册会重复实现插件并引入互斥的 interface 约束）；
+  //   · 逐行处理保留缩进，二次执行不再改动（幂等）。
+  const trackSel = resolveAdapterTrack(text);
+  const trackId = trackSel.id;
+  const track = ADAPTER_TRACKS[trackId];
+  warnings.push(...trackSel.warnings);
+  const depPresent = (n) => new RegExp(`^\\s{2}${n}\\s*:`, 'm').test(text);
+
+  /** 删除某依赖的所有声明行（dependencies / dependency_overrides 都可能出现）。 */
+  const dropDepLines = (name, why) => {
+    const re = new RegExp(`^\\s*${name}\\s*:`);
+    const lines = text.split('\n');
+    const removed = [];
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      if (re.test(lines[i])) {
+        removed.unshift(lines[i]);
+        lines.splice(i, 1);
+      }
+    }
+    if (!removed.length) return;
+    text = lines.join('\n');
+    applied.push(`${name} 已弃用（${why}），删除 ${removed.length} 处声明`);
+    if (!matched.includes('adapter-deprecated-drop')) matched.push('adapter-deprecated-drop');
+    for (const line of removed) allowedReplacements.push({ from: line, to: '' });
+  };
+
+  /** 把 `  pkg: <版本约束>` 的版本换成 version；path/git/sdk 源不动。 */
+  const pinDepVersion = (name, version) => {
+    const re = new RegExp(`^(\\s{2}${name}\\s*:\\s*)([^\\s#]+)(.*)$`);
+    const lines = text.split('\n');
+    for (let i = 0; i < lines.length; i += 1) {
+      const m = re.exec(lines[i]);
+      if (!m) continue;
+      const cur = m[2];
+      if (!/^\^?[\d]/.test(cur) && !/^>=/.test(cur)) return false;
+      if (cur === version) return true;
+      const from = lines[i];
+      lines[i] = `${m[1]}${version}${m[3]}`;
+      text = lines.join('\n');
+      applied.push(`${name}: ${cur} → ${version}（${trackId} 轨道要求主包 <=13.0.x）`);
+      allowedReplacements.push({ from, to: lines[i] });
+      return true;
+    }
+    return false;
+  };
+
+  /** 幂等写入/校正一条适配包依赖。已存在则只改版本，绝不产生重复行。 */
+  const ensureAdapter = (name, version) => {
+    const re = new RegExp(`^(\\s{2}${name}\\s*:\\s*)([^\\s#]+)(.*)$`, 'm');
+    const m = re.exec(text);
+    if (m) {
+      if (m[2] === version) return;
+      const from = m[0];
+      text = text.replace(re, (_all, head, _cur, tail) => `${head}${version}${tail}`);
+      applied.push(`${name}: ${m[2]} → ${version}（${trackId} 轨道）`);
+      allowedReplacements.push({ from, to: `${m[1]}${version}${m[3]}` });
+      return;
+    }
+    const r = ensurePubspecDependency(text, name, version);
+    text = r.text;
+    if (r.changed) {
+      applied.push(`${name}: ${version}（${trackId} 轨道注入）`);
+      allowedAdds.push(`  ${name}: ${version}`);
+    }
+  };
+
+  // 先判定哪些主包真的能对齐（含 >=14 / <11 / path 源等跳过条件），再动文件。
+  const plans = [];
+  for (const [mainPkg, spec] of Object.entries(track)) {
+    if (!spec || !depPresent(mainPkg)) continue;
+    matched.push(`adapter-track:${trackId}:${mainPkg}`);
+    const cur = readDependencyConstraint(text, mainPkg);
+    if (cur && cur.source) {
+      warnings.push(`${mainPkg} 使用 ${cur.raw} 源，跳过版本对齐与适配包注入（由人工/T2 判定）`);
+      continue;
+    }
+    const lb = cur && !cur.source ? constraintLowerBound(cur.raw) : null;
+    // 兼容轨的版本窗口（>=11 <14）只约束 device_info_plus；vibration 主包是 3.x，
+    // 不能拿同一个窗口去卡它。
+    if (mainPkg === 'device_info_plus' && lb && lb[0] >= 14) {
+      warnings.push(`${mainPkg} 主版本 >=14（${cur.raw}），没有已验证的适配包轨道，跳过`);
+      continue;
+    }
+    if (mainPkg === 'device_info_plus' && lb && lb[0] < 11) {
+      warnings.push(`${mainPkg} 主版本 <11（${cur.raw}），低于兼容轨下限，跳过`);
+      continue;
+    }
+    plans.push({ mainPkg, spec, cur });
+  }
+
+  // 弃用包只对**已纳入计划**的主包清理：孤儿适配包、以及因版本越界而整体跳过的主包
+  // 都不替使用者做决定（否则会删掉唯一可用线索却给不出替代）。
+  if (plans.some((p) => p.mainPkg === 'device_info_plus')) {
+    dropDepLines('device_info_plus_ohos', '统一改用 device_info_plus_harmonyos');
+  }
+  if (plans.some((p) => p.mainPkg === 'vibration')) {
+    dropDepLines('vibration_ohos', 'vibration 改由 vibration_harmonyos 承接');
+  }
+
+  for (const { mainPkg, spec, cur } of plans) {
+    // mainPin 只在求解器可能选到 >13.0 的版本时才需要（13.3 起接口包升到 8.1，
+    // 与兼容轨的 <=8.0 无交集）。12.x 本身就能被 0.0.5 接受，不需要动主包。
+    if (spec.mainPin && cur && !cur.source && constraintAdmits(cur.raw, '13.3.0') === true) {
+      pinDepVersion(mainPkg, spec.mainPin);
+    }
+    ensureAdapter(spec.adapter, spec.version);
   }
 
   const hasFilePickerOhos = /^\s{2}file_picker_ohos\s*:/m.test(text);
@@ -456,6 +700,7 @@ export function applyKnownPubspecFixes(pubspecText) {
     matched,
     allowedAdds: [...new Set(allowedAdds)],
     allowedReplacements,
+    warnings,
   };
 }
 
@@ -1175,6 +1420,7 @@ async function mainFn() {
   // 约束无交集。写成规则后，干净工程重跑不需要人手改 pubspec。
   const depFixes = applyKnownPubspecFixes(workingPubspec);
   workingPubspec = depFixes.text;
+  for (const w of depFixes.warnings ?? []) versionWarnings.push(`依赖轨道：${w}`);
   if ((injected.length || depFixes.changed) && doWrite) {
     await writeFile(path.join(projectDir, 'pubspec.yaml'), workingPubspec, 'utf8');
   }
@@ -1217,9 +1463,10 @@ async function mainFn() {
     step: 'dependency-fixes',
     action: '应用有双证据的 pubspec 依赖兼容修正',
     ok: true,
-    detail: depFixes.applied.length
+    detail: (depFixes.applied.length
       ? `应用 ${depFixes.applied.length} 条：${depFixes.applied.join('；')}${doWrite ? '' : '（dry-run，未写盘）'}`
-      : `无新增（命中 ${depFixes.matched.length} 条规则且均已就位）`,
+      : `无新增（命中 ${depFixes.matched.length} 条规则且均已就位）`)
+      + ((depFixes.warnings ?? []).length ? `；告警：${depFixes.warnings.join('；')}` : ''),
   });
   steps.push({
     step: 't0-ohos-deps',
@@ -2065,6 +2312,145 @@ export async function runPatchSelfTest() {
     const ok = first.changed && !second.changed && count === 1
       && second.allowedAdds.includes('  win32: ^5.15.0');
     cases.push({ id: 'P31', name: 'win32 override 首次写入、二次幂等且登记 allowedAdds', pass: ok, got: `changed=${first.changed}/${second.changed} count=${count}` });
+  }
+
+  // ── P38–P45：适配包轨道选择（P-215 / P-216） ──
+  // 实测：l2_deer 里 device_info_plus 13.3.0 + device_info_plus_ohos 0.0.8 在
+  // flutter pub get 直接 version solving failed（接口包 ^7.0.0 vs ^8.1.0）。
+  // 同代 device_info_plus_harmonyos 13.3.0 解析通过；加 vibration 后必须整组降到
+  // legacy-0x（device_info_plus 13.0.0 + _harmonyos 0.0.5 + vibration_harmonyos 0.0.1）。
+  {
+    const base = 'name: demo\ndependencies:\n  device_info_plus: 13.3.0\n'
+      + '  device_info_plus_ohos: 0.0.8\n  http: ^1.2.1\n';
+    const r = applyKnownPubspecFixes(base);
+    const ok = r.changed
+      && r.text.includes('  device_info_plus_harmonyos: 13.3.0')
+      && !r.text.includes('device_info_plus_ohos')
+      && r.text.includes('  device_info_plus: 13.3.0')          // 同代轨主包版本不得动
+      && r.text.includes('  http: ^1.2.1')
+      && r.matched.includes('adapter-track:same-generation:device_info_plus')
+      && r.allowedReplacements.some((x) => x.from === '  device_info_plus_ohos: 0.0.8' && x.to === '');
+    cases.push({
+      id: 'P38',
+      name: '正向：device_info_plus 13.3 + _ohos 0.0.8 → 同代换源 _harmonyos 13.3.0，主包不动',
+      pass: ok,
+      got: r.text,
+    });
+  }
+  {
+    // 12.x 不能换同代包：13.3.0 适配包要求 device_info_plus ^13.3.0。
+    // 兼容轨 0.0.5 允许 >=11 <14，所以主包保持 12.4.0 不动，只换适配包。
+    const base = 'name: demo\ndependencies:\n  device_info_plus: 12.4.0\n'
+      + '  device_info_plus_ohos: 0.0.8\n';
+    const r = applyKnownPubspecFixes(base);
+    const ok = r.changed
+      && r.text.includes('  device_info_plus: 12.4.0')
+      && r.text.includes('  device_info_plus_harmonyos: 0.0.5')
+      && !r.text.includes('13.3.0')
+      && !r.text.includes('device_info_plus_ohos');
+    cases.push({
+      id: 'P39',
+      name: '正向：主包 12.x 降 legacy-0x（_harmonyos 0.0.5），不得写 13.3.0',
+      pass: ok,
+      got: r.text,
+    });
+  }
+  {
+    // 负向：没有主包时不得凭空添加适配包（孤儿适配包不替使用者做决定）
+    const base = 'name: demo\ndependencies:\n  device_info_plus_ohos: 0.0.8\n';
+    const r = applyKnownPubspecFixes(base);
+    const ok = !r.changed && !r.text.includes('device_info_plus_harmonyos');
+    cases.push({
+      id: 'P40',
+      name: '负向：缺主包时不得凭适配包名单独换源或删包',
+      pass: ok,
+      got: r.text,
+    });
+  }
+  {
+    // 幂等 + 重复行清理：两套适配包并存时删旧行，第二次调用不再改动
+    const base = 'name: demo\ndependencies:\n  device_info_plus: ^13.3.0\n'
+      + '  device_info_plus_ohos: 0.0.8\n  device_info_plus_harmonyos: 13.3.0\n';
+    const first = applyKnownPubspecFixes(base);
+    const second = applyKnownPubspecFixes(first.text);
+    const count = (second.text.match(/device_info_plus_harmonyos/g) || []).length;
+    const ok = first.changed && !second.changed && count === 1
+      && !second.text.includes('device_info_plus_ohos');
+    cases.push({
+      id: 'P41',
+      name: '重复行清理：并存时删旧行，第二次调用幂等',
+      pass: ok,
+      got: `changed=${first.changed}/${second.changed} count=${count}`,
+    });
+  }
+  {
+    // 整组兼容轨：vibration 只有 0.0.x 适配包 → device_info 必须同步降到 0.0.5
+    // 且主包钉 13.0.0（13.3 的接口包 8.1.0 与兼容轨 <=8.0.0 无交集）。
+    const base = 'name: demo\ndependencies:\n  device_info_plus: 13.3.0\n'
+      + '  device_info_plus_ohos: 0.0.8\n  vibration: 3.2.1\n  vibration_ohos: 0.0.3\n';
+    const first = applyKnownPubspecFixes(base);
+    const second = applyKnownPubspecFixes(first.text);
+    const ok = first.changed && !second.changed
+      && first.text.includes('  device_info_plus: 13.0.0')
+      && first.text.includes('  device_info_plus_harmonyos: 0.0.5')
+      && first.text.includes('  vibration: 3.2.1')
+      && first.text.includes('  vibration_harmonyos: 0.0.1')
+      && !first.text.includes('device_info_plus_ohos')
+      && !first.text.includes('vibration_ohos')
+      && first.matched.includes('adapter-track:legacy-0x:vibration')
+      && first.matched.includes('adapter-track:legacy-0x:device_info_plus');
+    cases.push({
+      id: 'P42',
+      name: '整组兼容轨：vibration 出现时 device_info 同步降 0.0.5 + 主包钉 13.0.0，幂等',
+      pass: ok,
+      got: `changed=${first.changed}/${second.changed}\n${first.text}`,
+    });
+  }
+  {
+    // 负向：只有 vibration + vibration_ohos、没有 device_info 主包时，
+    // 只能换 vibration 适配包，不得凭空注入 device_info 适配包。
+    const base = 'name: demo\ndependencies:\n  vibration: 3.2.1\n  vibration_ohos: 0.0.3\n';
+    const r = applyKnownPubspecFixes(base);
+    const ok = r.changed
+      && r.text.includes('  vibration_harmonyos: 0.0.1')
+      && !r.text.includes('vibration_ohos')
+      && !r.text.includes('device_info_plus_harmonyos');
+    cases.push({
+      id: 'P43',
+      name: '负向：无 device_info 主包时不得注入 device_info 适配包',
+      pass: ok,
+      got: r.text,
+    });
+  }
+  {
+    // 负向：主包 >=14 时没有任何已验证适配包，必须只告警不改写（交给 T2）。
+    const base = 'name: demo\ndependencies:\n  device_info_plus: 14.2.0\n'
+      + '  device_info_plus_ohos: 0.0.8\n';
+    const r = applyKnownPubspecFixes(base);
+    const ok = !r.changed && r.warnings.some((w) => w.includes('>=14'))
+      && r.text.includes('device_info_plus_ohos: 0.0.8');
+    cases.push({
+      id: 'P44',
+      name: '负向：主包 >=14 无已验证轨道时只告警、不改写',
+      pass: ok,
+      got: JSON.stringify(r.warnings),
+    });
+  }
+  {
+    // 约束解析器本身：caret / exact / 区间 / 不满足 四种情况
+    const ok = constraintAdmits('^13.3.0', '13.3.0') === true
+      && constraintAdmits('13.3.0', '13.3.0') === true
+      && constraintAdmits('^13.0.0', '13.3.0') === true
+      && constraintAdmits('12.4.0', '13.3.0') === false
+      && constraintAdmits('>=11.0.0 <14.0.0', '13.3.0') === true
+      && constraintAdmits('^2.0.0', '13.3.0') === false;
+    cases.push({
+      id: 'P45',
+      name: '版本约束判定：caret/exact/区间/不满足 四类均正确',
+      pass: ok,
+      got: ['^13.3.0', '13.3.0', '^13.0.0', '12.4.0', '>=11.0.0 <14.0.0', '^2.0.0']
+        .map((c) => `${c}=${constraintAdmits(c, '13.3.0')}`).join(' '),
+    });
   }
 
   // ── P32/P33：--out 相对路径解析不得把结果目录写进工程内嵌套 ──

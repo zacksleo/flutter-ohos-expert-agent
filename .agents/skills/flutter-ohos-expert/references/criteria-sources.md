@@ -2301,3 +2301,126 @@
   窗口标题不算语义可用；S26 断言只有文本清单受语义树缺失影响，坐标清单不受。
 - **结论**：语义树是否暴露取决于 Flutter 版本、应用无障碍语义与窗口状态，不是平台常量。
   V10 必须先测量再选后端：文本 >0 走外部探针，0 条才退回应用内 E2E，不得写死"PC 一律不可读"。
+
+## P-214 `/tmp` 不支持 flock 导致 pub get 永久挂起
+
+- **一手依据**（真机）：HarmonyOS PC 7.0.0.109 / API 26，工程在 `/tmp/cand/...`，
+  `flutter pub get -v` 输出末尾
+  `Waiting to be able to obtain lock of Swift Package Manager directory: .../ios/Flutter/ephemeral/.swift_pm.lock`
+  + `Waiting for another flutter command to release the Swift Package Manager lock...`，
+  进程 CPU 0%、无子进程、持续 13 分钟以上（`/tmp/deer-verbose.log`，timeout 100s 截断处即该行）。
+- **第二处证据**（对照实验，同一命令）：Dart 探针在同一目录返回
+  `LOCK_FAIL ... (OS Error: Permission denied, errno = 13)`；
+  同一探针在 `/storage/Users/currentUser/.codex/` 返回 `LOCK_OK`；
+  `mount` 显示 `/tmp` 为 hmfs（`acl,nosuid,nodev`）。工程复制到
+  `/storage/Users/currentUser/.cache/foh-bench/l2_deer` 后 `flutter pub get` 正常结束。
+- **第三处证据**（源码级契约）：`packages/flutter_tools/lib/src/base/file_system.dart` 的
+  `runLocked()` 捕获 `FileSystemException` 后 `await Future.delayed(50ms)` 并 `continue`，
+  无重试上限；`swift_package_manager.dart` 的
+  `generatePluginsSwiftPackage()` 无条件对其调用。
+- **负向单测**：build 自检 B30 —— `LOCK_OK`/`LOCK_UNSUPPORTED`/`LOCK_FAIL`/未知 四态必须可分，
+  且 `UNSUPPORTED` 不得被判成故障（flutter 会跳过锁）。
+- **结论**：`pub get` 的"无输出挂起"要先用锁探针排除卷不支持 flock，再怀疑网络与依赖求解。
+
+## P-215 适配包同代优先：`_ohos` 差一代时换 `_harmonyos`，而不是降主包
+
+- **一手依据**（真机，l2_deer / 2026-11-26）：工程依赖 `device_info_plus: 13.3.0` +
+  `device_info_plus_ohos: 0.0.8`，`build.json` 的 S1 输出：
+  ```
+  Because device_info_plus 13.3.0 depends on device_info_plus_platform_interface ^8.1.0
+  and every version of device_info_plus_ohos depends on device_info_plus_platform_interface ^7.0.0,
+  device_info_plus 13.3.0 is incompatible with device_info_plus_ohos.
+  So, because flutter_deer depends on both device_info_plus_ohos 0.0.8 and device_info_plus 13.3.0,
+  version solving failed.
+  ```
+  同轮 `flutter pub get` 退出码 0，但 `pubspec.lock` / `.dart_tool/package_config.json` 未变动 ——
+  安装期失败被退出码掩盖（S1 的 P-198 判据拦下）。
+- **第二处证据**（包声明，`pub.dartlang.org/api/packages/<name>`）：
+  `device_info_plus_ohos@0.0.8` → `environment.sdk = >=2.19.6 <3.0.0`，
+  `dependencies = { device_info_plus_platform_interface: ^7.0.0, flutter_lints: ^2.0.0 }`；
+  `device_info_plus_harmonyos@13.3.0` → `environment.sdk = >=3.10.0 <4.0.0`,
+  `flutter >=3.38.1`, `dependencies = { device_info_plus: ^13.3.0, 接口包: ^8.1.0 }`,
+  `platforms.ohos.pluginClass = DeviceInfoPlusPlugin`。
+  主包各代接口要求：`11.5.0 / 12.4.0 → ^7.0.3`、`13.2.0 / 13.3.0 → ^8.1.0`
+  （读 `~/.pub-cache/hosted/pub.dev/device_info_plus-<v>/pubspec.yaml`）。
+- **第三处证据**（解析器实测，同一台机器同一 Flutter 3.50.0+ohos-1.3.2 / Dart 3.14.0）：
+  ```
+  # 方案 A：降主包（P-83 路线）
+  flutter_lints ^6.0.0        → version solving failed（ohos 包把 lints ^2.0.0 放进运行依赖）
+  flutter_lints ^2.0.3 + 主包 12.4.0 → Changed 21 dependencies!（宿主 dev 依赖被迫回退）
+  # 方案 B：换同代适配包
+  device_info_plus 13.3.0 + device_info_plus_harmonyos 13.3.0
+  → Changed 20 dependencies!（接口包 8.1.0，主包版本未动）
+  ```
+- **负向单测**：triage HIT 组 4 条（同代优先 / 无同代候选回落首个 / 主包版本不可解析时不臆断 /
+  选择证据含 rejected 理由）；`patch_ohos` P38–P41（正向换源、12.x 不换、缺主包不换、
+  并存时删旧行且幂等）。
+- **结论**：适配包与主包存在两套发版序列（`_ohos` 独立 0.0.x、`_harmonyos` 跟随主包 major）。
+  检索时必须按 major 对齐优先，找不到同代才退到降主包；"版本号落后"本身不构成判死依据（P-84）。
+
+
+## P-216 适配包整组同轨：vibration 无同代轨时降 legacy-0x
+
+- **一手依据**（真机，l2_deer / 2026-11-26）：device_info 换同代轨后，S1 报
+  ```
+  Because vibration 3.2.1 depends on vibration_platform_interface ^0.1.1
+  and vibration_ohos >=0.0.3 depends on vibration_platform_interface ^0.0.3,
+  version solving failed.
+  ```
+- **第二处证据**（同一台机的三组 `flutter pub get` 对照）：
+  ```
+  # A 同代 device_info_harmonyos 13.3.0 + vibration_harmonyos 0.0.1
+  Because vibration_harmonyos 0.0.1 depends on device_info_plus_harmonyos ^0.0.5
+  and flutter_deer depends on device_info_plus_harmonyos 13.3.0, version solving failed.
+  # B 混轨：device_info_plus 13.3.0 + device_info_plus_harmonyos 0.0.5
+  #        + vibration 3.2.1 + vibration_harmonyos 0.0.1
+  Because device_info_plus 13.3.0 depends on device_info_plus_platform_interface ^8.1.0
+  and every version of device_info_plus_harmonyos 0.0.5 depends on ... <=8.0.0,
+  version solving failed.
+  # C 兼容轨整组：device_info_plus 13.0.0 + device_info_plus_harmonyos 0.0.5
+  #        + vibration 3.2.1 + vibration_harmonyos 0.0.1
+  Changed 23 dependencies!
+  ```
+- **第三处证据**（包声明，pub 元数据）：`vibration_harmonyos@0.0.1` 的 `dependencies` 为
+  `{ device_info_plus_harmonyos: ^0.0.5, vibration_platform_interface: ^0.1.1 }`；
+  `device_info_plus_harmonyos@0.0.5` 要求 `device_info_plus_platform_interface >=7.0.0 <=8.0.0`。
+  主包 `vibration 3.2.1` 要求接口 `^0.1.1`。
+- **负向单测**：`patch_ohos` P38–P45 —— 同代正向、12.x 降兼容轨、缺主包不换、并存清理幂等、
+  整组兼容轨（主包钉 13.0.0 + 两个适配包同时就位）、无 device_info 主包时不得注入、
+  主包 >=14 只告警不改写、约束解析器（caret/exact/区间/不满足）。
+- **结论**：同一工程内所有鸿蒙适配包必须来自同一条发版序列；轨道由"是否有主包缺少同代适配包"
+  决定，而不是逐包独立取最新。
+
+
+## P-217 桌面窗口补丁的依赖存在性判定
+
+- **一手依据**（真机，l2_deer / 2026-11-26）：工程只依赖 `window_manager`；旧算子按 pub-cache
+  目录判定，给 `bitsdojo_window` 写了 fork override，随后 `flutter pub get` 因
+  `win32` 版本冲突失败（工程钉 6.4.0，`bitsdojo_window_windows` 要求 `^5.1.1`）。
+  修后 `.flutter-ohos/desktop-window.json` 为
+  `status=not-present, by=package-config, note=pub-cache 里有同名包，但工程的 package-config 不含它`。
+- **第二处证据**（代码级契约 + 自检）：`.dart_tool/package_config.json` 是 pub 解析后的依赖全集，
+  含每个包的 `name`/`rootUri`；pub-cache 目录只说明"本机装过"，不说明当前工程依赖。
+- **负向单测**：`patch_desktop_window` D8 四层证据正反例 + 无证据返回 `null`；
+  D9 lock 不含 `bitsdojo_window`（本机 pub-cache 有）→ `not-present`，清理 stale override/fork
+  且保留其它 override。
+- **结论**：存在性只按 `package_config > lock > graph > pubspec` 判定；`not-present` 必须顺带
+  清理上次误插的 override，否则"修错了"的痕迹会持续毒化 `pub get`。
+
+## P-218 AGC 自动签名瞬态失败的重试边界
+
+- **一手依据**（真机，l2_deer / 2026-11-26）：S4 失败
+  `Auto-signing failed: FormatException: Missing extension byte (at offset 4)`；
+  同命令重跑 162.6s 成功，产出 `entry-default-signed.hap` 32.2MB
+  （`.flutter-ohos/build.json` S4 evidence，exit=0）。
+- **第二处证据**（网络层探测 + 解析器实测）：对 AGC provision 端点直接请求返回
+  `HTTP/1.1 502 the teamId invalid`、`Content-Length: 0`、`Server: elb`；
+  同一次失败被 `parse_errors` 从证据里的 `--no-tree-shake-icons` 误判为 `icon-treeshake`
+  （`/tmp/deer-parse.json`，`patternId=icon-treeshake`）。
+- **第三处证据**（代码级契约）：自动签名对响应体做 UTF-8 解码；`Auto-signing failed` 文案
+  不区分网络层与配置层。
+- **负向单测**：`build` B31（FormatException 可重试、reason 带异常类型）/ B32
+  （ArkTS 编译错误、`signingConfig` 缺失不重试）；`parse_errors` P18（命令回显不参与分类）/
+  P19（真实 tree-shake 错误仍命中）。
+- **结论**：只对签名网络层瞬态重试一次；编译/打包错误与签名配置缺失重跑无意义。
+  分类前必须剥掉命令回显行。

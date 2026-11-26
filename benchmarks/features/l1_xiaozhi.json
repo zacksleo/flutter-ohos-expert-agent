@@ -1,0 +1,117 @@
+{
+  "schema": "flutter-ohos-expert/feature-manifest@1",
+  "project": "l1_xiaozhi",
+  "description": "l1_xiaozhi（AI-LHHT 语音助手）在 HarmonyOS PC / API 26 上的外部 uitest 功能清单。所有文本逐条取自真机 dumpLayout：消息页为 Header『消息』+ 搜索框 TextInput + 空会话『没有对话 / 点击 + 创建新对话』；发现页为 Header『发现』+『实用工具』+ 四张工具卡；点卡片弹 SnackBar『阅读助手功能开发中...』。发现是底部 tab（非路由），home 标记只认『消息』文本（两个 tab 的底栏都含该标签，goHome 不会误按 Back 退到桌面）。输入用 ASCII 文本，因为 uitest inputText 实测无法注入中文。",
+  "home": {
+    "textExists": ["消息"]
+  },
+  "homeTexts": ["消息", "发现"],
+  "features": [
+    {
+      "id": "F01",
+      "name": "冷启动落到消息页（标题/搜索框/空会话提示/双 tab 同时在场）",
+      "category": "launch",
+      "steps": [
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["消息", "发现", "没有对话", "点击 + 创建新对话"],
+            "typeExists": "TextInput",
+            "nodeCountMin": 20,
+            "textNotExists": ["实用工具"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F02",
+      "name": "底部导航切到发现页（标题 + 实用工具 + 四张工具卡）",
+      "category": "navigation",
+      "steps": [
+        {
+          "action": "click",
+          "locator": { "type": "Button", "textContains": "发现" }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["发现", "实用工具", "阅读助手", "翻译工具", "语音助手", "文档解析"],
+            "textNotExists": ["没有对话"],
+            "nodeCountMin": 25
+          }
+        },
+        {
+          "action": "click",
+          "locator": { "type": "Button", "textContains": "消息" }
+        }
+      ]
+    },
+    {
+      "id": "F03",
+      "name": "点阅读助手卡片弹出功能开发中 SnackBar（交互可点不崩）",
+      "category": "interaction",
+      "steps": [
+        {
+          "action": "click",
+          "locator": { "type": "Button", "textContains": "发现" }
+        },
+        {
+          "action": "click",
+          "locator": { "textContains": "阅读助手" }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["阅读助手功能开发中"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F04",
+      "name": "搜索框输入 ASCII 文本并读回（输入通道可用）",
+      "category": "interaction",
+      "steps": [
+        {
+          "action": "click",
+          "locator": { "type": "Button", "textContains": "消息" }
+        },
+        {
+          "action": "click",
+          "locator": { "type": "TextInput" }
+        },
+        {
+          "action": "inputText",
+          "locator": { "type": "TextInput" },
+          "text": "check001"
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "inputValueContains": "check001",
+            "textExists": ["没有对话"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F05",
+      "name": "冷重启后可重入主界面（输入清空、搜索框与空状态恢复）",
+      "category": "launch",
+      "steps": [
+        {
+          "action": "restart"
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["消息", "没有对话", "点击 + 创建新对话"],
+            "typeExists": "TextInput",
+            "textNotExists": ["check001", "实用工具"]
+          }
+        }
+      ]
+    }
+  ],
+  "probeBackend": "uitest"
+}

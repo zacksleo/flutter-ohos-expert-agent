@@ -647,6 +647,16 @@ async function mainFn() {
             none: blockerStillVisible(cleared, null),
           }));
       }
+      // 30) 外部探针置顶命令：有 bundle 才发，字段顺序固定（负向：空 bundle 不得发命令）
+      {
+        const ok = JSON.stringify(raiseAbilityArgv('com.demo.app'))
+          === JSON.stringify(['shell', 'aa', 'start', '-a', 'EntryAbility', '-b', 'com.demo.app']);
+        const custom = JSON.stringify(raiseAbilityArgv('com.demo.app', 'MainAbility'))
+          === JSON.stringify(['shell', 'aa', 'start', '-a', 'MainAbility', '-b', 'com.demo.app']);
+        push('S30 探针置顶命令按 bundle 生成，空 bundle 返回 null（负向）',
+          ok && custom && raiseAbilityArgv('') === null && raiseAbilityArgv(null) === null,
+          JSON.stringify({ ok, custom, empty: raiseAbilityArgv('') }));
+      }
 
     } finally {
       try { await rm(tmp, { recursive: true, force: true }); } catch { /* 忽略 */ }
@@ -1639,7 +1649,32 @@ export function shouldPressBack(screen, hasHomeMarker) {
   return true;
 }
 
-async function goHome(hdc, projectDir, manifest = null) {
+/**
+ * 把被测应用重新激活到最前（纯函数只造命令，供 S30 单测）。
+ * ★ 实测动机（HarmonyOS PC 7.0.0.109 / API 26）：
+ *   桌面可能随时弹出别的程序并抢走焦点（RustDesk 密码框、ToDesk、WorkBuddy 等），
+ *   被测 Flutter 窗口被压在下面时，uitest dumpLayout 只吐出**被遮挡后的可见条带**
+ *   （ContainerModal 高度从 1286 变成 59），坐标点击也会落到别家窗口上 ——
+ *   功能点会以"点击定位失败/断言缺文本"收场，但根因是量具没在最前面，不是迁移缺陷。
+ *   每个 feature 开始前 `aa start` 一次把被测 Ability 重新置顶（实测不会重置
+ *   底部 tab 状态），点击与读树才落在被测窗口上。
+ */
+export function raiseAbilityArgv(bundle, ability = 'EntryAbility') {
+  if (!bundle) return null;
+  return ['shell', 'aa', 'start', '-a', ability, '-b', bundle];
+}
+
+/** 设备侧：把被测应用置顶并留出窗口动画时间。返回是否发出命令。 */
+async function raiseApp(hdc, projectDir, bundle) {
+  const argv = raiseAbilityArgv(bundle);
+  if (!argv) return false;
+  const r = await run(hdc, argv, { cwd: projectDir, timeoutMs: 30_000 });
+  await sleep(1200);
+  return r.ok;
+}
+
+async function goHome(hdc, projectDir, manifest = null, bundle = null) {
+  await raiseApp(hdc, projectDir, bundle);
   const home = manifest?.home ?? null;
   const hasHomeMarker = Boolean(home?.textExists?.length || home?.typeExists);
   for (let i = 0; i < 4; i += 1) {
@@ -1682,6 +1717,8 @@ export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
     return rows;
   };
 
+  // ★ 探针入口先置顶一次：V9 的 aa start 之后到探针开始之间可能被别的窗口抢焦点。
+  await raiseApp(hdc, projectDir, bundle);
   const preTree = await captureLayout(hdc, projectDir);
   if (!preTree) return skipAll('控件树抓取失败（dumpLayout 无返回）—— 无法执行外部探针，不计入分母');
   const preScope = scopeTreeToBundle(preTree, bundle);
@@ -1737,7 +1774,7 @@ export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
 
     // 每个功能点先回到主界面，保证独立可重入（F15 等显式声明 reset=false 的除外）
     if (feature.reset !== false) {
-      const homed = await goHome(hdc, projectDir, manifest);
+      const homed = await goHome(hdc, projectDir, manifest, bundle);
       stepLog.push(`goHome=${homed}`);
       if (!homed) {
         results.push({

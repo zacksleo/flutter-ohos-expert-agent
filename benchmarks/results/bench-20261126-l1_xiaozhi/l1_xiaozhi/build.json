@@ -1,0 +1,229 @@
+{
+  "schema": "flutter-ohos-expert/build@1",
+  "generatedAt": "2026-11-26T09:08:15.064Z",
+  "platform": {
+    "platform": "openharmony",
+    "arch": "arm64",
+    "isMac": false,
+    "isWin": false,
+    "isLinux": false,
+    "isOhosHost": true,
+    "nativeDeviceHost": true,
+    "emulatorSupported": false,
+    "emulatorNote": null
+  },
+  "project": "/storage/Users/currentUser/.cache/foh-bench/l1_xiaozhi",
+  "mode": "release",
+  "targetPlatform": null,
+  "dryRun": false,
+  "tools": {
+    "flutter": {
+      "command": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter",
+      "resolved": true,
+      "source": "PATH"
+    },
+    "ohpm": {
+      "command": "/storage/Users/currentUser/command-line-tools/ohpm/bin/ohpm",
+      "resolved": true
+    }
+  },
+  "buildSdkHome": {
+    "path": "/storage/Users/currentUser/command-line-tools/sdk",
+    "source": "env:DEVECO_SDK_HOME"
+  },
+  "flutterVersion": "Flutter 3.50.0+ohos-1.3.2 • channel [user-branch] • git@atomgit.com:oh-flutter/flutter_flutter.git\nFramework • revision efa62dbe3b (7 days ago) • 2026-11-19 08:01:58 +0800\nEngine • hash bf601093ad255aaf5c6d0fc5c4f9acfa60943b2a (revision 371f77202a) (16 days ago) • 2026-11-09 15:57:36.000Z\nTools • Dart 3.14.0 • DevTools 2.61.0",
+  "sdk": {
+    "root": "/storage/Users/currentUser/command-line-tools/sdk",
+    "hitLayer": "PATH 反推（hvigorw 上溯）"
+  },
+  "fileLockProbe": {
+    "ok": true,
+    "detail": "目录支持 flock",
+    "probedDir": "/storage/Users/currentUser/.cache/foh-bench/l1_xiaozhi/.flutter-ohos",
+    "dart": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/dart-sdk/bin/dart"
+  },
+  "summary": {
+    "total": 8,
+    "pass": 8,
+    "warn": 0,
+    "fail": 0,
+    "skip": 0,
+    "criticalFailed": [],
+    "criticalSkipped": [],
+    "substitutedSkips": [],
+    "gateOpen": true
+  },
+  "checks": [
+    {
+      "id": "S1",
+      "cls": "build",
+      "title": "flutter pub get",
+      "status": "pass",
+      "critical": true,
+      "detail": "exit=0，耗时 5.7s",
+      "evidence": "$ /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter pub get\nexit=0\nstdout: Resolving dependencies...\nDownloading packages...\n  audio_streamer 4.2.2 (5.0.0 available)\n  bluez 0.8.3 (0.9.0 available)\n  cli_util 0.4.2 (0.6.1 available)\n  cross_file 0.3.5+5 (0.4.0 available)\n  cupertino_icons 1.0.9 (2.0.0 available)\n  dbus 0.7.15 (0.8.1 available)\n  device_info_plus 10.1.2 (13.3.0 available)\n  device_info_plus_platform_interface 7.0.3 (8.1.0 available)\n  equatable 2.1.0 (3.0.0 available)\n  fl_chart 0.66.2 (1.3.1 available)\n  flutter_blue_plus 1.36.8 (2.3.15 available)\n  flutter_blue_plus_android 7.0.4 (9.0.5 available)\n  flutter_blue_plus_darwin 7.0.3 (9.0.5 available)\n  flutter_blue_plus_linux 7.0.3 (9.0.5 available)\n  flutter_blue_plus_platform_interface 7.0.0 (9.0.4 available)\n  flutter_blue_plus_web 7.0.2 (9.0.4 available)\n  flutter_displaymode 0.6.0 (0.7.0 available)\n  flutter_lints 5.0.0 (6.0.0 available)\n  flutter_slidable 4.0.3 (5.2.0 available)\n  flutter_sound_platform_interface 9.30.0 (10.3.8 available)\n  flutter_sound_web 9.30.0 (10.3.8 available)\n  intl 0.19.0 (0.20.3 available)\n  js 0.6.7 (0.7.2 available)\n! just_audio_harmonyos 0.0.1 from path .flutter-ohos/forks/just_audio_harmonyos (overridden in ./pubspec_overrides.yaml)\n  lints 5.1.1 (6.1.0 available)\n  material_color_utilities 0.13.0 (0.13.1 available)\n  permission_handler 11.4.0 (13.0.2 available)\n  permission_handler_android 12.1.0 (14.1.1 available)\n  record 5.2.1 (7.2.0 available)\n  record_android 1.5.2 (2.3.0 available)\n  record_darwin 1.2.2 (2.0.0 available)\n  record_linux 0.7.2 (2.2.0 available)\n! record_platform_interface 1.2.0 (overridden in ./pubspec_overrides.yaml) (2.2.0 available)\n  record_web 1.3.0 (2.2.0 available)\n  record_windows 1.0.7 (2.4.0 available)\n! system_info2 4.2.0 from path .flutter-ohos/forks/system_info2 (overridden in ./pubspec_overrides.yaml)\n  test_api 0.7.14 (0.7.15 available)\n  uuid 3.0.7 (4.6.0 available)\nstderr: Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n--- 完整输出尾部 ---\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n",
+      "autofix": null,
+      "durationMs": 5678,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S2",
+      "cls": "build",
+      "title": "har 归集确认（flutter.har / flutter_embedding.har 可解析）",
+      "status": "pass",
+      "critical": true,
+      "detail": "1 个 har：flutter.har(188 项)",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": 200,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S2b",
+      "cls": "build",
+      "title": "依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）",
+      "status": "pass",
+      "critical": true,
+      "detail": "预检通过：⚠ audio_session_harmonyos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ audio_streamer_ohos 的 oh-package 声明 file:../har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ flutter_sound_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ image_picker_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ just_audio_harmonyos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ path_provider_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ permission_handler_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ record_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ shared_preferences_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；根 har 已就位但 ohpm 尚未本地装入（首次构建的正常时序）：9 个插件的 har 依赖待 S3 ohpm install 证实；检查了 9 个插件 har 依赖：audio_session_harmonyos(缺失)、audio_streamer_ohos(缺失)、flutter_sound_ohos(缺失)、image_picker_harmonyos(缺失)、just_audio_harmonyos(缺失)、path_provider_harmonyos(缺失)、permission_handler_harmonyos(缺失)、record_ohos(缺失)、shared_preferences_harmonyos(缺失)；⚠ 1 个插件的 ArkTS import @ohos/flutter_ohos 但 oh-package.json5 未声明依赖（flutter_displaymode）：本次靠工程级 oh_modules 透传编译通过，换工程结构/独立发布会找不到模块（P-27）；声明上限 4.0 ≥ 实际 Dart 3.14",
+      "evidence": "⚠ audio_session_harmonyos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）\n⚠ audio_streamer_ohos 的 oh-package 声明 file:../har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）\n⚠ flutter_sound_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）\n⚠ image_picker_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）\n⚠ just_audio_harmonyos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）\n⚠ path_provider_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）\n⚠ permission_handler_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）\n⚠ record_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）\n⚠ shared_preferences_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）\n根 har 已就位但 ohpm 尚未本地装入（首次构建的正常时序）：9 个插件的 har 依赖待 S3 ohpm install 证实\n检查了 9 个插件 har 依赖：audio_session_harmonyos(缺失)、audio_streamer_ohos(缺失)、flutter_sound_ohos(缺失)、image_picker_harmonyos(缺失)、just_audio_harmonyos(缺失)、path_provider_harmonyos(缺失)、permission_handler_harmonyos(缺失)、record_ohos(缺失)、shared_preferences_harmonyos(缺失)\n⚠ 1 个插件的 ArkTS import @ohos/flutter_ohos 但 oh-package.json5 未声明依赖（flutter_displaymode）：本次靠工程级 oh_modules 透传编译通过，换工程结构/独立发布会找不到模块（P-27）\n声明上限 4.0 ≥ 实际 Dart 3.14",
+      "autofix": null,
+      "durationMs": 268,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S3",
+      "cls": "build",
+      "title": "ohpm install",
+      "status": "pass",
+      "critical": false,
+      "detail": "exit=0，耗时 2.7s",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/ohpm/bin/ohpm install --all\nexit=0\nstdout: \u001b[32minstall completed in 0s 244ms\u001b[39m\n--- 完整输出尾部 ---\n\u001b[32minstall completed in 0s 244ms\u001b[39m\n",
+      "autofix": null,
+      "durationMs": 2727,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S4",
+      "cls": "build",
+      "title": "flutter build hap（含 --no-tree-shake-icons）",
+      "status": "pass",
+      "critical": true,
+      "detail": "exit=0，耗时 100.4s",
+      "evidence": "$ /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter build hap --release --no-tree-shake-icons\nexit=0\nstdout: start hap build...\nRunning Hvigor task assembleHap...                                 95.7s\n✓ Built build/ohos/hap/entry-default-signed.hap (39.0MB).\nstderr: Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n--- 完整输出尾部 ---\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n",
+      "autofix": null,
+      "durationMs": 100415,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S5",
+      "cls": "build",
+      "title": "hap 产物存在性",
+      "status": "pass",
+      "critical": true,
+      "detail": "1 个产物（1 个已签）：build/ohos/hap/entry-default-signed.hap(38078KB,已签)",
+      "evidence": "/storage/Users/currentUser/.cache/foh-bench/l1_xiaozhi/build/ohos/hap/entry-default-signed.hap",
+      "autofix": null,
+      "durationMs": 36,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S6",
+      "cls": "build",
+      "title": "产物可解析（未签名的 hap 也是合法 zip）",
+      "status": "pass",
+      "critical": false,
+      "detail": "可解析，32 个条目",
+      "evidence": "$ unzip -l /storage/Users/currentUser/.cache/foh-bench/l1_xiaozhi/build/ohos/hap/entry-default-signed.hap\nexit=0\nstdout: Archive:  /storage/Users/currentUser/.cache/foh-bench/l1_xiaozhi/build/ohos/hap/entry-default-signed.hap\n  Length      Date    Time    Name\n---------  ---------- -----   ----\n  1200972  01-00-1980 00:00   ets/modules.abc\n  6357976  01-00-1980 00:00   libs/arm64-v8a/libapp.so\n 18422296  01-00-1980 00:00   libs/arm64-v8a/libflutter.so\n     1416  01-00-1980 00:00   module.json\n      568  01-00-1980 00:00   pack.info",
+      "autofix": null,
+      "durationMs": 28,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S7",
+      "cls": "build",
+      "title": "构建产物清单落盘（供 parse_errors / verify_device 复用）",
+      "status": "pass",
+      "critical": false,
+      "detail": "产物清单写入 .flutter-ohos/build-artifacts.json",
+      "evidence": "/storage/Users/currentUser/.cache/foh-bench/l1_xiaozhi/.flutter-ohos/build-artifacts.json",
+      "autofix": null,
+      "durationMs": 6,
+      "substitutes": [],
+      "nextActions": []
+    }
+  ],
+  "steps": [
+    {
+      "id": "S1",
+      "name": "flutter pub get",
+      "status": "pass",
+      "detail": "exit=0，耗时 5.7s"
+    },
+    {
+      "id": "S2",
+      "name": "har 归集确认（flutter.har / flutter_embedding.har 可解析）",
+      "status": "pass",
+      "detail": "1 个 har：flutter.har(188 项)"
+    },
+    {
+      "id": "S2b",
+      "name": "依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）",
+      "status": "pass",
+      "detail": "预检通过：⚠ audio_session_harmonyos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ audio_streamer_ohos 的 oh-package 声明 file:../har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ flutter_sound_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ image_picker_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ just_audio_harmonyos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ path_provider_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ permission_handler_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ record_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ shared_preferences_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；根 har 已就位但 ohpm 尚未本地装入（首次构建的正常时序）：9 个插件的 har 依赖待 S3 ohpm install 证实；检查了 9 个插件 har 依赖：audio_session_harmonyos(缺失)、audio_streamer_ohos(缺失)、flutter_sound_ohos(缺失)、image_picker_harmonyos(缺失)、just_audio_harmonyos(缺失)、path_provider_harmonyos(缺失)、permission_handler_harmonyos(缺失)、record_ohos(缺失)、shared_preferences_harmonyos(缺失)；⚠ 1 个插件的 ArkTS import @ohos/flutter_ohos 但 oh-package.json5 未声明依赖（flutter_displaymode）：本次靠工程级 oh_modules 透传编译通过，换工程结构/独立发布会找不到模块（P-27）；声明上限 4.0 ≥ 实际 Dart 3.14"
+    },
+    {
+      "id": "S3",
+      "name": "ohpm install",
+      "status": "pass",
+      "detail": "exit=0，耗时 2.7s"
+    },
+    {
+      "id": "S4",
+      "name": "flutter build hap（含 --no-tree-shake-icons）",
+      "status": "pass",
+      "detail": "exit=0，耗时 100.4s"
+    },
+    {
+      "id": "S5",
+      "name": "hap 产物存在性",
+      "status": "pass",
+      "detail": "1 个产物（1 个已签）：build/ohos/hap/entry-default-signed.hap(38078KB,已签)"
+    },
+    {
+      "id": "S6",
+      "name": "产物可解析（未签名的 hap 也是合法 zip）",
+      "status": "pass",
+      "detail": "可解析，32 个条目"
+    },
+    {
+      "id": "S7",
+      "name": "构建产物清单落盘（供 parse_errors / verify_device 复用）",
+      "status": "pass",
+      "detail": "产物清单写入 .flutter-ohos/build-artifacts.json"
+    }
+  ],
+  "hapArtifacts": [
+    {
+      "path": "/storage/Users/currentUser/.cache/foh-bench/l1_xiaozhi/build/ohos/hap/entry-default-signed.hap",
+      "rel": "build/ohos/hap/entry-default-signed.hap",
+      "bytes": 38991982,
+      "signed": true
+    }
+  ],
+  "gate": {
+    "id": "Gate4(build)",
+    "name": "构建",
+    "open": true,
+    "reason": "关键步骤全部通过且产物已签名",
+    "nextAction": "node scripts/verify_device.mjs --project /storage/Users/currentUser/.cache/foh-bench/l1_xiaozhi",
+    "signedArtifacts": 1,
+    "unsignedArtifacts": 0
+  }
+}

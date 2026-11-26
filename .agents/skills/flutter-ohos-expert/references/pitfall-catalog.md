@@ -5148,3 +5148,144 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
 - **可自动化**：是 —— `build` B31/B32（瞬态可重试、编译错误/签名缺配置不重试），
   `parse_errors` P18（命令回显带 `--no-tree-shake-icons` 的签名失败不得判成 icon-treeshake）、
   P19（收紧后真实 tree-shake 错误仍命中）。
+
+### P-219 【真机】适配包的传递依赖与宿主直接依赖区间不相交 → 放宽宿主区间求交集，不许用 override 硬撑
+
+- **现象**：`l1_xiaozhi` 在 S1 求解阶段就停住，首错是
+  `Because ai_assistant depends on uuid ^4.5.1, version solving failed.`
+  工程里还有 `record_ohos: 1.0.0`；把 `uuid` 放到 `dependency_overrides` 也不对 ——
+  宿主的 `^4.5.1` 仍然写着，语义上自相矛盾。
+- **复现条件**：宿主直接依赖 `uuid: ^4.5.1`，同时依赖 `record_ohos 1.0.0`；
+  `record_ohos` 的 pubspec 写 `uuid: ^3.0.7`（主包 `record` 自己只要 `uuid >=3.0.7`，上界开放）。
+  两条约束无交集，`pub get` 直接失败，连编译都到不了。
+- **根因**：适配包按自己的测试环境把传递依赖钉在旧小代（3.x），宿主跟着新线（4.x）。
+  求解器不区分"这条约束来自适配包还是上游"，所以首错看上去像"宿主依赖有问题"。
+- **判别**：求解失败点名**同一个包**的两条约束时，逐个翻工程里 `*_ohos` / `*_harmonyos`
+  的 pubspec，看是不是适配包收紧的；再算两条区间**交集**——非空才动手，空则交 T2。
+  本例交集 `>=3.0.7 <4.0.0 ∩ ^4.5.1` 为空，但放宽宿主侧到 `>=3.0.7 <5.0.0` 后求解器落到
+  3.0.7，且宿主真实调用面只有 `const Uuid().v4()`（3.x/4.x 都有）。
+- **修法**：`ADAPTER_TRANSITIVE_CONFLICTS` 表 + `applyAdapterTransitiveConflictFixes()`：
+  命中后把宿主约束改成带引号的 `">=3.0.7 <5.0.0"`（下界取适配包下界、上界取宿主原 major+1），
+  并把 `hostUsage`（实际用到哪些 API）与本次替换写进 `allowedReplacements` 供验收复核。
+  编译阶段是兜底：宿主真用了 4.x 独有 API 就会编译失败，此时回滚该主包、交 T2，不许靠 override 撑。
+- **可自动化**：是 —— `patch_ohos` P46（正向放宽 + 二次幂等 + 替换登记）、P47（适配包不在工程里时
+  一个字节不动）、P48（已兼容区间不改写、未登记适配包版本只告警）。
+
+### P-220 【自检/审计】YAML 里 `>=` 开头的版本约束不加引号，`flutter pub get` 直接 YAMLException
+
+- **现象**：把宿主 `uuid` 放宽成 `  uuid: >=3.0.7 <5.0.0` 后，`flutter pub get` 不是版本求解失败，
+  而是 `YAMLException`：`Error on line 52, column 9` —— 报错点还停在 pubspec 里，
+  看上去跟"版本不兼容"毫无关系。
+- **复现条件**：任何写入 pubspec 的约束以 `>`（或 `*`、`&`、`!`、`%`、`@`、反引号）开头且不加引号。
+  YAML 把这些字符当块标量/别名/标签指示符。
+- **根因**：算子生成的是 Dart 约束语法，不是 YAML 标量；两者对首字符的规则不重合。
+  手写 `^1.2.3`、`2.2.0` 都没事，只有放宽成区间时才踩到，所以这条只在"自动改约束"的路径上出现。
+- **判别**：写入值首字符落在 YAML 指示符集合内 → 必须整体加双引号；`^`、精确版本、`any` 保持原样
+  （加了引号虽然也能解析，但会让 pubspec 与社区写法不一致，且 `any` 加引号后语义仍是 `any`，
+  没必要制造 diff 噪音）。
+- **修法**：`quoteYamlConstraint()` 统一处理；所有生成约束的路径（传递依赖放宽、钉版）都过它。
+- **可自动化**：是 —— `patch_ohos` P49（`>=` / `>` / `*` 加引号，`^` / 精确版本 / `any` / 空串不加）。
+
+### P-221 【真机】legacy-sdk 的 `_ohos` 适配包 `environment.sdk <3.0.0`：Dart 3 工程里必然解析失败
+
+- **现象**：注入 `device_info_plus_ohos 0.0.8` / `permission_handler_ohos 0.0.8` /
+  `flutter_blue_plus_ohos 1.0.2` 后，`pub get` 首错变成
+  `requires SDK version >=2.19.6 <3.0.0` —— 工程本身没问题，是适配包把 Dart 语言版本锁死了。
+- **复现条件**：Dart 3.x（本轮 3.14.0）工程 + 任何 2022 年前后发布的 `_ohos@0.0.x` 适配包。
+- **根因**：这批包在 Dart 2 时代发布，`environment.sdk` 上界写死 `<3.0.0`。
+  它跟"能力面缺失"是两件事：不是接口对不上，是包管理器在解析阶段就排除。
+- **判别**：读适配包 pubspec 的 `environment.sdk`，上界 `<3.0.0` 且主包确实在工程里 → 这一行必须删；
+  主包不在工程里时只告警不动（孤儿适配包不替使用者做决定）。
+- **修法**：`ADAPTER_SELECTION.legacySdk` 表；删行同时找同代 `_harmonyos` 顶上
+  （`permission_handler` → `permission_handler_harmonyos 13.0.2`），找不到就告警说明
+  "OHOS 上该主包无实现，需同代适配包或 T2/T3 降级"。删除行进 `allowedReplacements`，不算人工修改。
+- **可自动化**：是 —— `patch_ohos` P44（主包 >=14 只告警但 legacy 适配包必须删）、
+  P50（同代换源 + 幂等）、P51（permission_handler 换 `_harmonyos`）、P53（无主包不注入）。
+
+### P-222 【真机】适配包要求主包前移时，主包必须整组前移（audio_session 0.1→0.2.4、just_audio 0.9→0.10.6）
+
+- **现象**：`just_audio_harmonyos 0.0.1` + 宿主 `just_audio: ^0.9.36` / `audio_session: ^0.1.18`
+  求解失败：适配包要 `audio_session ^0.2.2`，而 `just_audio 0.9.36` 硬依赖 `audio_session ^0.1.14`，
+  两条线不相交。只升 `audio_session` 会被旧 `just_audio` 拽回去，只升 `just_audio` 又不够。
+- **复现条件**：宿主停在适配包发布前的旧主包线，且适配包把主包依赖钉在更新一条线上。
+  本例两个主包互相咬（`just_audio` ↔ `audio_session`），必须成组处理。
+- **根因**：适配包按"适配时主包是什么版本"实现，pubspec 里写的依赖下界高于宿主当前主包允许的上界。
+  单独降适配包不可行（没有更早的版本发过），单独改 `audio_session` 也不可行（旧 `just_audio` 不认）。
+- **判别**：适配包 pubspec 的依赖下界 > 宿主主包约束允许的上界 → 前移主包，而不是降适配包；
+  前移目标取该线上最新的兼容版本（`audio_session ^0.2.4` 落在 `>=0.1.24 <0.3.0` 区间内，
+  `^0.10.6` 允许 `audio_session >=0.1.24 <0.3.0`）。
+- **修法**：`ADAPTER_SELECTION.mainUpgrades` 表 → `audio_session ^0.2.4`、`just_audio ^0.10.6`，
+  同时记录 `usage`（`AudioSession.instance / configure(...)`、`ja.AudioPlayer` 类型声明），
+  升级后由编译期验证调用面没有破坏；替换写进 `allowedReplacements`，幂等。
+- **可自动化**：是 —— `patch_ohos` P52（整组前移 + 幂等 + 替换登记）、P53（已在目标线不再改写）。
+
+### P-223 【真机】record 六包版本区间交集非空但 1.6.0 编译失败：断裂在编译期，只能钉 `record_platform_interface 1.2.0`
+
+- **现象**：`record 1.6.0` 在 `pub get` 阶段一切正常（六包约束交集 `>=1.5.0 <2.0.0` 非空），
+  到 `flutter build hap` 的 Dart 编译阶段才炸，且炸在**非鸿蒙**的平台实现上：
+  ```
+  /storage/Users/currentUser/.pub-cache/hosted/pub.dev/record_linux-0.7.2/lib/record_linux.dart:12:7: Error:
+  The non-abstract class 'RecordLinux' is missing implementations for these members:
+   - RecordMethodChannelPlatformInterface.startStream
+  record_linux.dart:36:16: Error: The method 'RecordLinux.hasPermission' has fewer named arguments than
+  those of overridden method 'RecordMethodChannelPlatformInterface.hasPermission'.
+  ```
+- **复现条件**：`record 1.6.0` + `record_ohos 1.0.0`（`l1_xiaozhi`，HarmonyOS PC 7.0.0.109 / API 26）。
+  `record_platform_interface` 1.6.0 改了接口，而 `record_linux 0.7.2` 等实现包没跟上；
+  pub 只按版本区间求解，不检查"某个平台的实现类是否实现了全部接口成员"。
+- **根因**：接口包与实现包的发版节奏不同步。区间非空 ⇒ 能解析；能解析 ≠ 能编译。
+  把这类失败当成"鸿蒙适配问题"会一路修错方向（实际最先报错的是 `record_linux`）。
+- **判别**：编译错误句式是 `missing implementations for these members` /
+  `has fewer named arguments than those of overridden method`，且报错文件在 `<pkg>_linux` /
+  `<pkg>_windows` 这类平台实现包里 → 回到 `package_config` 看 `record_platform_interface` 实际解析到
+  哪个版本，把它钉回与主包同代的那条线。
+- **修法**：新增 `patch_adapter_pin.mjs`（登记表只收实测过的适配包版本）：
+  ① 从 `package_config` + 各包 pubspec **实时复算交集**，把"交集非空"作为证据写进输出
+  （record 六包交集 `>=1.5.0 <2.0.0` 非空，正好证明"pub get 能过、断裂在编译期"）；
+  ② 只写 `pubspec_overrides.yaml` 的标量钉版，`pubspec.yaml` 自带的 overrides 用
+  `mergeUpstreamOverrides` 保留；③ 写 provenance；④ 未登记的适配包版本 → `refused`，
+  同名键已是 `path`/`git` 块 → `kept-block`（不毁别人的覆盖）。
+  钉到 `record_platform_interface: 1.2.0` 后 S1–S7 全过、真机 install/start PASS。
+- **可自动化**：是 —— `patch_enum_dep` P-223 六条（建段 / 幂等 / 换版本原地替换 / 与既有 path 覆盖共存 /
+  `kept-block` / 嵌套同名段不算顶层），`patch_adapter_pin` 19 条（交集复算、dry-run、apply、幂等、
+  上游 overrides 保留、未登记拒绝、`kept-block`）。
+
+### P-224 【真机】API 26 给 `MediaSource` 加了成员，`just_audio_harmonyos 0.0.1` 没实现 → ArkTS 编译中断
+
+- **现象**：`flutter build hap` 在 ArkTS 编译阶段报 `MediaSource` 缺少接口成员
+  （`enableOfflineCache` / `getID`），插件源码里
+  `class MediaSource implements media.MediaSource` 只实现了 API 23 之前的成员。
+- **复现条件**：HarmonyOS 7.0.0.109 / API 26 SDK + `just_audio_harmonyos 0.0.1`
+  （`l1_xiaozhi`，2026-11-26）。
+- **根因**：`@ohos.*.d.ts` 的 `interface` 随 API 版本追加成员（`enableOfflineCache` @since 23、
+  `getID` @since 26.0.0），而已经发布的适配包是冻结产物，不可能自动跟上；
+  ArkTS 的 `implements` 在**编译期**就检查成员齐全，所以是编译失败而不是运行时异常。
+- **判别**：以 SDK 自己的声明为准做差集 —— 读
+  `<sdk>/default/openharmony/ets/api/@ohos.multimedia.media.d.ts` 里 `interface MediaSource { ... }`
+  （`enableOfflineCache` 在 4598 行、`getID` 在 4608 行），与插件源码已有成员比对；
+  SDK 声明了缺口但登记表没有对应实现体时只报 `unhandled`，**绝不生成空壳实现**。
+- **修法**：新增 `patch_arkts_api.mjs`：fork 到 `.flutter-ohos/forks/<pkg>`（复制时排除
+  `oh_modules` / `node_modules` / `build` / `.hvigor` / `.cxx`），按 `anchor`（`setUri`）插入成员，
+  写 `.arkts-api.json` marker + `pubspec_overrides.yaml` + provenance，幂等；
+  只处理登记过的适配包版本（未登记 → 拒绝，不猜签名）。补齐后 S1–S7 全过。
+- **可自动化**：是 —— `patch_arkts_api` 17 条（d.ts 接口块抽取含嵌套大括号、成员差集、
+  登记表回退、未登记版本拒绝、幂等、fork 排除大目录、overrides 与 provenance 落点、dry-run 不落盘）。
+
+### P-225 【真机】桌面弹出别的程序抢焦点：`dumpLayout` 只返回被遮挡的条带，功能点集体伪失败
+
+- **现象**：同一份 features 清单，上一轮全 PASS；换一次运行 `uitest dumpLayout` 抓到的
+  `ContainerModal` 高度从 1286 变成 **59**，`locateNode` 全部 miss，
+  断言"找不到文本"，看上去像迁移把界面改坏了。
+- **复现条件**：HarmonyOS PC 7.0.0.109，运行期间桌面弹出 RustDesk 密码框 / ToDesk / WorkBuddy
+  等窗口并抢走焦点；被测 Flutter 窗口仍在运行、状态未变。
+- **根因**：`uitest dumpLayout` 只吐**当前可见**的窗口树。被测窗口被压在下面时，
+  读到的只是露出的一条边；`click` 的坐标也会落到别家窗口上。
+  这是量具问题，不是被测应用的功能缺陷 —— 但表现为功能点失败，极易被误判。
+- **判别**：dumpLayout 根节点包围盒高度骤降（1286 → 59）、或坐标落在屏幕可见区域外 →
+  先置顶再抓，不要直接判 FAIL；同一个 feature 连续 miss 且上一次运行是 PASS 时优先怀疑焦点。
+- **修法**：`verify_device` 新增 `raiseAbilityArgv()` / `raiseApp()`：
+  每个 feature 的 `goHome` 之前、以及 `runExternalProbe` 入口，先发
+  `aa start -a EntryAbility -b <bundle>` 再 `sleep 1200ms`。
+  实测置顶不会重置底部 tab 选择状态，所以可以每个 feature 都做一次。
+- **可自动化**：是 —— `verify_device` S30（按 bundle 生成置顶 argv、支持自定义 ability、
+  空 bundle 返回 `null` 不发命令）。

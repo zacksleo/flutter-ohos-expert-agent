@@ -144,6 +144,33 @@ const STAGES = [
     gateOf: (j) => (j && typeof j.ok === 'boolean' ? { id: 'enum-dep', open: j.ok } : null),
   },
   {
+    id: 'arkts-api',
+    label: '阶段 4 修复算子 ArkTS 接口缺口',
+    script: 'patch_arkts_api.mjs',
+    timeoutMs: 120_000,
+    // ★ 必须在 build 之前：插件 ArkTS 实现落后于 @ohos 接口声明时，编译在 ArkTS 阶段就断，
+    //   Dart 侧怎么改都没用。实测 just_audio_harmonyos 0.0.1 缺 API 26 MediaSource.getID，
+    //   补齐 enableOfflineCache/getID 后 S1–S7 全过。缺口集合以 SDK 的 d.ts 声明为准。
+    //   fork 到 .flutter-ohos/forks + pubspec_overrides.yaml path 覆盖，不改 pub cache。
+    artifacts: [],
+    argv: (ctx) => ['--project', ctx.projectDir, '--apply',
+      ...(ctx.sdkHome ? ['--sdk-home', ctx.sdkHome] : [])],
+    gateOf: (j) => (j && typeof j.ok === 'boolean' ? { id: 'arkts-api', open: j.ok } : null),
+  },
+  {
+    id: 'adapter-pin',
+    label: '阶段 4 修复算子 平台接口钉版',
+    script: 'patch_adapter_pin.mjs',
+    timeoutMs: 120_000,
+    // ★ 和 enum-dep 同类，但补的是单行 dependency_overrides 版本钉版：适配包的 caret 下界
+    //   不承诺 minor 升级兼容（record_platform_interface 1.6.0 vs 1.2.0 系接口）。
+    //   实测不钉版时 pub get 能过、编译必败；钉 1.2.0 后 S1–S7 全过。
+    //   必须晚于 patch（依赖已注入）且早于 build。
+    artifacts: [],
+    argv: (ctx) => ['--project', ctx.projectDir, '--apply'],
+    gateOf: (j) => (j && typeof j.ok === 'boolean' ? { id: 'adapter-pin', open: j.ok } : null),
+  },
+  {
     id: 'platform-gate',
     label: '阶段 4 修复算子 平台门禁补丁',
     script: 'patch_platform_gate.mjs',
@@ -542,6 +569,7 @@ async function mainFn() {
     hap: hapArg ?? (await guessHap(projectDir)),
     device,
     triagePath: path.join(ohosStateDir, 'triage.json'),
+    sdkHome: sdkResolved?.resolved ?? null,
     artifactPath: (name) => path.join(ohosStateDir, name),
   };
 
@@ -777,7 +805,7 @@ export function decideExitCode({ evalRan, accept, failed }) {
  *   各自的 rc 仍然是 0（资产装到了、构建也成功了，只是构建用的是旧插件实现），
  *   流水线账本会显示全绿而产物里没有适配 —— 只能靠结构断言拦住。
  */
-export const REQUIRED_STAGE_ORDER = ['patch', 'adapters', 'build'];
+export const REQUIRED_STAGE_ORDER = ['patch', 'adapters', 'arkts-api', 'adapter-pin', 'build'];
 export const REQUIRED_E2E_ORDER = ['verify', 'e2e', 'eval'];
 
 function requiredOrderOk(ids, required) {
@@ -1031,10 +1059,15 @@ export async function runPipelineSelfTest() {
     const ids = STAGES.map((s) => s.id);
     const swapped = ids.filter((id) => id !== 'adapters');
     swapped.splice(swapped.indexOf('build') + 1, 0, 'adapters');
-    push('P10', '阶段顺序 patch→adapters→build 成立（负向：adapters 放到 build 之后即红）',
+    const pinLate = ids.filter((id) => id !== 'adapter-pin');
+    pinLate.splice(pinLate.indexOf('build') + 1, 0, 'adapter-pin');
+    const arktsLate = ids.filter((id) => id !== 'arkts-api');
+    arktsLate.splice(arktsLate.indexOf('build') + 1, 0, 'arkts-api');
+    push('P10', '阶段顺序 patch→adapters→arkts-api→adapter-pin→build 成立（负向：任一修复算子放到 build 之后即红）',
       pipelineOrderOk(ids) === true && pipelineOrderOk(swapped) === false
+      && pipelineOrderOk(pinLate) === false && pipelineOrderOk(arktsLate) === false
       && pipelineOrderOk(['patch', 'build']) === false,
-      `real=${pipelineOrderOk(ids)} swapped=${pipelineOrderOk(swapped)}`);
+      `real=${pipelineOrderOk(ids)} adaptersLate=${pipelineOrderOk(swapped)} pinLate=${pipelineOrderOk(pinLate)} arktsLate=${pipelineOrderOk(arktsLate)}`);
   }
 
   // P11 ★ e2e 必须夹在 verify 与 eval 之间（负向：e2e 挪到 eval 之后必须红）

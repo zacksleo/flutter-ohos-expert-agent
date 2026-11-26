@@ -693,6 +693,24 @@ export function applyKnownPubspecFixes(pubspecText) {
     allowedAdds.push('', 'dependency_overrides:', '  win32: ^5.15.0');
   }
 
+  // 规则 3.5（P-221 / P-222）：适配包选择 —— 删 legacy-sdk、同代换源、主包前移。
+  const sel = applyAdapterSelection(text);
+  text = sel.text;
+  applied.push(...sel.applied);
+  matched.push(...sel.matched);
+  allowedAdds.push(...sel.allowedAdds);
+  allowedReplacements.push(...sel.allowedReplacements);
+  warnings.push(...sel.warnings);
+
+  // 规则 4（P-219）：适配包的传递依赖与宿主直接依赖区间不相交 —— 放宽宿主侧区间到交集。
+  // 必须在轨道逻辑之后执行：适配包行可能正是本次 ensureAdapter 刚写进去的。
+  const transit = applyAdapterTransitiveConflictFixes(text);
+  text = transit.text;
+  applied.push(...transit.applied);
+  matched.push(...transit.matched);
+  allowedReplacements.push(...transit.allowedReplacements);
+  warnings.push(...transit.warnings);
+
   return {
     text,
     changed: text !== before,
@@ -702,6 +720,328 @@ export function applyKnownPubspecFixes(pubspecText) {
     allowedReplacements,
     warnings,
   };
+}
+
+/**
+ * 适配包**传递依赖**与宿主直接依赖的区间冲突表（P-219）。
+ *
+ * 与 ADAPTER_TRACKS 的区别：轨道表解决"两个适配包之间"的约束，这张表解决
+ * "适配包把某个包钉死，而宿主自己也直接依赖它、版本区间不相交"。
+ *
+ * 实测（l1_xiaozhi，HarmonyOS PC 7.0.0.109 / API 26）：
+ *   ai_assistant 声明 `uuid: ^4.5.1`；record 5.2.1 自身只要 `uuid >=3.0.7`（开放上界）；
+ *   record_ohos 1.0.0 的 pubspec 却是 `uuid: ^3.0.7` → `flutter pub get` 输出
+ *   `Because ai_assistant depends on uuid ^4.5.1, version solving failed.`
+ *
+ * 为什么"放宽宿主区间"而不是 `dependency_overrides` 或降适配包：
+ *   · pub 上没有第二个 record_ohos 版本（只发过 1.0.0），降适配包无解；
+ *   · override 会无视所有约束强制选版本，宿主的 ^4.5.1 仍然写着、语义上自相矛盾；
+ *   · 放宽宿主区间（下界取适配包下界、上界取宿主原 major +1）是**求交集**：
+ *     求解器自然落到 3.0.7，且"宿主兼容 3.x"这件事被显式写进 pubspec。
+ *   前提是宿主代码真的只用两代都有的 API —— 由 hostUsage 记录，编译阶段兜底验证；
+ *   编译失败就回滚并把该主包降级到 T2/人工，不许靠 override 硬撑。
+ */
+export const ADAPTER_TRANSITIVE_CONFLICTS = [
+  {
+    adapter: 'record_ohos',
+    adapterVersion: '1.0.0',
+    pkg: 'uuid',
+    requiredBy: '^3.0.7',
+    widenTo: '>=3.0.7 <5.0.0',
+    hostUsage: 'const Uuid().v4()',
+    evidence: 'record_ohos 1.0.0 pubspec: uuid ^3.0.7；uuid 3.0.7 源码有 const Uuid({this.options}) 与 String v4({Map<String,dynamic>? options})，'
+      + '宿主 l1_xiaozhi 的 4 个文件（config_provider/conversation_provider/test_screen/device_util）只用 const Uuid().v4()',
+  },
+];
+
+/**
+ * 适配包选择规则表（P-221 / P-222）。
+ *
+ * 三类事实，全部来自 pub.dev API 的实际 pubspec（2026-11-26 实测），不是"看着像"：
+ *
+ * ① legacySdk：`<_pkg>_ohos@0.0.x` 这批历史适配包的 `environment.sdk` 上限是 `<3.0.0`。
+ *    Dart 3 工程连 pub get 都过不去（不是能力面问题，是 SDK 约束直接排除）。实测样本：
+ *      device_info_plus_ohos 0.0.8   → sdk >=2.19.6 <3.0.0
+ *      permission_handler_ohos 0.0.8 → sdk >=2.19.6 <3.0.0
+ *      flutter_blue_plus_ohos 1.0.2  → sdk >=2.19.6 <3.0.0
+ *    这类包一股脑注入，下一处首错必然是 "requires SDK version >=2.19.6 <3.0.0"。
+ *
+ * ② preferred：同一个主包有 `_harmonyos` 同代实现时优先用它（P-215 的推广）：
+ *      shared_preferences 2.5.6  → shared_preferences_harmonyos 2.5.6（接口 ^2.4.0）
+ *      path_provider 2.1.6       → path_provider_harmonyos 2.1.6（接口 ^2.1.0）
+ *      permission_handler 11.4.0 → permission_handler_harmonyos 13.0.2（接口 ^4.4.0 ∩ ^4.3.0）
+ *    三者都声明 platforms.ohos.pluginClass，sdk 约束 ^3.9~^3.11（Dart 3.14 满足）。
+ *
+ * ③ mainUpgrades：适配包把主包钉在更新的一条线上，宿主却停在旧线 —— 主包必须整组前移：
+ *      audio_session_harmonyos 0.0.1 → audio_session ^0.2.2
+ *      just_audio_harmonyos 0.0.1    → just_audio_platform_interface ^4.6.0 + audio_session_harmonyos
+ *    而 just_audio 0.9.36 硬依赖 audio_session ^0.1.14，两条线不相交 —— 所以 0.9.36 必须升到
+ *    >=0.10.0（该线允许 audio_session >=0.1.24 <0.3.0）。l1_xiaozhi 的调用面只有
+ *    `ja.AudioPlayer` 类型声明与 `AudioSession.instance/configure`，升级后编译期即可验证。
+ */
+export const ADAPTER_SELECTION = {
+  legacySdk: [
+    { adapter: 'device_info_plus_ohos', version: '0.0.8', sdk: '>=2.19.6 <3.0.0', main: 'device_info_plus' },
+    { adapter: 'permission_handler_ohos', version: '0.0.8', sdk: '>=2.19.6 <3.0.0', main: 'permission_handler' },
+    { adapter: 'flutter_blue_plus_ohos', version: '1.0.2', sdk: '>=2.19.6 <3.0.0', main: 'flutter_blue_plus' },
+  ],
+  preferred: [
+    {
+      adapter: 'shared_preferences_harmonyos', version: '2.5.6', main: 'shared_preferences',
+      mainAdmits: '2.5.6', drop: ['shared_preferences_ohos'],
+      why: '同代（2.5.6 对 2.5.6，接口 ^2.4.0）；_ohos 2.2.0 的接口停在 ^2.3.0',
+    },
+    {
+      adapter: 'path_provider_harmonyos', version: '2.1.6', main: 'path_provider',
+      mainAdmits: '2.1.6', drop: ['path_provider_ohos'],
+      why: '同代轨道；主包 ^2.1.5 允许 2.1.6，接口 ^2.1.0 与主包一致',
+    },
+    {
+      adapter: 'permission_handler_harmonyos', version: '13.0.2', main: 'permission_handler',
+      mainAdmits: '11.4.0', drop: ['permission_handler_ohos'],
+      why: 'sdk ^3.9.0 可在 Dart 3 解析；接口 ^4.4.0 落在主包 11.4.0 的 ^4.3.0 内',
+    },
+  ],
+  mainUpgrades: [
+    {
+      adapter: 'audio_session_harmonyos', adapterVersion: '0.0.1', main: 'audio_session',
+      requires: '^0.2.2', setTo: '^0.2.4', usage: 'AudioSession.instance / configure(AudioSessionConfiguration)',
+    },
+    {
+      adapter: 'just_audio_harmonyos', adapterVersion: '0.0.1', main: 'just_audio',
+      requires: '^0.10.0', setTo: '^0.10.6', usage: 'ja.AudioPlayer 类型声明（未实例化）',
+    },
+  ],
+};
+
+/** 把 `  pkg: <约束>` 整行换成新约束，返回改动与被替换的原文。 */
+function setDependencyConstraint(text, pkg, value) {
+  const re = new RegExp(`^(\\s{2}${pkg}\\s*:\\s*)([^\\s#]+)(.*)$`, 'm');
+  const m = re.exec(text);
+  if (!m) return { text, changed: false, from: null, to: null };
+  const to = `${m[1]}${value}${m[3]}`;
+  return { text: text.replace(re, () => to), changed: m[0] !== to, from: m[0], to };
+}
+
+/**
+ * 应用 ADAPTER_SELECTION（纯函数、幂等）。三件事按固定顺序：
+ *   1) 删除 Dart 3 下完全不可解析的 legacy-sdk 适配包；
+ *   2) 有同代 `_harmonyos` 就换过去，并删掉并存/被替代的 `_ohos` 行；
+ *   3) 适配包要求主包前移时，把主包约束改到适配包所在的那条线。
+ * 每一步都只在"主包确实在工程里"时动手；主包缺失时只告警（孤儿适配包不替使用者做决定）。
+ */
+export function applyAdapterSelection(pubspecText) {
+  const before = String(pubspecText ?? '');
+  let text = before;
+  const applied = [];
+  const matched = [];
+  const allowedAdds = [];
+  const allowedReplacements = [];
+  const warnings = [];
+  const hasMain = (name) => new RegExp(`^\\s{2}${name}\\s*:`, 'm').test(text);
+
+  // 1) legacy-sdk 适配包：Dart 3 下 pub 直接拒绝，留着只会把首错伪装成别的形态。
+  for (const rule of ADAPTER_SELECTION.legacySdk) {
+    const re = new RegExp(`^\\s*${rule.adapter}\\s*:\\s*${rule.version.replace(/\\./g, '\\.')}\\s*$`, 'm');
+    if (!re.test(text)) continue;
+    if (!hasMain(rule.main)) {
+      // 孤儿 legacy 适配包：主包不在工程里，不替使用者删（P40 的既有约束）。
+      warnings.push(`${rule.adapter} ${rule.version} 是 legacy-sdk 适配包，但工程未声明 ${rule.main}：保留原样交由人工判断`);
+      continue;
+    }
+    const lines = text.split('\n');
+    const removed = [];
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      if (re.test(lines[i])) { removed.unshift(lines[i]); lines.splice(i, 1); }
+    }
+    text = lines.join('\n');
+    applied.push(`${rule.adapter}: ${rule.version} 已移除（environment.sdk ${rule.sdk} 不含 Dart 3）`);
+    matched.push(`adapter-legacy-sdk:${rule.adapter}`);
+    for (const line of removed) allowedReplacements.push({ from: line, to: '' });
+    warnings.push(`${rule.main} 失去适配包 ${rule.adapter} ${rule.version}（sdk 上限 <3.0.0，Dart 3 无法解析）：`
+      + `OHOS 上该主包无实现，需同代适配包或 T2/T3 降级`);
+  }
+
+  // 2) 同代 `_harmonyos` 优先
+  for (const rule of ADAPTER_SELECTION.preferred) {
+    if (!hasMain(rule.main)) continue;
+    const cur = readDependencyConstraint(text, rule.main);
+    const admits = cur && !cur.source ? constraintAdmits(cur.raw, rule.mainAdmits) : null;
+    if (admits !== true) {
+      if (cur) {
+        warnings.push(`${rule.main} 当前 "${cur.raw}" 不包含 ${rule.mainAdmits}，`
+          + `无法换到 ${rule.adapter} ${rule.version}（${rule.why}）：保持原样`);
+      }
+      continue;
+    }
+    for (const dropName of rule.drop) {
+      const re = new RegExp(`^\\s*${dropName}\\s*:.*$\n?`, 'gm');
+      const hits = text.match(re) ?? [];
+      if (hits.length) {
+        text = text.replace(re, '');
+        applied.push(`${dropName} 已移除（改由 ${rule.adapter} 承接）`);
+        for (const line of hits) allowedReplacements.push({ from: line.replace(/\n$/, ''), to: '' });
+      }
+    }
+    const have = new RegExp(`^\\s{2}${rule.adapter}\\s*:\\s*([^\\s#]+)`, 'm').exec(text);
+    if (have) {
+      if (have[1] === rule.version) {
+        matched.push(`adapter-preferred:${rule.main}`);
+        continue;
+      }
+      const r = setDependencyConstraint(text, rule.adapter, rule.version);
+      text = r.text;
+      if (r.changed) {
+        applied.push(`${rule.adapter}: ${have[1]} → ${rule.version}`);
+        allowedReplacements.push({ from: r.from, to: r.to });
+      }
+    } else {
+      const r = ensurePubspecDependency(text, rule.adapter, rule.version);
+      text = r.text;
+      if (r.changed) {
+        applied.push(`${rule.adapter}: ${rule.version}（同代换源，${rule.why}）`);
+        allowedAdds.push(`  ${rule.adapter}: ${rule.version}`);
+      }
+    }
+    matched.push(`adapter-preferred:${rule.main}`);
+  }
+
+  // 3) 适配包要求主包前移
+  for (const rule of ADAPTER_SELECTION.mainUpgrades) {
+    const adapterRe = new RegExp(`^\\s{2}${rule.adapter}\\s*:\\s*([^\\s#]+)`, 'm');
+    const am = adapterRe.exec(text);
+    if (!am) continue;
+    if (am[1] !== rule.adapterVersion) {
+      warnings.push(`${rule.adapter} 版本 ${am[1]} 未验证（表内 ${rule.adapterVersion}），不调整 ${rule.main}`);
+      continue;
+    }
+    if (!hasMain(rule.main)) {
+      warnings.push(`${rule.adapter} 要求主包 ${rule.main} ${rule.requires}，但工程未直接声明它：交 T2`);
+      continue;
+    }
+    const cur = readDependencyConstraint(text, rule.main);
+    if (!cur || cur.source) {
+      warnings.push(`宿主 ${rule.main} 使用非版本源，无法对齐到 ${rule.requires}`);
+      continue;
+    }
+    const lb = constraintLowerBound(rule.requires);
+    const admits = lb ? constraintAdmits(cur.raw, `${lb[0]}.${lb[1]}.${lb[2]}`) : null;
+    if (admits === null) {
+      warnings.push(`宿主 ${rule.main} 约束 "${cur.raw}" 无法解析，跳过前移`);
+      continue;
+    }
+    if (admits === true) {
+      matched.push(`adapter-main-upgrade:${rule.main}`);
+      continue;
+    }
+    const r = setDependencyConstraint(text, rule.main, rule.setTo);
+    if (!r.changed) { matched.push(`adapter-main-upgrade:${rule.main}`); continue; }
+    text = r.text;
+    applied.push(`${rule.main}: ${cur.raw} → ${rule.setTo}（${rule.adapter} ${rule.adapterVersion} 要求 ${rule.requires}；调用面 ${rule.usage}）`);
+    matched.push(`adapter-main-upgrade:${rule.main}`);
+    allowedReplacements.push({ from: r.from, to: r.to });
+  }
+
+  return { text, changed: text !== before, applied, matched, allowedAdds, allowedReplacements, warnings };
+}
+
+/**
+ * pubspec 里的版本约束如果以 `>` / `<` / `=` / `!` / `&` / `*` / `%` / `@` / `` ` ``
+ * / `|` / `[` / `{` / `#` 开头，**必须加引号** —— 否则 YAML 会把它当成块标量/锚点/流式集合，
+ * `flutter pub get` 直接抛 YAMLException（真机实测：`uuid: >=3.0.7 <5.0.0` →
+ * `Error on line 52, column 9 ... Expected a value`）。
+ * 只在这种"首字符是 YAML 指示符"的情况下加双引号，其余保持原样（最小改动）。
+ */
+export function quoteYamlConstraint(constraint) {
+  const c = String(constraint ?? '');
+  if (!c) return c;
+  if (/^[>|!&*%@`{[#-]/.test(c)) return `"${c}"`;
+  return c;
+}
+
+/**
+ * 应用 ADAPTER_TRANSITIVE_CONFLICTS。纯函数、幂等：
+ *   · 适配包不在工程里 → 不动宿主任何依赖（负向）；
+ *   · 适配包版本与表里记录的不一致 → 只告警（表里的 requiredBy 是那个版本的证据）；
+ *   · 宿主没直接声明该包 / 声明为 path|git|sdk → 只告警，交 T2；
+ *   · 宿主约束已允许适配包下界 → 命中但不改；
+ *   · 宿主约束解析不出来 → 只告警，绝不猜。
+ */
+export function applyAdapterTransitiveConflictFixes(pubspecText) {
+  const before = String(pubspecText ?? '');
+  let text = before;
+  const applied = [];
+  const matched = [];
+  const allowedReplacements = [];
+  const warnings = [];
+
+  for (const rule of ADAPTER_TRANSITIVE_CONFLICTS) {
+    const adapterRe = new RegExp(`^\\s{2}${rule.adapter}\\s*:\\s*([^\\s#]+)`, 'm');
+    const am = adapterRe.exec(text);
+    if (!am) continue; // 负向：工程没有这个适配包
+    if (am[1] !== rule.adapterVersion) {
+      warnings.push(`${rule.adapter} 版本 ${am[1]} 不在已验证列表（表内为 ${rule.adapterVersion}），`
+        + `不套用 ${rule.pkg} 区间放宽`);
+      continue;
+    }
+    const host = readDependencyConstraint(text, rule.pkg);
+    if (!host) {
+      warnings.push(`${rule.adapter} ${rule.adapterVersion} 要求 ${rule.pkg} ${rule.requiredBy}，`
+        + `但宿主未直接声明 ${rule.pkg}：不改写，交 T2 判定`);
+      continue;
+    }
+    if (host.source) {
+      warnings.push(`宿主 ${rule.pkg} 使用 ${host.raw} 源，无法与 ${rule.adapter} 的 ${rule.requiredBy} 求交集：交 T2`);
+      continue;
+    }
+
+    const lineRe = new RegExp(`^(\\s{2}${rule.pkg}\\s*:\\s*)([^\\s#]+)(.*)$`, 'm');
+    const lineMatch = lineRe.exec(text);
+    if (!lineMatch) {
+      warnings.push(`找不到宿主 ${rule.pkg} 依赖行，跳过放宽`);
+      continue;
+    }
+    const from = lineMatch[0];
+    // 整段值（去掉行尾注释）—— 只比较第一个 token 会把 `>=3.0.7 <5.0.0` 误判成 `>=3.0.7`，
+    // 下一轮再改写就会拼出 `">=3.0.7 <5.0.0" <5.0.0`（实测踩到过）。
+    const tailComment = /^(.*?)(\s+#.*)?$/.exec(lineMatch[2] + lineMatch[3]);
+    const valueText = (tailComment?.[1] ?? '').trim();
+    const unquoted = valueText.replace(/^["']|["']$/g, '');
+    const quoted = quoteYamlConstraint(rule.widenTo);
+
+    if (unquoted === rule.widenTo) {
+      // 值已经放宽到位（可能是上一轮写的、也可能本来就是）。若还没加引号，只补引号：
+      // P-220 —— `>=` 开头的约束不加引号，flutter pub get 直接 YAMLException。
+      if (valueText === quoted) {
+        matched.push(`adapter-transitive:${rule.adapter}:${rule.pkg}`);
+        continue;
+      }
+      const to = `${lineMatch[1]}${quoted}${/\s+#/.test(lineMatch[3]) ? lineMatch[3] : ''}`;
+      text = text.replace(lineRe, () => to);
+      applied.push(`${rule.pkg}: 补引号 → ${quoted}（YAML 指示符开头必须加引号，P-220）`);
+      matched.push(`adapter-transitive:${rule.adapter}:${rule.pkg}`);
+      allowedReplacements.push({ from, to });
+      continue;
+    }
+
+    const lb = parseVersionTriple(String(rule.requiredBy).replace(/^\^/, ''));
+    const admits = lb ? constraintAdmits(host.raw, `${lb[0]}.${lb[1]}.${lb[2]}`) : null;
+    if (admits === null) {
+      warnings.push(`宿主 ${rule.pkg} 约束 "${host.raw}" 无法解析为版本区间：不改写`);
+      continue;
+    }
+    if (admits === true) {
+      matched.push(`adapter-transitive:${rule.adapter}:${rule.pkg}`);
+      continue;
+    }
+    const to = `${lineMatch[1]}${quoted}${lineMatch[3]}`;
+    text = text.replace(lineRe, () => to);
+    applied.push(`${rule.pkg}: ${host.raw} → ${quoted}（${rule.adapter} ${rule.adapterVersion} 要求 ${rule.requiredBy}）`);
+    matched.push(`adapter-transitive:${rule.adapter}:${rule.pkg}`);
+    allowedReplacements.push({ from, to });
+  }
+
+  return { text, changed: text !== before, applied, matched, allowedReplacements, warnings };
 }
 
 /**
@@ -2427,11 +2767,15 @@ export async function runPatchSelfTest() {
     const base = 'name: demo\ndependencies:\n  device_info_plus: 14.2.0\n'
       + '  device_info_plus_ohos: 0.0.8\n';
     const r = applyKnownPubspecFixes(base);
-    const ok = !r.changed && r.warnings.some((w) => w.includes('>=14'))
-      && r.text.includes('device_info_plus_ohos: 0.0.8');
+    // 主包版本不许猜（>=14 保持 14.2.0）；但 legacy-sdk 适配包（sdk<3.0.0）必须删掉 ——
+    // 它不是"猜版本"，是"这行在 Dart 3 下必然解析失败"。
+    const ok = r.warnings.some((w) => w.includes('>=14'))
+      && r.text.includes('device_info_plus: 14.2.0')
+      && !r.text.includes('device_info_plus_ohos')
+      && r.matched.includes('adapter-legacy-sdk:device_info_plus_ohos');
     cases.push({
       id: 'P44',
-      name: '负向：主包 >=14 无已验证轨道时只告警、不改写',
+      name: '负向：主包 >=14 不猜版本（保持 14.2.0），但 legacy-sdk 适配包必须移除',
       pass: ok,
       got: JSON.stringify(r.warnings),
     });
@@ -2450,6 +2794,139 @@ export async function runPatchSelfTest() {
       pass: ok,
       got: ['^13.3.0', '13.3.0', '^13.0.0', '12.4.0', '>=11.0.0 <14.0.0', '^2.0.0']
         .map((c) => `${c}=${constraintAdmits(c, '13.3.0')}`).join(' '),
+    });
+  }
+
+  // ── P46–P48：适配包传递依赖冲突的宿主区间放宽（P-219） ──
+  // 实测：l1_xiaozhi 的 uuid ^4.5.1 vs record_ohos 1.0.0 的 uuid ^3.0.7，
+  // 首错是 S1 的 version solving failed（P-198 语义），不是编译错误。
+  {
+    const base = 'name: demo\ndependencies:\n  record_ohos: 1.0.0\n  uuid: ^4.5.1\n  http: ^1.2.1\n';
+    const r = applyAdapterTransitiveConflictFixes(base);
+    const second = applyAdapterTransitiveConflictFixes(r.text);
+    const ok = r.changed
+      && r.text.includes('  uuid: ">=3.0.7 <5.0.0"')
+      && r.text.includes('  http: ^1.2.1')
+      && r.matched.includes('adapter-transitive:record_ohos:uuid')
+      && r.allowedReplacements.some((x) => x.from === '  uuid: ^4.5.1' && x.to === '  uuid: ">=3.0.7 <5.0.0"')
+      && !second.changed;
+    cases.push({
+      id: 'P46',
+      name: '正向：record_ohos 1.0.0 + uuid ^4.5.1 → 宿主放宽为带引号的 ">=3.0.7 <5.0.0"，二次幂等',
+      pass: ok,
+      got: `changed=${r.changed}/${second.changed}\n${r.text}`,
+    });
+  }
+  {
+    // 负向：没有适配包时不得凭表里规则去动宿主依赖
+    const base = 'name: demo\ndependencies:\n  uuid: ^4.5.1\n';
+    const r = applyAdapterTransitiveConflictFixes(base);
+    const ok = !r.changed && r.text.includes('  uuid: ^4.5.1') && r.matched.length === 0;
+    cases.push({
+      id: 'P47',
+      name: '负向：适配包不在工程里时不得放宽宿主依赖',
+      pass: ok,
+      got: r.text,
+    });
+  }
+  {
+    // 负向：宿主区间本就允许适配包下界 → 命中但不改写；
+    // 适配包版本未验证 → 只告警不改写。
+    const ok1 = (() => {
+      const r = applyAdapterTransitiveConflictFixes('name: demo\ndependencies:\n  record_ohos: 1.0.0\n  uuid: ^3.0.7\n');
+      return !r.changed && r.matched.includes('adapter-transitive:record_ohos:uuid');
+    })();
+    const r2 = applyAdapterTransitiveConflictFixes('name: demo\ndependencies:\n  record_ohos: 9.9.9\n  uuid: ^4.5.1\n');
+    const ok = ok1 && !r2.changed && r2.warnings.some((w) => w.includes('9.9.9'));
+    cases.push({
+      id: 'P48',
+      name: '负向：已兼容区间不改写；未验证的适配包版本只告警',
+      pass: ok,
+      got: JSON.stringify(r2.warnings),
+    });
+  }
+
+  {
+    // P-220：YAML 指示符开头的约束必须加引号（实测 `uuid: >=3.0.7 <5.0.0` 让 flutter pub get
+    // 抛 YAMLException：Error on line 52, column 9）。负向：普通 caret 不得被加引号。
+    const ok = quoteYamlConstraint('>=3.0.7 <5.0.0') === '">=3.0.7 <5.0.0"'
+      && quoteYamlConstraint('>1.0.0') === '">1.0.0"'
+      && quoteYamlConstraint('*1.0.0') === '"*1.0.0"'
+      && quoteYamlConstraint('^4.5.1') === '^4.5.1'
+      && quoteYamlConstraint('2.2.0') === '2.2.0'
+      && quoteYamlConstraint('any') === 'any'
+      && quoteYamlConstraint('') === '';
+    cases.push({
+      id: 'P49',
+      name: 'YAML 约束引号：>=/*/> 开头必须加引号，caret/精确版本/any 保持原样',
+      pass: ok,
+      got: ['>=3.0.7 <5.0.0', '>1.0.0', '*1.0.0', '^4.5.1', '2.2.0', 'any']
+        .map((c) => `${c}=${quoteYamlConstraint(c)}`).join(' | '),
+    });
+  }
+
+  // ── P50–P53：适配包选择（P-221 legacy-sdk 删除 / 同代换源；P-222 主包前移） ──
+  {
+    const base = 'name: demo\ndependencies:\n  shared_preferences: ^2.5.2\n'
+      + '  shared_preferences_ohos: 2.2.0\n';
+    const first = applyAdapterSelection(base);
+    const second = applyAdapterSelection(first.text);
+    const ok = first.changed && !second.changed
+      && first.text.includes('  shared_preferences_harmonyos: 2.5.6')
+      && !first.text.includes('shared_preferences_ohos')
+      && first.text.includes('  shared_preferences: ^2.5.2')   // 主包不动
+      && first.matched.includes('adapter-preferred:shared_preferences');
+    cases.push({
+      id: 'P50',
+      name: '同代换源：shared_preferences 2.5.x + _ohos 2.2.0 → _harmonyos 2.5.6，主包不动，幂等',
+      pass: ok,
+      got: `changed=${first.changed}/${second.changed}\n${first.text}`,
+    });
+  }
+  {
+    const base = 'name: demo\ndependencies:\n  permission_handler: ^11.4.0\n'
+      + '  permission_handler_ohos: 0.0.8\n';
+    const r = applyAdapterSelection(base);
+    const ok = r.changed
+      && r.text.includes('  permission_handler_harmonyos: 13.0.2')
+      && !r.text.includes('permission_handler_ohos')
+      && r.text.includes('  permission_handler: ^11.4.0');
+    cases.push({
+      id: 'P51',
+      name: 'P-221：permission_handler_ohos 0.0.8(sdk<3) 移除并换 _harmonyos 13.0.2',
+      pass: ok,
+      got: r.text,
+    });
+  }
+  {
+    const base = 'name: demo\ndependencies:\n  audio_session: ^0.1.18\n'
+      + '  audio_session_harmonyos: 0.0.1\n  just_audio: ^0.9.36\n  just_audio_harmonyos: 0.0.1\n';
+    const first = applyAdapterSelection(base);
+    const second = applyAdapterSelection(first.text);
+    const ok = first.changed && !second.changed
+      && first.text.includes('  audio_session: ^0.2.4')
+      && first.text.includes('  just_audio: ^0.10.6')
+      && first.matched.includes('adapter-main-upgrade:audio_session')
+      && first.matched.includes('adapter-main-upgrade:just_audio')
+      && first.allowedReplacements.some((x) => x.from === '  audio_session: ^0.1.18');
+    cases.push({
+      id: 'P52',
+      name: 'P-222：audio_session 0.1 + just_audio 0.9 整组前移到 0.2.4/0.10.6，幂等且登记替换',
+      pass: ok,
+      got: `changed=${first.changed}/${second.changed}\n${first.text}`,
+    });
+  }
+  {
+    // 负向：主包不在时不得凭空注入适配包；主包已是目标线时不得再改
+    const r1 = applyAdapterSelection('name: demo\ndependencies:\n  shared_preferences_ohos: 2.2.0\n');
+    const r2 = applyAdapterSelection('name: demo\ndependencies:\n  audio_session: ^0.2.4\n  audio_session_harmonyos: 0.0.1\n');
+    const ok = !r1.changed && !r1.text.includes('_harmonyos')
+      && !r2.changed && r2.matched.includes('adapter-main-upgrade:audio_session');
+    cases.push({
+      id: 'P53',
+      name: '负向：无主包不注入适配包；主包已在前移目标线时不再改写',
+      pass: ok,
+      got: `${r1.text} || ${r2.text}`,
     });
   }
 

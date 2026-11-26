@@ -1,10 +1,10 @@
 {
   "schema": "flutter-ohos-expert/project-graph@1",
   "ok": true,
-  "generatedAt": "2026-11-25T19:08:04.929Z",
+  "generatedAt": "2026-11-26T09:05:35.141Z",
   "project": {
-    "dir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_xiaozhi",
-    "appDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_xiaozhi",
+    "dir": "/storage/Users/currentUser/.cache/foh-bench/l1_xiaozhi",
+    "appDir": "/storage/Users/currentUser/.cache/foh-bench/l1_xiaozhi",
     "layout": "plain",
     "name": "ai_assistant",
     "version": "2.0.0+2",
@@ -29,28 +29,28 @@
     "emulatorNote": null
   },
   "flutter": {
-    "path": null,
-    "frameworkVersion": null,
-    "dartSdkVersion": null,
-    "doctorGateOpen": null
+    "path": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter",
+    "frameworkVersion": "3.50.0+ohos-1.3.2",
+    "dartSdkVersion": "3.14.0",
+    "doctorGateOpen": true
   },
   "scale": {
     "dart_loc": 12522,
     "dart_files": 28,
-    "packages": 148,
-    "direct": 31,
-    "transitive": 117
+    "packages": 158,
+    "direct": 40,
+    "transitive": 118
   },
   "depsResolved": {
     "ok": true,
     "reason": null,
     "error": null,
-    "evidence": "解析到 148 个包",
+    "evidence": "解析到 158 个包",
     "exitCode": null,
     "executedCommand": null,
-    "executedIn": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_xiaozhi",
+    "executedIn": "/storage/Users/currentUser/.cache/foh-bench/l1_xiaozhi",
     "packageConfigUsed": [
-      "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_xiaozhi/.dart_tool/package_config.json"
+      "/storage/Users/currentUser/.cache/foh-bench/l1_xiaozhi/.dart_tool/package_config.json"
     ]
   },
   "packages": [
@@ -60,7 +60,7 @@
       "source": "root",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_xiaozhi",
+      "srcDir": "/storage/Users/currentUser/.cache/foh-bench/l1_xiaozhi",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -68,37 +68,18 @@
       "dirs": {
         "android": true,
         "ios": true,
-        "ohos": false
+        "ohos": true
       },
       "evidenceIncomplete": false,
       "evidenceNote": null
     },
     {
-      "name": "flutter_lints",
-      "version": "5.0.0",
-      "source": "hosted",
-      "isDirect": true,
-      "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/flutter_lints-5.0.0",
-      "srcDirSource": "package-config",
-      "pluginPlatforms": {},
-      "isPluginAnyPlatform": false,
-      "pluginImplements": null,
-      "dirs": {
-        "android": false,
-        "ios": false,
-        "ohos": false
-      },
-      "evidenceIncomplete": false,
-      "evidenceNote": null
-    },
-    {
-      "name": "lints",
-      "version": "5.1.1",
+      "name": "record_platform_interface",
+      "version": "1.2.0",
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/lints-5.1.1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/record_platform_interface-1.2.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -112,50 +93,12 @@
       "evidenceNote": null
     },
     {
-      "name": "flutter_test",
-      "version": "0.0.0",
-      "source": "sdk",
-      "isDirect": true,
-      "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/packages/flutter_test",
-      "srcDirSource": "package-config",
-      "pluginPlatforms": {},
-      "isPluginAnyPlatform": false,
-      "pluginImplements": null,
-      "dirs": {
-        "android": false,
-        "ios": false,
-        "ohos": false
-      },
-      "evidenceIncomplete": false,
-      "evidenceNote": null
-    },
-    {
-      "name": "stream_channel",
-      "version": "2.1.4",
+      "name": "plugin_platform_interface",
+      "version": "2.1.8",
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/stream_channel-2.1.4",
-      "srcDirSource": "package-config",
-      "pluginPlatforms": {},
-      "isPluginAnyPlatform": false,
-      "pluginImplements": null,
-      "dirs": {
-        "android": false,
-        "ios": false,
-        "ohos": false
-      },
-      "evidenceIncomplete": false,
-      "evidenceNote": null
-    },
-    {
-      "name": "async",
-      "version": "2.13.1",
-      "source": "hosted",
-      "isDirect": false,
-      "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/async-2.13.1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/plugin_platform_interface-2.1.8",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -174,273 +117,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/meta-1.19.0",
-      "srcDirSource": "package-config",
-      "pluginPlatforms": {},
-      "isPluginAnyPlatform": false,
-      "pluginImplements": null,
-      "dirs": {
-        "android": false,
-        "ios": false,
-        "ohos": false
-      },
-      "evidenceIncomplete": false,
-      "evidenceNote": null
-    },
-    {
-      "name": "collection",
-      "version": "1.19.1",
-      "source": "hosted",
-      "isDirect": false,
-      "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/collection-1.19.1",
-      "srcDirSource": "package-config",
-      "pluginPlatforms": {},
-      "isPluginAnyPlatform": false,
-      "pluginImplements": null,
-      "dirs": {
-        "android": false,
-        "ios": false,
-        "ohos": false
-      },
-      "evidenceIncomplete": false,
-      "evidenceNote": null
-    },
-    {
-      "name": "leak_tracker_flutter_testing",
-      "version": "3.0.10",
-      "source": "hosted",
-      "isDirect": false,
-      "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/leak_tracker_flutter_testing-3.0.10",
-      "srcDirSource": "package-config",
-      "pluginPlatforms": {},
-      "isPluginAnyPlatform": false,
-      "pluginImplements": null,
-      "dirs": {
-        "android": false,
-        "ios": false,
-        "ohos": false
-      },
-      "evidenceIncomplete": false,
-      "evidenceNote": null
-    },
-    {
-      "name": "matcher",
-      "version": "0.12.20",
-      "source": "hosted",
-      "isDirect": false,
-      "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/matcher-0.12.20",
-      "srcDirSource": "package-config",
-      "pluginPlatforms": {},
-      "isPluginAnyPlatform": false,
-      "pluginImplements": null,
-      "dirs": {
-        "android": false,
-        "ios": false,
-        "ohos": false
-      },
-      "evidenceIncomplete": false,
-      "evidenceNote": null
-    },
-    {
-      "name": "test_api",
-      "version": "0.7.14",
-      "source": "hosted",
-      "isDirect": false,
-      "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/test_api-0.7.14",
-      "srcDirSource": "package-config",
-      "pluginPlatforms": {},
-      "isPluginAnyPlatform": false,
-      "pluginImplements": null,
-      "dirs": {
-        "android": false,
-        "ios": false,
-        "ohos": false
-      },
-      "evidenceIncomplete": false,
-      "evidenceNote": null
-    },
-    {
-      "name": "term_glyph",
-      "version": "1.2.2",
-      "source": "hosted",
-      "isDirect": false,
-      "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/term_glyph-1.2.2",
-      "srcDirSource": "package-config",
-      "pluginPlatforms": {},
-      "isPluginAnyPlatform": false,
-      "pluginImplements": null,
-      "dirs": {
-        "android": false,
-        "ios": false,
-        "ohos": false
-      },
-      "evidenceIncomplete": false,
-      "evidenceNote": null
-    },
-    {
-      "name": "string_scanner",
-      "version": "1.4.1",
-      "source": "hosted",
-      "isDirect": false,
-      "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/string_scanner-1.4.1",
-      "srcDirSource": "package-config",
-      "pluginPlatforms": {},
-      "isPluginAnyPlatform": false,
-      "pluginImplements": null,
-      "dirs": {
-        "android": false,
-        "ios": false,
-        "ohos": false
-      },
-      "evidenceIncomplete": false,
-      "evidenceNote": null
-    },
-    {
-      "name": "source_span",
-      "version": "1.10.2",
-      "source": "hosted",
-      "isDirect": false,
-      "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/source_span-1.10.2",
-      "srcDirSource": "package-config",
-      "pluginPlatforms": {},
-      "isPluginAnyPlatform": false,
-      "pluginImplements": null,
-      "dirs": {
-        "android": false,
-        "ios": false,
-        "ohos": false
-      },
-      "evidenceIncomplete": false,
-      "evidenceNote": null
-    },
-    {
-      "name": "path",
-      "version": "1.9.1",
-      "source": "hosted",
-      "isDirect": false,
-      "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/path-1.9.1",
-      "srcDirSource": "package-config",
-      "pluginPlatforms": {},
-      "isPluginAnyPlatform": false,
-      "pluginImplements": null,
-      "dirs": {
-        "android": false,
-        "ios": false,
-        "ohos": false
-      },
-      "evidenceIncomplete": false,
-      "evidenceNote": null
-    },
-    {
-      "name": "stack_trace",
-      "version": "1.12.2",
-      "source": "hosted",
-      "isDirect": false,
-      "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/stack_trace-1.12.2",
-      "srcDirSource": "package-config",
-      "pluginPlatforms": {},
-      "isPluginAnyPlatform": false,
-      "pluginImplements": null,
-      "dirs": {
-        "android": false,
-        "ios": false,
-        "ohos": false
-      },
-      "evidenceIncomplete": false,
-      "evidenceNote": null
-    },
-    {
-      "name": "boolean_selector",
-      "version": "2.1.2",
-      "source": "hosted",
-      "isDirect": false,
-      "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/boolean_selector-2.1.2",
-      "srcDirSource": "package-config",
-      "pluginPlatforms": {},
-      "isPluginAnyPlatform": false,
-      "pluginImplements": null,
-      "dirs": {
-        "android": false,
-        "ios": false,
-        "ohos": false
-      },
-      "evidenceIncomplete": false,
-      "evidenceNote": null
-    },
-    {
-      "name": "leak_tracker_testing",
-      "version": "3.0.2",
-      "source": "hosted",
-      "isDirect": false,
-      "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/leak_tracker_testing-3.0.2",
-      "srcDirSource": "package-config",
-      "pluginPlatforms": {},
-      "isPluginAnyPlatform": false,
-      "pluginImplements": null,
-      "dirs": {
-        "android": false,
-        "ios": false,
-        "ohos": false
-      },
-      "evidenceIncomplete": false,
-      "evidenceNote": null
-    },
-    {
-      "name": "leak_tracker",
-      "version": "11.0.2",
-      "source": "hosted",
-      "isDirect": false,
-      "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/leak_tracker-11.0.2",
-      "srcDirSource": "package-config",
-      "pluginPlatforms": {},
-      "isPluginAnyPlatform": false,
-      "pluginImplements": null,
-      "dirs": {
-        "android": false,
-        "ios": false,
-        "ohos": false
-      },
-      "evidenceIncomplete": false,
-      "evidenceNote": null
-    },
-    {
-      "name": "vm_service",
-      "version": "15.4.0",
-      "source": "hosted",
-      "isDirect": false,
-      "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/vm_service-15.4.0",
-      "srcDirSource": "package-config",
-      "pluginPlatforms": {},
-      "isPluginAnyPlatform": false,
-      "pluginImplements": null,
-      "dirs": {
-        "android": false,
-        "ios": false,
-        "ohos": false
-      },
-      "evidenceIncomplete": false,
-      "evidenceNote": null
-    },
-    {
-      "name": "clock",
-      "version": "1.1.3",
-      "source": "hosted",
-      "isDirect": false,
-      "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/clock-1.1.3",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/meta-1.19.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -497,7 +174,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/vector_math-2.4.4",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/vector_math-2.4.4",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -516,7 +193,26 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/material_color_utilities-0.13.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/material_color_utilities-0.13.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "collection",
+      "version": "1.19.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/collection-1.19.1",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -535,7 +231,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/listen-1.0.1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/listen-1.0.1",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -554,7 +250,387 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/characters-1.4.1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/characters-1.4.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "system_info2",
+      "version": "4.2.0",
+      "source": "path",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.cache/foh-bench/l1_xiaozhi/.flutter-ohos/forks/system_info2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "path",
+      "version": "1.9.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/path-1.9.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "globbing",
+      "version": "1.0.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/globbing-1.0.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_lints",
+      "version": "5.0.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_lints-5.0.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "lints",
+      "version": "5.1.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/lints-5.1.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_test",
+      "version": "0.0.0",
+      "source": "sdk",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/packages/flutter_test",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "stream_channel",
+      "version": "2.1.4",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/stream_channel-2.1.4",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "async",
+      "version": "2.13.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/async-2.13.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "leak_tracker_flutter_testing",
+      "version": "3.0.10",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/leak_tracker_flutter_testing-3.0.10",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "matcher",
+      "version": "0.12.20",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/matcher-0.12.20",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "test_api",
+      "version": "0.7.14",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/test_api-0.7.14",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "term_glyph",
+      "version": "1.2.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/term_glyph-1.2.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "string_scanner",
+      "version": "1.4.1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/string_scanner-1.4.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "source_span",
+      "version": "1.10.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/source_span-1.10.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "stack_trace",
+      "version": "1.12.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/stack_trace-1.12.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "boolean_selector",
+      "version": "2.1.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/boolean_selector-2.1.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "leak_tracker_testing",
+      "version": "3.0.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/leak_tracker_testing-3.0.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "leak_tracker",
+      "version": "11.0.2",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/leak_tracker-11.0.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "vm_service",
+      "version": "15.4.0",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/vm_service-15.4.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "clock",
+      "version": "1.1.3",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/clock-1.1.3",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -573,7 +649,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/fake_async-1.3.3",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/fake_async-1.3.3",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -592,7 +668,7 @@
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/audio_streamer-4.2.2",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/audio_streamer-4.2.2",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "android": {
@@ -619,7 +695,7 @@
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/permission_handler-11.4.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/permission_handler-11.4.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "android": {
@@ -651,26 +727,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/permission_handler_platform_interface-4.4.1",
-      "srcDirSource": "package-config",
-      "pluginPlatforms": {},
-      "isPluginAnyPlatform": false,
-      "pluginImplements": null,
-      "dirs": {
-        "android": false,
-        "ios": false,
-        "ohos": false
-      },
-      "evidenceIncomplete": false,
-      "evidenceNote": null
-    },
-    {
-      "name": "plugin_platform_interface",
-      "version": "2.1.8",
-      "source": "hosted",
-      "isDirect": false,
-      "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/plugin_platform_interface-2.1.8",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/permission_handler_platform_interface-4.4.1",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -689,7 +746,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/permission_handler_windows-0.2.4",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/permission_handler_windows-0.2.4",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "windows": {
@@ -712,7 +769,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/permission_handler_html-0.1.4+1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/permission_handler_html-0.1.4+1",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "web": {
@@ -732,11 +789,11 @@
     },
     {
       "name": "web",
-      "version": "0.5.1",
+      "version": "1.1.2",
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/web-0.5.1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/web-1.1.2",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -774,7 +831,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/permission_handler_apple-9.6.5",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/permission_handler_apple-9.6.5",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "ios": {
@@ -797,7 +854,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/yaml-3.1.4",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/yaml-3.1.4",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -816,7 +873,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/permission_handler_android-12.1.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/permission_handler_android-12.1.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "android": {
@@ -840,7 +897,7 @@
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "android": {
@@ -875,7 +932,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus_web-7.0.2",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_blue_plus_web-7.0.2",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "web": {
@@ -899,7 +956,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus_platform_interface-7.0.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_blue_plus_platform_interface-7.0.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -918,7 +975,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus_linux-7.0.3",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_blue_plus_linux-7.0.3",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "linux": {
@@ -941,7 +998,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/rxdart-0.28.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/rxdart-0.28.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -960,7 +1017,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/bluez-0.8.3",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/bluez-0.8.3",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -979,7 +1036,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/dbus-0.7.15",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -998,7 +1055,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/xml-7.1.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/xml-7.1.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1017,7 +1074,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/petitparser-7.1.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/petitparser-7.1.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1036,7 +1093,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/args-2.7.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/args-2.7.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1055,7 +1112,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/ffi-2.2.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1074,7 +1131,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus_darwin-7.0.3",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_blue_plus_darwin-7.0.3",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "ios": {
@@ -1104,7 +1161,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus_android-7.0.4",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_blue_plus_android-7.0.4",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "android": {
@@ -1129,7 +1186,7 @@
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/flutter_slidable-4.0.3",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_slidable-4.0.3",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1148,7 +1205,7 @@
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/flutter_staggered_grid_view-0.7.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_staggered_grid_view-0.7.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1167,9 +1224,13 @@
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/flutter_displaymode-0.6.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_displaymode-0.6.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
+        "ohos": {
+          "package": "com.ajinasokan.flutterdisplaymode",
+          "pluginClass": "DisplayModePlugin"
+        },
         "android": {
           "package": "com.ajinasokan.flutterdisplaymode",
           "pluginClass": "DisplayModePlugin"
@@ -1180,7 +1241,7 @@
       "dirs": {
         "android": true,
         "ios": true,
-        "ohos": false
+        "ohos": true
       },
       "evidenceIncomplete": false,
       "evidenceNote": null
@@ -1191,7 +1252,7 @@
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/flutter_launcher_icons-0.14.4",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_launcher_icons-0.14.4",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1210,7 +1271,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/json_annotation-4.12.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/json_annotation-4.12.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1229,7 +1290,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/image-4.13.1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/image-4.13.1",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1248,7 +1309,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/archive-4.7.1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/archive-4.7.1",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1267,7 +1328,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/posix-6.5.4",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1286,7 +1347,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.4.2",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/cli_util-0.4.2",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1305,7 +1366,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/checked_yaml-2.0.4",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/checked_yaml-2.0.4",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1324,7 +1385,7 @@
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/record-5.2.1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/record-5.2.1",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "android": {
@@ -1362,7 +1423,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/record_darwin-1.2.2",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/record_darwin-1.2.2",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "ios": {
@@ -1383,31 +1444,12 @@
       "evidenceNote": null
     },
     {
-      "name": "record_platform_interface",
-      "version": "1.6.0",
-      "source": "hosted",
-      "isDirect": false,
-      "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/record_platform_interface-1.6.0",
-      "srcDirSource": "package-config",
-      "pluginPlatforms": {},
-      "isPluginAnyPlatform": false,
-      "pluginImplements": null,
-      "dirs": {
-        "android": false,
-        "ios": false,
-        "ohos": false
-      },
-      "evidenceIncomplete": false,
-      "evidenceNote": null
-    },
-    {
       "name": "record_android",
       "version": "1.5.2",
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/record_android-1.5.2",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/record_android-1.5.2",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "android": {
@@ -1431,7 +1473,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/record_linux-0.7.2",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/record_linux-0.7.2",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "linux": {
@@ -1455,7 +1497,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/record_windows-1.0.7",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/record_windows-1.0.7",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "windows": {
@@ -1474,11 +1516,11 @@
     },
     {
       "name": "record_web",
-      "version": "1.1.9",
+      "version": "1.3.0",
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/record_web-1.1.9",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/record_web-1.3.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "web": {
@@ -1498,30 +1540,11 @@
     },
     {
       "name": "uuid",
-      "version": "4.6.0",
+      "version": "3.0.7",
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/uuid-4.6.0",
-      "srcDirSource": "package-config",
-      "pluginPlatforms": {},
-      "isPluginAnyPlatform": false,
-      "pluginImplements": null,
-      "dirs": {
-        "android": false,
-        "ios": false,
-        "ohos": false
-      },
-      "evidenceIncomplete": false,
-      "evidenceNote": null
-    },
-    {
-      "name": "fixnum",
-      "version": "1.1.1",
-      "source": "hosted",
-      "isDirect": false,
-      "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/fixnum-1.1.1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/uuid-3.0.7",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1540,7 +1563,7 @@
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/crypto-3.0.8",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/crypto-3.0.8",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1559,7 +1582,7 @@
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/flutter_pcm_player-0.0.1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_pcm_player-0.0.1",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "android": {
@@ -1582,11 +1605,11 @@
     },
     {
       "name": "audio_session",
-      "version": "0.1.25",
+      "version": "0.2.4",
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/audio_session-0.1.25",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/audio_session-0.2.4",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "android": {
@@ -1616,11 +1639,11 @@
     },
     {
       "name": "just_audio",
-      "version": "0.9.44",
+      "version": "0.10.6",
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/just_audio-0.9.44",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/just_audio-0.10.6",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "android": {
@@ -1650,12 +1673,31 @@
       "evidenceNote": null
     },
     {
+      "name": "synchronized",
+      "version": "3.6.1+1",
+      "source": "hosted",
+      "isDirect": false,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/synchronized-3.6.1+1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {},
+      "isPluginAnyPlatform": false,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
       "name": "path_provider",
       "version": "2.1.6",
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/path_provider-2.1.6",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/path_provider-2.1.6",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "android": {
@@ -1690,7 +1732,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/path_provider_windows-2.3.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/path_provider_windows-2.3.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "windows": {
@@ -1713,7 +1755,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/path_provider_platform_interface-2.1.3",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/path_provider_platform_interface-2.1.3",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1732,7 +1774,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/platform-3.2.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/platform-3.2.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1751,7 +1793,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/path_provider_linux-2.2.2",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/path_provider_linux-2.2.2",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "linux": {
@@ -1774,7 +1816,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/xdg_directories-1.1.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/xdg_directories-1.1.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1793,7 +1835,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/path_provider_foundation-2.6.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/path_provider_foundation-2.6.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "ios": {
@@ -1819,7 +1861,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/objective_c-9.6.4",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/objective_c-9.6.4",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1838,7 +1880,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/pub_semver-2.2.1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/pub_semver-2.2.1",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1857,7 +1899,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/logging-1.3.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/logging-1.3.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1876,7 +1918,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/hooks-2.2.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/hooks-2.2.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1895,7 +1937,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/record_use-1.1.1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/record_use-1.1.1",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1914,7 +1956,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/code_assets-2.2.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/code_assets-2.2.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -1933,7 +1975,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/path_provider_android-2.3.1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/path_provider_android-2.3.1",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "android": {
@@ -1956,7 +1998,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/jni_flutter-1.1.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/jni_flutter-1.1.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "android": {
@@ -1980,7 +2022,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/jni-1.2.1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/jni-1.2.1",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "linux": {
@@ -2011,7 +2053,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/package_config-3.0.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/package_config-3.0.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2030,7 +2072,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/jni_util-1.0.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/jni_util-1.0.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2045,11 +2087,11 @@
     },
     {
       "name": "just_audio_web",
-      "version": "0.4.13",
+      "version": "0.4.16",
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/just_audio_web-0.4.13",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/just_audio_web-0.4.16",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "web": {
@@ -2073,7 +2115,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/just_audio_platform_interface-4.6.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/just_audio_platform_interface-4.6.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2088,11 +2130,11 @@
     },
     {
       "name": "flutter_sound",
-      "version": "9.28.0",
+      "version": "9.30.0",
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/flutter_sound-9.28.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_sound-9.30.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "android": {
@@ -2101,6 +2143,15 @@
         },
         "ios": {
           "pluginClass": "FlutterSound"
+        },
+        "linux": {
+          "pluginClass": "FlutterSoundPlugin"
+        },
+        "macos": {
+          "pluginClass": "FlutterSoundPlugin"
+        },
+        "windows": {
+          "pluginClass": "FlutterSoundPluginCApi"
         },
         "web": {
           "default_package": "flauto_web"
@@ -2118,11 +2169,11 @@
     },
     {
       "name": "flutter_sound_web",
-      "version": "9.28.0",
+      "version": "9.30.0",
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/flutter_sound_web-9.28.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_sound_web-9.30.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "web": {
@@ -2146,7 +2197,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/logger-2.8.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/logger-2.8.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2161,30 +2212,11 @@
     },
     {
       "name": "flutter_sound_platform_interface",
-      "version": "9.28.0",
+      "version": "9.30.0",
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/flutter_sound_platform_interface-9.28.0",
-      "srcDirSource": "package-config",
-      "pluginPlatforms": {},
-      "isPluginAnyPlatform": false,
-      "pluginImplements": null,
-      "dirs": {
-        "android": false,
-        "ios": false,
-        "ohos": false
-      },
-      "evidenceIncomplete": false,
-      "evidenceNote": null
-    },
-    {
-      "name": "synchronized",
-      "version": "3.6.1+1",
-      "source": "hosted",
-      "isDirect": false,
-      "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/synchronized-3.6.1+1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_sound_platform_interface-9.30.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2203,7 +2235,7 @@
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/opus_dart-3.0.1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/opus_dart-3.0.1",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2222,7 +2254,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/web_ffi-0.7.2",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/web_ffi-0.7.2",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2241,7 +2273,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/js-0.6.7",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/js-0.6.7",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2260,7 +2292,7 @@
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/opus_flutter-3.0.3",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/opus_flutter-3.0.3",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "android": {
@@ -2292,7 +2324,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/opus_flutter_web-3.0.3",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/opus_flutter_web-3.0.3",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "web": {
@@ -2316,7 +2348,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/inject_js-2.1.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/inject_js-2.1.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2335,7 +2367,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/opus_flutter_platform_interface-3.0.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/opus_flutter_platform_interface-3.0.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2354,7 +2386,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/opus_flutter_windows-3.0.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/opus_flutter_windows-3.0.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "windows": {
@@ -2378,7 +2410,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/opus_flutter_ios-3.0.1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/opus_flutter_ios-3.0.1",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2397,7 +2429,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/opus_flutter_android-3.0.1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/opus_flutter_android-3.0.1",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "android": {
@@ -2421,7 +2453,7 @@
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/fl_chart-0.66.2",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/fl_chart-0.66.2",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2440,7 +2472,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/equatable-2.1.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/equatable-2.1.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2459,7 +2491,7 @@
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/image_picker-1.2.4",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/image_picker-1.2.4",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "android": {
@@ -2497,7 +2529,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/image_picker_windows-0.2.2",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/image_picker_windows-0.2.2",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "windows": {
@@ -2520,7 +2552,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/image_picker_platform_interface-2.11.2",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/image_picker_platform_interface-2.11.2",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2539,7 +2571,7 @@
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/http-1.6.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/http-1.6.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2558,7 +2590,7 @@
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/http_parser-4.1.2",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/http_parser-4.1.2",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2577,7 +2609,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/typed_data-1.4.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/typed_data-1.4.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2596,7 +2628,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/cross_file-0.3.5+5",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/cross_file-0.3.5+5",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2615,7 +2647,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/file_selector_windows-0.9.3+6",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/file_selector_windows-0.9.3+6",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "windows": {
@@ -2639,7 +2671,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/file_selector_platform_interface-2.7.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/file_selector_platform_interface-2.7.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2658,7 +2690,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/image_picker_macos-0.2.2+1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/image_picker_macos-0.2.2+1",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "macos": {
@@ -2681,7 +2713,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/file_selector_macos-0.9.5+2",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/file_selector_macos-0.9.5+2",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "macos": {
@@ -2705,7 +2737,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/image_picker_linux-0.2.2",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/image_picker_linux-0.2.2",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "linux": {
@@ -2728,7 +2760,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/file_selector_linux-0.9.4+1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/file_selector_linux-0.9.4+1",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "linux": {
@@ -2752,7 +2784,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/image_picker_ios-0.8.13+16",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/image_picker_ios-0.8.13+16",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "ios": {
@@ -2776,7 +2808,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/image_picker_for_web-3.1.1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/image_picker_for_web-3.1.1",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "web": {
@@ -2800,7 +2832,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/mime-2.1.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/mime-2.1.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2819,7 +2851,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/image_picker_android-0.8.13+25",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/image_picker_android-0.8.13+25",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "android": {
@@ -2844,7 +2876,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/flutter_plugin_android_lifecycle-2.0.35",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_plugin_android_lifecycle-2.0.35",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "android": {
@@ -2868,7 +2900,7 @@
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/intl-0.19.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/intl-0.19.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2883,11 +2915,11 @@
     },
     {
       "name": "web_socket_channel",
-      "version": "2.4.5",
+      "version": "2.4.0",
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/web_socket_channel-2.4.5",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/web_socket_channel-2.4.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2906,7 +2938,7 @@
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/timeago-3.7.1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/timeago-3.7.1",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2925,7 +2957,7 @@
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/device_info_plus-10.1.2",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/device_info_plus-10.1.2",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "android": {
@@ -2965,7 +2997,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/win32_registry-1.1.5",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/win32_registry-1.1.5",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -2984,7 +3016,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/win32-5.15.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/win32-5.15.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -3003,7 +3035,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/file-7.0.1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/file-7.0.1",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -3022,7 +3054,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/device_info_plus_platform_interface-7.0.3",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/device_info_plus_platform_interface-7.0.3",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -3041,7 +3073,7 @@
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/shared_preferences-2.5.6",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/shared_preferences-2.5.6",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "android": {
@@ -3079,7 +3111,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_windows-2.4.1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/shared_preferences_windows-2.4.1",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "windows": {
@@ -3102,7 +3134,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_platform_interface-2.4.2",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/shared_preferences_platform_interface-2.4.2",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -3121,7 +3153,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_web-2.4.3",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/shared_preferences_web-2.4.3",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "web": {
@@ -3145,7 +3177,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_linux-2.4.1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/shared_preferences_linux-2.4.1",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "linux": {
@@ -3168,7 +3200,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/shared_preferences_foundation-2.6.2",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "ios": {
@@ -3198,7 +3230,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_android-2.5.5",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/shared_preferences_android-2.5.5",
       "srcDirSource": "package-config",
       "pluginPlatforms": {
         "android": {
@@ -3223,7 +3255,7 @@
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/provider-6.1.5+1",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/provider-6.1.5+1",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -3242,7 +3274,7 @@
       "source": "hosted",
       "isDirect": false,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/nested-1.0.0",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/nested-1.0.0",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -3261,7 +3293,7 @@
       "source": "hosted",
       "isDirect": true,
       "isOverride": false,
-      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/cupertino_icons-1.0.9",
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/cupertino_icons-1.0.9",
       "srcDirSource": "package-config",
       "pluginPlatforms": {},
       "isPluginAnyPlatform": false,
@@ -3270,6 +3302,218 @@
         "android": false,
         "ios": false,
         "ohos": false
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "audio_streamer_ohos",
+      "version": "0.0.2",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/audio_streamer_ohos-0.0.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "ohos": {
+          "pluginClass": "AudioStreamerPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": true
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "record_ohos",
+      "version": "1.0.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/record_ohos-1.0.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "ohos": {
+          "package": "com.example.record_ohos",
+          "pluginClass": "RecordOhosPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "record",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": true
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "audio_session_harmonyos",
+      "version": "0.0.1",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/audio_session_harmonyos-0.0.1",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "ohos": {
+          "pluginClass": "AudioSessionPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "audio_session",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": true
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "just_audio_harmonyos",
+      "version": "0.0.1",
+      "source": "path",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.cache/foh-bench/l1_xiaozhi/.flutter-ohos/forks/just_audio_harmonyos",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "ohos": {
+          "pluginClass": "JustAudioOhosPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "just_audio",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": true
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "flutter_sound_ohos",
+      "version": "1.0.0",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/flutter_sound_ohos-1.0.0",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "ohos": {
+          "package": "com.dooboolab.fluttersound",
+          "pluginClass": "FlutterSoundPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": null,
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": true
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "image_picker_harmonyos",
+      "version": "1.2.4",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/image_picker_harmonyos-1.2.4",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "ohos": {
+          "pluginClass": "ImagePickerPlugin",
+          "dartPluginClass": "ImagePickerOhos"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "image_picker",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": true
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "shared_preferences_harmonyos",
+      "version": "2.5.6",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/shared_preferences_harmonyos-2.5.6",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "ohos": {
+          "pluginClass": "SharedPreferencesPlugin",
+          "dartPluginClass": "SharedPreferencesOhos"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "shared_preferences",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": true
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "path_provider_harmonyos",
+      "version": "2.1.6",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/path_provider_harmonyos-2.1.6",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "ohos": {
+          "pluginClass": "PathProviderPlugin",
+          "dartPluginClass": "PathProviderOhos"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "path_provider",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": true
+      },
+      "evidenceIncomplete": false,
+      "evidenceNote": null
+    },
+    {
+      "name": "permission_handler_harmonyos",
+      "version": "13.0.2",
+      "source": "hosted",
+      "isDirect": true,
+      "isOverride": false,
+      "srcDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/permission_handler_harmonyos-13.0.2",
+      "srcDirSource": "package-config",
+      "pluginPlatforms": {
+        "ohos": {
+          "pluginClass": "PermissionHandlerPlugin"
+        }
+      },
+      "isPluginAnyPlatform": true,
+      "pluginImplements": "permission_handler",
+      "dirs": {
+        "android": false,
+        "ios": false,
+        "ohos": true
       },
       "evidenceIncomplete": false,
       "evidenceNote": null
@@ -3414,7 +3658,7 @@
     },
     {
       "kind": "TargetPlatform.xxx",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/permission_handler-11.4.0/lib/permission_handler.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/permission_handler-11.4.0/lib/permission_handler.dart",
       "line": 96,
       "text": "if (defaultTargetPlatform != TargetPlatform.android) {",
       "inLocalDep": true,
@@ -3422,7 +3666,7 @@
     },
     {
       "kind": "TargetPlatform.xxx",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/permission_handler_platform_interface-4.4.1/lib/src/method_channel/method_channel_permission_handler.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/permission_handler_platform_interface-4.4.1/lib/src/method_channel/method_channel_permission_handler.dart",
       "line": 101,
       "text": "if (defaultTargetPlatform != TargetPlatform.android) {",
       "inLocalDep": true,
@@ -3430,7 +3674,7 @@
     },
     {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_characteristic.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_characteristic.dart",
       "line": 250,
       "text": "if (!kIsWeb && !Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3438,7 +3682,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_characteristic.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_characteristic.dart",
       "line": 250,
       "text": "if (!kIsWeb && !Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3446,7 +3690,7 @@
     },
     {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 139,
       "text": "if (!kIsWeb && Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3454,7 +3698,7 @@
     },
     {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 185,
       "text": "if (!kIsWeb && Platform.isAndroid && isConnected && mtu != null) {",
       "inLocalDep": true,
@@ -3462,7 +3706,7 @@
     },
     {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 241,
       "text": "if (!kIsWeb && Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3470,7 +3714,7 @@
     },
     {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 427,
       "text": "if (kIsWeb || !Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3478,7 +3722,7 @@
     },
     {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 498,
       "text": "if (kIsWeb || !Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3486,7 +3730,7 @@
     },
     {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 536,
       "text": "if (kIsWeb || !Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3494,7 +3738,7 @@
     },
     {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 563,
       "text": "if (kIsWeb || !Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3502,7 +3746,7 @@
     },
     {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 613,
       "text": "if (kIsWeb || !Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3510,7 +3754,7 @@
     },
     {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 655,
       "text": "if (kIsWeb || !Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3518,7 +3762,7 @@
     },
     {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 674,
       "text": "if (kIsWeb || !Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3526,7 +3770,7 @@
     },
     {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 719,
       "text": "if (!kIsWeb && Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3534,7 +3778,7 @@
     },
     {
       "kind": "Platform.isIOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 309,
       "text": "if (!kIsWeb && !Platform.isIOS && !Platform.isMacOS) {",
       "inLocalDep": true,
@@ -3542,7 +3786,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 309,
       "text": "if (!kIsWeb && !Platform.isIOS && !Platform.isMacOS) {",
       "inLocalDep": true,
@@ -3550,7 +3794,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 139,
       "text": "if (!kIsWeb && Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3558,7 +3802,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 185,
       "text": "if (!kIsWeb && Platform.isAndroid && isConnected && mtu != null) {",
       "inLocalDep": true,
@@ -3566,7 +3810,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 241,
       "text": "if (!kIsWeb && Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3574,7 +3818,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 309,
       "text": "if (!kIsWeb && !Platform.isIOS && !Platform.isMacOS) {",
       "inLocalDep": true,
@@ -3582,7 +3826,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 427,
       "text": "if (kIsWeb || !Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3590,7 +3834,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 498,
       "text": "if (kIsWeb || !Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3598,7 +3842,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 536,
       "text": "if (kIsWeb || !Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3606,7 +3850,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 563,
       "text": "if (kIsWeb || !Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3614,7 +3858,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 613,
       "text": "if (kIsWeb || !Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3622,7 +3866,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 655,
       "text": "if (kIsWeb || !Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3630,7 +3874,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 674,
       "text": "if (kIsWeb || !Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3638,7 +3882,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/bluetooth_device.dart",
       "line": 719,
       "text": "if (!kIsWeb && Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3646,7 +3890,7 @@
     },
     {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
       "line": 250,
       "text": "assert(!(!kIsWeb && Platform.isAndroid && withKeywords.isNotEmpty && hasOtherFilter),",
       "inLocalDep": true,
@@ -3654,7 +3898,7 @@
     },
     {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
       "line": 406,
       "text": "if (kIsWeb || !Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3662,7 +3906,7 @@
     },
     {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
       "line": 422,
       "text": "if (!kIsWeb && Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3670,7 +3914,7 @@
     },
     {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
       "line": 467,
       "text": "if (!kIsWeb && Platform.isAndroid == false) {",
       "inLocalDep": true,
@@ -3678,7 +3922,7 @@
     },
     {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
       "line": 763,
       "text": "} else if (Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3686,7 +3930,7 @@
     },
     {
       "kind": "Platform.isIOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
       "line": 765,
       "text": "} else if (Platform.isIOS || Platform.isMacOS) {",
       "inLocalDep": true,
@@ -3694,7 +3938,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
       "line": 765,
       "text": "} else if (Platform.isIOS || Platform.isMacOS) {",
       "inLocalDep": true,
@@ -3702,7 +3946,7 @@
     },
     {
       "kind": "Platform.isLinux",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
       "line": 767,
       "text": "} else if (Platform.isLinux) {",
       "inLocalDep": true,
@@ -3710,7 +3954,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
       "line": 250,
       "text": "assert(!(!kIsWeb && Platform.isAndroid && withKeywords.isNotEmpty && hasOtherFilter),",
       "inLocalDep": true,
@@ -3718,7 +3962,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
       "line": 406,
       "text": "if (kIsWeb || !Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3726,7 +3970,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
       "line": 422,
       "text": "if (!kIsWeb && Platform.isAndroid) {",
       "inLocalDep": true,
@@ -3734,7 +3978,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
       "line": 467,
       "text": "if (!kIsWeb && Platform.isAndroid == false) {",
       "inLocalDep": true,
@@ -3742,7 +3986,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/flutter_blue_plus-1.36.8/lib/src/flutter_blue_plus.dart",
       "line": 761,
       "text": "if (kIsWeb) {",
       "inLocalDep": true,
@@ -3750,7 +3994,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/dbus_auth_client.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/dbus_auth_client.dart",
       "line": 136,
       "text": "} else if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -3758,7 +4002,7 @@
     },
     {
       "kind": "Platform.isLinux",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/dbus_auth_client.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/dbus_auth_client.dart",
       "line": 134,
       "text": "} else if (Platform.isLinux) {",
       "inLocalDep": true,
@@ -3766,7 +4010,7 @@
     },
     {
       "kind": "Platform.operatingSystem",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/dbus_auth_client.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/dbus_auth_client.dart",
       "line": 139,
       "text": "throw 'Authentication not supported on ${Platform.operatingSystem}';",
       "inLocalDep": true,
@@ -3774,7 +4018,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/dbus_client.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/dbus_client.dart",
       "line": 913,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -3782,7 +4026,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/dbus_client.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/dbus_client.dart",
       "line": 1230,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -3790,7 +4034,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/getsid_windows.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/getsid_windows.dart",
       "line": 18,
       "text": "if (!Platform.isWindows) {",
       "inLocalDep": true,
@@ -3798,7 +4042,7 @@
     },
     {
       "kind": "Platform.isLinux",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/getuid_linux.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/getuid_linux.dart",
       "line": 9,
       "text": "if (!Platform.isLinux) {",
       "inLocalDep": true,
@@ -3806,7 +4050,7 @@
     },
     {
       "kind": "Platform.operatingSystem",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/getuid_linux.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/getuid_linux.dart",
       "line": 11,
       "text": "'Unable to determine UID on: ${Platform.operatingSystem}');",
       "inLocalDep": true,
@@ -3814,7 +4058,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/ffi-2.2.0/lib/src/allocation.dart",
       "line": 63,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -3822,7 +4066,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/ffi-2.2.0/lib/src/allocation.dart",
       "line": 81,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -3830,7 +4074,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/ffi-2.2.0/lib/src/allocation.dart",
       "line": 117,
       "text": "Platform.isWindows ? winCoTaskMemFreePointer : posixFreePointer;",
       "inLocalDep": true,
@@ -3838,7 +4082,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/ffi-2.2.0/lib/src/allocation.dart",
       "line": 163,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -3846,7 +4090,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/ffi-2.2.0/lib/src/allocation.dart",
       "line": 171,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -3854,7 +4098,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/ffi-2.2.0/lib/src/allocation.dart",
       "line": 184,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -3862,7 +4106,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/ffi-2.2.0/lib/src/allocation.dart",
       "line": 220,
       "text": "Platform.isWindows ? winCoTaskMemFreePointer : posixFreePointer;",
       "inLocalDep": true,
@@ -3870,7 +4114,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/archive-4.7.1/lib/src/io/_entry_writer.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/archive-4.7.1/lib/src/io/_entry_writer.dart",
       "line": 197,
       "text": "return Platform.isWindows ? text.replaceAll('/', r'\\') : text;",
       "inLocalDep": true,
@@ -3878,7 +4122,7 @@
     },
     {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/archive-4.7.1/lib/src/io/posix_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/archive-4.7.1/lib/src/io/posix_io.dart",
       "line": 7,
       "text": "return (Platform.isMacOS || Platform.isLinux || Platform.isAndroid) &&",
       "inLocalDep": true,
@@ -3886,7 +4130,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/archive-4.7.1/lib/src/io/posix_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/archive-4.7.1/lib/src/io/posix_io.dart",
       "line": 7,
       "text": "return (Platform.isMacOS || Platform.isLinux || Platform.isAndroid) &&",
       "inLocalDep": true,
@@ -3894,7 +4138,7 @@
     },
     {
       "kind": "Platform.isLinux",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/archive-4.7.1/lib/src/io/posix_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/archive-4.7.1/lib/src/io/posix_io.dart",
       "line": 7,
       "text": "return (Platform.isMacOS || Platform.isLinux || Platform.isAndroid) &&",
       "inLocalDep": true,
@@ -3902,7 +4146,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/libc.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/libc.dart",
       "line": 20,
       "text": "if (Platform.isMacOS) {",
       "inLocalDep": true,
@@ -3910,7 +4154,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/libc.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/libc.dart",
       "line": 23,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -3918,7 +4162,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/pwd.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/pwd.dart",
       "line": 202,
       "text": "if (Platform.isMacOS) {",
       "inLocalDep": true,
@@ -3926,7 +4170,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/stat/stat.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/stat/stat.dart",
       "line": 20,
       "text": "stat = Platform.isMacOS ? macLStat(pathToFile) : linuxLStat(pathToFile);",
       "inLocalDep": true,
@@ -3934,7 +4178,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/stat/stat.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/stat/stat.dart",
       "line": 31,
       "text": "stat = Platform.isMacOS ? macStat(pathToFile) : linuxStat(pathToFile);",
       "inLocalDep": true,
@@ -3942,7 +4186,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/uname/uname.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/uname/uname.dart",
       "line": 30,
       "text": "Utsname uname() => Platform.isMacOS ? _unameBsd() : _unameGnu();",
       "inLocalDep": true,
@@ -3950,7 +4194,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/unistd/errno.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/unistd/errno.dart",
       "line": 293,
       "text": "final _name = Platform.isMacOS ? '__error' : '__errno_location';",
       "inLocalDep": true,
@@ -3958,7 +4202,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/unistd/unistd_constants_types.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/unistd/unistd_constants_types.dart",
       "line": 137,
       "text": "int get _number => Platform.isMacOS ? _macOSNumber : _linuxNumber;",
       "inLocalDep": true,
@@ -3966,7 +4210,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.4.2/lib/cli_util.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/cli_util-0.4.2/lib/cli_util.dart",
       "line": 52,
       "text": "if (Platform.isMacOS) {",
       "inLocalDep": true,
@@ -3974,7 +4218,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.4.2/lib/cli_util.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/cli_util-0.4.2/lib/cli_util.dart",
       "line": 48,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -3982,127 +4226,15 @@
     },
     {
       "kind": "Platform.isLinux",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.4.2/lib/cli_util.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/cli_util-0.4.2/lib/cli_util.dart",
       "line": 56,
       "text": "if (Platform.isLinux) {",
       "inLocalDep": true,
       "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
     },
     {
-      "kind": "TargetPlatform.xxx",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/record_platform_interface-1.6.0/lib/src/record_method_channel_mixin.dart",
-      "line": 161,
-      "text": "if (kIsWeb || TargetPlatform.iOS != defaultTargetPlatform) return null;",
-      "inLocalDep": true,
-      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
-    },
-    {
-      "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/record_platform_interface-1.6.0/lib/src/record_method_channel_mixin.dart",
-      "line": 161,
-      "text": "if (kIsWeb || TargetPlatform.iOS != defaultTargetPlatform) return null;",
-      "inLocalDep": true,
-      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
-    },
-    {
-      "kind": "Platform.operatingSystem",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/platform-3.2.0/lib/src/platform_specific/io_native_platform.dart",
-      "line": 20,
-      "text": "env.operatingSystem ?? io.Platform.operatingSystem;",
-      "inLocalDep": true,
-      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
-    },
-    {
-      "kind": "Platform.isIOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/path_provider_foundation-2.6.0/lib/src/path_provider_foundation_real.dart",
-      "line": 160,
-      "text": "bool get isIOS => Platform.isIOS;",
-      "inLocalDep": true,
-      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
-    },
-    {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/path_provider_foundation-2.6.0/lib/src/path_provider_foundation_real.dart",
-      "line": 163,
-      "text": "bool get isMacOS => Platform.isMacOS;",
-      "inLocalDep": true,
-      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
-    },
-    {
-      "kind": "Platform.isIOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/objective_c-9.6.4/lib/src/os_version.dart",
-      "line": 26,
-      "text": "if (Platform.isIOS) return _checkOSVersionImpl(iOS);",
-      "inLocalDep": true,
-      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
-    },
-    {
-      "kind": "Platform.isIOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/objective_c-9.6.4/lib/src/os_version.dart",
-      "line": 53,
-      "text": "if (Platform.isIOS) _checkOsVersionInternalImpl(apiName, 'iOS', iOS);",
-      "inLocalDep": true,
-      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
-    },
-    {
-      "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/objective_c-9.6.4/lib/src/os_version.dart",
-      "line": 27,
-      "text": "if (Platform.isMacOS) return _checkOSVersionImpl(macOS);",
-      "inLocalDep": true,
-      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
-    },
-    {
-      "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/objective_c-9.6.4/lib/src/os_version.dart",
-      "line": 54,
-      "text": "if (Platform.isMacOS) _checkOsVersionInternalImpl(apiName, 'macOS', macOS);",
-      "inLocalDep": true,
-      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
-    },
-    {
-      "kind": "Platform.operatingSystem",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/code_assets-2.2.0/lib/src/code_assets/os.dart",
-      "line": 65,
-      "text": "static final OS current = OS.fromString(Platform.operatingSystem);",
-      "inLocalDep": true,
-      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
-    },
-    {
-      "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/jni_util-1.0.0/lib/src/jdk_util.dart",
-      "line": 49,
-      "text": "final pathSeparator = Platform.isWindows ? ';' : ':';",
-      "inLocalDep": true,
-      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
-    },
-    {
-      "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_sound_web-9.28.0/lib/flutter_sound_web.dart",
-      "line": 108,
-      "text": "if (kIsWeb)",
-      "inLocalDep": true,
-      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
-    },
-    {
-      "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/flutter_sound_web-9.28.0/lib/flutter_sound_web.dart",
-      "line": 115,
-      "text": "if (kIsWeb) {",
-      "inLocalDep": true,
-      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
-    },
-    {
-      "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/logger-2.8.0/lib/src/outputs/advanced_file_output.dart",
-      "line": 191,
-      "text": "_sink?.writeAll(event.lines, Platform.isWindows ? '\\r\\n' : '\\n');",
-      "inLocalDep": true,
-      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
-    },
-    {
-      "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/synchronized-3.6.1+1/lib/src/global_lock_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/synchronized-3.6.1+1/lib/src/global_lock_io.dart",
       "line": 38,
       "text": "if (Platform.isLinux || Platform.isMacOS) {",
       "inLocalDep": true,
@@ -4110,15 +4242,95 @@
     },
     {
       "kind": "Platform.isLinux",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/synchronized-3.6.1+1/lib/src/global_lock_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/synchronized-3.6.1+1/lib/src/global_lock_io.dart",
       "line": 38,
       "text": "if (Platform.isLinux || Platform.isMacOS) {",
       "inLocalDep": true,
       "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
     },
     {
+      "kind": "Platform.operatingSystem",
+      "file": "../../../.pub-cache/hosted/pub.dev/platform-3.2.0/lib/src/platform_specific/io_native_platform.dart",
+      "line": 20,
+      "text": "env.operatingSystem ?? io.Platform.operatingSystem;",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "../../../.pub-cache/hosted/pub.dev/path_provider_foundation-2.6.0/lib/src/path_provider_foundation_real.dart",
+      "line": 160,
+      "text": "bool get isIOS => Platform.isIOS;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "../../../.pub-cache/hosted/pub.dev/path_provider_foundation-2.6.0/lib/src/path_provider_foundation_real.dart",
+      "line": 163,
+      "text": "bool get isMacOS => Platform.isMacOS;",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "../../../.pub-cache/hosted/pub.dev/objective_c-9.6.4/lib/src/os_version.dart",
+      "line": 26,
+      "text": "if (Platform.isIOS) return _checkOSVersionImpl(iOS);",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isIOS",
+      "file": "../../../.pub-cache/hosted/pub.dev/objective_c-9.6.4/lib/src/os_version.dart",
+      "line": 53,
+      "text": "if (Platform.isIOS) _checkOsVersionInternalImpl(apiName, 'iOS', iOS);",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "../../../.pub-cache/hosted/pub.dev/objective_c-9.6.4/lib/src/os_version.dart",
+      "line": 27,
+      "text": "if (Platform.isMacOS) return _checkOSVersionImpl(macOS);",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isMacOS",
+      "file": "../../../.pub-cache/hosted/pub.dev/objective_c-9.6.4/lib/src/os_version.dart",
+      "line": 54,
+      "text": "if (Platform.isMacOS) _checkOsVersionInternalImpl(apiName, 'macOS', macOS);",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.operatingSystem",
+      "file": "../../../.pub-cache/hosted/pub.dev/code_assets-2.2.0/lib/src/code_assets/os.dart",
+      "line": 65,
+      "text": "static final OS current = OS.fromString(Platform.operatingSystem);",
+      "inLocalDep": true,
+      "risk": "kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../.pub-cache/hosted/pub.dev/jni_util-1.0.0/lib/src/jdk_util.dart",
+      "line": 49,
+      "text": "final pathSeparator = Platform.isWindows ? ';' : ':';",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
+      "kind": "Platform.isWindows",
+      "file": "../../../.pub-cache/hosted/pub.dev/logger-2.8.0/lib/src/outputs/advanced_file_output.dart",
+      "line": 191,
+      "text": "_sink?.writeAll(event.lines, Platform.isWindows ? '\\r\\n' : '\\n');",
+      "inLocalDep": true,
+      "risk": "ohos 不匹配任何分支 → 落到 else，编译通过但行为错误"
+    },
+    {
       "kind": "Platform.isAndroid",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/opus_flutter-3.0.3/lib/src/opus_flutter_ffi.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/opus_flutter-3.0.3/lib/src/opus_flutter_ffi.dart",
       "line": 11,
       "text": "if (Platform.isAndroid) {",
       "inLocalDep": true,
@@ -4126,7 +4338,7 @@
     },
     {
       "kind": "Platform.isIOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/opus_flutter-3.0.3/lib/src/opus_flutter_ffi.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/opus_flutter-3.0.3/lib/src/opus_flutter_ffi.dart",
       "line": 15,
       "text": "} else if (Platform.isIOS) {",
       "inLocalDep": true,
@@ -4134,7 +4346,7 @@
     },
     {
       "kind": "Platform.isWindows",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/opus_flutter-3.0.3/lib/src/opus_flutter_ffi.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/opus_flutter-3.0.3/lib/src/opus_flutter_ffi.dart",
       "line": 25,
       "text": "if (Platform.isWindows) {",
       "inLocalDep": true,
@@ -4142,7 +4354,7 @@
     },
     {
       "kind": "defaultTargetPlatform ==",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/fl_chart-0.66.2/lib/src/chart/base/base_chart/fl_touch_event.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/fl_chart-0.66.2/lib/src/chart/base/base_chart/fl_touch_event.dart",
       "line": 19,
       "text": "final isLinux = defaultTargetPlatform == TargetPlatform.linux;",
       "inLocalDep": true,
@@ -4150,7 +4362,7 @@
     },
     {
       "kind": "defaultTargetPlatform ==",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/fl_chart-0.66.2/lib/src/chart/base/base_chart/fl_touch_event.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/fl_chart-0.66.2/lib/src/chart/base/base_chart/fl_touch_event.dart",
       "line": 20,
       "text": "final isMacOS = defaultTargetPlatform == TargetPlatform.macOS;",
       "inLocalDep": true,
@@ -4158,7 +4370,7 @@
     },
     {
       "kind": "defaultTargetPlatform ==",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/fl_chart-0.66.2/lib/src/chart/base/base_chart/fl_touch_event.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/fl_chart-0.66.2/lib/src/chart/base/base_chart/fl_touch_event.dart",
       "line": 21,
       "text": "final isWindows = defaultTargetPlatform == TargetPlatform.windows;",
       "inLocalDep": true,
@@ -4166,7 +4378,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/fl_chart-0.66.2/lib/src/chart/base/base_chart/fl_touch_event.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/fl_chart-0.66.2/lib/src/chart/base/base_chart/fl_touch_event.dart",
       "line": 23,
       "text": "final isDesktopOrWeb = kIsWeb || isLinux || isMacOS || isWindows;",
       "inLocalDep": true,
@@ -4174,7 +4386,7 @@
     },
     {
       "kind": "Platform.operatingSystem",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/file-7.0.1/lib/src/interface/error_codes_dart_io.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/file-7.0.1/lib/src/interface/error_codes_dart_io.dart",
       "line": 10,
       "text": "final String operatingSystem = Platform.operatingSystem;",
       "inLocalDep": true,
@@ -4182,7 +4394,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/messages.g.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/shared_preferences_foundation-2.6.2/lib/src/messages.g.dart",
       "line": 12,
       "text": "import 'package:flutter/foundation.dart' show kIsWeb;",
       "inLocalDep": true,
@@ -4190,7 +4402,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/messages.g.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/shared_preferences_foundation-2.6.2/lib/src/messages.g.dart",
       "line": 227,
       "text": "if (kIsWeb) {",
       "inLocalDep": true,
@@ -4198,7 +4410,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/messages.g.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/shared_preferences_foundation-2.6.2/lib/src/messages.g.dart",
       "line": 416,
       "text": "if (kIsWeb) {",
       "inLocalDep": true,
@@ -4206,7 +4418,7 @@
     },
     {
       "kind": "Platform.isIOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/messages.native_interop.g.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/shared_preferences_foundation-2.6.2/lib/src/messages.native_interop.g.dart",
       "line": 349,
       "text": "if (Platform.isIOS || Platform.isMacOS) {",
       "inLocalDep": true,
@@ -4214,7 +4426,7 @@
     },
     {
       "kind": "Platform.isIOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/messages.native_interop.g.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/shared_preferences_foundation-2.6.2/lib/src/messages.native_interop.g.dart",
       "line": 478,
       "text": "if (Platform.isIOS || Platform.isMacOS) {",
       "inLocalDep": true,
@@ -4222,7 +4434,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/messages.native_interop.g.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/shared_preferences_foundation-2.6.2/lib/src/messages.native_interop.g.dart",
       "line": 349,
       "text": "if (Platform.isIOS || Platform.isMacOS) {",
       "inLocalDep": true,
@@ -4230,7 +4442,7 @@
     },
     {
       "kind": "Platform.isMacOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/messages.native_interop.g.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/shared_preferences_foundation-2.6.2/lib/src/messages.native_interop.g.dart",
       "line": 478,
       "text": "if (Platform.isIOS || Platform.isMacOS) {",
       "inLocalDep": true,
@@ -4238,7 +4450,7 @@
     },
     {
       "kind": "Platform.isIOS",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/shared_preferences_async_foundation_options.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/shared_preferences_foundation-2.6.2/lib/src/shared_preferences_async_foundation_options.dart",
       "line": 17,
       "text": "if (!kIsWeb && Platform.isIOS && !(suiteName?.startsWith('group.') ?? true)) {",
       "inLocalDep": true,
@@ -4246,7 +4458,7 @@
     },
     {
       "kind": "kIsWeb",
-      "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/shared_preferences_foundation-2.6.2/lib/src/shared_preferences_async_foundation_options.dart",
+      "file": "../../../.pub-cache/hosted/pub.dev/shared_preferences_foundation-2.6.2/lib/src/shared_preferences_async_foundation_options.dart",
       "line": 17,
       "text": "if (!kIsWeb && Platform.isIOS && !(suiteName?.startsWith('group.') ?? true)) {",
       "inLocalDep": true,
@@ -4312,14 +4524,14 @@
     {
       "package": "audio_session",
       "kind": "android-only-native",
-      "file": "android/build.gradle",
+      "file": "android/build.gradle.kts",
       "why": "Android Gradle 仓库",
       "severity": "high"
     },
     {
       "package": "just_audio",
       "kind": "android-only-native",
-      "file": "android/build.gradle",
+      "file": "android/build.gradle.kts",
       "why": "Android Gradle 仓库",
       "severity": "high"
     },
@@ -4404,17 +4616,17 @@
   "facts": {
     "has_android_dir": true,
     "has_ios_dir": true,
-    "has_ohos_dir": false,
+    "has_ohos_dir": true,
     "packages_with_native": 22,
-    "packages_with_ohos": 0,
-    "platform_branch_count": 122,
-    "pure_dart_branch_packages": 21,
+    "packages_with_ohos": 11,
+    "platform_branch_count": 118,
+    "pure_dart_branch_packages": 19,
     "channel_count": 0,
     "invoke_site_count": 0
   },
   "gatePreview": {
     "readyForTriage": true,
     "emptyScan": false,
-    "reason": "依赖已解析（148 个包），源码 28 个 .dart / 12522 行"
+    "reason": "依赖已解析（158 个包），源码 28 个 .dart / 12522 行"
   }
 }

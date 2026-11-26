@@ -28,6 +28,8 @@ export const SCRIPT_LIST = [
   'patch_ohos.mjs',
   'parse_errors.mjs',
   'patch_enum_dep.mjs',
+  'patch_adapter_pin.mjs',
+  'patch_arkts_api.mjs',
   'patch_platform_gate.mjs',
   'patch_platform_os_alias.mjs',
   'patch_desktop_window.mjs',

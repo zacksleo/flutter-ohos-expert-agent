@@ -1,0 +1,87 @@
+{
+  "schema": "flutter-ohos-expert/provenance@1",
+  "updatedAt": "2026-11-26T09:08:14.601Z",
+  "written": [
+    {
+      "path": "pubspec.yaml",
+      "by": "patch_ohos/t0-ohos-deps",
+      "reason": "注入 11 个 T0 ohos 依赖",
+      "allowedAdds": [
+        "  audio_streamer_ohos: 0.0.2",
+        "  permission_handler_ohos: 0.0.8",
+        "  flutter_blue_plus_ohos: 1.0.2",
+        "  record_ohos: 1.0.0",
+        "  audio_session_harmonyos: 0.0.1",
+        "  just_audio_harmonyos: 0.0.1",
+        "  path_provider_ohos: 2.2.1",
+        "  flutter_sound_ohos: 1.0.0",
+        "  image_picker_harmonyos: 1.2.4",
+        "  device_info_plus_ohos: 0.0.8",
+        "  shared_preferences_ohos: 2.2.0"
+      ],
+      "at": "2026-11-26T08:04:56.742Z"
+    },
+    {
+      "path": "pubspec.yaml",
+      "by": "patch_ohos/dependency-fixes",
+      "reason": "确认 1 条依赖兼容修正已就位（本轮未改写）",
+      "at": "2026-11-26T08:04:56.762Z",
+      "lastSeenAt": "2026-11-26T08:19:15.255Z",
+      "allowedReplacements": [
+        {
+          "from": "  uuid: ^4.5.1",
+          "to": "  uuid: >=3.0.7 <5.0.0"
+        },
+        {
+          "from": "  uuid: >=3.0.7 <5.0.0",
+          "to": "  uuid: \">=3.0.7 <5.0.0\""
+        },
+        {
+          "from": "  device_info_plus_ohos: 0.0.8",
+          "to": ""
+        },
+        {
+          "from": "  permission_handler_ohos: 0.0.8",
+          "to": ""
+        },
+        {
+          "from": "  flutter_blue_plus_ohos: 1.0.2",
+          "to": ""
+        },
+        {
+          "from": "  shared_preferences_ohos: 2.2.0",
+          "to": ""
+        },
+        {
+          "from": "  path_provider_ohos: 2.2.1",
+          "to": ""
+        },
+        {
+          "from": "  audio_session: ^0.1.18",
+          "to": "  audio_session: ^0.2.4"
+        },
+        {
+          "from": "  just_audio: ^0.9.36",
+          "to": "  just_audio: ^0.10.6"
+        }
+      ],
+      "allowedAdds": [
+        "  shared_preferences_harmonyos: 2.5.6",
+        "  path_provider_harmonyos: 2.1.6",
+        "  permission_handler_harmonyos: 13.0.2"
+      ]
+    },
+    {
+      "phase": "patch_platform_os_alias",
+      "path": ".flutter-ohos/forks/system_info2/lib/src/platform/kernel.dart",
+      "firstSeenAt": "2026-11-26T08:05:11.691Z",
+      "lastSeenAt": "2026-11-26T09:08:14.601Z"
+    },
+    {
+      "phase": "patch_platform_os_alias",
+      "path": "pubspec_overrides.yaml",
+      "firstSeenAt": "2026-11-26T08:05:11.691Z",
+      "lastSeenAt": "2026-11-26T09:08:14.601Z"
+    }
+  ]
+}

@@ -1,8 +1,8 @@
 {
   "schema": "flutter-ohos-expert/triage@1",
   "ok": true,
-  "generatedAt": "2026-11-25T19:09:40.235Z",
-  "source": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l1_xiaozhi/.flutter-ohos/project-graph.json",
+  "generatedAt": "2026-11-26T09:07:23.954Z",
+  "source": "/storage/Users/currentUser/.cache/foh-bench/l1_xiaozhi/.flutter-ohos/project-graph.json",
   "project": "ai_assistant",
   "offline": false,
   "runtimeErrors": [],
@@ -73,7 +73,7 @@
     "hasDirectInfo": true,
     "edgesComplete": true,
     "edgesMissing": [],
-    "reachable": 96,
+    "reachable": 104,
     "reclassified": [
       "jni_flutter",
       "jni",
@@ -591,10 +591,10 @@
     ]
   },
   "summary": {
-    "total": 146,
-    "T0": 11,
-    "T1": 91,
-    "T2": 2,
+    "total": 156,
+    "T0": 21,
+    "T1": 92,
+    "T2": 1,
     "T3": 4,
     "T-NA": 3,
     "T-PLAT": 32,
@@ -607,7 +607,7 @@
     "name": "形态判定",
     "open": true,
     "emptyScan": false,
-    "reason": "全部 146 个条目均有明确结论（T0=11 T1=91 T2=2 T3=4，平台实现包=32，不适用=3，鸿蒙不可达=3）",
+    "reason": "全部 156 个条目均有明确结论（T0=21 T1=92 T2=1 T3=4，平台实现包=32，不适用=3，鸿蒙不可达=3）",
     "nextAction": "node scripts/patch_ohos.mjs --project <dir> --plan <migration-plan.json>",
     "dependencyResolution": null
   },
@@ -636,6 +636,329 @@
       "blockers": [],
       "unresolved": false,
       "summary": "T-NA 应用工程自身，不参与依赖判定",
+      "ohosReachable": false
+    },
+    {
+      "package": "record_platform_interface",
+      "version": "1.2.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）",
+      "ohosReachable": true
+    },
+    {
+      "package": "plugin_platform_interface",
+      "version": "2.1.8",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）",
+      "ohosReachable": true
+    },
+    {
+      "package": "meta",
+      "version": "1.19.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）",
+      "ohosReachable": true
+    },
+    {
+      "package": "sky_engine",
+      "version": "0.0.0",
+      "type": "T-NA",
+      "typeLabel": "不适用（Flutter SDK 内置）",
+      "confidence": "high",
+      "decidedBy": "source-sdk",
+      "chain": [
+        {
+          "step": "PRE0",
+          "question": "这是待迁移的第三方依赖吗？",
+          "answer": "不是",
+          "reasons": [
+            "source=sdk：sky_engine 随 Flutter SDK 一起分发，鸿蒙化由 SDK 侧负责",
+            "这两类不存在\"要不要鸿蒙化\"的问题，判 T1/T0/T2/T3 都不适用",
+            "按 N8 精神：不适用 ≠ 未知。标 T-NA 且不计入未判定"
+          ]
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T-NA Flutter SDK 内置包（source=sdk），不参与依赖判定",
+      "ohosReachable": true
+    },
+    {
+      "package": "vector_math",
+      "version": "2.4.4",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）",
+      "ohosReachable": true
+    },
+    {
+      "package": "material_color_utilities",
+      "version": "0.13.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）",
+      "ohosReachable": true
+    },
+    {
+      "package": "collection",
+      "version": "1.19.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）",
+      "ohosReachable": true
+    },
+    {
+      "package": "listen",
+      "version": "1.0.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）",
+      "ohosReachable": true
+    },
+    {
+      "package": "characters",
+      "version": "1.4.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）",
+      "ohosReachable": true
+    },
+    {
+      "package": "system_info2",
+      "version": "4.2.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）",
+      "ohosReachable": false
+    },
+    {
+      "package": "path",
+      "version": "1.9.1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）",
+      "ohosReachable": true
+    },
+    {
+      "package": "globbing",
+      "version": "1.0.0",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 不需鸿蒙化",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "无",
+          "reasons": []
+        }
+      ],
+      "actions": [],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）",
       "ohosReachable": false
     },
     {
@@ -722,60 +1045,6 @@
     {
       "package": "async",
       "version": "2.13.1",
-      "type": "T1",
-      "typeLabel": "纯 Dart · 不需鸿蒙化",
-      "confidence": "high",
-      "decidedBy": "three-site-check",
-      "chain": [
-        {
-          "step": "A",
-          "question": "有没有原生实现？（三处并查）",
-          "answer": "无",
-          "reasons": []
-        },
-        {
-          "step": "A→T1",
-          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
-          "answer": "无",
-          "reasons": []
-        }
-      ],
-      "actions": [],
-      "gap": null,
-      "blockers": [],
-      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）",
-      "ohosReachable": true
-    },
-    {
-      "package": "meta",
-      "version": "1.19.0",
-      "type": "T1",
-      "typeLabel": "纯 Dart · 不需鸿蒙化",
-      "confidence": "high",
-      "decidedBy": "three-site-check",
-      "chain": [
-        {
-          "step": "A",
-          "question": "有没有原生实现？（三处并查）",
-          "answer": "无",
-          "reasons": []
-        },
-        {
-          "step": "A→T1",
-          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
-          "answer": "无",
-          "reasons": []
-        }
-      ],
-      "actions": [],
-      "gap": null,
-      "blockers": [],
-      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）",
-      "ohosReachable": true
-    },
-    {
-      "package": "collection",
-      "version": "1.19.1",
       "type": "T1",
       "typeLabel": "纯 Dart · 不需鸿蒙化",
       "confidence": "high",
@@ -963,33 +1232,6 @@
       "ohosReachable": true
     },
     {
-      "package": "path",
-      "version": "1.9.1",
-      "type": "T1",
-      "typeLabel": "纯 Dart · 不需鸿蒙化",
-      "confidence": "high",
-      "decidedBy": "three-site-check",
-      "chain": [
-        {
-          "step": "A",
-          "question": "有没有原生实现？（三处并查）",
-          "answer": "无",
-          "reasons": []
-        },
-        {
-          "step": "A→T1",
-          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
-          "answer": "无",
-          "reasons": []
-        }
-      ],
-      "actions": [],
-      "gap": null,
-      "blockers": [],
-      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）",
-      "ohosReachable": true
-    },
-    {
       "package": "stack_trace",
       "version": "1.12.2",
       "type": "T1",
@@ -1127,140 +1369,6 @@
     {
       "package": "clock",
       "version": "1.1.3",
-      "type": "T1",
-      "typeLabel": "纯 Dart · 不需鸿蒙化",
-      "confidence": "high",
-      "decidedBy": "three-site-check",
-      "chain": [
-        {
-          "step": "A",
-          "question": "有没有原生实现？（三处并查）",
-          "answer": "无",
-          "reasons": []
-        },
-        {
-          "step": "A→T1",
-          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
-          "answer": "无",
-          "reasons": []
-        }
-      ],
-      "actions": [],
-      "gap": null,
-      "blockers": [],
-      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）",
-      "ohosReachable": true
-    },
-    {
-      "package": "sky_engine",
-      "version": "0.0.0",
-      "type": "T-NA",
-      "typeLabel": "不适用（Flutter SDK 内置）",
-      "confidence": "high",
-      "decidedBy": "source-sdk",
-      "chain": [
-        {
-          "step": "PRE0",
-          "question": "这是待迁移的第三方依赖吗？",
-          "answer": "不是",
-          "reasons": [
-            "source=sdk：sky_engine 随 Flutter SDK 一起分发，鸿蒙化由 SDK 侧负责",
-            "这两类不存在\"要不要鸿蒙化\"的问题，判 T1/T0/T2/T3 都不适用",
-            "按 N8 精神：不适用 ≠ 未知。标 T-NA 且不计入未判定"
-          ]
-        }
-      ],
-      "actions": [],
-      "gap": null,
-      "blockers": [],
-      "unresolved": false,
-      "summary": "T-NA Flutter SDK 内置包（source=sdk），不参与依赖判定",
-      "ohosReachable": true
-    },
-    {
-      "package": "vector_math",
-      "version": "2.4.4",
-      "type": "T1",
-      "typeLabel": "纯 Dart · 不需鸿蒙化",
-      "confidence": "high",
-      "decidedBy": "three-site-check",
-      "chain": [
-        {
-          "step": "A",
-          "question": "有没有原生实现？（三处并查）",
-          "answer": "无",
-          "reasons": []
-        },
-        {
-          "step": "A→T1",
-          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
-          "answer": "无",
-          "reasons": []
-        }
-      ],
-      "actions": [],
-      "gap": null,
-      "blockers": [],
-      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）",
-      "ohosReachable": true
-    },
-    {
-      "package": "material_color_utilities",
-      "version": "0.13.0",
-      "type": "T1",
-      "typeLabel": "纯 Dart · 不需鸿蒙化",
-      "confidence": "high",
-      "decidedBy": "three-site-check",
-      "chain": [
-        {
-          "step": "A",
-          "question": "有没有原生实现？（三处并查）",
-          "answer": "无",
-          "reasons": []
-        },
-        {
-          "step": "A→T1",
-          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
-          "answer": "无",
-          "reasons": []
-        }
-      ],
-      "actions": [],
-      "gap": null,
-      "blockers": [],
-      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）",
-      "ohosReachable": true
-    },
-    {
-      "package": "listen",
-      "version": "1.0.1",
-      "type": "T1",
-      "typeLabel": "纯 Dart · 不需鸿蒙化",
-      "confidence": "high",
-      "decidedBy": "three-site-check",
-      "chain": [
-        {
-          "step": "A",
-          "question": "有没有原生实现？（三处并查）",
-          "answer": "无",
-          "reasons": []
-        },
-        {
-          "step": "A→T1",
-          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
-          "answer": "无",
-          "reasons": []
-        }
-      ],
-      "actions": [],
-      "gap": null,
-      "blockers": [],
-      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）",
-      "ohosReachable": true
-    },
-    {
-      "package": "characters",
-      "version": "1.4.1",
       "type": "T1",
       "typeLabel": "纯 Dart · 不需鸿蒙化",
       "confidence": "high",
@@ -1458,6 +1566,55 @@
           "note": null
         },
         {
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "permission_handler_ohos@0.0.8（first-usable-by-search-order）",
+          "reasons": [
+            "主包 permission_handler@11.4.0 的 major=11",
+            "permission_handler_harmonyos@13.0.2：major≠11，排在同代候选之后"
+          ],
+          "evidence": {
+            "mainVersion": "11.4.0",
+            "mainMajor": 11,
+            "picked": "permission_handler_ohos",
+            "pickedVersion": "0.0.8",
+            "reason": "first-usable-by-search-order",
+            "considered": [
+              {
+                "name": "fluttertpc_permission_handler",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "permission_handler_ohos",
+                "version": "0.0.8",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "permission_handler_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "permission_handler_harmonyos",
+                "version": "13.0.2",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "permission_handler_harmonyos@13.0.2：major≠11，排在同代候选之后"
+            ]
+          }
+        },
+        {
           "step": "B→VER",
           "question": "适配包版本号能证明能力面覆盖吗？",
           "answer": "不能（版本号无判别力，需适配面审计）",
@@ -1538,7 +1695,7 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 1 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/permission_handler_platform_interface-4.4.1/lib/src/method_channel/method_channel_permission_handler.dart:101 TargetPlatform.xxx"
+            "../../../.pub-cache/hosted/pub.dev/permission_handler_platform_interface-4.4.1/lib/src/method_channel/method_channel_permission_handler.dart:101 TargetPlatform.xxx"
           ]
         }
       ],
@@ -1548,7 +1705,7 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/permission_handler_platform_interface-4.4.1/lib/src/method_channel/method_channel_permission_handler.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/permission_handler_platform_interface-4.4.1/lib/src/method_channel/method_channel_permission_handler.dart",
               "line": 101,
               "kind": "TargetPlatform.xxx"
             }
@@ -1560,33 +1717,6 @@
       "gap": null,
       "blockers": [],
       "summary": "T1 纯 Dart，已检查平台分支（1 处裸分支需补 ohos 分支）",
-      "ohosReachable": true
-    },
-    {
-      "package": "plugin_platform_interface",
-      "version": "2.1.8",
-      "type": "T1",
-      "typeLabel": "纯 Dart · 不需鸿蒙化",
-      "confidence": "high",
-      "decidedBy": "three-site-check",
-      "chain": [
-        {
-          "step": "A",
-          "question": "有没有原生实现？（三处并查）",
-          "answer": "无",
-          "reasons": []
-        },
-        {
-          "step": "A→T1",
-          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
-          "answer": "无",
-          "reasons": []
-        }
-      ],
-      "actions": [],
-      "gap": null,
-      "blockers": [],
-      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）",
       "ohosReachable": true
     },
     {
@@ -1655,7 +1785,7 @@
     },
     {
       "package": "web",
-      "version": "0.5.1",
+      "version": "1.1.2",
       "type": "T1",
       "typeLabel": "纯 Dart · 不需鸿蒙化",
       "confidence": "high",
@@ -2070,14 +2200,14 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 8 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/dbus_auth_client.dart:136 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/dbus_auth_client.dart:134 Platform.isLinux",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/dbus_auth_client.dart:139 Platform.operatingSystem",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/dbus_client.dart:913 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/dbus_client.dart:1230 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/getsid_windows.dart:18 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/getuid_linux.dart:9 Platform.isLinux",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/getuid_linux.dart:11 Platform.operatingSystem"
+            "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/dbus_auth_client.dart:136 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/dbus_auth_client.dart:134 Platform.isLinux",
+            "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/dbus_auth_client.dart:139 Platform.operatingSystem",
+            "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/dbus_client.dart:913 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/dbus_client.dart:1230 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/getsid_windows.dart:18 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/getuid_linux.dart:9 Platform.isLinux",
+            "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/getuid_linux.dart:11 Platform.operatingSystem"
           ]
         }
       ],
@@ -2087,42 +2217,42 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/dbus_auth_client.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/dbus_auth_client.dart",
               "line": 136,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/dbus_auth_client.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/dbus_auth_client.dart",
               "line": 134,
               "kind": "Platform.isLinux"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/dbus_auth_client.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/dbus_auth_client.dart",
               "line": 139,
               "kind": "Platform.operatingSystem"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/dbus_client.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/dbus_client.dart",
               "line": 913,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/dbus_client.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/dbus_client.dart",
               "line": 1230,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/getsid_windows.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/getsid_windows.dart",
               "line": 18,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/getuid_linux.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/getuid_linux.dart",
               "line": 9,
               "kind": "Platform.isLinux"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/dbus-0.7.15/lib/src/getuid_linux.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/dbus-0.7.15/lib/src/getuid_linux.dart",
               "line": 11,
               "kind": "Platform.operatingSystem"
             }
@@ -2236,13 +2366,13 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 7 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart:63 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart:81 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart:117 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart:163 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart:171 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart:184 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart:220 Platform.isWindows"
+            "../../../.pub-cache/hosted/pub.dev/ffi-2.2.0/lib/src/allocation.dart:63 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.dev/ffi-2.2.0/lib/src/allocation.dart:81 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.dev/ffi-2.2.0/lib/src/allocation.dart:117 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.dev/ffi-2.2.0/lib/src/allocation.dart:163 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.dev/ffi-2.2.0/lib/src/allocation.dart:171 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.dev/ffi-2.2.0/lib/src/allocation.dart:184 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.dev/ffi-2.2.0/lib/src/allocation.dart:220 Platform.isWindows"
           ]
         }
       ],
@@ -2252,37 +2382,37 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/ffi-2.2.0/lib/src/allocation.dart",
               "line": 63,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/ffi-2.2.0/lib/src/allocation.dart",
               "line": 81,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/ffi-2.2.0/lib/src/allocation.dart",
               "line": 117,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/ffi-2.2.0/lib/src/allocation.dart",
               "line": 163,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/ffi-2.2.0/lib/src/allocation.dart",
               "line": 171,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/ffi-2.2.0/lib/src/allocation.dart",
               "line": 184,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/ffi-2.2.0/lib/src/allocation.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/ffi-2.2.0/lib/src/allocation.dart",
               "line": 220,
               "kind": "Platform.isWindows"
             }
@@ -2417,117 +2547,31 @@
     {
       "package": "flutter_displaymode",
       "version": "0.6.0",
-      "type": "T2",
-      "typeLabel": "需生成桥接",
-      "confidence": "medium",
-      "decidedBy": "native-surface-extracted",
+      "type": "T0",
+      "typeLabel": "整合式联合插件（主包已声明 ohos）",
+      "confidence": "high",
+      "decidedBy": "main-package-declares-ohos",
       "chain": [
         {
-          "step": "A",
-          "question": "有没有原生实现？（三处并查）",
-          "answer": "有",
-          "reasons": [
-            {
-              "site": "pubspec.platforms",
-              "hit": [
-                "android"
-              ]
-            },
-            {
-              "site": "dir.android",
-              "hit": true
-            },
-            {
-              "site": "dir.ios",
-              "hit": true
-            }
-          ]
-        },
-        {
-          "step": "B",
-          "question": "生态里有没有已适配的鸿蒙版本？",
-          "answer": "confirmed-absent",
-          "reasons": [
-            "fluttertpc_flutter_displaymode: exists=false hasOhos=? (pub-api-status)",
-            "flutter_displaymode_ohos: exists=false hasOhos=? (pub-api-status)",
-            "flutter_displaymode_ohos_plugin: exists=false hasOhos=? (pub-api-status)",
-            "flutter_displaymode_harmonyos: exists=false hasOhos=? (pub-api-status)"
-          ],
-          "note": null
-        },
-        {
-          "step": "C",
-          "question": "鸿蒙有没有对应能力？",
-          "answer": "提取到 4 处系统 API 调用",
-          "reasons": [
-            "android:Build.VERSION.SDK_INT",
-            "android:Build.VERSION_CODES.M",
-            "android:Build.VERSION_CODES.R",
-            "android:getSystemService(Context.WINDOW_SERVICE)"
-          ]
-        },
-        {
-          "step": "C→T2",
-          "question": "是否判定为 T2 生成桥接？",
+          "step": "PRE0.6",
+          "question": "主包是否已声明 ohos 实现？",
           "answer": "是",
           "reasons": [
-            "提取到 4 处系统 API 调用，需逐条查 api-index 做语义映射",
-            "未从 manifest 反推出权限",
-            "通道：未扫到字面量通道名（可能动态拼接，需人工确认）"
+            "pubspec 的 flutter.plugin.platforms.ohos 已存在：{\"package\":\"com.ajinasokan.flutterdisplaymode\",\"pluginClass\":\"DisplayModePlugin\"}",
+            "加依赖即注册，无需检索候选适配包，也无需生成主包桥接"
           ]
         }
       ],
       "actions": [
         {
-          "op": "generate-bridge",
-          "note": "进入阶段 3：提取 → 映射 → 生成"
+          "op": "none",
+          "note": "零改动：主包 platforms.ohos 已声明，pub get 后自动注册"
         }
       ],
       "gap": null,
       "blockers": [],
-      "surface": {
-        "package": "flutter_displaymode",
-        "channels": [],
-        "nativeCalls": [
-          {
-            "platform": "android",
-            "line": 42,
-            "api": "Build.VERSION.SDK_INT",
-            "text": "if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {",
-            "from": "flutter_displaymode",
-            "file": "android/src/main/java/com/ajinasokan/flutterdisplaymode/DisplayModePlugin.java"
-          },
-          {
-            "platform": "android",
-            "line": 42,
-            "api": "Build.VERSION_CODES.M",
-            "text": "if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {",
-            "from": "flutter_displaymode",
-            "file": "android/src/main/java/com/ajinasokan/flutterdisplaymode/DisplayModePlugin.java"
-          },
-          {
-            "platform": "android",
-            "line": 73,
-            "api": "Build.VERSION_CODES.R",
-            "text": "if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {",
-            "from": "flutter_displaymode",
-            "file": "android/src/main/java/com/ajinasokan/flutterdisplaymode/DisplayModePlugin.java"
-          },
-          {
-            "platform": "android",
-            "line": 76,
-            "api": "getSystemService(Context.WINDOW_SERVICE)",
-            "text": "final WindowManager windowManager = (WindowManager) activity.getSystemService(Context.WINDOW_SERVICE);",
-            "from": "flutter_displaymode",
-            "file": "android/src/main/java/com/ajinasokan/flutterdisplaymode/DisplayModePlugin.java"
-          }
-        ],
-        "permissions": [],
-        "scannedDirs": [
-          "flutter_displaymode"
-        ]
-      },
-      "summary": "T2 生成桥接（0 通道 / 4 处系统 API）",
+      "unresolved": false,
+      "summary": "T0 整合式：flutter_displaymode 主包已声明 ohos 实现",
       "ohosReachable": true
     },
     {
@@ -2630,10 +2674,10 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 4 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/archive-4.7.1/lib/src/io/_entry_writer.dart:197 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/archive-4.7.1/lib/src/io/posix_io.dart:7 Platform.isAndroid",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/archive-4.7.1/lib/src/io/posix_io.dart:7 Platform.isMacOS",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/archive-4.7.1/lib/src/io/posix_io.dart:7 Platform.isLinux"
+            "../../../.pub-cache/hosted/pub.dev/archive-4.7.1/lib/src/io/_entry_writer.dart:197 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.dev/archive-4.7.1/lib/src/io/posix_io.dart:7 Platform.isAndroid",
+            "../../../.pub-cache/hosted/pub.dev/archive-4.7.1/lib/src/io/posix_io.dart:7 Platform.isMacOS",
+            "../../../.pub-cache/hosted/pub.dev/archive-4.7.1/lib/src/io/posix_io.dart:7 Platform.isLinux"
           ]
         }
       ],
@@ -2643,22 +2687,22 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/archive-4.7.1/lib/src/io/_entry_writer.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/archive-4.7.1/lib/src/io/_entry_writer.dart",
               "line": 197,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/archive-4.7.1/lib/src/io/posix_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/archive-4.7.1/lib/src/io/posix_io.dart",
               "line": 7,
               "kind": "Platform.isAndroid"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/archive-4.7.1/lib/src/io/posix_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/archive-4.7.1/lib/src/io/posix_io.dart",
               "line": 7,
               "kind": "Platform.isMacOS"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/archive-4.7.1/lib/src/io/posix_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/archive-4.7.1/lib/src/io/posix_io.dart",
               "line": 7,
               "kind": "Platform.isLinux"
             }
@@ -2691,14 +2735,14 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 8 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/libc.dart:20 Platform.isMacOS",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/libc.dart:23 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/pwd.dart:202 Platform.isMacOS",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/stat/stat.dart:20 Platform.isMacOS",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/stat/stat.dart:31 Platform.isMacOS",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/uname/uname.dart:30 Platform.isMacOS",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/unistd/errno.dart:293 Platform.isMacOS",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/unistd/unistd_constants_types.dart:137 Platform.isMacOS"
+            "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/libc.dart:20 Platform.isMacOS",
+            "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/libc.dart:23 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/pwd.dart:202 Platform.isMacOS",
+            "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/stat/stat.dart:20 Platform.isMacOS",
+            "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/stat/stat.dart:31 Platform.isMacOS",
+            "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/uname/uname.dart:30 Platform.isMacOS",
+            "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/unistd/errno.dart:293 Platform.isMacOS",
+            "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/unistd/unistd_constants_types.dart:137 Platform.isMacOS"
           ]
         }
       ],
@@ -2708,42 +2752,42 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/libc.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/libc.dart",
               "line": 20,
               "kind": "Platform.isMacOS"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/libc.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/libc.dart",
               "line": 23,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/pwd.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/pwd.dart",
               "line": 202,
               "kind": "Platform.isMacOS"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/stat/stat.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/stat/stat.dart",
               "line": 20,
               "kind": "Platform.isMacOS"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/stat/stat.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/stat/stat.dart",
               "line": 31,
               "kind": "Platform.isMacOS"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/uname/uname.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/uname/uname.dart",
               "line": 30,
               "kind": "Platform.isMacOS"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/unistd/errno.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/unistd/errno.dart",
               "line": 293,
               "kind": "Platform.isMacOS"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/posix-6.5.4/lib/src/unistd/unistd_constants_types.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/posix-6.5.4/lib/src/unistd/unistd_constants_types.dart",
               "line": 137,
               "kind": "Platform.isMacOS"
             }
@@ -2776,9 +2820,9 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 3 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.4.2/lib/cli_util.dart:52 Platform.isMacOS",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.4.2/lib/cli_util.dart:48 Platform.isWindows",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.4.2/lib/cli_util.dart:56 Platform.isLinux"
+            "../../../.pub-cache/hosted/pub.dev/cli_util-0.4.2/lib/cli_util.dart:52 Platform.isMacOS",
+            "../../../.pub-cache/hosted/pub.dev/cli_util-0.4.2/lib/cli_util.dart:48 Platform.isWindows",
+            "../../../.pub-cache/hosted/pub.dev/cli_util-0.4.2/lib/cli_util.dart:56 Platform.isLinux"
           ]
         }
       ],
@@ -2788,17 +2832,17 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.4.2/lib/cli_util.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/cli_util-0.4.2/lib/cli_util.dart",
               "line": 52,
               "kind": "Platform.isMacOS"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.4.2/lib/cli_util.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/cli_util-0.4.2/lib/cli_util.dart",
               "line": 48,
               "kind": "Platform.isWindows"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/cli_util-0.4.2/lib/cli_util.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/cli_util-0.4.2/lib/cli_util.dart",
               "line": 56,
               "kind": "Platform.isLinux"
             }
@@ -2983,49 +3027,6 @@
       "ohosReachable": false
     },
     {
-      "package": "record_platform_interface",
-      "version": "1.6.0",
-      "type": "T1",
-      "typeLabel": "纯 Dart · 需补 ohos 分支（编译通过但行为可能错误）",
-      "confidence": "high",
-      "decidedBy": "three-site-check",
-      "chain": [
-        {
-          "step": "A",
-          "question": "有没有原生实现？（三处并查）",
-          "answer": "无",
-          "reasons": []
-        },
-        {
-          "step": "A→T1",
-          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
-          "answer": "有 1 处",
-          "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/record_platform_interface-1.6.0/lib/src/record_method_channel_mixin.dart:161 TargetPlatform.xxx"
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "op": "add-ohos-branch",
-          "target": "不改包本身，仅在调用侧补 ohos 分支",
-          "sites": [
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/record_platform_interface-1.6.0/lib/src/record_method_channel_mixin.dart",
-              "line": 161,
-              "kind": "TargetPlatform.xxx"
-            }
-          ],
-          "note": "纯 Dart，已检查平台分支：发现 1 处裸分支，鸿蒙上会落到 else 分支",
-          "suggestedRewrite": "defaultTargetPlatform == TargetPlatform.ohos（需 ohos 版 SDK） 或 Platform.operatingSystem == 'ohos'（保持双 SDK 可编译）"
-        }
-      ],
-      "gap": null,
-      "blockers": [],
-      "summary": "T1 纯 Dart，已检查平台分支（1 处裸分支需补 ohos 分支）",
-      "ohosReachable": true
-    },
-    {
       "package": "record_android",
       "version": "1.5.2",
       "type": "T-PLAT",
@@ -3123,7 +3124,7 @@
     },
     {
       "package": "record_web",
-      "version": "1.1.9",
+      "version": "1.3.0",
       "type": "T1",
       "typeLabel": "纯 Dart · 不需鸿蒙化",
       "confidence": "high",
@@ -3150,34 +3151,7 @@
     },
     {
       "package": "uuid",
-      "version": "4.6.0",
-      "type": "T1",
-      "typeLabel": "纯 Dart · 不需鸿蒙化",
-      "confidence": "high",
-      "decidedBy": "three-site-check",
-      "chain": [
-        {
-          "step": "A",
-          "question": "有没有原生实现？（三处并查）",
-          "answer": "无",
-          "reasons": []
-        },
-        {
-          "step": "A→T1",
-          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
-          "answer": "无",
-          "reasons": []
-        }
-      ],
-      "actions": [],
-      "gap": null,
-      "blockers": [],
-      "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）",
-      "ohosReachable": true
-    },
-    {
-      "package": "fixnum",
-      "version": "1.1.1",
+      "version": "3.0.7",
       "type": "T1",
       "typeLabel": "纯 Dart · 不需鸿蒙化",
       "confidence": "high",
@@ -3330,7 +3304,7 @@
     },
     {
       "package": "audio_session",
-      "version": "0.1.25",
+      "version": "0.2.4",
       "type": "T0",
       "typeLabel": "生态已适配（非联合插件）",
       "confidence": "medium",
@@ -3376,10 +3350,10 @@
           "question": "适配包版本号能证明能力面覆盖吗？",
           "answer": "不能（版本号无判别力，需适配面审计）",
           "reasons": [
-            "适配包 0.0.1 在同一 major 系列里落后主包 0.1.25 的 minor：存在\"主包新增抽象类、适配包未实现\"的风险（真机实例：shared_preferences 2.5.6 + shared_preferences_ohos 2.2.0 缺 SharedPreferencesAsyncPlatform）。这不是阻断结论 —— 必须跑 scripts/audit_adapter_surface.mjs 确认缺的是哪个接口面。"
+            "适配包 0.0.1 在同一 major 系列里落后主包 0.2.4 的 minor：存在\"主包新增抽象类、适配包未实现\"的风险（真机实例：shared_preferences 2.5.6 + shared_preferences_ohos 2.2.0 缺 SharedPreferencesAsyncPlatform）。这不是阻断结论 —— 必须跑 scripts/audit_adapter_surface.mjs 确认缺的是哪个接口面。"
           ],
           "evidence": {
-            "mainVersion": "0.1.25",
+            "mainVersion": "0.2.4",
             "candidateVersion": "0.0.1",
             "reason": "candidate-in-same-series-behind"
           }
@@ -3396,7 +3370,7 @@
             "decidedBy": "pubspec-platforms-field",
             "mainPackage": {
               "name": "audio_session",
-              "version": "0.1.25",
+              "version": "0.2.4",
               "platforms": [
                 "android",
                 "ios",
@@ -3418,14 +3392,14 @@
           "op": "patch-main-pubspec",
           "dependency": "audio_session_harmonyos",
           "version": "0.0.1",
-          "note": "宿主 pubspec 追加依赖 audio_session_harmonyos: 0.0.1；主包 audio_session 的 Dart 代码保持不动，它继续调用默认 MethodChannel/平台接口。前提是 audit_adapter_surface 判定通道兼容或接口覆盖完整。\n⚠️ 适配包 0.0.1 在同一 major 系列里落后主包 0.1.25 的 minor：存在\"主包新增抽象类、适配包未实现\"的风险（真机实例：shared_preferences 2.5.6 + shared_preferences_ohos 2.2.0 缺 SharedPreferencesAsyncPlatform）。这不是阻断结论 —— 必须跑 scripts/audit_adapter_surface.mjs 确认缺的是哪个接口面。",
+          "note": "宿主 pubspec 追加依赖 audio_session_harmonyos: 0.0.1；主包 audio_session 的 Dart 代码保持不动，它继续调用默认 MethodChannel/平台接口。前提是 audit_adapter_surface 判定通道兼容或接口覆盖完整。\n⚠️ 适配包 0.0.1 在同一 major 系列里落后主包 0.2.4 的 minor：存在\"主包新增抽象类、适配包未实现\"的风险（真机实例：shared_preferences 2.5.6 + shared_preferences_ohos 2.2.0 缺 SharedPreferencesAsyncPlatform）。这不是阻断结论 —— 必须跑 scripts/audit_adapter_surface.mjs 确认缺的是哪个接口面。",
           "nextStep": "跑 node scripts/audit_adapter_surface.mjs --project <工程根>；若判 surface-gap/install-blocked，再换对齐源或按 T2 自建实现"
         }
       ],
       "gap": {
         "kind": "adapter-surface-unverified",
-        "capability": "audio_session 0.1.25 暴露的完整 platform_interface 面",
-        "note": "适配包 0.0.1 在同一 major 系列里落后主包 0.1.25 的 minor：存在\"主包新增抽象类、适配包未实现\"的风险（真机实例：shared_preferences 2.5.6 + shared_preferences_ohos 2.2.0 缺 SharedPreferencesAsyncPlatform）。这不是阻断结论 —— 必须跑 scripts/audit_adapter_surface.mjs 确认缺的是哪个接口面。"
+        "capability": "audio_session 0.2.4 暴露的完整 platform_interface 面",
+        "note": "适配包 0.0.1 在同一 major 系列里落后主包 0.2.4 的 minor：存在\"主包新增抽象类、适配包未实现\"的风险（真机实例：shared_preferences 2.5.6 + shared_preferences_ohos 2.2.0 缺 SharedPreferencesAsyncPlatform）。这不是阻断结论 —— 必须跑 scripts/audit_adapter_surface.mjs 确认缺的是哪个接口面。"
       },
       "blockers": [],
       "summary": "T0 引入适配包（audio_session_harmonyos@0.0.1）· non-union · ⚠️ 适配面待审计（版本号不作结论）",
@@ -3433,7 +3407,7 @@
     },
     {
       "package": "just_audio",
-      "version": "0.9.44",
+      "version": "0.10.6",
       "type": "T0",
       "typeLabel": "生态已适配（非联合插件）",
       "confidence": "medium",
@@ -3475,10 +3449,10 @@
           "question": "适配包版本号能证明能力面覆盖吗？",
           "answer": "不能（版本号无判别力，需适配面审计）",
           "reasons": [
-            "适配包 0.0.1 在同一 major 系列里落后主包 0.9.44 的 minor：存在\"主包新增抽象类、适配包未实现\"的风险（真机实例：shared_preferences 2.5.6 + shared_preferences_ohos 2.2.0 缺 SharedPreferencesAsyncPlatform）。这不是阻断结论 —— 必须跑 scripts/audit_adapter_surface.mjs 确认缺的是哪个接口面。"
+            "适配包 0.0.1 在同一 major 系列里落后主包 0.10.6 的 minor：存在\"主包新增抽象类、适配包未实现\"的风险（真机实例：shared_preferences 2.5.6 + shared_preferences_ohos 2.2.0 缺 SharedPreferencesAsyncPlatform）。这不是阻断结论 —— 必须跑 scripts/audit_adapter_surface.mjs 确认缺的是哪个接口面。"
           ],
           "evidence": {
-            "mainVersion": "0.9.44",
+            "mainVersion": "0.10.6",
             "candidateVersion": "0.0.1",
             "reason": "candidate-in-same-series-behind"
           }
@@ -3495,7 +3469,7 @@
             "decidedBy": "pubspec-platforms-field",
             "mainPackage": {
               "name": "just_audio",
-              "version": "0.9.44",
+              "version": "0.10.6",
               "platforms": [
                 "android",
                 "ios",
@@ -3517,17 +3491,66 @@
           "op": "patch-main-pubspec",
           "dependency": "just_audio_harmonyos",
           "version": "0.0.1",
-          "note": "宿主 pubspec 追加依赖 just_audio_harmonyos: 0.0.1；主包 just_audio 的 Dart 代码保持不动，它继续调用默认 MethodChannel/平台接口。前提是 audit_adapter_surface 判定通道兼容或接口覆盖完整。\n⚠️ 适配包 0.0.1 在同一 major 系列里落后主包 0.9.44 的 minor：存在\"主包新增抽象类、适配包未实现\"的风险（真机实例：shared_preferences 2.5.6 + shared_preferences_ohos 2.2.0 缺 SharedPreferencesAsyncPlatform）。这不是阻断结论 —— 必须跑 scripts/audit_adapter_surface.mjs 确认缺的是哪个接口面。",
+          "note": "宿主 pubspec 追加依赖 just_audio_harmonyos: 0.0.1；主包 just_audio 的 Dart 代码保持不动，它继续调用默认 MethodChannel/平台接口。前提是 audit_adapter_surface 判定通道兼容或接口覆盖完整。\n⚠️ 适配包 0.0.1 在同一 major 系列里落后主包 0.10.6 的 minor：存在\"主包新增抽象类、适配包未实现\"的风险（真机实例：shared_preferences 2.5.6 + shared_preferences_ohos 2.2.0 缺 SharedPreferencesAsyncPlatform）。这不是阻断结论 —— 必须跑 scripts/audit_adapter_surface.mjs 确认缺的是哪个接口面。",
           "nextStep": "跑 node scripts/audit_adapter_surface.mjs --project <工程根>；若判 surface-gap/install-blocked，再换对齐源或按 T2 自建实现"
         }
       ],
       "gap": {
         "kind": "adapter-surface-unverified",
-        "capability": "just_audio 0.9.44 暴露的完整 platform_interface 面",
-        "note": "适配包 0.0.1 在同一 major 系列里落后主包 0.9.44 的 minor：存在\"主包新增抽象类、适配包未实现\"的风险（真机实例：shared_preferences 2.5.6 + shared_preferences_ohos 2.2.0 缺 SharedPreferencesAsyncPlatform）。这不是阻断结论 —— 必须跑 scripts/audit_adapter_surface.mjs 确认缺的是哪个接口面。"
+        "capability": "just_audio 0.10.6 暴露的完整 platform_interface 面",
+        "note": "适配包 0.0.1 在同一 major 系列里落后主包 0.10.6 的 minor：存在\"主包新增抽象类、适配包未实现\"的风险（真机实例：shared_preferences 2.5.6 + shared_preferences_ohos 2.2.0 缺 SharedPreferencesAsyncPlatform）。这不是阻断结论 —— 必须跑 scripts/audit_adapter_surface.mjs 确认缺的是哪个接口面。"
       },
       "blockers": [],
       "summary": "T0 引入适配包（just_audio_harmonyos@0.0.1）· non-union · ⚠️ 适配面待审计（版本号不作结论）",
+      "ohosReachable": true
+    },
+    {
+      "package": "synchronized",
+      "version": "3.6.1+1",
+      "type": "T1",
+      "typeLabel": "纯 Dart · 需补 ohos 分支（编译通过但行为可能错误）",
+      "confidence": "high",
+      "decidedBy": "three-site-check",
+      "chain": [
+        {
+          "step": "A",
+          "question": "有没有原生实现？（三处并查）",
+          "answer": "无",
+          "reasons": []
+        },
+        {
+          "step": "A→T1",
+          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
+          "answer": "有 2 处",
+          "reasons": [
+            "../../../.pub-cache/hosted/pub.dev/synchronized-3.6.1+1/lib/src/global_lock_io.dart:38 Platform.isMacOS",
+            "../../../.pub-cache/hosted/pub.dev/synchronized-3.6.1+1/lib/src/global_lock_io.dart:38 Platform.isLinux"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "add-ohos-branch",
+          "target": "不改包本身，仅在调用侧补 ohos 分支",
+          "sites": [
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/synchronized-3.6.1+1/lib/src/global_lock_io.dart",
+              "line": 38,
+              "kind": "Platform.isMacOS"
+            },
+            {
+              "file": "../../../.pub-cache/hosted/pub.dev/synchronized-3.6.1+1/lib/src/global_lock_io.dart",
+              "line": 38,
+              "kind": "Platform.isLinux"
+            }
+          ],
+          "note": "纯 Dart，已检查平台分支：发现 2 处裸分支，鸿蒙上会落到 else 分支",
+          "suggestedRewrite": "defaultTargetPlatform == TargetPlatform.ohos（需 ohos 版 SDK） 或 Platform.operatingSystem == 'ohos'（保持双 SDK 可编译）"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "summary": "T1 纯 Dart，已检查平台分支（2 处裸分支需补 ohos 分支）",
       "ohosReachable": true
     },
     {
@@ -3576,6 +3599,55 @@
             "path_provider_harmonyos: exists=true hasOhos=true (pub-api-pubspec)"
           ],
           "note": null
+        },
+        {
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "path_provider_ohos@2.2.1（same-generation-preferred）",
+          "reasons": [
+            "主包 path_provider@2.1.6 的 major=2",
+            "path_provider_harmonyos@2.1.6：major≠2，排在同代候选之后"
+          ],
+          "evidence": {
+            "mainVersion": "2.1.6",
+            "mainMajor": 2,
+            "picked": "path_provider_ohos",
+            "pickedVersion": "2.2.1",
+            "reason": "same-generation-preferred",
+            "considered": [
+              {
+                "name": "fluttertpc_path_provider",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "path_provider_ohos",
+                "version": "2.2.1",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "path_provider_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "path_provider_harmonyos",
+                "version": "2.1.6",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "path_provider_harmonyos@2.1.6：major≠2，排在同代候选之后"
+            ]
+          }
         },
         {
           "step": "B→T0",
@@ -3701,7 +3773,7 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 1 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/platform-3.2.0/lib/src/platform_specific/io_native_platform.dart:20 Platform.operatingSystem"
+            "../../../.pub-cache/hosted/pub.dev/platform-3.2.0/lib/src/platform_specific/io_native_platform.dart:20 Platform.operatingSystem"
           ]
         }
       ],
@@ -3711,7 +3783,7 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/platform-3.2.0/lib/src/platform_specific/io_native_platform.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/platform-3.2.0/lib/src/platform_specific/io_native_platform.dart",
               "line": 20,
               "kind": "Platform.operatingSystem"
             }
@@ -3835,10 +3907,10 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 4 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/objective_c-9.6.4/lib/src/os_version.dart:26 Platform.isIOS",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/objective_c-9.6.4/lib/src/os_version.dart:53 Platform.isIOS",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/objective_c-9.6.4/lib/src/os_version.dart:27 Platform.isMacOS",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/objective_c-9.6.4/lib/src/os_version.dart:54 Platform.isMacOS"
+            "../../../.pub-cache/hosted/pub.dev/objective_c-9.6.4/lib/src/os_version.dart:26 Platform.isIOS",
+            "../../../.pub-cache/hosted/pub.dev/objective_c-9.6.4/lib/src/os_version.dart:53 Platform.isIOS",
+            "../../../.pub-cache/hosted/pub.dev/objective_c-9.6.4/lib/src/os_version.dart:27 Platform.isMacOS",
+            "../../../.pub-cache/hosted/pub.dev/objective_c-9.6.4/lib/src/os_version.dart:54 Platform.isMacOS"
           ]
         }
       ],
@@ -3848,22 +3920,22 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/objective_c-9.6.4/lib/src/os_version.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/objective_c-9.6.4/lib/src/os_version.dart",
               "line": 26,
               "kind": "Platform.isIOS"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/objective_c-9.6.4/lib/src/os_version.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/objective_c-9.6.4/lib/src/os_version.dart",
               "line": 53,
               "kind": "Platform.isIOS"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/objective_c-9.6.4/lib/src/os_version.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/objective_c-9.6.4/lib/src/os_version.dart",
               "line": 27,
               "kind": "Platform.isMacOS"
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/objective_c-9.6.4/lib/src/os_version.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/objective_c-9.6.4/lib/src/os_version.dart",
               "line": 54,
               "kind": "Platform.isMacOS"
             }
@@ -4004,7 +4076,7 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 1 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/code_assets-2.2.0/lib/src/code_assets/os.dart:65 Platform.operatingSystem"
+            "../../../.pub-cache/hosted/pub.dev/code_assets-2.2.0/lib/src/code_assets/os.dart:65 Platform.operatingSystem"
           ]
         }
       ],
@@ -4014,7 +4086,7 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/code_assets-2.2.0/lib/src/code_assets/os.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/code_assets-2.2.0/lib/src/code_assets/os.dart",
               "line": 65,
               "kind": "Platform.operatingSystem"
             }
@@ -4355,7 +4427,7 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 1 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/jni_util-1.0.0/lib/src/jdk_util.dart:49 Platform.isWindows"
+            "../../../.pub-cache/hosted/pub.dev/jni_util-1.0.0/lib/src/jdk_util.dart:49 Platform.isWindows"
           ]
         }
       ],
@@ -4365,7 +4437,7 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/jni_util-1.0.0/lib/src/jdk_util.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/jni_util-1.0.0/lib/src/jdk_util.dart",
               "line": 49,
               "kind": "Platform.isWindows"
             }
@@ -4381,7 +4453,7 @@
     },
     {
       "package": "just_audio_web",
-      "version": "0.4.13",
+      "version": "0.4.16",
       "type": "T3",
       "typeLabel": "无法自动覆盖 · 显式降级",
       "confidence": "high",
@@ -4480,7 +4552,7 @@
     },
     {
       "package": "flutter_sound",
-      "version": "9.28.0",
+      "version": "9.30.0",
       "type": "T0",
       "typeLabel": "生态已适配（非联合插件）",
       "confidence": "high",
@@ -4495,7 +4567,10 @@
               "site": "pubspec.platforms",
               "hit": [
                 "android",
-                "ios"
+                "ios",
+                "linux",
+                "macos",
+                "windows"
               ]
             },
             {
@@ -4525,10 +4600,10 @@
           "question": "适配包版本号能证明能力面覆盖吗？",
           "answer": "不能（版本号无判别力，需适配面审计）",
           "reasons": [
-            "适配包 1.0.0 与主包 9.28.0 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。"
+            "适配包 1.0.0 与主包 9.30.0 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。"
           ],
           "evidence": {
-            "mainVersion": "9.28.0",
+            "mainVersion": "9.30.0",
             "candidateVersion": "1.0.0",
             "reason": "version-series-incomparable"
           }
@@ -4545,10 +4620,13 @@
             "decidedBy": "pubspec-platforms-field",
             "mainPackage": {
               "name": "flutter_sound",
-              "version": "9.28.0",
+              "version": "9.30.0",
               "platforms": [
                 "android",
                 "ios",
+                "linux",
+                "macos",
+                "windows",
                 "web"
               ],
               "ohos": null
@@ -4566,14 +4644,14 @@
           "op": "patch-main-pubspec",
           "dependency": "flutter_sound_ohos",
           "version": "1.0.0",
-          "note": "宿主 pubspec 追加依赖 flutter_sound_ohos: 1.0.0；主包 flutter_sound 的 Dart 代码保持不动，它继续调用默认 MethodChannel/平台接口。前提是 audit_adapter_surface 判定通道兼容或接口覆盖完整。\n⚠️ 适配包 1.0.0 与主包 9.28.0 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。",
+          "note": "宿主 pubspec 追加依赖 flutter_sound_ohos: 1.0.0；主包 flutter_sound 的 Dart 代码保持不动，它继续调用默认 MethodChannel/平台接口。前提是 audit_adapter_surface 判定通道兼容或接口覆盖完整。\n⚠️ 适配包 1.0.0 与主包 9.30.0 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。",
           "nextStep": "跑 node scripts/audit_adapter_surface.mjs --project <工程根>；若判 surface-gap/install-blocked，再换对齐源或按 T2 自建实现"
         }
       ],
       "gap": {
         "kind": "adapter-surface-unverified",
-        "capability": "flutter_sound 9.28.0 暴露的完整 platform_interface 面",
-        "note": "适配包 1.0.0 与主包 9.28.0 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。"
+        "capability": "flutter_sound 9.30.0 暴露的完整 platform_interface 面",
+        "note": "适配包 1.0.0 与主包 9.30.0 不在同一版本序列（适配包通常独立发版，跨 major 不代表不可用；真机实例：battery_plus_ohos 0.0.3 对 battery_plus 7.1.2 实测可用）。版本号本身不能说明能力面，必须跑 scripts/audit_adapter_surface.mjs：接口全覆盖/通道同名 → 可用；缺抽象类或安装约束冲突 → 按 T2 换源或自建。"
       },
       "blockers": [],
       "summary": "T0 引入适配包（flutter_sound_ohos@1.0.0）· non-union · ⚠️ 适配面待审计（版本号不作结论）",
@@ -4581,7 +4659,7 @@
     },
     {
       "package": "flutter_sound_web",
-      "version": "9.28.0",
+      "version": "9.30.0",
       "type": "T1",
       "typeLabel": "纯 Dart · 不需鸿蒙化",
       "confidence": "high",
@@ -4625,7 +4703,7 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 1 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/logger-2.8.0/lib/src/outputs/advanced_file_output.dart:191 Platform.isWindows"
+            "../../../.pub-cache/hosted/pub.dev/logger-2.8.0/lib/src/outputs/advanced_file_output.dart:191 Platform.isWindows"
           ]
         }
       ],
@@ -4635,7 +4713,7 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/logger-2.8.0/lib/src/outputs/advanced_file_output.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/logger-2.8.0/lib/src/outputs/advanced_file_output.dart",
               "line": 191,
               "kind": "Platform.isWindows"
             }
@@ -4651,7 +4729,7 @@
     },
     {
       "package": "flutter_sound_platform_interface",
-      "version": "9.28.0",
+      "version": "9.30.0",
       "type": "T1",
       "typeLabel": "纯 Dart · 不需鸿蒙化",
       "confidence": "high",
@@ -4674,55 +4752,6 @@
       "gap": null,
       "blockers": [],
       "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）",
-      "ohosReachable": true
-    },
-    {
-      "package": "synchronized",
-      "version": "3.6.1+1",
-      "type": "T1",
-      "typeLabel": "纯 Dart · 需补 ohos 分支（编译通过但行为可能错误）",
-      "confidence": "high",
-      "decidedBy": "three-site-check",
-      "chain": [
-        {
-          "step": "A",
-          "question": "有没有原生实现？（三处并查）",
-          "answer": "无",
-          "reasons": []
-        },
-        {
-          "step": "A→T1",
-          "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
-          "answer": "有 2 处",
-          "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/synchronized-3.6.1+1/lib/src/global_lock_io.dart:38 Platform.isMacOS",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/synchronized-3.6.1+1/lib/src/global_lock_io.dart:38 Platform.isLinux"
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "op": "add-ohos-branch",
-          "target": "不改包本身，仅在调用侧补 ohos 分支",
-          "sites": [
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/synchronized-3.6.1+1/lib/src/global_lock_io.dart",
-              "line": 38,
-              "kind": "Platform.isMacOS"
-            },
-            {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/synchronized-3.6.1+1/lib/src/global_lock_io.dart",
-              "line": 38,
-              "kind": "Platform.isLinux"
-            }
-          ],
-          "note": "纯 Dart，已检查平台分支：发现 2 处裸分支，鸿蒙上会落到 else 分支",
-          "suggestedRewrite": "defaultTargetPlatform == TargetPlatform.ohos（需 ohos 版 SDK） 或 Platform.operatingSystem == 'ohos'（保持双 SDK 可编译）"
-        }
-      ],
-      "gap": null,
-      "blockers": [],
-      "summary": "T1 纯 Dart，已检查平台分支（2 处裸分支需补 ohos 分支）",
       "ohosReachable": true
     },
     {
@@ -5238,9 +5267,9 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 3 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/fl_chart-0.66.2/lib/src/chart/base/base_chart/fl_touch_event.dart:19 defaultTargetPlatform ==",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/fl_chart-0.66.2/lib/src/chart/base/base_chart/fl_touch_event.dart:20 defaultTargetPlatform ==",
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/fl_chart-0.66.2/lib/src/chart/base/base_chart/fl_touch_event.dart:21 defaultTargetPlatform =="
+            "../../../.pub-cache/hosted/pub.dev/fl_chart-0.66.2/lib/src/chart/base/base_chart/fl_touch_event.dart:19 defaultTargetPlatform ==",
+            "../../../.pub-cache/hosted/pub.dev/fl_chart-0.66.2/lib/src/chart/base/base_chart/fl_touch_event.dart:20 defaultTargetPlatform ==",
+            "../../../.pub-cache/hosted/pub.dev/fl_chart-0.66.2/lib/src/chart/base/base_chart/fl_touch_event.dart:21 defaultTargetPlatform =="
           ]
         }
       ],
@@ -5250,17 +5279,17 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/fl_chart-0.66.2/lib/src/chart/base/base_chart/fl_touch_event.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/fl_chart-0.66.2/lib/src/chart/base/base_chart/fl_touch_event.dart",
               "line": 19,
               "kind": "defaultTargetPlatform =="
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/fl_chart-0.66.2/lib/src/chart/base/base_chart/fl_touch_event.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/fl_chart-0.66.2/lib/src/chart/base/base_chart/fl_touch_event.dart",
               "line": 20,
               "kind": "defaultTargetPlatform =="
             },
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/fl_chart-0.66.2/lib/src/chart/base/base_chart/fl_touch_event.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/fl_chart-0.66.2/lib/src/chart/base/base_chart/fl_touch_event.dart",
               "line": 21,
               "kind": "defaultTargetPlatform =="
             }
@@ -6017,7 +6046,7 @@
     },
     {
       "package": "web_socket_channel",
-      "version": "2.4.5",
+      "version": "2.4.0",
       "type": "T1",
       "typeLabel": "纯 Dart · 不需鸿蒙化",
       "confidence": "high",
@@ -6113,6 +6142,55 @@
             "device_info_plus_harmonyos: exists=true hasOhos=true (pub-api-pubspec)"
           ],
           "note": null
+        },
+        {
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "device_info_plus_ohos@0.0.8（first-usable-by-search-order）",
+          "reasons": [
+            "主包 device_info_plus@10.1.2 的 major=10",
+            "device_info_plus_harmonyos@13.3.0：major≠10，排在同代候选之后"
+          ],
+          "evidence": {
+            "mainVersion": "10.1.2",
+            "mainMajor": 10,
+            "picked": "device_info_plus_ohos",
+            "pickedVersion": "0.0.8",
+            "reason": "first-usable-by-search-order",
+            "considered": [
+              {
+                "name": "fluttertpc_device_info_plus",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "device_info_plus_ohos",
+                "version": "0.0.8",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "device_info_plus_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "device_info_plus_harmonyos",
+                "version": "13.3.0",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "device_info_plus_harmonyos@13.3.0：major≠10，排在同代候选之后"
+            ]
+          }
         },
         {
           "step": "B→VER",
@@ -6249,7 +6327,7 @@
           "question": "（T1 必查例外）包内有没有 Platform.isXxx 裸分支？",
           "answer": "有 1 处",
           "reasons": [
-            "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/file-7.0.1/lib/src/interface/error_codes_dart_io.dart:10 Platform.operatingSystem"
+            "../../../.pub-cache/hosted/pub.dev/file-7.0.1/lib/src/interface/error_codes_dart_io.dart:10 Platform.operatingSystem"
           ]
         }
       ],
@@ -6259,7 +6337,7 @@
           "target": "不改包本身，仅在调用侧补 ohos 分支",
           "sites": [
             {
-              "file": "../../../../../../../.pub-cache/hosted/pub.flutter-io.cn/file-7.0.1/lib/src/interface/error_codes_dart_io.dart",
+              "file": "../../../.pub-cache/hosted/pub.dev/file-7.0.1/lib/src/interface/error_codes_dart_io.dart",
               "line": 10,
               "kind": "Platform.operatingSystem"
             }
@@ -6346,6 +6424,55 @@
             "shared_preferences_harmonyos: exists=true hasOhos=true (pub-api-pubspec)"
           ],
           "note": null
+        },
+        {
+          "step": "B→PICK",
+          "question": "多个可用候选，为什么选这一个？",
+          "answer": "shared_preferences_ohos@2.2.0（same-generation-preferred）",
+          "reasons": [
+            "主包 shared_preferences@2.5.6 的 major=2",
+            "shared_preferences_harmonyos@2.5.6：major≠2，排在同代候选之后"
+          ],
+          "evidence": {
+            "mainVersion": "2.5.6",
+            "mainMajor": 2,
+            "picked": "shared_preferences_ohos",
+            "pickedVersion": "2.2.0",
+            "reason": "same-generation-preferred",
+            "considered": [
+              {
+                "name": "fluttertpc_shared_preferences",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "shared_preferences_ohos",
+                "version": "2.2.0",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              },
+              {
+                "name": "shared_preferences_ohos_plugin",
+                "version": null,
+                "usable": false,
+                "exists": false,
+                "hasOhosPlatform": null
+              },
+              {
+                "name": "shared_preferences_harmonyos",
+                "version": "2.5.6",
+                "usable": true,
+                "exists": true,
+                "hasOhosPlatform": true
+              }
+            ],
+            "rejected": [
+              "shared_preferences_harmonyos@2.5.6：major≠2，排在同代候选之后"
+            ]
+          }
         },
         {
           "step": "B→VER",
@@ -6677,6 +6804,285 @@
       "gap": null,
       "blockers": [],
       "summary": "T1 纯 Dart，已检查平台分支（未发现裸分支）",
+      "ohosReachable": true
+    },
+    {
+      "package": "audio_streamer_ohos",
+      "version": "0.0.2",
+      "type": "T0",
+      "typeLabel": "鸿蒙适配实现包（audio_streamer 的 ohos 实现）",
+      "confidence": "high",
+      "decidedBy": "ohos-adapter-package",
+      "chain": [
+        {
+          "step": "PRE0.4",
+          "question": "这是某个主包的鸿蒙适配实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "适配包 audio_streamer_ohos 自身 platforms 含 ohos",
+            "父包 audio_streamer 存在于依赖图且自身不含 ohos（证据：name-sibling-parent-without-ohos）",
+            "它正是鸿蒙侧要集成的实现包：按 T0 接入，但必须审计它是否覆盖主包当前版本的全部接口面"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "none",
+          "note": "保留 audio_streamer_ohos 依赖；随后跑 scripts/audit_adapter_surface.mjs 校验接口覆盖，不要因包名/版本号落后就跳过"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T0 鸿蒙适配实现包 audio_streamer_ohos（父包 audio_streamer）",
+      "ohosReachable": true
+    },
+    {
+      "package": "record_ohos",
+      "version": "1.0.0",
+      "type": "T0",
+      "typeLabel": "鸿蒙适配实现包（record 的 ohos 实现）",
+      "confidence": "high",
+      "decidedBy": "ohos-adapter-package",
+      "chain": [
+        {
+          "step": "PRE0.4",
+          "question": "这是某个主包的鸿蒙适配实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "适配包 record_ohos 自身 platforms 含 ohos",
+            "父包 record 存在于依赖图且自身不含 ohos（证据：plugin-implements）",
+            "它正是鸿蒙侧要集成的实现包：按 T0 接入，但必须审计它是否覆盖主包当前版本的全部接口面"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "none",
+          "note": "保留 record_ohos 依赖；随后跑 scripts/audit_adapter_surface.mjs 校验接口覆盖，不要因包名/版本号落后就跳过"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T0 鸿蒙适配实现包 record_ohos（父包 record）",
+      "ohosReachable": true
+    },
+    {
+      "package": "audio_session_harmonyos",
+      "version": "0.0.1",
+      "type": "T0",
+      "typeLabel": "鸿蒙适配实现包（audio_session 的 ohos 实现）",
+      "confidence": "high",
+      "decidedBy": "ohos-adapter-package",
+      "chain": [
+        {
+          "step": "PRE0.4",
+          "question": "这是某个主包的鸿蒙适配实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "适配包 audio_session_harmonyos 自身 platforms 含 ohos",
+            "父包 audio_session 存在于依赖图且自身不含 ohos（证据：plugin-implements）",
+            "它正是鸿蒙侧要集成的实现包：按 T0 接入，但必须审计它是否覆盖主包当前版本的全部接口面"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "none",
+          "note": "保留 audio_session_harmonyos 依赖；随后跑 scripts/audit_adapter_surface.mjs 校验接口覆盖，不要因包名/版本号落后就跳过"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T0 鸿蒙适配实现包 audio_session_harmonyos（父包 audio_session）",
+      "ohosReachable": true
+    },
+    {
+      "package": "just_audio_harmonyos",
+      "version": "0.0.1",
+      "type": "T0",
+      "typeLabel": "鸿蒙适配实现包（just_audio 的 ohos 实现）",
+      "confidence": "high",
+      "decidedBy": "ohos-adapter-package",
+      "chain": [
+        {
+          "step": "PRE0.4",
+          "question": "这是某个主包的鸿蒙适配实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "适配包 just_audio_harmonyos 自身 platforms 含 ohos",
+            "父包 just_audio 存在于依赖图且自身不含 ohos（证据：plugin-implements）",
+            "它正是鸿蒙侧要集成的实现包：按 T0 接入，但必须审计它是否覆盖主包当前版本的全部接口面"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "none",
+          "note": "保留 just_audio_harmonyos 依赖；随后跑 scripts/audit_adapter_surface.mjs 校验接口覆盖，不要因包名/版本号落后就跳过"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T0 鸿蒙适配实现包 just_audio_harmonyos（父包 just_audio）",
+      "ohosReachable": true
+    },
+    {
+      "package": "flutter_sound_ohos",
+      "version": "1.0.0",
+      "type": "T0",
+      "typeLabel": "鸿蒙适配实现包（flutter_sound 的 ohos 实现）",
+      "confidence": "high",
+      "decidedBy": "ohos-adapter-package",
+      "chain": [
+        {
+          "step": "PRE0.4",
+          "question": "这是某个主包的鸿蒙适配实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "适配包 flutter_sound_ohos 自身 platforms 含 ohos",
+            "父包 flutter_sound 存在于依赖图且自身不含 ohos（证据：name-sibling-parent-without-ohos）",
+            "它正是鸿蒙侧要集成的实现包：按 T0 接入，但必须审计它是否覆盖主包当前版本的全部接口面"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "none",
+          "note": "保留 flutter_sound_ohos 依赖；随后跑 scripts/audit_adapter_surface.mjs 校验接口覆盖，不要因包名/版本号落后就跳过"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T0 鸿蒙适配实现包 flutter_sound_ohos（父包 flutter_sound）",
+      "ohosReachable": true
+    },
+    {
+      "package": "image_picker_harmonyos",
+      "version": "1.2.4",
+      "type": "T0",
+      "typeLabel": "鸿蒙适配实现包（image_picker 的 ohos 实现）",
+      "confidence": "high",
+      "decidedBy": "ohos-adapter-package",
+      "chain": [
+        {
+          "step": "PRE0.4",
+          "question": "这是某个主包的鸿蒙适配实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "适配包 image_picker_harmonyos 自身 platforms 含 ohos",
+            "父包 image_picker 存在于依赖图且自身不含 ohos（证据：plugin-implements）",
+            "它正是鸿蒙侧要集成的实现包：按 T0 接入，但必须审计它是否覆盖主包当前版本的全部接口面"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "none",
+          "note": "保留 image_picker_harmonyos 依赖；随后跑 scripts/audit_adapter_surface.mjs 校验接口覆盖，不要因包名/版本号落后就跳过"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T0 鸿蒙适配实现包 image_picker_harmonyos（父包 image_picker）",
+      "ohosReachable": true
+    },
+    {
+      "package": "shared_preferences_harmonyos",
+      "version": "2.5.6",
+      "type": "T0",
+      "typeLabel": "鸿蒙适配实现包（shared_preferences 的 ohos 实现）",
+      "confidence": "high",
+      "decidedBy": "ohos-adapter-package",
+      "chain": [
+        {
+          "step": "PRE0.4",
+          "question": "这是某个主包的鸿蒙适配实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "适配包 shared_preferences_harmonyos 自身 platforms 含 ohos",
+            "父包 shared_preferences 存在于依赖图且自身不含 ohos（证据：plugin-implements）",
+            "它正是鸿蒙侧要集成的实现包：按 T0 接入，但必须审计它是否覆盖主包当前版本的全部接口面"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "none",
+          "note": "保留 shared_preferences_harmonyos 依赖；随后跑 scripts/audit_adapter_surface.mjs 校验接口覆盖，不要因包名/版本号落后就跳过"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T0 鸿蒙适配实现包 shared_preferences_harmonyos（父包 shared_preferences）",
+      "ohosReachable": true
+    },
+    {
+      "package": "path_provider_harmonyos",
+      "version": "2.1.6",
+      "type": "T0",
+      "typeLabel": "鸿蒙适配实现包（path_provider 的 ohos 实现）",
+      "confidence": "high",
+      "decidedBy": "ohos-adapter-package",
+      "chain": [
+        {
+          "step": "PRE0.4",
+          "question": "这是某个主包的鸿蒙适配实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "适配包 path_provider_harmonyos 自身 platforms 含 ohos",
+            "父包 path_provider 存在于依赖图且自身不含 ohos（证据：plugin-implements）",
+            "它正是鸿蒙侧要集成的实现包：按 T0 接入，但必须审计它是否覆盖主包当前版本的全部接口面"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "none",
+          "note": "保留 path_provider_harmonyos 依赖；随后跑 scripts/audit_adapter_surface.mjs 校验接口覆盖，不要因包名/版本号落后就跳过"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T0 鸿蒙适配实现包 path_provider_harmonyos（父包 path_provider）",
+      "ohosReachable": true
+    },
+    {
+      "package": "permission_handler_harmonyos",
+      "version": "13.0.2",
+      "type": "T0",
+      "typeLabel": "鸿蒙适配实现包（permission_handler 的 ohos 实现）",
+      "confidence": "high",
+      "decidedBy": "ohos-adapter-package",
+      "chain": [
+        {
+          "step": "PRE0.4",
+          "question": "这是某个主包的鸿蒙适配实现包吗？",
+          "answer": "是",
+          "reasons": [
+            "适配包 permission_handler_harmonyos 自身 platforms 含 ohos",
+            "父包 permission_handler 存在于依赖图且自身不含 ohos（证据：plugin-implements）",
+            "它正是鸿蒙侧要集成的实现包：按 T0 接入，但必须审计它是否覆盖主包当前版本的全部接口面"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "op": "none",
+          "note": "保留 permission_handler_harmonyos 依赖；随后跑 scripts/audit_adapter_surface.mjs 校验接口覆盖，不要因包名/版本号落后就跳过"
+        }
+      ],
+      "gap": null,
+      "blockers": [],
+      "unresolved": false,
+      "summary": "T0 鸿蒙适配实现包 permission_handler_harmonyos（父包 permission_handler）",
       "ohosReachable": true
     }
   ]

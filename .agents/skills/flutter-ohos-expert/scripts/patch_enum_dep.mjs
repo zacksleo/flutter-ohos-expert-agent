@@ -344,6 +344,66 @@ export function applyPathOverride(text, name, relPath) {
   return { text: next.join('\n'), action: 'inserted' };
 }
 
+/** 渲染一条版本钉版覆盖（单行）。 */
+export function renderVersionOverride(name, version) {
+  return [`  ${name}: ${version}`];
+}
+
+/**
+ * 读一条已存在的**标量**覆盖（版本钉版）。
+ * 返回 { found, value, isBlock, blockStart, blockEnd }。
+ * `isBlock` 表示同名键是 path/git 这类多行源覆盖 —— 调用方**不许**把它改成标量，
+ * 那是另一个算子（或使用者）写的，覆盖掉等于毁掉别人的修复。
+ */
+export function readExistingVersionOverride(text, name) {
+  const { lines, start, end } = findOverridesSection(text);
+  if (start < 0) return { found: false };
+  const keyRe = new RegExp(`^(\\s{1,8})${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:[ \\t]*(.*)$`);
+  for (let i = start + 1; i < end; i += 1) {
+    const m = keyRe.exec(lines[i]);
+    if (!m) continue;
+    const raw = m[2].trim();
+    const value = raw.replace(/\s+#.*$/, '').trim();
+    if (value === '') {
+      let blockEnd = i + 1;
+      while (blockEnd < end && (/^\s{4,}/.test(lines[blockEnd]) || lines[blockEnd].trim() === '')) blockEnd += 1;
+      return { found: true, value: null, isBlock: true, blockStart: i, blockEnd };
+    }
+    return { found: true, value, isBlock: false, blockStart: i, blockEnd: i + 1 };
+  }
+  return { found: false };
+}
+
+/**
+ * 把一条版本钉版写进 pubspec_overrides.yaml 文本（纯函数）。
+ * 返回 { text, action: 'inserted'|'updated'|'unchanged'|'kept-block' }。
+ *   · 同值 → unchanged（一个字节都不动）；
+ *   · 同名键已是 path/git 块 → kept-block，**不改写**（负向语义，见 readExistingVersionOverride）；
+ *   · 其余情况原地换值或插入到段尾，保留段内其它键与顺序。
+ */
+export function applyVersionOverride(text, name, version) {
+  const src = String(text ?? '');
+  const existing = readExistingVersionOverride(src, name);
+  if (existing.found) {
+    if (existing.isBlock) return { text: src, action: 'kept-block' };
+    if (existing.value === version) return { text: src, action: 'unchanged' };
+    const { lines } = findOverridesSection(src);
+    const next = [...lines.slice(0, existing.blockStart), `  ${name}: ${version}`, ...lines.slice(existing.blockEnd)];
+    return { text: next.join('\n'), action: 'updated' };
+  }
+  const rendered = renderVersionOverride(name, version);
+  const { start, end, lines } = findOverridesSection(src);
+  if (start < 0) {
+    const sep = src.length === 0 || src.endsWith('\n') ? '' : '\n';
+    const head = src.length === 0 ? '' : '\n';
+    return { text: `${src}${sep}${head}dependency_overrides:\n${rendered.join('\n')}\n`, action: 'inserted' };
+  }
+  let insertAt = end;
+  while (insertAt > start + 1 && lines[insertAt - 1].trim() === '') insertAt -= 1;
+  const next = [...lines.slice(0, insertAt), ...rendered, ...lines.slice(insertAt)];
+  return { text: next.join('\n'), action: 'inserted' };
+}
+
 /** 逐文件统计将要插入的数量（dry-run 用，不落盘）。 */
 export async function planPatch(forkLibDir) {
   const files = [];
@@ -661,6 +721,48 @@ export async function runSelfTest() {
     const untouched = mergeUpstreamOverrides('', noOverrides);
     check('P-208 无副作用（负向）：pubspec.yaml 没有 dependency_overrides 时一个字节不写',
       untouched.added.length === 0 && untouched.text === '', JSON.stringify(untouched.added));
+  }
+
+  // ── P-223：版本钉版覆盖（record_platform_interface 类）──
+  {
+    const ins = applyVersionOverride('', 'record_platform_interface', '1.2.0');
+    check('P-223 正向：空文件建段并写入版本钉版',
+      ins.action === 'inserted'
+      && ins.text === 'dependency_overrides:\n  record_platform_interface: 1.2.0\n',
+      ins.text.replace(/\n/g, '\\n'));
+
+    const sameVer = applyVersionOverride(ins.text, 'record_platform_interface', '1.2.0');
+    check('P-223 幂等（负向）：同版本第二次跑逐字节不变',
+      sameVer.action === 'unchanged' && sameVer.text === ins.text, sameVer.action);
+
+    const bumped = applyVersionOverride(ins.text, 'record_platform_interface', '1.3.0');
+    check('P-223 更新：换版本原地替换，不产生第二个同名键',
+      bumped.action === 'updated'
+      && bumped.text.split('\n').filter((l) => /^ {2}record_platform_interface:/.test(l)).length === 1
+      && bumped.text.includes('1.3.0') && !bumped.text.includes('1.2.0'),
+      bumped.text.replace(/\n/g, '\\n'));
+
+    const mixed = 'dependency_overrides:\n  system_info2:\n    path: .flutter-ohos/forks/system_info2\n';
+    const appended = applyVersionOverride(mixed, 'record_platform_interface', '1.2.0');
+    check('P-223 共存：段内已有 path 覆盖时追加标量，原有键与缩进不动',
+      appended.action === 'inserted' && appended.text.startsWith(mixed.trimEnd())
+      && appended.text.includes('    path: .flutter-ohos/forks/system_info2')
+      && appended.text.includes('  record_platform_interface: 1.2.0'),
+      appended.text.replace(/\n/g, '\\n'));
+
+    const blockKept = applyVersionOverride(mixed.replace('system_info2', 'record_platform_interface'), 'record_platform_interface', '1.2.0');
+    check('P-223 负向：同名键已是 path 块时拒绝改写（kept-block），不毁别人的覆盖',
+      blockKept.action === 'kept-block'
+      && blockKept.text.includes('    path: .flutter-ohos/forks/system_info2'),
+      blockKept.action);
+
+    const nested = 'name: x\ndev_dependencies:\n  dependency_overrides:\n    foo: 1\n';
+    const nestedOut = applyVersionOverride(nested, 'record_platform_interface', '1.2.0');
+    check('P-223 边界：嵌套 dependency_overrides 不算顶层段，另起顶层段',
+      nestedOut.action === 'inserted'
+      && /^dependency_overrides:\n {2}record_platform_interface: 1\.2\.0\n/m.test(nestedOut.text)
+      && nestedOut.text.includes('    foo: 1'),
+      nestedOut.text.replace(/\n/g, '\\n'));
   }
 
   // ── 工程 lib/ 作用域（真落盘，临时目录）──

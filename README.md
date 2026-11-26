@@ -264,7 +264,7 @@ node scripts/acceptance_scorecard.mjs
 ## 断言分布
 
 <details>
-<summary>904 条断言的分布（27 个脚本，0 失败）</summary>
+<summary>955 条断言的分布（29 个脚本，0 失败）</summary>
 
 | 脚本 | 条数 |
 |---|---|
@@ -273,11 +273,13 @@ node scripts/acceptance_scorecard.mjs
 | `audit_adapter_surface` | 89 |
 | `shared/utils` | 86 |
 | `benchmark_audit` | 68 |
-| `patch_ohos` | 45 |
-| `verify_device` | 32 |
+| `patch_ohos` | 53 |
+| `verify_device` | 33 |
 | `build` | 32 |
 | `scan_project` | 31 |
-| `patch_enum_dep` | 29 |
+| `patch_enum_dep` | 35 |
+| `patch_adapter_pin` | 19 |
+| `patch_arkts_api` | 17 |
 | `eval_report` | 26 |
 | `e2e_probe` | 24 |
 | `acceptance_scorecard` | 23 |
@@ -295,6 +297,6 @@ node scripts/acceptance_scorecard.mjs
 | `apply_adapter_asset` | 9 |
 | `patch_desktop_window` | 9 |
 | `run_evals` | 6 |
-| **合计** | **904** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
+| **合计** | **955** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
 
 </details>

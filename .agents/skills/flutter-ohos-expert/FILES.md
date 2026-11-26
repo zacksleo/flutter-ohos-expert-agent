@@ -20,13 +20,15 @@
 | `node "$SKILL_DIR"/scripts/shared/utils.mjs --self-test` | 86 | U1–U19：`run()` 超时必须返回、指纹稳定性、`formatSdkVersion`、critical skip 等价替代、多安装位置/旧结构 SDK 探测、跨根聚合、U14 环境无关（不锁 SDK 命中层级）；**另聚合三套协议断言**：PR1–PR14 协议判定、FF1–FF19 FFI 生成、PG1–PG31 Pigeon 生成。**86 = 22（U1–U22）+ 14（PR1–PR14）+ 19（FF1–FF19）+ 31（PG1–PG31）**，此数由 `selftest_all.mjs` 实跑得出 |
 | `node "$SKILL_DIR"/scripts/triage_plugins.mjs --self-test` | 110 | 三站判定 + T0 形态 + **HIT 组：适配包候选必须"存在且声明 ohos"、同代（major 对齐）优先、无同代候选回落检索顺序（battery_plus 0.0.3 实例）、主包版本不可解析时不做代际推断、选择证据含每个被排除候选的理由（P-215）** |
 | `node "$SKILL_DIR"/scripts/gen_bridge.mjs --self-test` | 108 | **锚表 35 + bind 13 + variant 8 + code 4 + surface 20 + path 2 + provenance 4**（`breakdown` 字段分项自证）。**PATH1/PATH2** 锁默认 api-index 路径解析（含空格/中文的 URL 必须解码）；**PROV1–PROV4** 锁索引溯源（manifest 缺失/无 SDK 版本/版本一致/版本不一致四种形态）。锚表结构与 API 索引命中、绑定/幂等/C10（有通道就必须有方法映射）、B11–B13 协议感知 pubspec 补丁、**D1–D20 通道与方法提取**（Pigeon 4 方法同名变量必须提 4 条 / 常量间接 / 变量→变量别名链 / 别名成环不死循环 / 去重合并但吞不掉方法 / **`.send()` 方法提取** / 声明未用不算方法 / 非通道构造不误抓）；**D16–D20 是 P-67 的回归锁**：`OptionalMethodChannel` + 跨行构造必须提取 / `kind` 必须归一化为 `MethodChannel`（否则下游 5 处按 `kind` 精确相等判断会静默丢弃）/ 归一化后仍须保留原始类名 `chanClass`（Optional 对"未注册"返回 null 不抛，语义与 MethodChannel 不同）/ 通道名与方法名都在常量里时方法也要挂上 / **不存在的 `OptionalEventChannel` 不得臆造**（负向） |
-| `node "$SKILL_DIR"/scripts/patch_ohos.mjs --self-test` | 45 | 纯函数（路径/版本/模块声明/bundleName 至少 3 段）；**P38–P45 适配包轨道**（同代换源、12.x 降 legacy-0x、缺主包不换、并存清理幂等、vibration 整组降轨、>=14 只告警、版本约束解析） |
+| `node "$SKILL_DIR"/scripts/patch_ohos.mjs --self-test` | 53 | 纯函数（路径/版本/模块声明/bundleName 至少 3 段）；**P38–P45 适配包轨道**（同代换源、12.x 降 legacy-0x、缺主包不换、并存清理幂等、vibration 整组降轨、>=14 只告警、版本约束解析）；**P46–P48（P-219）** 适配包传递依赖与宿主区间冲突 → 放宽宿主求交集、适配包缺席不动宿主、已兼容区间不改写；**P49（P-220）** YAML 指示符开头的约束必须加引号；**P50–P53（P-221/P-222）** legacy-sdk 适配包删除、同代换源、主包整组前移、无主包不注入 |
 | `node "$SKILL_DIR"/scripts/parse_errors.mjs --self-test` | 19 | 指纹稳定性；**P18/P19（P-218）** 命令回显不参与分类、`icon-treeshake` 收紧后仍命中真实错误、AGC 自动签名失败独立归类 |
-| `node "$SKILL_DIR"/scripts/patch_enum_dep.mjs --self-test` | 29 |
+| `node "$SKILL_DIR"/scripts/patch_enum_dep.mjs --self-test` | 35 | enum/or 分支补 OHOS、fork 落盘与 `pubspec_overrides.yaml` 幂等；**P-208** 从 `pubspec.yaml` 继承一级 override 键；**P-223** 版本钉版 helper（建段 / 幂等 / 换版本原地替换 / 与既有 path 覆盖共存 / 同名 path 块 `kept-block` / 嵌套同名段不算顶层） |
+| `node "$SKILL_DIR"/scripts/patch_adapter_pin.mjs --self-test` | 19 | 适配包传递依赖钉版：从 `package_config` + 各包 pubspec 实时复算交集作为证据、只写 `pubspec_overrides.yaml`、保留上游 overrides、未登记版本 `refused`、同名 `path` 块 `kept-block`、dry-run 不落盘、幂等（P-223） |
+| `node "$SKILL_DIR"/scripts/patch_arkts_api.mjs --self-test` | 17 | ArkTS 插件实现落后于 SDK 接口声明：d.ts `interface` 块抽取（含嵌套大括号）、成员差集、SDK 缺失回退登记表、未登记版本拒绝、fork 排除 `oh_modules`/`build`/`.hvigor`、marker + overrides + provenance 落点、幂等（P-224） |
 | `node "$SKILL_DIR"/scripts/patch_platform_gate.mjs --self-test` | 11 | 平台门：`Platform.isOhos` / `defaultTargetPlatform` 裸分支补 OHOS，注释与字符串不算命中 |
 | `node "$SKILL_DIR"/scripts/patch_platform_os_alias.mjs --self-test` | 11 | `Platform.operatingSystem` 别名：`ohos` 字符串映射、幂等、已有分支不重复插入 |
 | `node "$SKILL_DIR"/scripts/patch_desktop_window.mjs --self-test` | 9 | 桌面窗口依赖补 OHOS 平台声明；只改 pubspec，不碰业务代码；**D8/D9（P-217）** 四层证据判定依赖存在性、无证据不默认 present、`not-present` 清理 stale override/fork |
-| `node "$SKILL_DIR"/scripts/verify_device.mjs --self-test` | 32 | 证书链 SPKI（含一条反证）、V6 免疫日志剔除 E2E 行、V6 真实异常仍保留、V9 伪 UNSUPPORTED 识别与合法 UNSUPPORTED 不误报、V9 PASS 行未求值对象（用例假成功）识别；**S16b** `locateNode` 按 `nth` 选中同类控件（登录页两个 TextInput），越界返回 `null` |
+| `node "$SKILL_DIR"/scripts/verify_device.mjs --self-test` | 33 | 证书链 SPKI（含一条反证）、V6 免疫日志剔除 E2E 行、V6 真实异常仍保留、V9 伪 UNSUPPORTED 识别与合法 UNSUPPORTED 不误报、V9 PASS 行未求值对象（用例假成功）识别；**S16b** `locateNode` 按 `nth` 选中同类控件（登录页两个 TextInput），越界返回 `null`；**S30（P-225）** 探针前置顶命令按 bundle 生成、支持自定义 ability、空 bundle 返回 `null` |
 | `node "$SKILL_DIR"/scripts/eval_report.mjs --self-test` | 26 | 闸门必须进 blocker、单项 FAIL 不得被平均分掩盖、缺证据不得算通过、产物清单证据回退、评测输入形态与审计对象校验（E16/E17） |
 | `node "$SKILL_DIR"/scripts/e2e_probe.mjs --self-test` | 24 | 应用内探针：[E2E] 协议解析、PASS/FAIL/SKIP 口径、未知状态不判 PASS、features.json 与 e2e-probe.json 双产物一致性 |
 | `node "$SKILL_DIR"/scripts/build_api_index.mjs --self-test` | 10 | `.d.ts` 抽取：形态/enum 数值/jsdoc 标签/constructor 排除/注释负向；**A9/A10** 锁 SDK 版本溯源（sdk-pkg.json 优先、无它时退回 oh-uni-package.json，API 20 走括号形态） |
@@ -46,7 +48,7 @@
 | `node "$SKILL_DIR"/scripts/run_evals.mjs --self-test` | 6 | ★ 未知 expect 键必须判失败（曾静默通过）、ok/断言数/断言 id/字段/检查点各自的正负例 |
 | `node "$SKILL_DIR"/scripts/selftest_all.mjs --self-test` | 8 | 清单文件存在性、三字段归一化、失败不洗白（含 ok=false 缺 fail 字段反证）、utils 真实输出带 fail 字段实跑核验；**SA6 踩坑编号连续无洞无重复**、**SA7 P-59 起条目必须标【真机】/【自检审计】且历史条目不许事后补标**（变异验证：去掉一条标记 → SA7 点名该条；删掉中间一条 → SA6 报 `缺=60`）、**SA8 文档数字治理**（FILES.md 逐行条数 / 合计、README 两处合计、踩坑条数与最大编号必须与实跑一致） |
 
-**合计 904 条断言，全绿才算可提交。**
+**合计 955 条断言，全绿才算可提交。**
 
 > 另有 `scripts/export_templates.mjs`：无 `--self-test`，只做 `assets/templates` 的 `--write` / `--check`；
 > 不进入 `SCRIPT_LIST`，也不计入 904 条断言。
@@ -120,7 +122,7 @@
 - `references/plugin-triage.md` — **判型有疑问时读**。四型可执行规则 + 误判反例。
 - `references/arkts-bridge-contract.md` — **写 ArkTS 桥接前必读**。逐字取自 embedding har 源码与官方模板的接口契约。含"怎么自己复核"命令、9 条易错契约点、以及§10 已知未覆盖清单。
 - `references/dependency-strategies.md` — **处理 T0 时读**。联合插件三形态 + `dependency_overrides` 陷阱。
-- `references/pitfall-catalog.md` — **遇到怪现象时先 Grep 这里**。只收复现过并修好的条目，现 **218 条**（P-01…P-218，编号连续无断号），按「依赖形态 / 桥接外设 / 构建签名 / 日志验证 / 第三方适配包与 SDK 兼容 / 对照测试实测 / 多协议生成」分组编号。每条标注来源：`【真机】`（设备上实跑到的，带 hilog/栈）或 `【自检/审计】`（脚本自检、变异测试或源码审计抓出的，带可复跑命令与实际输出）—— 后者不降级，P-52/P-56/P-59 都是这条路径抓到的且已固化成会红的断言。每条六字段：现象 / 复现条件 / 根因 / 判别 / 修法 / 可自动化；`可自动化=是` 的标注了对应断言编号。文末"待验证清单"收已被怀疑但未实测的条目，**不许写进正文**。
+- `references/pitfall-catalog.md` — **遇到怪现象时先 Grep 这里**。只收复现过并修好的条目，现 **225 条**（P-01…P-225，编号连续无断号），按「依赖形态 / 桥接外设 / 构建签名 / 日志验证 / 第三方适配包与 SDK 兼容 / 对照测试实测 / 多协议生成」分组编号。每条标注来源：`【真机】`（设备上实跑到的，带 hilog/栈）或 `【自检/审计】`（脚本自检、变异测试或源码审计抓出的，带可复跑命令与实际输出）—— 后者不降级，P-52/P-56/P-59 都是这条路径抓到的且已固化成会红的断言。每条六字段：现象 / 复现条件 / 根因 / 判别 / 修法 / 可自动化；`可自动化=是` 的标注了对应断言编号。文末"待验证清单"收已被怀疑但未实测的条目，**不许写进正文**。
 - `references/error-fingerprints.jsonl` — 构建报错时查指纹 → 修复算子。
 - `references/criteria-sources.md` — **被质疑判据时读**。每条判据的出处、核实方式、复现命令。
 - `references/verification-protocol.md` — 真机验证协议与留证格式。

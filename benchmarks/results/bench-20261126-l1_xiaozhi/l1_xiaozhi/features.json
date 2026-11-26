@@ -1,0 +1,86 @@
+{
+  "schema": "flutter-ohos-expert/features@2",
+  "generatedAt": "2026-11-26T09:11:43.836Z",
+  "source": "外部探针（uitest 控件树 + 坐标注入；非应用 [E2E] 自报）",
+  "total": 5,
+  "passed": 5,
+  "failed": 0,
+  "unsupported": 0,
+  "skipped": 0,
+  "dismissTrail": [],
+  "features": [
+    {
+      "id": "F01",
+      "name": "冷启动落到消息页（标题/搜索框/空会话提示/双 tab 同时在场）",
+      "category": "launch",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 3855,
+      "detail": "ok",
+      "steps": [
+        "goHome=true",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F02",
+      "name": "底部导航切到发现页（标题 + 实用工具 + 四张工具卡）",
+      "category": "navigation",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 8530,
+      "detail": "ok",
+      "steps": [
+        "goHome=true",
+        "click(1518,1364) rc=0",
+        "assert: 断言满足",
+        "click(553,1364) rc=0"
+      ]
+    },
+    {
+      "id": "F03",
+      "name": "点阅读助手卡片弹出功能开发中 SnackBar（交互可点不崩）",
+      "category": "interaction",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 8525,
+      "detail": "ok",
+      "steps": [
+        "goHome=true",
+        "click(1518,1364) rc=0",
+        "click(560,775) rc=0",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F04",
+      "name": "搜索框输入 ASCII 文本并读回（输入通道可用）",
+      "category": "interaction",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 14228,
+      "detail": "ok",
+      "steps": [
+        "goHome=true",
+        "click(553,1364) rc=0",
+        "click(1035,395) rc=0",
+        "inputText@(1035,395) attempt=1 rc=0 readback=true",
+        "assert: 断言满足"
+      ]
+    },
+    {
+      "id": "F05",
+      "name": "冷重启后可重入主界面（输入清空、搜索框与空状态恢复）",
+      "category": "launch",
+      "status": "PASS",
+      "logClean": true,
+      "ms": 9972,
+      "detail": "ok",
+      "steps": [
+        "goHome=true",
+        "restart",
+        "assert: 断言满足"
+      ]
+    }
+  ]
+}

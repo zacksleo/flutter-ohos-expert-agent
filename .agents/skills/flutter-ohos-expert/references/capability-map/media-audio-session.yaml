@@ -1,0 +1,31 @@
+schema: flutter-ohos-expert/capability-family@1
+family: media.audio-session
+canonical: media
+aliases:
+  - audio-session
+  - audio-focus
+flutter_packages:
+  - audio_session
+flutter_need: "audio_session —— 音频会话激活/去激活、音频焦点与中断策略、音频设备路由变化通知（just_audio / audioplayers 的公共依赖）"
+ohos:
+  - module: multimedia.audio
+    kit: AudioKit
+    syscap: SystemCapability.Multimedia.Audio.Core
+    symbols: 102
+    note: "getAudioManager().getSessionManager() → AudioSessionManager.activateAudioSession(strategy) / on('audioSessionDeactivated')"
+  - module: multimedia.audio
+    kit: AudioKit
+    syscap: SystemCapability.Multimedia.Audio.Device
+    symbols: 102
+    note: "getRoutingManager().on('deviceChange', DeviceFlag.ALL_DEVICES_FLAG) 回调设备增删，转发为 onAudioDevicesAdded / onAudioDevicesRemoved"
+evidence:
+  kind: code
+  detail:
+    - "audio_session_harmonyos 0.0.1 ohos/src/main/ets/components/plugin/AudioSessionPlugin.ets:37-38 → new MethodChannel(..., \"com.ryanheise.audio_session\") + setMethodCallHandler；:56 / :63 处理 setConfiguration / getConfiguration"
+    - "同上 OhosAudioManager.ets:18 import audio from '@ohos.multimedia.audio'；:239 audioSessionManager: audio.AudioSessionManager；:244 getAudioManager()"
+    - "同上 OhosAudioManager.ets:250-257 getRoutingManager().on(\"deviceChange\", ...) 转发设备增删；:333-347 setInterruptionEventListener 用 on/off('audioSessionDeactivated')；:360-371 setActive 构造 AudioSessionStrategy 调 activateAudioSession"
+    - "api-index/by-module.json: multimedia.audio（kit=AudioKit，102 个符号；含 AudioSessionManager / AudioSessionStrategy / AudioSessionDeactivatedReason）"
+confidence: high
+gaps:
+  - "音频焦点抢占与中断恢复只核对了 SDK 协议，尚未真机验证多应用并发播放时的 activate/deactivate 时序"
+  - "驾驶/通话场景的 AudioSessionScene 行为与 concurrencyMode 组合未覆盖"

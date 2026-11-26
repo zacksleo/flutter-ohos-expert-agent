@@ -2886,3 +2886,24 @@
   期望 `ok=true`、`warns=[]`、`stats.files=23`、`byConfidence.high=22`、`apiIndex=37/37`。
 - **结论**：ArkUI `Web` 组件 + `WebviewController` 与 Flutter 平台视图工厂一一对应，映射成立；
   平台视图合成/手势竞态与 JS 通道/Cookie 仍需真机回归，已记入该族 `gaps`，不因此抬高置信度。
+
+## 能力族 media.audio-session（audio_session）新增并以 high 入库
+
+- **一手依据**（代码级契约，`audio_session_harmonyos` 0.0.1 本地 pub-cache 核对 / 2026-11-26）：
+  `ohos/src/main/ets/components/plugin/AudioSessionPlugin.ets:37-38` →
+  `new MethodChannel(binding.getBinaryMessenger(), "com.ryanheise.audio_session")` + `setMethodCallHandler`；
+  `:56` / `:63` 处理 `setConfiguration` / `getConfiguration`。
+  `OhosAudioManager.ets:18` → `import audio from '@ohos.multimedia.audio'`；`:239`
+  `audioSessionManager: audio.AudioSessionManager`；`:244` `audio.getAudioManager()`；
+  `:250-257` `getRoutingManager().on("deviceChange", ...)` 转发 `onAudioDevicesAdded` / `onAudioDevicesRemoved`；
+  `:333-347` `setInterruptionEventListener` 用 `on/off('audioSessionDeactivated')`；
+  `:360-371` `setActive` 构造 `AudioSessionStrategy` 调 `activateAudioSession`。
+- **第二处证据**（SDK 索引 + `.d.ts` 注释）：`api-index/by-module.json` 的 `multimedia.audio`
+  为 kit=`AudioKit`、102 个符号，含 `AudioSessionManager` / `AudioSessionStrategy` /
+  `AudioSessionDeactivatedReason`；`@ohos.multimedia.audio.d.ts:2444` `getSessionManager(): AudioSessionManager`
+  标注 `@syscap SystemCapability.Multimedia.Audio.Core`，`:2429` `getRoutingManager()`
+  标注 `@syscap SystemCapability.Multimedia.Audio.Device`。
+- **复跑命令**：`node "$SKILL_DIR"/scripts/capability_map_audit.mjs --api-index references/capability-map/api-index`，
+  期望 `ok=true`、`warns=[]`、`stats.files=24`、`byConfidence.high=23`、`syscaps=34`、`apiIndex=39/39`。
+- **结论**：Flutter 侧 `audio_session` 的 setActive / 中断监听 / 设备变化回调在 OHOS 插件里
+  均有对应 API 调用，映射成立，按 high 入库；抢占时序与通话场景组合仍需真机验证，已记入 `gaps`。

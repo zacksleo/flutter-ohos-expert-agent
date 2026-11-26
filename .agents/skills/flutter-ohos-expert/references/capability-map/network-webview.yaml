@@ -19,7 +19,17 @@ evidence:
     - "同上 WebViewHostApiImpl.ets:296 controller: web_webview.WebviewController；:834–836 WebviewController.initializeWebEngine() / getDefaultUserAgent()"
     - "同上 WebViewFlutterPlugin.ets:83 注册 PlatformViewFactory（\"plugins.flutter.io/webview\"）；:98 WebViewHostApi.setup(binaryMessenger, ...)"
     - "api-index/by-module.json: web.webview（kit=ArkWeb，syscap=SystemCapability.Web.Webview.Core，86 个符号）"
+  runtime:
+    device: "HarmonyOS 7.0.0.115(SP11C00E103R12P2)（API 26）"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_c_20261127"
+    packages: "webview_flutter 4.14.1 + webview_flutter_harmonyos 4.14.1（release/AOT）"
+    observed:
+      - "loadHtmlString 渲染本地 HTML → getTitle=ProbeC（release 1002ms）"
+      - "runJavaScriptReturningResult 返回字符串 ProbeC|42，rawType=String，JS 执行与返回值反序列化均正常"
 confidence: high
 gaps:
-  - "平台视图（PlatformView）在鸿蒙上的合成、手势与滚动竞态尚未真机验证"
+  - "本地 HTML 的 PlatformView 合成已通过；手势、滚动与多 WebView 实例竞态仍未验证"
   - "JS 通道、Cookie 持久化、文件选择回调需真机逐项回归"
+  - "已在 PC 上验证 PlatformView 渲染本地 HTML、读取 title、执行 JS（ProbeC|42）；网络加载、Cookie、JS Channel、文件选择仍未验证"
+  - "webview_flutter_harmonyos 4.14.1 与主包 4.14.1 同代，应优先于旧 webview_flutter_ohos 3.15.0"
+  - "本地 HTML 走 loadHtmlString；跨域、混合内容、下载、权限回调与多 WebView 实例需真机回归"

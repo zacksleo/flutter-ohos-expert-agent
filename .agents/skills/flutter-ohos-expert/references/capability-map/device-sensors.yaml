@@ -19,8 +19,16 @@ evidence:
   kind: code
   detail:
     - "sensors_plus_ohos-0.1.2/ohos/src/main/ets/components/plugin/StreamHandlerPlus.ets:2 → import sensor"
-    - "同文件 :38 → sensor.on(sensorId, callback, { interval })；:42 → sensor.off"
+    - "同文件 :30 → sensor.on(sensorId, callback, { interval: samplingPeriodInNanos })；:42 → sensor.off；适配包 module.json5 无 requestPermissions"
+  runtime:
+    device: "HarmonyOS 7.0.0.109 (API 26)"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_b_20261127"
+    packages: "sensors_plus 7.1.1 + sensors_plus_ohos 0.1.2"
+    observed:
+      - "只声明 INTERNET 时 events=0，Dart 侧不抛异常；hilog: Failed to open event stream Permission denied（StreamHandlerPlus.updateSensor:43 / setupSensor:30）"
+      - "entry module.json5 补 ohos.permission.ACCELEROMETER 后同一份 Dart 代码 events=7/9，first=(0.01,0.01,9.81)"
 confidence: high
 gaps:
-  - "传感器采样间隔单位是纳秒，Dart 侧是微秒，换算错误会导致高频采样耗电"
+  - "适配包 HAR 不声明 ACCELEROMETER/GYROSCOPE/MAGNETIC_FIELD，必须由宿主 entry 声明；缺失时表现为空流而不是异常（P-253）"
+  - "传感器采样间隔 Dart 侧是微秒、ArkTS 侧是纳秒（×1000），换算错误会导致采样过频"
   - "部分设备无陀螺仪 / 磁力计，必须按 sensorId 是否存在降级，不能默认全部可用"

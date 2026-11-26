@@ -47,10 +47,40 @@
 | `stats.byConfidence.high` | 高置信度能力族数 | ✅ 不得低于 8 |
 | `stats.quality.canonicalWithoutHigh` | 没有高置信度映射的 canonical 族 | ⚠️ 必须显式列出 |
 | `stats.quality.highWithThinEvidence` | 高置信度但证据少于 2 条的族 | ⚠️ 告警 |
+| `stats.quality.runtimeVerifiedFamilies` | 带完整 `evidence.runtime` 的能力族数 | 只读，用于排下一轮真机验证 |
+| `stats.quality.runtimeVerifiedShare` | 真机验证族数 / 全部族数 | 只读，目标持续上升 |
 | `stats.quality.gapsTotal` | 全部 `gaps` 条数 | 只读，用于排下一轮核实 |
 | `stats.apiIndex.entries` | 参与 SDK 对照的 `ohos[]` 条数 | 传入 `--api-index` 时必为全量 |
 | `stats.apiIndex.modules` | 命中 `by-module.json` 的模块数 | ✅ 必须等于 `entries` |
 | `stats.apiIndex.syscaps` | 命中 `by-capability.json` 的 syscap 数 | ✅ 必须等于 `entries` |
+
+## 真机证据块（`evidence.runtime`）
+
+真机验证不是一句 `runtime: ok`。可选块一旦出现，必须写全三件套，否则 `capability_map_audit.mjs`
+的 CM20 判红：
+
+```yaml
+evidence:
+  kind: code
+  detail:
+    - "适配包源码行号与调用链"
+  runtime:
+    device: "HarmonyOS 7.0.0.115(SP11C00E103R12P2)（API 26）"
+    probe: "/absolute/path/to/probe（可复跑）"
+    packages: "主包版本 + 适配包版本（release/AOT）"
+    observed:
+      - "实际输出片段：成功值 / 异常码 / 路径 / 耗时"
+```
+
+| 字段 | 约束 |
+|---|---|
+| `device` | 必填，设备型号 + 系统版本 + API 级别 |
+| `probe` | 必填，探针目录绝对路径（验收方可复跑） |
+| `observed` | 必填，非空字符串数组，写实际输出而不是结论 |
+| `packages` | 可选；写了就必须写明主包与适配包版本 |
+
+`runtimeVerifiedFamilies` 只统计 `observed` 非空的族；`confidence` 仍按证据种类判定，
+真机失败（如 vibration 14600101）也可以进 `observed`，但必须同步写进 `gaps`，不得算“已支持”。
 
 ## 真实 SDK 对照
 

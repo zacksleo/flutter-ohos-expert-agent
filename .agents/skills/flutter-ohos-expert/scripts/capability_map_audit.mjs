@@ -85,6 +85,23 @@ export function validateFamilyDoc(doc, file = '<memory>') {
     if (!stringArray(doc.evidence.detail) || doc.evidence.detail.length === 0) {
       problems.push(`${file}: evidence.detail 必须是非空字符串数组`);
     }
+    // 真机证据块：只有"设备 + 探针 + 实际观测"三件套齐全才算 runtime 证据。
+    // 否则一句 "runtime: ok" 就能把 confidence 抬到 high，验收时无法复核。
+    if (doc.evidence.runtime != null) {
+      const rt = doc.evidence.runtime;
+      if (typeof rt !== 'object' || Array.isArray(rt)) {
+        problems.push(`${file}: evidence.runtime 必须是对象`);
+      } else {
+        if (!nonEmptyString(rt.device)) problems.push(`${file}: evidence.runtime.device 缺失（必须写设备/API 版本）`);
+        if (!nonEmptyString(rt.probe)) problems.push(`${file}: evidence.runtime.probe 缺失（必须写可复跑的探针路径）`);
+        if (!stringArray(rt.observed) || rt.observed.length === 0) {
+          problems.push(`${file}: evidence.runtime.observed 必须是非空字符串数组`);
+        }
+        if (rt.packages != null && !nonEmptyString(rt.packages)) {
+          problems.push(`${file}: evidence.runtime.packages 不得为空（写了就必须写明包名与版本）`);
+        }
+      }
+    }
   }
 
   if (!CONFIDENCE_LEVELS.has(doc.confidence)) {
@@ -181,6 +198,8 @@ export function summarizeQuality(rows) {
   const byEvidenceKind = {};
   const gapsTotal = rows.reduce((n, r) => n + (Array.isArray(r.doc?.gaps) ? r.doc.gaps.length : 0), 0);
   const detailTotal = rows.reduce((n, r) => n + (Array.isArray(r.doc?.evidence?.detail) ? r.doc.evidence.detail.length : 0), 0);
+  const runtimeVerified = rows.filter((r) => Array.isArray(r.doc?.evidence?.runtime?.observed)
+    && r.doc.evidence.runtime.observed.length > 0);
   for (const r of rows) {
     const c = r.doc?.canonical;
     if (CANONICAL_FAMILIES.includes(c)) byCanonical[c] = (byCanonical[c] ?? 0) + 1;
@@ -202,6 +221,8 @@ export function summarizeQuality(rows) {
     highWithThinEvidence,
     gapsTotal,
     detailTotal,
+    runtimeVerifiedFamilies: runtimeVerified.length,
+    runtimeVerifiedShare: rows.length ? Number((runtimeVerified.length / rows.length).toFixed(3)) : 0,
   };
 }
 
@@ -488,6 +509,19 @@ export function runSelfTest() {
     checkQualityFloor({ highConfidenceFamilies: 7 }).some((p) => p.includes('低于下限'))
     && checkQualityFloor({ highConfidenceFamilies: 8 }).length === 0,
     JSON.stringify(checkQualityFloor({ highConfidenceFamilies: 7 })));
+
+  const badRuntime = { ...base, evidence: { ...base.evidence, runtime: { device: 'API 26', probe: '/tmp/probe' } } };
+  push('CM20', 'runtime 证据缺 observed 必须拒绝（不能只写设备名就冒充真机证据）',
+    validateFamilyDoc(badRuntime).problems.some((p) => p.includes('runtime.observed')),
+    JSON.stringify(validateFamilyDoc(badRuntime).problems));
+
+  const qRuntime = summarizeQuality([
+    { file: 'a.yaml', doc: { ...base, evidence: { ...base.evidence, runtime: { device: 'API 26', probe: '/p', observed: ['x=1'] } } } },
+    { file: 'b.yaml', doc: { ...base, family: 'storage.b', evidence: { kind: 'code', detail: ['x'] } } },
+  ]);
+  push('CM21', '质量分布应单独报出真机运行时验证族数',
+    qRuntime.runtimeVerifiedFamilies === 1 && qRuntime.runtimeVerifiedShare === 0.5,
+    JSON.stringify(qRuntime));
 
   return {
     schema: 'flutter-ohos-expert/capability-map-audit@1/self-test',

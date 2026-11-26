@@ -19,6 +19,17 @@ evidence:
   detail:
     - "vibration_ohos-0.0.3/ohos/src/main/ets/components/plugin/VibrationOhosPlugin.ets:9 → import vibrator"
     - "同文件 :84 → vibrator.startVibration(...)；:102 → stopVibration"
+  runtime:
+    device: "HarmonyOS 7.0.0.115(SP11C00E103R12P2)（API 26）"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_c_20261127"
+    packages: "vibration 3.0.0 + vibration_ohos 0.0.3（release/AOT）"
+    observed:
+      - "hasVibrator=true；vibrate(duration:150) 抛 PlatformException(14600101, Device operation failed.)（release 204ms）"
+      - "未声明 ohos.permission.VIBRATE 时错误码为 201 Permission denied；补权限后同一代码变为 14600101，说明权限已授予、失败在设备能力"
+      - "HarmonyOS PC 没有马达，hasVibrator 仍返回 true，属于能力误报"
 confidence: high
 gaps:
-  - "无马达设备会抛错误码，必须 try/catch 并回报 unsupported，不能静默成功"
+  - "HarmonyOS PC 上 hasVibrator 返回 true 但实际 vibrate 抛 14600101；不能用 hasVibrator/isPhysicalDevice 判定能力，必须 try/catch 实际调用"
+  - "未声明 ohos.permission.VIBRATE 时错误码为 201 Permission denied；补权限后 PC 上变为 14600101 Device operation failed."
+  - "vibration 3.2.1 依赖 vibration_platform_interface ^0.1.1，而 vibration_ohos 0.0.3 基于 0.0.3；必须钉 vibration 3.0.0，不能盲目升最新"
+  - "真手机马达效果、自定义 pattern 与 cancel 时序未验证"

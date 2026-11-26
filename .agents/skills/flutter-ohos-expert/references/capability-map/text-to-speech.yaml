@@ -20,7 +20,16 @@ evidence:
     - "同上 :170–229 switch(call.method) 逐条覆盖 speak/awaitSpeakCompletion/stop/pause/setLanguage/setSpeechRate/setVolume/setPitch/getLanguages/getVoices/setVoice/clearVoice/isLanguageAvailable/synthesizeToFile"
     - "同上 :103–143 SpeakListener 回调 onStart/onData/onStop/onComplete/onError 映射为 speak.onStart / speak.onCancel / speak.onComplete / speak.onError 事件"
     - "api-index/by-module.json: ai.textToSpeech（kit=CoreSpeechKit，syscap=SystemCapability.AI.TextToSpeech，17 个符号）"
+  runtime:
+    device: "HarmonyOS 7.0.0.115(SP11C00E103R12P2)（API 26）"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_c_20261127"
+    packages: "flutter_tts 4.2.5 + flutter_tts_ohos 4.2.5（release/AOT）"
+    observed:
+      - "getLanguages → 2 个，first=zh_CN；isLanguageAvailable(zh-CN)=true、en-US=true（release 12ms）"
+      - "只验证引擎与语言元数据，未调用 speak()"
 confidence: high
 gaps:
   - "适配包依赖系统预置的 TTS 引擎；引擎缺失时 speak 可能静默失败，需真机确认已装中文引擎"
   - "setVoice/clearVoice 与 onData 自定义音频流尚未在真机逐项验证"
+  - "只验证 getLanguages/isLanguageAvailable（zh_CN、en-US 均 true）；speak() 是否真的出声、awaitSpeakCompletion、stop/pause 与 synthesizeToFile 未验证"
+  - "PC 上没有音频输出测量，不能以语言查询成功判定 TTS 可用；真手机需人工听音或录制回环"

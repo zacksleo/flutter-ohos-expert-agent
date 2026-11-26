@@ -30,7 +30,14 @@ evidence:
     - "同上 GeocoderHandler.ets:6-16 isGeocoderAvailable / getAddressesFromLocation / getAddressesFromLocationName；GeolocatorOhosPlugin.ets:141 getCountryCode"
     - "同上 GeolocatorOhosPlugin.ets:68 MethodChannel(..., \"flutter.baseflow.com/geolocator_ohos\")；PermissionHandler.ets:23-51 requestPermissionsFromUser（默认 APPROXIMATELY_LOCATION，后台定位追加 KEEP_BACKGROUND_RUNNING）"
     - "api-index/by-module.json: geoLocationManager（kit=LocationKit，99 个符号，含 CurrentLocationRequest / LocationRequest / Location / GeoAddress）"
+  runtime:
+    device: "HarmonyOS 7.0.0.109 (API 26)"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_b_20261127"
+    packages: "geolocator 14.1.2 + geolocator_ohos 0.0.3（本地 fork 修 timestamp 可空性）"
+    observed:
+      - "isLocationServiceEnabled → serviceEnabled=true"
+      - "checkPermission → permission=denied，与 permission_handler 的 locationWhenInUse=denied 一致"
 confidence: high
 gaps:
-  - "适配包 geolocator_ohos 0.0.3 的 SDK 约束为 >=2.19.6 <3.0.0，Dart 3.x 工程无法直接解析；需同代适配包，或直接按本族 API 手写桥接"
-  - "定位精度模式（高精度/省电/仅设备）与后台定位持续时长未真机验证"
+  - "geolocator_ohos 0.0.3 按 platform_interface 4.1.x 写 DateTime? timestamp；geolocator 14.1.2 拉 4.4.1（timestamp 非空）编译失败，须 fork 或整体降到 geolocator 12（P-252）"
+  - "requestPermission 真弹窗、授权后 getCurrentLocation 坐标、精度模式与后台定位时长均未真机验证"

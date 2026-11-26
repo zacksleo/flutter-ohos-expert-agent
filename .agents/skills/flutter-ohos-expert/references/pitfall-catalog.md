@@ -5965,3 +5965,158 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   改回单值签名后编译通过，运行时返回 `ConnectivityResult.wifi`。
 - **可自动化**：是 —— `invalid_assignment` / `List<ConnectivityResult>` 的错误文本可做指纹，
   并提示"适配包把主包钉在 5.x"。
+
+### P-252 【真机】`geolocator_ohos 0.0.3` 按旧接口传 `DateTime?`，`geolocator 14.x` 拉到平台接口 4.4.x 后编译失败
+
+- **现象**：`flutter build hap --release` 在 kernel 编译阶段失败（hvigor 再包成 `00308018`）：
+  ```
+  ../../.pub-cache/hosted/pub.flutter-io.cn/geolocator_ohos-0.0.3/lib/src/location/position_ohos.dart:73:18:
+  Error: The argument type 'DateTime?' can't be assigned to the parameter type 'DateTime'.
+  ERROR: Error Code: 00308018 Unknown Error
+  ```
+- **复现条件**：`geolocator 14.1.2` + `geolocator_ohos 0.0.3`（Dart 3.x 工程）。
+  适配包的 `environment.sdk: '>=2.19.6 <3.0.0'` 不会拦住解析（Dart 3 对该上限做了放宽），
+  `pub get` 与 `flutter analyze` 都可能通过，炸点在 kernel 编译。
+- **根因**：适配包只约束 `geolocator_platform_interface: ^4.1.0`，实际解析到 4.4.1；
+  4.4.x 把 `Position.timestamp` 从 `DateTime?` 收紧为 `final DateTime timestamp;`，
+  适配包仍把可空的 `DateTime? timestamp` 直接传给构造函数。
+- **判别**：
+  ```bash
+  grep -n "timestamp" "$(ls -d ~/.pub-cache/hosted/*/geolocator_platform_interface-4.4.1)/lib/src/models/position.dart" | head -3
+  # → final DateTime timestamp;
+  grep -n "geolocator_platform_interface" ~/.pub-cache/hosted/*/geolocator-14.1.2/pubspec.yaml
+  # → ^4.4.0（所以不能只把 interface 钉回 4.1.1）
+  ```
+  报错点名 `DateTime?` → `DateTime` 且文件在 `geolocator_ohos` 内 → 本坑。
+- **修法**（二选一，均需实测）：
+  1. **fork 适配包**（本轮采用）：`timestamp: timestamp` → `timestamp: timestamp ?? DateTime.now()`，
+     `dependency_overrides: geolocator_ohos: {path: third_party/geolocator_ohos}`；
+  2. **整体回退到同期版本**：`geolocator 12.0.0` + `geolocator_platform_interface 4.1.1`
+     （`geolocator 14.x` 要求 `^4.4.0`，单钉 interface 会版本冲突）。
+- **实测**：fork 后 `flutter build hap --release` 成功；同一份探针真机输出
+  `serviceEnabled=true`、`permission=denied`（与 `permission_handler` 的 `locationWhenInUse=denied` 一致）。
+- **可自动化**：是 —— `The argument type 'DateTime?' can't be assigned to the parameter type 'DateTime'`
+  可做专用指纹，比通用 `adapter-interface-drift` 给出更准确的修法（interface 4.4.0 下限决定不能只钉 interface）。
+
+### P-253 【真机】`sensors_plus_ohos 0.1.2` 不声明传感器权限：事件流静默为空
+
+- **现象**：`accelerometerEventStream()` 订阅 2 秒，`events=0`，Dart 侧不抛异常；
+  hilog 才有真话：
+  ```
+  E Flutter: MethodChannel# --> Failed to handle method callPermission denied.
+      at updateSensor (entry|sensors_plus_ohos|1.0.0|src/main/ets/components/plugin/StreamHandlerPlus.ts:43:16)
+      at didUpdateSamplingPeriod (StreamHandlerPlus.ts:65:14)
+      at onMethodCall (SensorsPlusOhosPlugin.ts:56:1)
+  E Flutter: EventChannel#dev.fluttercommunity.plus/sensors/accelerometer --> Failed to open event streamPermission denied.
+  E SensorAgentProxy: in DeactivateSensor, Subscribe sensorId first
+  ```
+- **复现条件**：宿主 `entry/src/main/module.json5` 的 `requestPermissions` 只有 `INTERNET`；
+  探针依赖 `sensors_plus 7.1.1 + sensors_plus_ohos 0.1.2`。
+- **根因**：`sensor.on(sensorId, ...)` 需要 `ohos.permission.ACCELEROMETER` /
+  `GYROSCOPE` / `MAGNETIC_FIELD`（system_grant，安装即授予，无弹窗），
+  而适配包 HAR 的 `module.json5` 不含 `requestPermissions`，宿主也没声明 → 直接 `Permission denied`。
+  另外 `samplingPeriod` setter 先触发 `updateSensor()`（先 `sensor.off`），
+  未订阅时 `off` 也会报 `Subscribe sensorId first`，属同一调用链的次生噪声。
+- **判别**：
+  ```bash
+  grep -o "ohos.permission.[A-Z_]*" ohos/entry/build/default/intermediates/merge_profile/default/module.json | sort -u
+  # 只有 INTERNET → 本坑
+  hdc shell hilog -x | grep -F "Failed to open event streamPermission denied"
+  ```
+- **修法**：在**宿主** `entry/src/main/module.json5` 补声明（HAR 里加不会自动并进来）：
+  ```json5
+  "requestPermissions": [
+    { "name": "ohos.permission.INTERNET" },
+    { "name": "ohos.permission.ACCELEROMETER" },
+    { "name": "ohos.permission.GYROSCOPE" },
+    { "name": "ohos.permission.MAGNETIC_FIELD" }
+  ]
+  ```
+- **实测**：同一份 Dart 代码、仅补权限后重装：`events=7`（首跑）/`events=9`（第二跑），
+  `first=(0.01,0.01,9.81)` —— z 轴接近重力加速度，数据真实。
+- **可自动化**：是 —— `Failed to open event streamPermission denied` + sensors 通道名可做指纹；
+  `merge_profile/default/module.json` 缺传感器权限可做静态断言。
+
+### P-254 【真机】`video_player_ohos 1.0.0`：`position` 恒 0、`seekTo` 无效；`pause()` 在 prepared 态被拒
+
+- **现象**：网络视频 `initialize()` 成功（`durMs=4036 size=1280x720 aspect=1.778 init=true`），
+  `play()` 后 `isPlaying=true`、`errorDescription=none`，但
+  ```
+  t1000ms pos=0 | t2000ms pos=0 | t3000ms pos=0 | afterSeek2s pos=0
+  ```
+  已把 `VideoPlayer` 纹理组件挂到界面上（排除“没有 Surface 所以不播”）；原生侧反而在动：
+  ```
+  W AVPlayerCallback: #2173 can not find metrics event callback!     ← 每秒一条
+  E CommonNapi: #1275 SignError: The current state is prepared. Pause operation only supports playing.
+  E CommonNapi: #1335 promise napi_reject_deferred
+  ```
+- **复现条件**：`video_player 2.14.1 + video_player_ohos 1.0.0`，API 26，播放网络 mp4。
+- **根因（两处，均已定位到代码）**：
+  1. `video_player 2.14.1` 在收到 `initialized` 事件后立即调用 `_applyPlayPause()`
+     （`video_player.dart:657`）；此时 `isPlaying=false`，于是 `pause()`（:803）。
+     适配包 `VideoPlayer.pause()` 无条件 `avPlayer.pause()`，而 AVPlayer 在 `prepared` 态拒绝该操作，
+     适配包又没有 `await/catch`，Promise 拒绝直接漏到 napi。
+  2. `VideoPlayer.getPosition()` 直接读 `avPlayer.currentTime`；本机 API 26 上该属性在
+     `playing` 态仍返回 0，`seekTo()` 也未反映到回读值 —— 进度条与 seek 不可用。
+- **判别**：
+  ```bash
+  hdc shell hilog -x | grep -E "Pause operation only supports playing|can not find metrics event callback"
+  ```
+  有前者 → 适配包 pause 未做状态保护；后者每秒一条 → 原生确实在播，不是"没播起来"。
+- **修法**：fork 适配包：`pause()` 仅在 `avPlayer.state === 'playing'` 时调用（或 `await play().catch()`）；
+  `getPosition()` 改为用 `TIME_UPDATE` 回调缓存的时间戳，`seekTo()` 完成后再刷新缓存。
+  进度条类 UI 在修复前不要以 `value.position` 为准。
+- **实测**：两次构建（无纹理 / 有纹理）position 均为 0，`seekTo(2000ms)` 后仍为 0；
+  原生 metrics 回调持续每秒触发，说明解码在跑、坏的只是位置回读。
+- **可自动化**：是 —— `Pause operation only supports playing` 可做运行时指纹；
+  `position` 恒 0 需探针断言（播放 1s 后 `pos>0`）才能自动判红。
+
+### P-255 【真机】`flutter_secure_storage_ohos 1.0.0` 的 `readAll()` 用 `split('_')[1]` 截 key：含下划线 key 被截断
+
+- **现象**：`write(key: 'probe_c_key')` 后 `read(key: 'probe_c_key')` 正常，但 `readAll()` 返回
+  `keys=[probe]` —— 下划线后的 `c_key` 整段丢失；拿 `readAll()` 的 key 再读会得到 null。
+- **复现条件**：`flutter_secure_storage_ohos 1.0.0`（完整库 fork，非联邦子包），
+  HarmonyOS 7.0.0.115 / API 26，写入任意含 `_` 的 key 后调用 `readAll()`。
+- **根因**：`ohos/src/main/ets/components/plugin/FlutterSecureStorage.ets:99` 对已存 key
+  固定取 `rawKey.split('_')[1]`，把下划线当成了「前缀分隔符」；实际前缀是
+  `getKeyPrefix + '_'`，key 本身可以包含下划线。
+- **判别**：
+  ```bash
+  grep -n "split('_')\[1\]" third_party/flutter_secure_storage_ohos/ohos/src/main/ets/components/plugin/FlutterSecureStorage.ets
+  ```
+  真机探针：`write('probe_c_key') → readAll()`，keys 只剩第一段即为本坑。
+- **修法**：按实际前缀剥离，不要按分隔符猜：
+  ```ts
+  const rawPrefix: string = this.getKeyPrefix + '_';
+  const key: string = rawKey.startsWith(rawPrefix)
+    ? rawKey.substring(rawPrefix.length)
+    : rawKey.split('_')[1];
+  ```
+- **实测**：修复前 `keys=[probe]`；修复后同一份 harness
+  `read=true keys=[probe_c_key] afterDelete=null`，release/AOT 540ms。
+- **可自动化**：否 —— 需要真机或单测写入含下划线 key 后读回；当前没有脚本断言覆盖。
+
+### P-256 【真机】`flutter_isolate` 的 `flutterCompute` 回调没标 `@pragma('vm:entry-point')`：release 找不到顶层 getter，debug 也可能超时
+
+- **现象**：`flutterCompute<int, int>(_square, 12345)` 在 debug 下 30s 无返回（TIMEOUT）；
+  同一份代码 release/AOT 直接抛
+  `RemoteError: NoSuchMethodError: No top-level getter '_square' declared.`。
+- **复现条件**：`flutter_isolate 2.1.0 + flutter_isolate_ohos 1.0.0`，
+  HarmonyOS 7.0.0.115 / API 26；回调是普通顶层函数且没有 `@pragma('vm:entry-point')`。
+- **根因**：`flutterCompute` 用 `PluginUtilities.getCallbackHandle(callback)` 把回调转成 handle，
+  子 isolate 再按 handle 反查；AOT tree shaking 不知道这个反射入口，删掉了 `_square`，
+  子 isolate 只能报「没有顶层 getter」。
+- **判别**：
+  ```bash
+  hdc shell hilog -x | grep -F "No top-level getter"
+  grep -n -B3 "flutterCompute" lib/main.dart   # 回调声明上方是否有 vm:entry-point
+  ```
+- **修法**：给传给 `flutterCompute` / `FlutterIsolate.spawn` 的顶层或 static 回调加注解：
+  ```dart
+  @pragma('vm:entry-point')
+  int _square(int n) => n * n;
+  ```
+- **实测**：加注解后同一 harness 两种模式都通过：
+  release `square(12345)=152399025 (44ms)`，debug `square(12345)=152399025 (389ms)`。
+  对照：未加注解时 release 报 `NoSuchMethodError`，debug 30s TIMEOUT。
+- **可自动化**：否 —— 静态扫描只能提示"回调缺注解"，最终仍需 release 构建后跑一次 isolate 探针。

@@ -17,7 +17,17 @@ evidence:
     - "path_provider_ohos-2.2.1/ohos/src/main/ets/io/flutter/plugins/pathprovider/PathProviderPlugin.ets:7 → import common from '@ohos.app.ability.common'"
     - "同文件 :82 → getApplicationCachePath 返回 context.cacheDir；:123 → getApplicationSupportDirectory 调 PathUtils.getFilesDir"
     - "同文件 :129 → documents 调 PathUtils.getDataDirectory；:136 → external storage 返回 context.filesDir"
+  runtime:
+    device: "HarmonyOS 7.0.0.115(SP11C00E103R12P2)（API 26）"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_c_20261127"
+    packages: "path_provider 2.1.6 + path_provider_harmonyos 2.1.6（release/AOT）"
+    observed:
+      - "getTemporaryDirectory → /data/storage/el2/base/cache，exists=true（release 4ms）"
+      - "getApplicationSupportDirectory → /data/storage/el2/base/files；getApplicationDocumentsDirectory → /data/storage/el2/base/files/flutter；两者不是并列目录"
+      - "在 support 写入 probe-c-file-ok（15B）→ 读回一致 → 删除成功（release 7ms）"
 confidence: high
 gaps:
   - "getTemporaryPath 复用 context.cacheDir，不是独立临时目录；系统清缓存时临时文件会一起消失"
   - "getExternalStoragePaths 在 context.filesDir 下 mkdir 子目录，只适用于应用私有外部目录，不能当公共 Downloads/DCIM 使用"
+  - "support 是应用私有根目录，documents 实际是其下 flutter 子目录；跨平台数据应写 documents，直接写 support 根目录会与框架内部文件混放"
+  - "path_provider_harmonyos 2.1.6 与主包 2.1.6 同代，应优先于旧的 path_provider_ohos 2.2.1；升级主包时同步升级适配包"

@@ -1,0 +1,21 @@
+{
+  "schema": "flutter-ohos-expert/adapter-asset@1",
+  "package": "flutter_secure_storage_ohos",
+  "version": "1.0.0",
+  "kind": "ohos-bridge",
+  "capability": "flutter_secure_storage",
+  "pluginPlatforms": null,
+  "files": [
+    {
+      "path": "ohos/src/main/ets/components/plugin/FlutterSecureStorage.ets",
+      "sha256": "bdc67612ea7ceb2646f69aa4539047fd965952819282ac08f46a5b531b91b035",
+      "bytes": 9476
+    }
+  ],
+  "notes": "修复 readAll() 固定 split('_')[1] 截断含下划线 key 的问题：按 getKeyPrefix + '_' 前缀 startsWith/substring 剥离。仅改这一个方法，不改变 write/read/delete 契约。",
+  "verified": {
+    "device": "HarmonyOS 7.0.0.115(SP11C00E103R12P2) (API 26) ohos-arm64",
+    "verifiedAt": "2026-11-27",
+    "evidence": "probes/bundle_probe_c_20261127 release/AOT：write(probe_c_key) → readAll keys=[probe_c_key] → delete 后 read=null；修复前 keys=[probe]。hilog: logs/hilog_release_annotated_20261127.txt"
+  }
+}

@@ -20,6 +20,14 @@ evidence:
   detail:
     - "…/entry/oh_modules/permission_handler_ohos/src/main/ets/components/plugin/PermissionHandlerOhosPlugin.ets:16 → import abilityAccessCtrl, { Permissions } from '@ohos.abilityAccessCtrl'"
     - "…/PermissionHandlerOhosPlugin.ets:10 → import Want from '@ohos.app.ability.Want'（拉起授权设置页）"
+  runtime:
+    device: "HarmonyOS 7.0.0.109 (API 26)"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_b_20261127"
+    packages: "permission_handler 13.0.2 + permission_handler_ohos 0.0.8"
+    observed:
+      - "Permission.camera.status / microphone.status / locationWhenInUse.status → 全部 denied（.status 不触发弹窗）"
+      - "locationWhenInUse=denied 与 geolocator.checkPermission()=denied 互相印证"
 confidence: high
 gaps:
   - "requestPermissionsFromUser 必须 await 且有兜底（P-32）；缺声明时 checkAccessToken 恒 false，会被误判成'用户拒绝'"
+  - "status 查询不弹窗，denied 无法区分未声明 / 未申请 / 用户已拒绝（P-113）"

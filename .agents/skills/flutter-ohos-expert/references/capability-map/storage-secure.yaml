@@ -23,7 +23,18 @@ evidence:
     - "flutter_secure_storage_ohos-1.0.0/ohos/src/main/ets/components/plugin/FlutterSecureStorage.ets:16-17 → cryptoFramework + preferences"
     - "同文件 :68 → getSync(key) 读取；:158 → 创建 preferences 实例"
     - "api-index/by-module.json: data.preferences syscap=Preferences.Core；security.cryptoFramework syscap=CryptoFramework.Cipher"
+  runtime:
+    device: "HarmonyOS 7.0.0.115(SP11C00E103R12P2)（API 26）"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_c_20261127"
+    packages: "flutter_secure_storage_ohos 1.0.0（完整库 fork，宿主直接 import）"
+    observed:
+      - "write(probe_c_key) → read=true → readAll().keys=[probe_c_key] → delete 后 read=null（release 540ms）"
+      - "写入值 PROBE_C_SECRET_9f3a71 后扫描 /data/storage/el2/base 下 197 个文件，未检出明文（有限落盘扫描，不是密码学证明）"
+      - "readAll 修复前返回 keys=[probe]，带下划线的 key 被 split('_')[1] 截断（P-255）"
 confidence: high
 gaps:
   - "密钥派生参数（迭代次数 / salt）必须固定在适配包内，不能每次启动随机，否则历史数据无法解密"
   - "卸载重装后 preferences 被清空，不能把 secure storage 当跨安装唯一标识"
+  - "flutter_secure_storage_ohos 1.0.0 不是标准联邦子包：主包 flutter_secure_storage 不会自动委托，宿主必须直接依赖并 import fork；换主包版本时需整体替换并重新验证全部 API 面"
+  - "readAll 旧实现用 split('_')[1] 取 key，任何含下划线的 key 都会被截断（P-255，已在本地 fork 修复）"
+  - "atRest=notFound 只覆盖应用私有目录的明文扫描，不能证明系统密钥环/服务侧无副本，也不能替代密码学审计"

@@ -3122,3 +3122,135 @@
   其中 `network.connectivity` 的三处证据均为**失败态驱动**（P-248/P-249/P-251），
   比一次成功更能说明判据有效。未验证项（网络变化事件流、URL 非 http scheme、
   UDID 系统权限）留在各自 `gaps`，不因批量通过而抬高结论范围。
+
+## 能力族 media.video-playback / device.sensors / device.geolocation / permission.acl 真机批量验证（API 26）
+
+- **一手依据**（真机，HarmonyOS 7.0.0.109 / API 26 / 2026-11-27）：
+  单次构建的捆绑探针 `/storage/Users/currentUser/probes/bundle_probe_b_20261127`，
+  依赖 `video_player 2.14.1`+`video_player_ohos 1.0.0`、
+  `sensors_plus 7.1.1`+`sensors_plus_ohos 0.1.2`、
+  `geolocator 14.1.2`+`geolocator_ohos 0.0.3`、
+  `permission_handler 13.0.2`+`permission_handler_ohos 0.0.8`。hilog 输出：
+  `video.init: durMs=4036 size=1280.0x720.0 aspect=1.778 init=true | t1000ms pos=0 playing=true ... afterSeek2s pos=0` →
+  `sensors.accelerometer: events=7 first=(0.01,0.01,9.81)` →
+  `geolocator.service: serviceEnabled=true` →
+  `geolocator.checkPermission: permission=denied` →
+  `permissionHandler.status: camera=denied mic=denied loc=denied` → `done`。
+- **第二处证据（失败态对照，传感器权限）**：同一探针首跑只声明 `INTERNET`，
+  `events=0` 且 Dart 不抛异常；hilog 才有
+  `EventChannel#dev.fluttercommunity.plus/sensors/accelerometer --> Failed to open event streamPermission denied`，
+  栈指向 `StreamHandlerPlus.updateSensor:43` / `setupSensor:30`；
+  `merge_profile/default/module.json` 与 `bm dump` 的 `reqPermissions` 均只有 `ohos.permission.INTERNET`。
+  在宿主 `entry/src/main/module.json5` 补 `ACCELEROMETER/GYROSCOPE/MAGNETIC_FIELD` 后重装，
+  同一份 Dart 代码 `events=7`（再跑 `events=9`），`first=(0.01,0.01,9.81)`。
+  这条负例说明：**适配包 HAR 不声明权限时，宿主必须声明，否则是空流而不是异常**（P-253）。
+- **第三处证据（视频位置回读，两次构建对照）**：先在不显示纹理的探针里得到 `pos=0`；
+  再把 `VideoPlayer` 纹理组件挂到界面上重跑，`t1000/2000/3000ms` 与 `afterSeek2s` 仍全为 0。
+  同期 hilog 每秒一条 `AVPlayerCallback: #2173 can not find metrics event callback!`，
+  说明原生解码在跑；`prepared` 态出现
+  `CommonNapi: SignError: The current state is prepared. Pause operation only supports playing` +
+  `promise napi_reject_deferred`。对照 `video_player 2.14.1` 源码
+  `video_player.dart:657 → _applyPlayPause()`、`:803 → pause()`，
+  确认 `pause()` 是主包在 `initialized` 事件里自动发出的，不是业务代码（P-254）。
+- **第四处证据（geolocator 编译失败到跑通）**：`geolocator_ohos 0.0.3` 的
+  `environment.sdk: '>=2.19.6 <3.0.0'` 没有拦住 Dart 3.14 解析（Dart 3 放宽了 `<3.0.0` 上限），
+  真正炸点是 kernel 编译：
+  `position_ohos.dart:73:18: Error: The argument type 'DateTime?' can't be assigned to the parameter type 'DateTime'`。
+  第二处独立证据：`geolocator 14.1.2` 要求 `geolocator_platform_interface ^4.4.0`，
+  而 4.4.1 的 `Position.timestamp` 是 `final DateTime timestamp;`（非空）。
+  fork 适配包改成 `timestamp ?? DateTime.now()` 后构建通过并真机跑通（P-252）。
+- **跨插件一致性**：`geolocator.checkPermission()` 与
+  `permission_handler` 的 `Permission.locationWhenInUse.status` 在同一台机上都是 `denied`，
+  两个独立适配包互证，说明不是单个插件的误报。
+- **复跑命令**：
+  ```bash
+  cd /storage/Users/currentUser/probes/bundle_probe_b_20261127
+  flutter build hap --release --no-tree-shake-icons
+  node -e "console.log(require('./ohos/entry/build/default/intermediates/merge_profile/default/module.json').module.requestPermissions)"
+  hdc install -r build/ohos/hap/entry-default-signed.hap
+  hdc shell hilog -r; hdc shell aa start -a EntryAbility -b com.example.bundle_probe_b_20261127
+  sleep 28; hdc shell hilog -x | grep -F "PROBE:"
+  hdc shell hilog -x | grep -E "Pause operation only supports playing|Failed to open event streamPermission denied"
+  ```
+- **结论**：`device.sensors`、`device.geolocation`、`permission.acl` 升级为
+  "源码映射 + 真机通路验证"；`media.video-playback` 只算**部分通过**
+  （初始化/元数据/播放状态可用，位置与 seek 回读不可用），
+  gaps 保留并指向 P-254，不因 `isPlaying=true` 就判全通。
+
+---
+
+## Probe C：第二批插件真机验证（2026-11-27）
+
+- **设备**：HarmonyOS 7.0.0.115(SP11C00E103R12P2)（API 26），HarmonyOS PC，ohos-arm64。
+- **工具链**：Flutter 3.50.0+ohos-1.3.2 / Dart 3.14.0。
+- **探针**：`/storage/Users/currentUser/probes/bundle_probe_c_20261127`。
+- **构建**：`flutter build hap --release --no-tree-shake-icons`，签名 HAP 安装后冷启。
+- **复跑命令**：
+  ```bash
+  cd /storage/Users/currentUser/probes/bundle_probe_c_20261127
+  flutter build hap --release --no-tree-shake-icons
+  HDC=/storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc
+  $HDC install -r build/ohos/hap/entry-default-signed.hap
+  $HDC shell hilog -r
+  $HDC shell aa start -a EntryAbility -b com.example.bundle_probe_c_20261127
+  sleep 20; $HDC shell hilog -x | grep -F "PROBE:"
+  ```
+- **release 原始输出**（`logs/hilog_release_annotated_20261127.txt`）：
+  ```text
+  PROBE: path.temporary: path=/data/storage/el2/base/cache exists=true (6ms)
+  PROBE: path.support+documents: support=/data/storage/el2/base/files exists=true docs=/data/storage/el2/base/files/flutter exists=true writeRead=probe-c-file-ok len=15 deleted=true (8ms)
+  PROBE: secureStorage.roundtrip: read=true keys=[probe_c_key] afterDelete=null atRest=notFound(scanned=197) (542ms)
+  PROBE: imageCompress.pngToJpeg: png=10533B jpg=1171B out=64x64 magic=ffd8 (60ms)
+  PROBE: vibration: hasVibrator=true vibrateThrew=PlatformException: PlatformException(14600101, Device operation failed.
+  PROBE: isolate.channel: running=0 (0ms)
+  PROBE: isolate.dartRun: dartIsolate=42 (0ms)
+  PROBE: isolate.flutterCompute: square(12345)=152399025 (44ms)
+  PROBE: tts.query: languages=2 first=zh_CN zhCN=true enUS=true (9ms)
+  PROBE: webview.loadAndJs: title=ProbeC js="ProbeC|42" rawType=String (1003ms)
+  ```
+
+### P-255 `flutter_secure_storage_ohos readAll()` key 截断
+
+- **一手依据**（运行时行为）：同上探针，写入 `probe_c_key` 后 `readAll()` 修复前返回
+  `keys=[probe]`；修复后同一 harness 返回 `keys=[probe_c_key]`，`read=true`、`afterDelete=null`。
+- **第二处证据**（代码级契约）：
+  `third_party/flutter_secure_storage_ohos/ohos/src/main/ets/components/plugin/FlutterSecureStorage.ets:99`
+  原实现固定 `rawKey.split('_')[1]`；改为 `startsWith(getKeyPrefix + '_') + substring` 后修复。
+- **边界**：`atRest=notFound(scanned=197)` 只是应用私有目录 197 个文件的明文扫描，
+  **不是密码学证明**，不能据此宣称“落盘绝无明文”。
+- **结论**：`storage.secure` 升级为「源码映射 + 真机读写删验证」；
+  fork 形态与 atRest 边界写入 gaps。
+
+### P-256 `flutter_isolate` 回调未标 `vm:entry-point`
+
+- **一手依据**（运行时行为）：同一探针，未加注解时 release/AOT 抛
+  `RemoteError: NoSuchMethodError: No top-level getter '_square' declared.`；
+  debug 首次运行 30s TIMEOUT。加 `@pragma('vm:entry-point')` 后 release 44ms、
+  debug 389ms 均返回 `square(12345)=152399025`。
+- **第二处证据**（代码级契约）：`flutter_isolate 2.1.0` 的
+  `lib/src/compute.dart` 用 `PluginUtilities.getCallbackHandle(callback)` 转 handle，
+  子 isolate 再 `PluginUtilities.getCallbackFromHandle` 反查；AOT 不保留未标 entry-point 的回调。
+- **复现日志**：`logs/hilog_release_20261127.txt`（未加注解）、
+  `logs/hilog_release_annotated_20261127.txt`（加注解）、
+  `logs/hilog_debug_annotated_20261127.txt`（debug 加注解）。
+- **结论**：新增 P-256 与运行时指纹 `runtime-isolate-callback-tree-shaken`；
+  `flutter_isolate_ohos 1.0.0` 可用，但必须按 AOT 入口规则标注回调。
+
+### 六个能力族的运行时证据
+
+- `storage.paths`：temp/support/documents 三类目录 + 私有文件写入/读回/删除通过；
+  support 与 documents 不是并列目录（documents = support/flutter）。
+- `media.image-compress`：256x256 PNG → 64x64 JPEG，10533B → 1171B，magic=ffd8，
+  输出可再解码。
+- `device.vibration`：`hasVibrator=true` 但 `vibrate()` 抛 14600101；PC 无马达，
+  能力判定不能只看 `hasVibrator`。
+- `network.webview`：本地 HTML 渲染、title 读取、JS 执行与返回值反序列化通过；
+  网络/Cookie/JS Channel/文件选择未验证。
+- `media.tts`：`getLanguages` 返回 zh_CN，`isLanguageAvailable(zh-CN/en-US)=true`；
+  `speak()` 与音频输出未验证。
+- `storage.secure`：见 P-255；读写删通过，atRest 只做有限扫描。
+
+- **跨插件一致性**：同一探针内 WebView 的 JS 返回值与 Dart 侧 `String` 类型一致；
+  path_provider 的 support/documents 关系与源码 `PathUtils.getFilesDir/getDataDirectory` 的调用链一致。
+- **未闭环**：Vibration 在 PC 上无法证明马达可用；TTS 未验证出声；WebView 未验证网络与
+  JS Channel；这些留在 capability gaps，不写成“已支持”。

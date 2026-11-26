@@ -17,6 +17,15 @@ evidence:
   detail:
     - "flutter_image_compress_ohos-0.0.3+1/ohos/src/main/ets/components/plugin/FlutterImageCompressOhosPlugin.ets:10 → import image"
     - "同文件 :49 → image.createImageSource(buf)；:59 → createImageSource(filePath)"
+  runtime:
+    device: "HarmonyOS 7.0.0.115(SP11C00E103R12P2)（API 26）"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_c_20261127"
+    packages: "flutter_image_compress 2.5.1 + flutter_image_compress_ohos 0.0.3+1（release/AOT）"
+    observed:
+      - "256x256 PNG（10533B）经 minWidth/minHeight=64、quality=72 转 JPEG → 1171B、64x64、magic=ffd8（release 51ms）"
+      - "输出再经 ui.instantiateImageCodec 解码成功，说明字节不是空壳"
 confidence: high
 gaps:
   - "鸿蒙 ImagePacker 对 WebP 的支持随 API 版本变化，打包前必须按 API 版本判断，不能假定全格式可用"
+  - "仅验证 PNG→JPEG 的缩放/质量路径；HEIC、EXIF 方向、超大图与并发压缩未验证"
+  - "flutter_image_compress_ohos 0.0.3+1 与主包 2.5.1 的接口面较窄，升级主包前需核对 compressWithFile/compressWithList 参数"

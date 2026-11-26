@@ -164,12 +164,44 @@ const PATTERNS = [
   },
 
   {
+    id: 'runtime-avplayer-pause-in-prepared',
+    stage: 'runtime',
+    re: /SignError:\s*The current state is prepared\.\s*Pause operation only supports playing/i,
+    filePattern: '.log',
+    cause: 'video_player 2.14.1 在 initialized 事件里立即 _applyPlayPause()，此时 isPlaying=false 触发 pause()；适配包无条件 avPlayer.pause()，AVPlayer 在 prepared 态拒绝该操作且未 catch，Promise 拒绝漏到 napi。实测伴随 position 恒 0、seekTo 无效（video_player_ohos 1.0.0 + API 26）。',
+    fix: 'fork 适配包：pause() 仅在 avPlayer.state === playing 时调用；getPosition 改用 TIME_UPDATE 回调缓存的时间。修复前进度条不要以 value.position 为准。见 P-254。',
+  },
+  {
+    id: 'runtime-sensors-eventstream-permission-denied',
+    stage: 'runtime',
+    re: /(?:dev\.fluttercommunity\.plus\/sensors\/[a-z]+[^\n]*Failed to open event stream\s*Permission denied|Failed to open event stream\s*Permission denied[\s\S]{0,200}?sensors_plus_ohos)/i,
+    filePattern: '.log',
+    cause: 'sensors_plus_ohos 的 HAR 不声明传感器权限，宿主 entry/module.json5 也没写 ACCELEROMETER/GYROSCOPE/MAGNETIC_FIELD 时，sensor.on 直接 Permission denied；Dart 侧只看到空事件流，不抛异常（实测 events=0）。',
+    fix: '在宿主 entry/src/main/module.json5 requestPermissions 补 ACCELEROMETER / GYROSCOPE / MAGNETIC_FIELD（system_grant，安装即授予），重装后验证 merge_profile/default/module.json 与 bm dump。见 P-253。',
+  },
+  {
+    id: 'runtime-isolate-callback-tree-shaken',
+    stage: 'runtime',
+    re: /No top-level getter '[^']+' declared/i,
+    filePattern: '.log',
+    cause: 'AOT tree shaking 删掉了 flutterCompute / FlutterIsolate.spawn 的回调：App 用 PluginUtilities.getCallbackHandle 按名字反查，但回调没有 vm:entry-point 标记，子 isolate 报 No top-level getter。实测 flutter_isolate 2.1.0 + flutter_isolate_ohos 1.0.0。',
+    fix: '给传给 flutterCompute / FlutterIsolate.spawn 的顶层或 static 回调加 @pragma("vm:entry-point")，再跑 release 探针验证。见 P-256。',
+  },
+  {
     id: 'dart-missing-plugin',
     stage: 'runtime',
     re: /MissingPluginException/,
     filePattern: '.dart',
     cause: 'Dart 侧调了 MethodChannel，但鸿蒙侧没有注册对应的 Plugin。编译能过，运行时才炸。',
     fix: '三处缺一不可：① 插件 pubspec.yaml 的 flutter.plugin.platforms.ohos 段有 package+pluginClass；② ohos/index.ets 导出该 Plugin 类；③ 插件 ohos/ 被主工程 oh-package.json5 依赖。跑 gen_bridge.mjs 会自动做 ①②，③ 需确认。',
+  },
+  {
+    id: 'dart-datetime-nonnull-drift',
+    stage: 'dart',
+    re: /The argument type 'DateTime\?' can't be assigned to the parameter type 'DateTime'/i,
+    filePattern: '.dart',
+    cause: '适配包按 platform_interface 4.1.x 写 DateTime? timestamp，主包 geolocator 14.x 要求平台接口 ^4.4.0，4.4.x 把 Position.timestamp 收紧成非空 DateTime，kernel 编译才炸（实测 geolocator_ohos 0.0.3）。',
+    fix: '二选一：fork 适配包把 timestamp: timestamp 改成 timestamp: timestamp ?? DateTime.now()，用 dependency_overrides 指向本地副本；或整体回退 geolocator 12.0.0 + platform_interface 4.1.1。不要只钉 interface（14.x 要求 ^4.4.0 会冲突）。见 P-252。',
   },
   {
     id: 'adapter-interface-drift',
@@ -853,14 +885,14 @@ export function runSelfTest() {
 
   // P9 ★ 适配包/接口跨小版本漂移必须归到 adapter-interface-drift，而不是笼统 dart-compile（P-121）
   {
-    const real = "Error: The argument type 'DateTime?' can't be assigned to the parameter type 'DateTime'.\n"
-      + ' - \'DateTime\' is from \'dart:core\'.\n     timestamp: timestamp,';
+    const real = "Error: The argument type 'int?' can't be assigned to the parameter type 'int'.\n"
+      + ' - \'int\' is from \'dart:core\'.\n     count: count,';
     const generic = "Error: Undefined name 'foo'";
     const { pattern } = classify(real, null);
     const { pattern: genericPattern } = classify(generic, null);
     cases.push({
       id: 'P9',
-      name: 'platform_interface 跨小版本漂移归到 adapter-interface-drift，普通 Dart 错不被抢走',
+      name: 'platform_interface 跨小版本漂移归到 adapter-interface-drift（DateTime 已有专用指纹 P23），普通 Dart 错不被抢走',
       pass: pattern?.id === 'adapter-interface-drift' && genericPattern?.id !== 'adapter-interface-drift',
       got: pattern?.id + ' / ' + (genericPattern?.id ?? '(未分类)'),
     });
@@ -1141,6 +1173,75 @@ export function runSelfTest() {
         && ids.accNoise !== 'dart-ohos-accessor-missing'
         && ids.conn === 'dart-connectivity-result-shape'
         && ids.connNoise !== 'dart-connectivity-result-shape',
+      got: Object.entries(ids).map(([k, v]) => `${k}=${v ?? '(未分类)'}`).join(' '),
+    });
+  }
+
+  // P23 ★ 实测 bundle_probe_b(API 26)：geolocator_ohos 0.0.3 的 DateTime? → DateTime
+  //      必须命中专用指纹（修法不同于通用 adapter-interface-drift：14.x 要求 interface ^4.4.0，
+  //      不能只钉 interface）；（负向）别的可空类型漂移仍归 adapter-interface-drift，
+  //      DateTime? → String 不得被抢走。
+  {
+    const real = "lib/src/location/position_ohos.dart:73:18: Error: The argument type 'DateTime?' can't be assigned to the parameter type 'DateTime'.";
+    const otherType = "error - The argument type 'int?' can't be assigned to the parameter type 'int'. (invalid_assignment at lib/main.dart:9)";
+    const otherTarget = "error - The argument type 'DateTime?' can't be assigned to the parameter type 'String'. (invalid_assignment at lib/main.dart:10)";
+    const ids = {
+      real: classify(real, null).pattern?.id,
+      otherType: classify(otherType, null).pattern?.id,
+      otherTarget: classify(otherTarget, null).pattern?.id,
+    };
+    cases.push({
+      id: 'P23',
+      name: 'DateTime 非空化漂移命中专用指纹，其他可空类型仍归 adapter-interface-drift，改错目标类型不被抢走',
+      pass: ids.real === 'dart-datetime-nonnull-drift'
+        && ids.otherType === 'adapter-interface-drift'
+        && ids.otherTarget !== 'dart-datetime-nonnull-drift',
+      got: Object.entries(ids).map(([k, v]) => `${k}=${v ?? '(未分类)'}`).join(' '),
+    });
+  }
+
+  // P24 ★ 实测 bundle_probe_b(API 26) 两条运行时指纹：AVPlayer 在 prepared 态被 pause、
+  //      sensors EventChannel 因缺权限打不开。（负向）别的状态名、别的插件通道
+  //      Permission denied 不得被抢走。
+  {
+    const avReal = '11-27 00:29:31.869 2283 2283 E C02B2B/xample.bundle_probe_b/CommonNapi: #1275 SignError: The current state is prepared. Pause operation only supports playing.';
+    const avNoise = '11-27 00:29:31.869 2283 2283 E C02B2B/xample.bundle_probe_b/CommonNapi: #1275 SignError: The current state is playing. Seek operation is not supported.';
+    const senReal = [
+      'E Flutter: EventChannel#dev.fluttercommunity.plus/sensors/accelerometer --> Failed to open event streamPermission denied.',
+      '    at setupSensor (entry|sensors_plus_ohos|1.0.0|src/main/ets/components/plugin/StreamHandlerPlus.ts:30:16)',
+    ].join('\n');
+    const senNoise = 'E Flutter: EventChannel#dev.fluttercommunity.plus/connectivity/status --> Failed to open event streamPermission denied.';
+    const ids = {
+      av: classify(avReal, null).pattern?.id,
+      avNoise: classify(avNoise, null).pattern?.id,
+      sen: classify(senReal, null).pattern?.id,
+      senNoise: classify(senNoise, null).pattern?.id,
+    };
+    cases.push({
+      id: 'P24',
+      name: '运行时双指纹：AVPlayer prepared 态 pause 拒绝 / sensors 事件流权限拒绝各自命中，近似日志不被抢走',
+      pass: ids.av === 'runtime-avplayer-pause-in-prepared'
+        && ids.avNoise !== 'runtime-avplayer-pause-in-prepared'
+        && ids.sen === 'runtime-sensors-eventstream-permission-denied'
+        && ids.senNoise !== 'runtime-sensors-eventstream-permission-denied',
+      got: Object.entries(ids).map(([k, v]) => `${k}=${v ?? '(未分类)'}`).join(' '),
+    });
+  }
+
+  // P25 ★ 实测 bundle_probe_c(API 26)：flutterCompute 回调没标 vm:entry-point，
+  //      AOT 报 No top-level getter；普通 NoSuchMethodError / MissingPluginException 不得被抢走。
+  {
+    const real = "Unhandled Exception: RemoteError: NoSuchMethodError: No top-level getter '_square' declared.";
+    const noise = "Unhandled Exception: NoSuchMethodError: Class 'Foo' has no instance getter 'bar'.";
+    const ids = {
+      real: classify(real, null).pattern?.id,
+      noise: classify(noise, null).pattern?.id,
+    };
+    cases.push({
+      id: 'P25',
+      name: 'AOT isolate 回调被裁剪命中专用指纹，普通 getter 错误不被抢走',
+      pass: ids.real === 'runtime-isolate-callback-tree-shaken'
+        && ids.noise !== 'runtime-isolate-callback-tree-shaken',
       got: Object.entries(ids).map(([k, v]) => `${k}=${v ?? '(未分类)'}`).join(' '),
     });
   }

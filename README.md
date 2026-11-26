@@ -27,7 +27,8 @@
 | 测试友好度 | **9/9 上游成员 = strong**（≥9/11） | `benchmark_audit.mjs` |
 | 能力族 | 28 个，6/6 canonical，27 high / 1 medium / 0 low | `capability_map_audit.mjs` |
 | 能力映射 SDK 对照 | 47/47（module / syscap 全命中本地 `api-index`） | `capability_map_audit.mjs --api-index` |
-| 全量自检 | **1024 条 / 30 脚本，0 失败** | `selftest_all.mjs` |
+| 能力族真机验证 | **16/28（57.1%）**（6 个新增：path / secure / image-compress / vibration / webview / tts） | `capability_map_audit.mjs` |
+| 全量自检 | **1029 条 / 30 脚本，0 失败** | `selftest_all.mjs` |
 
 > **两条口径必须说清：**
 > 1. **记分卡测工程准备度，不是验收达成率。** 分母固定为基准集 10 个项目，没跑、没产物一律计 0，不给「未涉及」豁免；三指标是否达成以 `acceptance` 字段为准。
@@ -126,7 +127,7 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
 
 ## 已实测适配资产
 
-`assets/adapters/` 收录 5 个在 API 26 真机跑通的插件实现，按「包名 + 版本」锁定并逐文件校验 sha256：
+`assets/adapters/` 收录 6 个在 API 26 真机跑通的插件实现，按「包名 + 版本」锁定并逐文件校验 sha256：
 
 | 包 | 版本 | 作用 |
 |---|---|---|
@@ -135,6 +136,7 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
 | `permission_handler_ohos` | 0.0.8 | 补齐主包使用的 `flutter.baseflow.com/permissions/methods` 通道 |
 | `window_manager` | 0.5.2 | 桌面窗口装饰 / 尺寸限制 / 背景色 / 最大化状态；Sidekick 首帧依赖 |
 | `flutter_acrylic` | 1.1.4 | 窗口背景色与装饰可见性；模糊效果未验证，显式不伪装 |
+| `flutter_secure_storage_ohos` | 1.0.0 | 修复 `readAll()` 用 `split('_')[1]` 截断含下划线 key 的问题（P-255） |
 
 ```bash
 node "$SKILL_DIR"/scripts/apply_adapter_asset.mjs --project . --write
@@ -157,12 +159,14 @@ node "$SKILL_DIR"/scripts/apply_adapter_asset.mjs --project . --write
 | 映射 syscap | 38 | 全部经本地 `api-index` 核对 |
 | 高置信度 | 27（96.4%） | 有适配包源码行号，或「文档 + API 索引」两处独立证据 |
 | 中置信度 | 1 | `storage-database`（sqflite）：仅 SDK 索引，未做代码级核对 |
-| 已知缺口 | 47 | 见各文件 `gaps`，每条写明下一步核实方式 |
+| 真机运行时验证 | 16（57.1%） | `evidence.runtime` 同时含 device / probe / observed |
+| 已知缺口 | 72 | 见各文件 `gaps`，每条写明下一步核实方式 |
 | SDK 索引对照 | 47/47 | `--api-index` 逐条校验 module / syscap |
 
 **质量下限已写成断言**：`capability_map_audit.mjs` 的 CM1–CM14 锁结构（canonical、alias 去重、
 evidence、syscap 非空、confidence 合法、索引与 schema 一致、high 不得只靠 api-index-only），
-CM15–CM19 锁真实索引对照与 high 置信度下限（≥8）。未提供 `--api-index` 时显式告警
+CM15–CM19 锁真实索引对照与 high 置信度下限（≥8），CM20–CM21 锁真机证据块完整性
+（device / probe / observed 缺一即红）并单独统计 runtime 覆盖率。未提供 `--api-index` 时显式告警
 「尚未与 SDK 索引对照」，不静默通过。
 
 **继续提分的方案（按收益排序）**：
@@ -170,7 +174,7 @@ CM15–CM19 锁真实索引对照与 high 置信度下限（≥8）。未提供 
 1. 唯一 medium 是 `storage-database`（sqflite）：需补 OHOS 侧 sqflite 适配包源码行号，或写一条真机 RDB 探针；无代码级证据前不硬升 high。
 2. 扩能力族：桌面窗口已补（`device.desktop-window`）；继续补 `in-app-purchase`（有 IAPKit，无已核实适配包，暂不凑族），
    每加一族都要求映射数 ≥1、syscap 经索引核对，不凑数。
-3. 消化 47 条 gaps：能写成真机探针的转成 `verify_device` 用例，不能验证的降级为明确「不支持」并给替代方案。
+3. 消化 72 条 gaps：能写成真机探针的转成 `verify_device` 用例，不能验证的降级为明确「不支持」并给替代方案。
 
 ---
 
@@ -260,7 +264,7 @@ node scripts/acceptance_scorecard.mjs
 ## 断言分布
 
 <details>
-<summary>1024 条断言的分布（30 个脚本，0 失败）</summary>
+<summary>1029 条断言的分布（30 个脚本，0 失败）</summary>
 
 | 脚本 | 条数 |
 |---|---|
@@ -280,10 +284,10 @@ node scripts/acceptance_scorecard.mjs
 | `e2e_probe` | 24 |
 | `apply_community_override` | 20 |
 | `doctor` | 20 |
-| `parse_errors` | 22 |
+| `parse_errors` | 25 |
 | `run_pipeline` | 20 |
 | `search_ohos_adaptation` | 20 |
-| `capability_map_audit` | 19 |
+| `capability_map_audit` | 21 |
 | `patch_arkts_api` | 17 |
 | `audit_ohos_plugins` | 15 |
 | `runtime_matrix` | 13 |
@@ -294,6 +298,6 @@ node scripts/acceptance_scorecard.mjs
 | `patch_desktop_window` | 9 |
 | `patch_abi_mapping` | 6 |
 | `run_evals` | 6 |
-| **合计** | **1024** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
+| **合计** | **1029** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
 
 </details>

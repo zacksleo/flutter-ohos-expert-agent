@@ -25,8 +25,8 @@
 | 已 accept 项目 | **8/10**（`l1_patterns`、`l1_sidekick`、`l1_xiaozhi`、`l2_deer`、`l2_v2ex`、`l2_wonderous`、`l3_proxypin`、`l4_hybrid`，完整 `pipeline.json`） | 同上 |
 | 基准集 | **10 个（已冻结 frozen=true）**，L1/L2/L3/L4 = 3/4/2/1 | `benchmark_audit.mjs` |
 | 测试友好度 | **9/9 上游成员 = strong**（≥9/11） | `benchmark_audit.mjs` |
-| 能力族 | 25 个，6/6 canonical，24 high / 1 medium / 0 low | `capability_map_audit.mjs` |
-| 能力映射 SDK 对照 | 41/41（module / syscap 全命中本地 `api-index`） | `capability_map_audit.mjs --api-index` |
+| 能力族 | 26 个，6/6 canonical，25 high / 1 medium / 0 low | `capability_map_audit.mjs` |
+| 能力映射 SDK 对照 | 43/43（module / syscap 全命中本地 `api-index`） | `capability_map_audit.mjs --api-index` |
 | 全量自检 | **1022 条 / 30 脚本，0 失败** | `selftest_all.mjs` |
 
 > **两条口径必须说清：**
@@ -151,14 +151,14 @@ node "$SKILL_DIR"/scripts/apply_adapter_asset.mjs --project . --write
 
 | 指标 | 当前值 | 说明 |
 |---|---|---|
-| 能力族文件 | 25 | `*.yaml`（另有 `_index.md` / `_schema.md`） |
+| 能力族文件 | 26 | `*.yaml`（另有 `_index.md` / `_schema.md`） |
 | canonical 覆盖 | 6/6 | storage / path / device / network / media / permission |
-| 映射 Flutter 包 | 28 | 每个都写明 module / syscap / kit / evidence |
-| 映射 syscap | 36 | 全部经本地 `api-index` 核对 |
-| 高置信度 | 24（96.0%） | 有适配包源码行号，或「文档 + API 索引」两处独立证据 |
+| 映射 Flutter 包 | 29 | 每个都写明 module / syscap / kit / evidence |
+| 映射 syscap | 37 | 全部经本地 `api-index` 核对 |
+| 高置信度 | 25（96.2%） | 有适配包源码行号，或「文档 + API 索引」两处独立证据 |
 | 中置信度 | 1 | `storage-database`（sqflite）：仅 SDK 索引，未做代码级核对 |
-| 已知缺口 | 40 | 见各文件 `gaps`，每条写明下一步核实方式 |
-| SDK 索引对照 | 41/41 | `--api-index` 逐条校验 module / syscap |
+| 已知缺口 | 42 | 见各文件 `gaps`，每条写明下一步核实方式 |
+| SDK 索引对照 | 43/43 | `--api-index` 逐条校验 module / syscap |
 
 **质量下限已写成断言**：`capability_map_audit.mjs` 的 CM1–CM14 锁结构（canonical、alias 去重、
 evidence、syscap 非空、confidence 合法、索引与 schema 一致、high 不得只靠 api-index-only），
@@ -168,9 +168,9 @@ CM15–CM19 锁真实索引对照与 high 置信度下限（≥8）。未提供 
 **继续提分的方案（按收益排序）**：
 
 1. 唯一 medium 是 `storage-database`（sqflite）：需补 OHOS 侧 sqflite 适配包源码行号，或写一条真机 RDB 探针；无代码级证据前不硬升 high。
-2. 扩能力族：桌面窗口已补（`device.desktop-window`）；继续补 `camera` / `in-app-purchase` / `just_audio`，
+2. 扩能力族：桌面窗口已补（`device.desktop-window`）；继续补 `camera` / `in-app-purchase`，
    每加一族都要求映射数 ≥1、syscap 经索引核对，不凑数。
-3. 消化 40 条 gaps：能写成真机探针的转成 `verify_device` 用例，不能验证的降级为明确「不支持」并给替代方案。
+3. 消化 42 条 gaps：能写成真机探针的转成 `verify_device` 用例，不能验证的降级为明确「不支持」并给替代方案。
 
 ---
 

@@ -1,0 +1,31 @@
+schema: flutter-ohos-expert/capability-family@1
+family: media.audio-playback
+canonical: media
+aliases:
+  - audio-playback
+  - audio-player
+flutter_packages:
+  - just_audio
+flutter_need: "just_audio —— 音频播放、播放列表切换、seek/倍速/音量，以及锁屏与耳机按键的播放控制"
+ohos:
+  - module: multimedia.media
+    kit: MediaKit
+    syscap: SystemCapability.Multimedia.Media.AVPlayer
+    symbols: 119
+    note: "createAVPlayer + prepare/play/pause/seek/setVolume；stateChange / timeUpdate / bufferingUpdate / seekDone / error 事件"
+  - module: multimedia.avsession
+    kit: AVSessionKit
+    syscap: SystemCapability.Multimedia.AVSession.Core
+    symbols: 58
+    note: "createAVSession('audio') + activate + setAVMetadata / setAVPlaybackState，session.on('play'/'pause'/'playNext'/'playPrevious')"
+evidence:
+  kind: code
+  detail:
+    - "just_audio_harmonyos 0.0.1 ohos/src/main/ets/MediaAvPlayer.ets:23 import { media } from '@kit.MediaKit'；:280 media.createAVPlayer()；:414 avPlayer.play()；:460-462 on('bufferingUpdate'/'stateChange')"
+    - "同上 MediaAvPlayer.ets:26 import { avSession } from '@kit.AVSessionKit'；:615 createAVSession(context, 'SESSION_NAME', 'audio')；:616 activate()；:523-531 setAVMetadata；:999 setAVPlaybackState；:441-444 session.on('play'/'pause'/'playNext'/'playPrevious')"
+    - "同上 JustAudioOhosPlugin.ets:41 MethodChannel(..., \"com.ryanheise.just_audio.methods\")；pubspec 依赖 audio_session_harmonyos ^0.0.1 承接音频焦点"
+    - "api-index/by-module.json: multimedia.media（MediaKit，119 符号，含 AVPlayer）与 multimedia.avsession（AVSessionKit，58 符号，含 AVSession / AVMetadata / AVPlaybackState）"
+confidence: high
+gaps:
+  - "播放列表 gapless 切换、倍速与 pitch 组合未真机验证"
+  - "AVSession 在锁屏/耳机按键下的媒体键分发需真机逐键回归"

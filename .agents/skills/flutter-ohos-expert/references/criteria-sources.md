@@ -2928,3 +2928,21 @@
 - **已知限制**：该适配包 `pubspec.yaml` 的 `environment.sdk` 为 `>=2.19.6 <3.0.0`，
   Dart 3.x 工程无法解析；映射结论仍成立，但安装路径需同代适配包或按本族 API 手写桥接，
   已写入该族 `gaps`，不把「包可安装」并入置信度口径。
+
+## 能力族 media.audio-playback（just_audio）新增并以 high 入库
+
+- **一手依据**（代码级契约，`just_audio_harmonyos` 0.0.1 本地 pub-cache 核对 / 2026-11-26）：
+  `ohos/src/main/ets/MediaAvPlayer.ets:23` → `import { media } from '@kit.MediaKit'`；
+  `:280` `media.createAVPlayer()`；`:414` `avPlayer.play()`；`:454-462`
+  `on('seekDone'/'bufferingUpdate'/'stateChange'/'timeUpdate'/'error')`。
+  `:26` `import { avSession } from '@kit.AVSessionKit'`；`:615` `createAVSession(context, 'SESSION_NAME', 'audio')`；
+  `:616` `activate()`；`:523-531` `setAVMetadata`；`:999` `setAVPlaybackState`；`:441-444`
+  `session.on('play'/'pause'/'playNext'/'playPrevious')`。`JustAudioOhosPlugin.ets:41`
+  `MethodChannel(..., "com.ryanheise.just_audio.methods")`，pubspec 依赖 `audio_session_harmonyos ^0.0.1`。
+- **第二处证据**（SDK 索引）：`api-index/by-module.json` 的 `multimedia.media`
+  （MediaKit，119 符号，含 `AVPlayer`）与 `multimedia.avsession`
+  （AVSessionKit，58 符号，含 `AVSession` / `AVMetadata` / `AVPlaybackState`）。
+- **复跑命令**：`node "$SKILL_DIR"/scripts/capability_map_audit.mjs --api-index references/capability-map/api-index`，
+  期望 `ok=true`、`warns=[]`、`stats.files=26`、`byConfidence.high=25`、`syscaps=37`、`apiIndex=43/43`。
+- **结论**：播放内核走 `AVPlayer`，系统媒体控制走 `AVSession`，与 just_audio 的播放/播放列表/媒体键面一一对应；
+  gapless 与倍速组合、锁屏与耳机按键分发仍需真机回归，已记入 `gaps`。

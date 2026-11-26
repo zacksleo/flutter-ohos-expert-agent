@@ -38,7 +38,7 @@
 | `node "$SKILL_DIR"/scripts/doctor.mjs --self-test` | 20 | 九类全覆盖、★ 恰好 6 项、evidence 齐全、id 唯一、gate 与 critical 一致；**D7–D13**：`devecocli` 必须是独立检查项、缺了不得阻塞 Gate 1（build hap 不依赖它）、`inferChannel` 分 stable/latest/prerelease/unknown、**全局目录不可写时拒绝自动安装且绝不 sudo 提权**（`_forceUnwritable` 注入）、已安装时版本走 `package.json` 而非 `--version`（后者固定 4.8s，启动即联网）、**自动安装默认超时 ≥240s**（实测冷装 138s / 252 个包，180s 会撞线）、**任何检查项不得以"抛出异常"收场**（`isCrashedCheck` 正负例 + 合成崩溃项；实测抓出 `walk` 未导入导致 ★ 判据恒失败）；**D14–D17 缺环境指引**：引用的文档与 §9 章节必须真实存在 / nextActions 穿过 `ProbeReport.guarded` 与 `add` 两层白名单 / 明确本 Skill 不自动装 SDK / `--fix` 可安装白名单只含 devecocli；**D18–D20 HarmonyOS 主机判据**：主机形态三分法（native-ohos/emulator/unsupported，7 例含 Linux 与 macOS-x86 负例）/ df 只有表头时必须回退 `statfsSync` / E2 只认 `flutter_tools/pubspec.yaml` 里的 SSH 依赖，SSH remote + 干净 pubspec 不得阻塞 Gate 1） |
 | `node "$SKILL_DIR"/scripts/build.mjs --self-test` | 38 | 产物判定、签名状态、`nextAction` 必须与证据一致、S2b 预检（SDK 版本折算/冲突/har 存在性/隐式 flutter_ohos 依赖/lib 相对 import 目标存在性/未知方法伪装/交互式授权无兜底/根工程 SDK 上界）；**B28–B30（P-214）** pub get 超时/网络失败回退 `--offline` 的准入（求解冲突/冷缓存不得回退）、锁探测四态（`LOCK_UNSUPPORTED` 不算故障）；**B31–B32（P-218）** AGC 自动签名网络层瞬态可重试一次、编译错误/签名缺配置不重试；**P-234** 冲突点名注入包时撤注入重解、撤过不撤/未点名不撤、`removeDependency` 只动 dependencies 与 overrides；**B37–B38（P-238）** 显式 Dart 入口必须透传 `-t`、未给入口不得凭空加 `-t` |
 | `node "$SKILL_DIR"/scripts/audit_ohos_plugins.mjs --self-test` | 15 | Pigeon 通道差集审计：死代码命中、反向差集、clean、非构造调用不算注册、非 Pigeon 排除、跨行匹配、platforms.ohos 声明解析、插值后缀、动态注册、跨包 Pigeon 声明归类 |
-| `node "$SKILL_DIR"/scripts/capability_map_audit.mjs --self-test` | 19 | 结构 + 质量下限：25 个能力族可解析、6/6 canonical 覆盖、每条映射必须有 module/syscap/kit/evidence、high 置信度不得低于 8；**CM15–CM18**：`--api-index` 对照真实 SDK 的负向用例（module/syscap/kit 拼错必须点名）；**CM19**：high 置信度下限断言。未提供 `--api-index` 时显式告警「尚未与真实 SDK 对照」，不静默通过 |
+| `node "$SKILL_DIR"/scripts/capability_map_audit.mjs --self-test` | 19 | 结构 + 质量下限：26 个能力族可解析、6/6 canonical 覆盖、每条映射必须有 module/syscap/kit/evidence、high 置信度不得低于 8；**CM15–CM18**：`--api-index` 对照真实 SDK 的负向用例（module/syscap/kit 拼错必须点名）；**CM19**：high 置信度下限断言。未提供 `--api-index` 时显式告警「尚未与真实 SDK 对照」，不静默通过 |
 | `node "$SKILL_DIR"/scripts/benchmark_audit.mjs --self-test` | 68 |
 | `node "$SKILL_DIR"/scripts/runtime_matrix.mjs --self-test` | 13 | 运行时矩阵：flutter --version 输出解析（版本/rev 缺失即 null）、pubspec SDK 约束对矩阵求交集、换运行时 vs 换库判定、版本比较与范围匹配正负例 |
 | `node "$SKILL_DIR"/scripts/acceptance_scorecard.mjs --self-test` | 24 | 零分母返回 null、未完成检查点计 0、同项目取最新；**S6：Skill 根只取 scripts/ 父目录**（换任一宿主布局都成立，不许硬编码 `.deveco/skills`）；**S13–S14（P-179）**：skipped 的 build 阶段不算已跑；构建前受阻单列且五类之和等于分母；**S15–S17（P-181）**：人工修复区分「测了 0 处」与「没测」、归档补读取同项目最新数值、补读不得污染严格口径；**S18–S19（P-181/P-185）**：逐项目矩阵首个阻塞阶段优先级固定；构建覆盖 2 尝试 0 成功必须是 0%（字段拼错不得变 NaN）；**S20–S22**：准入结论进矩阵归因、运行时声明/实测漂移必红、**非基准集项目跑通不得进任何分子**（含 triage 计数）；**S23**：上游不兼容占比过高时分母不可达必须点名（上限算术）；**S24**：`allAchieved` 严格口径 —— 人工修复必须测满分母才算 0，不能因"已测项目都是 0"判全达成 |
@@ -131,8 +131,8 @@
 
 ### references/capability-map/
 
-@note **当前 25 个能力族 + `_index.md` + `_schema.md` 已落盘，6/6 canonical family 全覆盖。**
-24 high / 1 medium / 0 low，映射 28 个 Flutter 包、36 个 syscap、40 条已知缺口；41/41 条映射已与本机
+@note **当前 26 个能力族 + `_index.md` + `_schema.md` 已落盘，6/6 canonical family 全覆盖。**
+25 high / 1 medium / 0 low，映射 29 个 Flutter 包、37 个 syscap、42 条已知缺口；43/43 条映射已与本机
 真实 SDK 索引对照（module / syscap / kit 全命中）。改完 yaml 必跑 `capability_map_audit.mjs`，
 结构或质量下限掉线会直接判红。
 

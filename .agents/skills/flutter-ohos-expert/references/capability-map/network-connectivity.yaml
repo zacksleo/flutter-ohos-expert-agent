@@ -24,7 +24,17 @@ evidence:
     - "connectivity_plus_ohos-0.0.3/ohos/src/main/ets/components/plugin/ConnectivityPlusOhosPlugin.ets:10 → import connection from '@ohos.net.connection'"
     - "同文件 :47-48 → check 调 getDefaultNetSync + getNetCapabilitiesSync；:93-101 → createNetConnection + register + on('netAvailable')"
     - "api-index/by-module.json: net.connection（kit=NetworkKit，syscap=NetManager.Core）"
+  runtime:
+    device: "HarmonyOS 7.0.0.109 (API 26)"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_a_20261127"
+    packages: "connectivity_plus 5.0.2 + connectivity_plus_ohos 0.0.3"
+    observed:
+      - "声明 ohos.permission.GET_NETWORK_INFO 后 checkConnectivity() 返回 ConnectivityResult.wifi（Wi-Fi 已连接）"
+      - "未声明该权限时不会抛异常：原生侧 hilog 打 NetMgrSubSystem: get default net failed 201 后 Future 永不完成（P-249）"
+      - "适配包把主包钉在 5.0.2（平台接口 1.2.4），6.x 的 List<ConnectivityResult> 签名不可用（P-251）"
 confidence: high
 gaps:
   - "onListen 只 register 订阅、不主动推送当前状态；网络稳定时首事件永远不触发，适配层必须先补一次 check 快照"
-  - "仅映射 cellular / wifi / ethernet，其余 bearer 类型回落 'none'；蓝牙/ VPN 场景需扩展映射"
+  - "仅映射 cellular / wifi / ethernet，其余 bearer 类型回落 none；蓝牙/ VPN 场景需扩展映射"
+  - "漏声明 ohos.permission.GET_NETWORK_INFO 时 checkConnectivity() 既不返回也不抛错（原生返回 201），必须由文档/自检提示权限（P-249）"
+  - "适配包 0.0.3 钉住主包 5.0.2，6.x 的 List<ConnectivityResult> API 不可用（P-251）"

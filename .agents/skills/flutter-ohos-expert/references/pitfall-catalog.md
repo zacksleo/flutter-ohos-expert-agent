@@ -5820,3 +5820,148 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   补上后 `flutter build hap --release` 75.5s 成功，真机 hilog 走完播放全生命周期。
 - **可自动化**：是 —— 已加错误指纹 `runtime-path-provider-missing-temporary-dir`，
   且负向断言要求普通 `MissingPluginException` 仍归 `dart-missing-plugin`，不得被泛化。
+
+### P-247 【真机】`shared_preferences` 旧 API 与 `SharedPreferencesAsync` 落在两个独立存储文件，`DataStore` 后端不是关系库
+
+- **现象**：同一进程里用旧 `SharedPreferences` 写入 `probe_counter`/`probe_name`，
+  再用 `SharedPreferencesAsync()` 写入 `async_name`，两边互不可见：
+  旧 API `getKeys()` 只有 `probe_counter,probe_flag,probe_name`；
+  `prefs.getString('async_name')` 返回 `null`，而 `async.getKeys()` 返回 `[async_counter, async_name]`。
+- **复现条件**：`shared_preferences 2.5.6` + `shared_preferences_harmonyos 2.5.6`，
+  同一 `Ability` 内先走旧 API 再走 Async API（或反之）；不显式传
+  `SharedPreferencesAsyncOhosOptions`。
+- **根因**：适配包 ArkTS 侧 `resolveStorageNameForBackend()` 按 `options.useDataStore`
+  选文件名 —— `useDataStore=true` 时用常量
+  `DATA_STORE_BACKEND_NAME = "FlutterSharedPreferencesDataStore"`，否则用
+  `FlutterSharedPreferences`；两者都是 `@ohos.data.preferences` 的**文件**，
+  并非 `@ohos.data.relationalStore`。Dart 侧 Async 默认
+  `SharedPreferencesOhosBackendLibrary.DataStore`，旧 API 走 `FlutterSharedPreferences`，
+  于是同包两份数据。
+- **判别**：设备沙箱里同时存在
+  `/data/app/el2/100/base/<bundle>/preferences/FlutterSharedPreferences` 与
+  `.../FlutterSharedPreferencesDataStore`（各自带 `.lock`），且**没有** `database/` 目录：
+  ```bash
+  hdc shell ls /data/app/el2/100/base/<bundle>/preferences/
+  hdc shell ls /data/app/el2/100/base/<bundle>/database/   # No such file or directory
+  ```
+- **修法**：迁移到 Async/WithCache 时做一次性数据搬迁（读旧 API → 写 Async → 校验 → 删旧键），
+  不要假设 `clear()`/`getKeys()` 跨后端生效；跨平台代码不要直接 new
+  `SharedPreferencesAsyncOhosOptions()`（OHOS 专有类型，Android/iOS 编译不过），
+  需要指定后端时用 `SharedPreferencesOptions` 的子类做条件分支。
+- **实测**：`/storage/Users/currentUser/probes/prefs_probe_20261126`，HarmonyOS 7.0.0.109 / API 26；
+  旧 API 重启后计数 `before=-1 → after=0 → before=0 → after=1 → before=1 → after=2`（跨进程持久化成立），
+  Async 计数 `asyncCounter=1 → 2`；`SharedPreferencesWithCache` 的 keys 与 Async 同集合，
+  第三次启动可见 `cached_name`，三处证据一致。
+- **可自动化**：部分 —— 属于结构性判定，可做静态检查：工程里同时出现
+  `SharedPreferences.getInstance()` 与 `SharedPreferencesAsync()` 时告警"数据不互通，需迁移"。
+
+### P-248 【真机】`module.json5` 重复 `requestPermissions` 键：新权限被 hvigor 静默丢弃
+
+- **现象**：往 `ohos/entry/src/main/module.json5` 追加
+  ```json5
+  "requestPermissions": [
+    { "name": "ohos.permission.GET_NETWORK_INFO" },
+    { "name": "ohos.permission.INTERNET" }
+  ],
+  ```
+  构建通过、无告警，但安装后 `bm dump` 里只剩 `ohos.permission.INTERNET`，
+  新权限完全不存在。
+- **复现条件**：用 `flutter create --platforms ohos` 生成工程后**追加**一个
+  `requestPermissions` 字段 —— 而 Flutter 模板在 `module` 对象末尾**已经**有一个
+  `"requestPermissions": [ {"name": "ohos.permission.INTERNET"} ]`。同一对象出现两个同名键，
+  JSON5 允许解析，hvigor 取其一（实测取先出现的那份），后写的整块被丢弃。
+- **根因**：`module.json5` 是 JSON5，重复键不报错；hvigor 的 profile 合并只保留一个。
+  开发者在文件头部看不到模板自带的权限块（它在 `abilities` 之后），
+  于是很容易再写一份。
+- **判别**：不要看源码，看**产物**：
+  ```bash
+  # 源码里只有一处
+  grep -c requestPermissions ohos/entry/src/main/module.json5
+  # 合并后的 profile 必须包含你新加的权限
+  node -e "console.log(require('./ohos/entry/build/default/intermediates/merge_profile/default/module.json').module.requestPermissions)"
+  ```
+  `grep -c` 返回 2 或产物里缺条目，即为本条命中。
+- **修法**：把新权限**并入模板已有的数组**（不要新增第二个 `requestPermissions` 字段），
+  或先删掉模板自带的那份再统一维护一份。改完按上面的 `merge_profile` 校验，
+  再 `bm dump -n <bundle>` 看 `reqPermissionDetails` 落地。
+- **实测**：`/storage/Users/currentUser/probes/bundle_probe_a_20261127`，
+  重复键版本 `merged: [{"name":"ohos.permission.INTERNET"}]`（GET_NETWORK_INFO、VIBRATE 都不见了）；
+  合并进原数组后 `merged` 三条齐全，`connectivity_plus` 立刻从挂死变为返回 `ConnectivityResult.wifi`。
+- **可自动化**：是 —— 可做静态断言：`module.json5` 里 `requestPermissions` 出现次数 > 1 即报错。
+
+### P-249 【真机】`connectivity_plus_ohos` 缺 `GET_NETWORK_INFO`：`checkConnectivity()` 永不返回，界面像卡死
+
+- **现象**：`await Connectivity().checkConnectivity()` 之后**没有任何输出**，既不返回也不抛异常；
+  UI 停在原地，Dart 侧看不到任何错误。同一探针里前后两个插件（package_info / device_info）都已正常返回。
+- **复现条件**：`connectivity_plus_ohos 0.0.3`，工程未声明（或按 P-248 丢失了）
+  `ohos.permission.GET_NETWORK_INFO`。
+- **根因**：原生侧 `connection.getDefaultNetSync()` 因权限被拒返回错误 201，
+  插件 ArkTS 层没有把该错误 `reject` 回 Dart，Promise 悬空 → Dart 侧 Future 永不完成。
+- **判别**：hilog 里紧跟调用点出现
+  ```
+  E C015B0/<bundle>/NetMgrSubSystem: get default net failed 201
+  E C015B0/<bundle>/NetMgrSubSystem: executor is fail, errorcode= 201
+  ```
+  而 Dart 侧既无 `done` 也无 `error`。出现 201 + Future 不返回即可定位为权限缺失。
+- **修法**：按 P-248 的正确姿势确认
+  `ohos.permission.GET_NETWORK_INFO` 真的合并进产物（`merge_profile` + `bm dump` 双验），
+  再给 `checkConnectivity()` 套 `.timeout()` 兜底，避免权限问题演变成无提示挂起。
+- **实测**：同一探针，权限未生效时 12s 内只打出前两个插件的结果；
+  权限落地后立即输出 `connectivity: raw=ConnectivityResult.wifi`。
+- **可自动化**：部分 —— 可做静态检查：工程使用 `connectivity_plus_ohos` 但
+  `module.json5` 缺 `GET_NETWORK_INFO` 时告警；运行时挂死无法自动断言，只能靠超时兜底。
+
+### P-250 【真机】`device_info_plus_ohos 0.0.8` 两个坑：没有 `ohosInfo` 访问器 + 把 `flutter_lints` 当运行时依赖
+
+- **现象一（编译期）**：按 Android/iOS 习惯写 `DeviceInfoPlugin().ohosInfo`，`flutter analyze` 报
+  ```
+  error • The getter 'ohosInfo' isn't defined for the type 'DeviceInfoPlugin'
+  error • Undefined class 'OhosDeviceInfo'
+  ```
+  主包 `device_info_plus 12.4.0` 里根本不存在 OHOS 分支。
+- **现象二（依赖解析期）**：直接 `flutter pub add device_info_plus_ohos` 时报
+  ```
+  Because bundle_probe depends on device_info_plus_ohos any which depends on flutter_lints ^2.0.0,
+  flutter_lints ^2.0.0 is required.
+  So, because bundle_probe depends on flutter_lints ^6.0.0, version solving failed.
+  ```
+- **根因**：适配包没有把 OHOS 能力接进 `DeviceInfoPlugin`，而是导出独立类
+  `DeviceInfoOhosPlugin`（`ohosDeviceInfo` / `ohosAccessUDIDInfo`）；
+  同时 `pubspec.yaml` 把 `flutter_lints` 写成了普通依赖（而非 dev_dependency），
+  版本上界 ^2 与新建工程的 `flutter_lints ^6` 直接互斥。
+- **判别**：`grep -n "flutter_lints" $PUB_CACHE/hosted/*/device_info_plus_ohos-0.0.8/pubspec.yaml`
+  看它落在 `dependencies:` 还是 `dev_dependencies:`；
+  代码侧 `grep -rn "class DeviceInfoOhosPlugin" <pkg>/lib`。
+- **修法**：用独立入口取设备信息 ——
+  ```dart
+  import 'package:device_info_plus_ohos/device_info_plus_ohos.dart';
+  final OhosDeviceInfo d = await DeviceInfoOhosPlugin().ohosDeviceInfo;
+  ```
+  字段名也与 Android/iOS 不同：`productModel` / `sdkApiVersion` / `deviceType` / `abiList`，
+  没有 `model` / `sdkApiLevel`。依赖冲突则临时把宿主 `flutter_lints` 降到 `^2.0.0`，
+  或长期方案是给适配包提 issue 把它挪到 dev_dependencies。
+- **实测**：同一探针，`productModel=MNTXM-24B brand=HUAWEI sdkApi=26
+  os=OpenHarmony-7.0.0.109 type=2in1 abi=arm64-v8a`。
+- **可自动化**：是 —— `ohosInfo` / `OhosDeviceInfo` 的 `undefined_getter` 可做错误指纹；
+  `flutter_lints` 约束冲突可用 pub 解析失败的错误文本做指纹。
+
+### P-251 【真机】`connectivity_plus_ohos 0.0.3` 把主包钉回 5.0.2：6.x 的 `List<ConnectivityResult>` 签名不可用
+
+- **现象**：按 `connectivity_plus` 6.x 文档写
+  `final List<ConnectivityResult> r = await Connectivity().checkConnectivity();`
+  编译报
+  ```
+  error • A value of type 'ConnectivityResult' can't be assigned to a variable of type 'List<ConnectivityResult>'
+  ```
+- **复现条件**：`flutter pub add connectivity_plus connectivity_plus_ohos`。
+- **根因**：`connectivity_plus_ohos 0.0.3` 依赖 `connectivity_plus_platform_interface 1.2.4`，
+  把主包上限压在 `connectivity_plus 5.0.2`（单值返回）；
+  主包 6.x 的多网络返回值需要平台接口 2.x，当前无 OHOS 实现。
+- **判别**：`grep -A2 "connectivity_plus_platform_interface" pubspec.lock`，
+  版本停在 `1.2.4`；或直接看 `pubspec.lock` 里 `connectivity_plus` 是否为 `5.0.2`。
+- **修法**：跨平台代码按**单值**写（`ConnectivityResult r = ...`），
+  或在适配包升级前隔离 OHOS 分支；不要为对齐 6.x 强行升级平台接口。
+- **实测**：探针解析到 `connectivity_plus 5.0.2 + connectivity_plus_ohos 0.0.3`，
+  改回单值签名后编译通过，运行时返回 `ConnectivityResult.wifi`。
+- **可自动化**：是 —— `invalid_assignment` / `List<ConnectivityResult>` 的错误文本可做指纹，
+  并提示"适配包把主包钉在 5.x"。

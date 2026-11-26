@@ -27,6 +27,13 @@ evidence:
   detail:
     - "battery_plus_ohos-0.0.3/ohos/src/main/ets/components/plugin/BatteryPlusOhosPlugin.ets:12-15 → batteryInfo / power / commonEventManager"
     - "同文件 :51 → batteryInfo.batterySOC；:54 → power.getPowerMode()"
+  runtime:
+    device: "HarmonyOS 7.0.0.109 (API 26)"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_a_20261127"
+    packages: "battery_plus 7.1.2 + battery_plus_ohos 0.0.3"
+    observed:
+      - "batteryLevel → level=100；batteryState → state=full"
+      - "isInBatterySaveMode → saveMode=false（无需申请权限）"
 confidence: high
 gaps:
   - "batterySOC 是整数百分比，battery_plus 的 level 期望 0–100，不能按 0–1 归一化"

@@ -3054,3 +3054,71 @@
 - **结论**：`media.audio-playback` 与 `media.audio-session` 从"源码映射 high"升级为
   "源码映射 + 真机通路验证"；seek/倍速/播放列表与锁屏媒体键仍是未验证项，保留在 `gaps`，
   不因一次播放成功抬高结论范围。
+
+## 能力族 storage.preferences 真机端到端验证通过（API 26）
+
+- **一手依据**（真机，HarmonyOS 7.0.0.109 / API 26 / 2026-11-26）：
+  探针 `probes/prefs_probe_20261126`，`shared_preferences 2.5.6` +
+  `shared_preferences_harmonyos 2.5.6`（主包与适配包 minor 对齐）。连续三次启动 hilog：
+  `before=-1 → after=0`、`before=0 → after=1`、`before=1 → after=2`，
+  证明跨进程持久化而非仅通道连通；同时 `stringList=b|a|中| len=4`、
+  `double=1.0 isDouble=true`、`removedFlag=true flagAfter=null`。
+- **第二处证据**（设备文件系统，独立于 App 自报）：沙箱内
+  `/data/app/el2/100/base/com.example.prefs_probe/preferences/FlutterSharedPreferences`
+  内容为 `<double key="flutter.probe_counter" value="1.000000"/>` +
+  `<string key="flutter.probe_name">鸿蒙</string>`，与 Dart 侧读值一致；
+  且 `.../database/` 不存在，说明该适配包走 `@ohos.data.preferences` 而非关系库。
+- **第三处证据**（API 分层）：`SharedPreferencesAsync` 的 `asyncCounter` 跨重启 1→2，
+  `SharedPreferencesWithCache` 的键集与 Async 一致（含 `cached_name`）；
+  但旧 API `getKeys()` 看不到 Async 键 —— 两份文件互不互通（`P-247`），
+  故结论限定在"各自后端内持久化成立"，不外推到"两套 API 数据互通"。
+- **复跑命令**：
+  ```bash
+  cd /storage/Users/currentUser/probes/prefs_probe_20261126
+  flutter build hap --release --no-tree-shake-icons
+  hdc install -r build/ohos/hap/entry-default-signed.hap
+  hdc shell hilog -r; hdc shell aa force-stop com.example.prefs_probe
+  hdc shell aa start -a EntryAbility -b com.example.prefs_probe
+  hdc shell hilog -x | grep -F "PROBE:"     # 重复本段三次，观察 before 递增
+  hdc shell ls /data/app/el2/100/base/com.example.prefs_probe/preferences/
+  ```
+- **结论**：`storage.preferences` 维持 `high`，但证据从"纯源码映射"升级为
+  "源码映射 + 三路真机/文件系统证据"；`gaps` 收敛为后端不互通、并发写入时序、
+  clear 边界三项，未验证项不抬高结论。
+
+## 能力族 device.package-info / device.identity / network.connectivity / device.battery / app.launch 真机批量验证（API 26）
+
+- **一手依据**（真机，HarmonyOS 7.0.0.109 / API 26 / 2026-11-27）：
+  单次构建的捆绑探针 `/storage/Users/currentUser/probes/bundle_probe_a_20261127`，
+  依赖 `package_info_plus 9.0.1`+`package_info_plus_ohos 0.0.7`、
+  `device_info_plus 12.4.0`+`device_info_plus_ohos 0.0.8`、
+  `connectivity_plus 5.0.2`+`connectivity_plus_ohos 0.0.3`、
+  `battery_plus 7.1.2`+`battery_plus_ohos 0.0.3`、
+  `url_launcher 6.3.3`+`url_launcher_ohos 6.3.0`。hilog 按序输出：
+  `packageInfo: ... version=1.0.0 build=1` →
+  `deviceInfo.ohos: productModel=MNTXM-24B brand=HUAWEI sdkApi=26 os=OpenHarmony-7.0.0.109 type=2in1 abi=arm64-v8a` →
+  `connectivity: raw=ConnectivityResult.wifi` →
+  `battery.level: level=100` / `battery.state: state=full` / `battery.saveMode: saveMode=false` →
+  `urlLauncher.canLaunch: canLaunchHttps=true` →
+  `urlLauncher.canLaunchCustom: canLaunchBogus=false` →
+  `urlLauncher.launch: launchUrlOk=true` → `done`。
+- **第二处证据（跨插件独立）**：`url_launcher` 的 `launchUrlOk=true` 不只看返回值 ——
+  hilog 在 1s 内出现 `com.huawei.hmos.browser` 的进程日志（`browser_service` / `HWBR-0-WebNodeController`），
+  说明 `startAbility` 真的拉起了外部应用；`canLaunchBogus=false` 则证明它不是恒真。
+- **第三处证据（失败态对照）**：同一探针在 `GET_NETWORK_INFO` 未落地时，
+  `checkConnectivity()` 既不返回也不抛错，hilog 打 `NetMgrSubSystem: get default net failed 201`；
+  权限落地后立即返回 `wifi`。这条负例同时说明"编译通过 ≠ 功能可用"，
+  权限必须验到产物层（`merge_profile` + `bm dump`）。
+- **复跑命令**：
+  ```bash
+  cd /storage/Users/currentUser/probes/bundle_probe_a_20261127
+  flutter build hap --release --no-tree-shake-icons
+  node -e "console.log(require('./ohos/entry/build/default/intermediates/merge_profile/default/module.json').module.requestPermissions)"
+  hdc install -r build/ohos/hap/entry-default-signed.hap
+  hdc shell hilog -r; hdc shell aa start -a EntryAbility -b com.example.bundle_probe_a_20261127
+  hdc shell hilog -x | grep -F "PROBE:"
+  ```
+- **结论**：五个能力族从"源码映射 high"升级为"源码映射 + 真机通路验证"，
+  其中 `network.connectivity` 的三处证据均为**失败态驱动**（P-248/P-249/P-251），
+  比一次成功更能说明判据有效。未验证项（网络变化事件流、URL 非 http scheme、
+  UDID 系统权限）留在各自 `gaps`，不因批量通过而抬高结论范围。

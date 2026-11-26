@@ -17,6 +17,13 @@ evidence:
   detail:
     - "package_info_plus_ohos-0.0.7/ohos/src/main/ets/components/plugin/PackageInfoPlusOhosPlugin.ets:11 → import bundleManager"
     - "同文件 :54 → getBundleInfoForSelf(BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION)"
+  runtime:
+    device: "HarmonyOS 7.0.0.109 (API 26)"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_a_20261127"
+    packages: "package_info_plus 9.0.1 + package_info_plus_ohos 0.0.7"
+    observed:
+      - "appName=bundle_probe_a_20261127 packageName=com.example.bundle_probe_a_20261127 version=1.0.0 build=1"
+      - "与 AppScope/app.json5 的 bundleName/versionName/versionCode 一致"
 confidence: high
 gaps:
   - "鸿蒙没有 buildNumber 概念；versionCode 被映射为 buildNumber 时必须在文档里标明语义差异"

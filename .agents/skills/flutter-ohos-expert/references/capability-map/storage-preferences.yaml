@@ -5,7 +5,7 @@ aliases:
   - storage-preferences
 flutter_packages:
   - shared_preferences
-flutter_need: "shared_preferences —— key/value 持久化（get/set/remove/clear/keys）"
+flutter_need: "shared_preferences —— key/value 持久化（get/set/remove/clear/keys/Async/WithCache）"
 ohos:
   - module: data.preferences
     syscap: SystemCapability.DistributedDataManager.Preferences.Core
@@ -16,6 +16,21 @@ evidence:
   detail:
     - "benchmarks/_cache/l1_ollama/ohos/entry/oh_modules/shared_preferences_ohos/src/main/ets/shared_preferences/SharedPreferencesOhosPlugin.ets:15 → import data_preferences from '@ohos.data.preferences'"
     - "api-index/by-module.json: data.preferences.syscaps"
+  runtime:
+    device: "HarmonyOS 7.0.0.109 (API 26)"
+    probe: "/storage/Users/currentUser/probes/prefs_probe_20261126"
+    packages: "shared_preferences 2.5.6 + shared_preferences_harmonyos 2.5.6"
+    observed:
+      - "旧 API 跨进程持久化：before=-1 → after=0 → before=0 → after=1 → before=1 → after=2"
+      - "落盘位置 /data/app/el2/100/base/<bundle>/preferences/FlutterSharedPreferences，int 以 double 形式写入并带 flutter. 前缀"
+      - "setStringList/getStringList 保序（b|a|中|，len=4）；setDouble(1.0) 读回仍是 double"
+      - "跨类型读抛 _TypeError（Dart 侧 cast），不是 PlatformException"
+      - "无 flutter. 前缀的键对旧 API 不可见（getInt → null）"
+      - "SharedPreferencesAsync：set/get string+int 可用，asyncCounter 1 → 2 跨重启递增"
+      - "SharedPreferencesWithCache 与 Async 同后端同键集，cached_name 重启后仍可见"
+      - "旧 API 与 Async 互不可见（两份文件），见 P-247"
 confidence: high
 gaps:
-  - "主包 shared_preferences 2.5.6 与适配包 2.2.0 minor 号不对齐（triage 已告警）；l1_ollama 未触发新 API，属已知风险"
+  - "旧 API 与 Async/WithCache 使用两个独立存储文件，无自动迁移；工程混用时需自建搬迁逻辑（P-247）"
+  - "未验证大数据量/高并发写入下的 flush 时序与跨进程同时写（多 Ability）"
+  - "未验证 clear()/clearWithPrefix 在后端切换后的边界语义"

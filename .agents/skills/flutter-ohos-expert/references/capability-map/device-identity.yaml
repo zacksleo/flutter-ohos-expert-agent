@@ -29,6 +29,15 @@ evidence:
     - "devecocli docs search OAID → harmonyos-references/.../js-apis-oaid"
     - "devecocli docs read 该文档：import { identifier } from '@kit.AdsKit'; identifier.getOAID(): Promise<string>"
     - "api-index/symbols.jsonl: identifier.oaid.getOAID（since=10，permission=ohos.permission.APP_TRACKING_CONSENT）"
+  runtime:
+    device: "HarmonyOS 7.0.0.109 (API 26)"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_a_20261127"
+    packages: "device_info_plus 12.4.0 + device_info_plus_ohos 0.0.8"
+    observed:
+      - "走适配包专用入口 DeviceInfoOhosPlugin().ohosDeviceInfo 时取到 productModel=MNTXM-24B brand=HUAWEI sdkApi=26 os=OpenHarmony-7.0.0.109 deviceType=2in1 abi=arm64-v8a"
+      - "主包 DeviceInfoPlugin() 上没有 ohosInfo 访问器，按 Android/iOS 写法编译不过（P-250）"
+      - "ohosAccessUDIDInfo 需系统级 ohos.permission.sec.ACCESS_UDID，本探针未验证"
 confidence: high
 gaps:
   - "OAID 在用户禁止跟踪时返回全 0；插件必须把全 0 视为不可用，而不是当成有效设备 ID"
+  - "device_info_plus_ohos 0.0.8 不给主包加 ohosInfo，须用 DeviceInfoOhosPlugin().ohosDeviceInfo；且把 flutter_lints ^2 当运行时依赖，与宿主 ^6 冲突（P-250）"

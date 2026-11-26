@@ -203,6 +203,30 @@ const PATTERNS = [
     fix: '不要改 hvigor 配置，也不要重试同一命令：先在 build.json 的 S4 evidence 里找第一条 `Error:` 行。命中 aot-abi-missing-ohos 就走 patch_abi_mapping.mjs；都没有就说明需要把新的 AOT 错误补进 parse_errors.mjs 的 PATTERNS。',
   },
   {
+    id: 'pub-lint-constraint-conflict',
+    stage: 'dart',
+    re: /(?:flutter_lints[\s\S]{0,240}?version solving failed|version solving failed[\s\S]{0,240}?flutter_lints)/i,
+    filePattern: 'pubspec.yaml',
+    cause: '鸿蒙适配包把 flutter_lints 写成了普通 dependencies（实测 device_info_plus_ohos 0.0.8 要求 ^2.0.0），与新建工程模板的 dev_dependencies flutter_lints ^6.0.0 直接互斥，pub get 阶段就解不出依赖，源码一行都还没编。',
+    fix: '临时把宿主 flutter_lints 降到 ^2.0.0 让依赖解析通过；长期方案是给适配包提 issue，把 lint 工具挪到 dev_dependencies。不要用 dependency_overrides 强压 lint 版本。',
+  },
+  {
+    id: 'dart-ohos-accessor-missing',
+    stage: 'dart',
+    re: /(?:getter 'ohosInfo' isn't defined|Undefined class 'OhosDeviceInfo'|The getter '(?:ohosInfo|harmonyOsInfo)' isn't defined)/i,
+    filePattern: '.dart',
+    cause: 'device_info_plus 主包没有 OHOS 分支，鸿蒙能力由适配包以独立类 DeviceInfoOhosPlugin 暴露，按 Android/iOS 写法 DeviceInfoPlugin().ohosInfo 一定编译不过。',
+    fix: '改成 import package:device_info_plus_ohos/device_info_plus_ohos.dart 后用 DeviceInfoOhosPlugin().ohosDeviceInfo；字段是 productModel / sdkApiVersion / deviceType / abiList，没有 model / sdkApiLevel。见 P-250。',
+  },
+  {
+    id: 'dart-connectivity-result-shape',
+    stage: 'dart',
+    re: /value of type 'ConnectivityResult' can't be assigned to a variable of type 'List<ConnectivityResult>'|List<ConnectivityResult>' isn't a subtype of 'ConnectivityResult'/i,
+    filePattern: '.dart',
+    cause: 'connectivity_plus_ohos 把主包钉在 5.0.2（平台接口 1.2.4），返回单值 ConnectivityResult；6.x 文档写的是 List<ConnectivityResult>，签名不兼容。',
+    fix: '按单值写 ConnectivityResult r = await Connectivity().checkConnectivity()，或在适配包升级前隔离 OHOS 分支；不要强行升级 platform_interface。见 P-251。',
+  },
+  {
     id: 'dart-compile',
     stage: 'dart',
     re: /(?:Error: [^.]*?(?:isn't defined|not found|is not a subtype)|Compiler message:)/i,
@@ -1081,6 +1105,42 @@ export function runSelfTest() {
         && ids.arkts === 'arkts-syntax'
         && ids.pp === 'runtime-path-provider-missing-temporary-dir'
         && ids.mp === 'dart-missing-plugin',
+      got: Object.entries(ids).map(([k, v]) => `${k}=${v ?? '(未分类)'}`).join(' '),
+    });
+  }
+
+  // P22 ★ 实测 bundle_probe_a(API 26) 三连：适配包 lint 依赖冲突、device_info 缺 ohosInfo 访问器、
+  //      connectivity 返回值形状从 6.x 回退到 5.x。各自必须命中专用指纹；
+  //      （负向）不涉及 flutter_lints 的普通 version solving failed、别的 undefined_getter、
+  //      别的 List 赋值错误不得被抢走。
+  {
+    const lintReal = [
+      'Because bundle_probe depends on device_info_plus_ohos any which depends on flutter_lints ^2.0.0,',
+      'flutter_lints ^2.0.0 is required.',
+      'So, because bundle_probe depends on flutter_lints ^6.0.0, version solving failed.',
+    ].join('\n');
+    const lintNoise = 'Because app depends on foo any which depends on bar ^1.0.0, bar ^1.0.0 is required. So, because app depends on bar ^2.0.0, version solving failed.';
+    const accReal = "error - The getter 'ohosInfo' isn't defined for the type 'DeviceInfoPlugin'. (undefined_getter at lib/main.dart:47)";
+    const accNoise = "error - The getter 'ohosDeviceInfo' isn't defined for the type 'DeviceInfoPlugin'. (undefined_getter at lib/main.dart:48)";
+    const connReal = "error - A value of type 'ConnectivityResult' can't be assigned to a variable of type 'List<ConnectivityResult>'. (invalid_assignment at lib/main.dart:56)";
+    const connNoise = "error - A value of type 'int' can't be assigned to a variable of type 'List<String>'. (invalid_assignment at lib/main.dart:57)";
+    const ids = {
+      lint: classify(lintReal, null).pattern?.id,
+      lintNoise: classify(lintNoise, null).pattern?.id,
+      acc: classify(accReal, null).pattern?.id,
+      accNoise: classify(accNoise, null).pattern?.id,
+      conn: classify(connReal, null).pattern?.id,
+      connNoise: classify(connNoise, null).pattern?.id,
+    };
+    cases.push({
+      id: 'P22',
+      name: '适配包三连指纹：lint 依赖冲突 / 缺 ohosInfo 访问器 / ConnectivityResult 形状回退各自命中，近似错误不被抢走',
+      pass: ids.lint === 'pub-lint-constraint-conflict'
+        && ids.lintNoise !== 'pub-lint-constraint-conflict'
+        && ids.acc === 'dart-ohos-accessor-missing'
+        && ids.accNoise !== 'dart-ohos-accessor-missing'
+        && ids.conn === 'dart-connectivity-result-shape'
+        && ids.connNoise !== 'dart-connectivity-result-shape',
       got: Object.entries(ids).map(([k, v]) => `${k}=${v ?? '(未分类)'}`).join(' '),
     });
   }

@@ -24,6 +24,14 @@ evidence:
   detail:
     - "…/entry/oh_modules/url_launcher_ohos/src/main/ets/components/plugin/UrlLauncher.ets:18-20 → Want / wantConstant / fileuri"
     - "api-index/by-module.json: ability.ability syscap=FAModel；ability.wantConstant=AbilityBase；file.fileuri=AppFileService"
+  runtime:
+    device: "HarmonyOS 7.0.0.109 (API 26)"
+    probe: "/storage/Users/currentUser/probes/bundle_probe_a_20261127"
+    packages: "url_launcher 6.3.3 + url_launcher_ohos 6.3.0"
+    observed:
+      - "canLaunchUrl(https://example.com)=true；canLaunchUrl(nonexistentscheme://x)=false —— 正反例都能区分"
+      - "launchUrl(https://example.com, externalApplication)=true，且 hilog 出现 com.huawei.hmos.browser 进程启动，确认真的拉起了外部应用"
 confidence: high
 gaps:
-  - "未声明目标 ability 时 startAbility 抛 16000001，需按 errorCode 分类，不能统一报'打不开'"
+  - "未声明目标 ability 时 startAbility 抛 16000001，需按 errorCode 分类，不能统一报打不开"
+  - "只验证了 externalApplication 模式打开 https；inAppBrowserView / 自定义 scheme 回调、file:// 与分享 target 未验证"

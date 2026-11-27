@@ -1,0 +1,9 @@
+PICKER: plugin ImagePickerPlugin registered (FlutterEngineCxnRegistry)
+PICKER: P1-start
+PICKER: P1 image path=/data/storage/el2/base/haps/entry/cache/scaled_probe_f_gal1795756187630.png
+PICKER: P1 image name=scaled_probe_f_gal1795756187630.png size=763 mime=null
+PICKER: P2-start
+PICKER: P2 count=2
+PICKER: P3-start
+PICKER: P3 lost isEmpty=true files=null
+PICKER: done

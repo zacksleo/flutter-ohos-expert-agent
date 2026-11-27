@@ -1,0 +1,14 @@
+11-27 13:09:14.289 19625 19625 W A000FF/com.example.image_picker_probe/Flutter: FlutterEngineCxnRegistry --> Adding plugin: ImagePickerPlugin
+11-27 13:09:14.490 19625 19625 W A00000/com.example.image_picker_probe/XComFlutterOHOS_Native: flutter settings log message: PICKER: P1-start
+11-27 13:09:47.646 19625 19625 E A000FF/com.example.image_picker_probe/Flutter: ExifDataCopier --> Copy FNumber data failed.Error: The image does not support EXIF decoding.
+11-27 13:09:47.647 19625 19625 E A000FF/com.example.image_picker_probe/Flutter: ExifDataCopier --> Copy Orientation data failed.Error: The image does not support EXIF decoding.
+11-27 13:09:47.648 19625 19625 E A000FF/com.example.image_picker_probe/Flutter: ExifDataCopier --> Copy GPSLatitude data failed.Error: The image does not support EXIF decoding.
+11-27 13:09:47.652 19625 19625 W A00000/com.example.image_picker_probe/XComFlutterOHOS_Native: flutter settings log message: PICKER: P1 image path=/data/storage/el2/base/haps/entry/cache/scaled_probe_f_gal1795756187630.png
+11-27 13:09:47.652 19625 19625 W A00000/com.example.image_picker_probe/XComFlutterOHOS_Native: flutter settings log message: PICKER: P1 image name=scaled_probe_f_gal1795756187630.png size=763 mime=null
+11-27 13:09:47.652 19625 19625 W A00000/com.example.image_picker_probe/XComFlutterOHOS_Native: flutter settings log message: PICKER: P2-start
+11-27 13:10:39.022 19625 19625 E C02B70/com.example.image_picker_probe/MediaLibrary: MediaLibraryNapi:{StartPhotoPickerAsyncCallbackComplete:14853} pickerCallBack
+11-27 13:10:39.045 19625 19625 W A00000/com.example.image_picker_probe/XComFlutterOHOS_Native: flutter settings log message: PICKER: P2 count=2
+11-27 13:10:39.045 19625 19625 W A00000/com.example.image_picker_probe/XComFlutterOHOS_Native: flutter settings log message: PICKER: P3-start
+11-27 13:10:39.046 19625 19625 W A00000/com.example.image_picker_probe/XComFlutterOHOS_Native: flutter settings log message: PICKER: P3 lost isEmpty=true files=null
+11-27 13:10:39.046 19625 19625 W A00000/com.example.image_picker_probe/XComFlutterOHOS_Native: flutter settings log message: PICKER: done
+11-27 13:10:39.022  4490  4490 W C0393B/com.ohos.sceneboard/AceWindowScene: [(100000:100000:scope)] OnDetachFromFrameNode id: 815, node id: 120609, type: 1001, name: photo_picker_pc_subWindowcom.example.image_picker_probe

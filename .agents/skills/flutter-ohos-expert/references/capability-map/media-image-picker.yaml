@@ -32,7 +32,19 @@ evidence:
     - "同目录 ImageResizer.ets:41 → image.createImageSource(imageFile.fd)；:130 → image.createImagePacker()"
     - "同目录 ImagePickerUtils.ets:52 → atManager.requestPermissionsFromUser(context, ['ohos.permission.CAMERA'])"
     - "api-index/by-module.json: file.photoAccessHelper / multimedia.cameraPicker / multimedia.camera / multimedia.image syscap 全部命中"
+    - "【真机】HarmonyOS 7.0.0.109 / API 26：image_picker 1.2.4 + image_picker_harmonyos 1.2.4，pickImage(gallery, maxWidth:512) 返回 /data/storage/el2/base/haps/entry/cache/scaled_probe_f_gal1795756187630.png（763B，mimeType=null）；pickMultiImage() 真机勾选 2 张返回 count=2；retrieveLostData() isEmpty=true"
+  runtime:
+    device: "HarmonyOS 7.0.0.109（API 26）/ HarmonyOS PC MNTXM-24B / arm64-v8a"
+    probe: "benchmarks/results/bench-20261127-plugin_image_picker/image-picker-probe/（release HAP；hilog.txt + observed.txt + meta.json + picker-layout.json + picker-gallery.jpeg）"
+    packages: "image_picker 1.2.4 + image_picker_harmonyos 1.2.4"
+    observed:
+      - "hilog 出现 FlutterEngineCxnRegistry --> Adding plugin: ImagePickerPlugin，ArkTS 端已注册"
+      - "pickImage(gallery, maxWidth:512) 走系统「安全访问图库」选择器返回 1 张图，路径为应用沙箱 cache/scaled_probe_f_gal*.png，length()=763，说明 uri 已被复制并按 maxWidth 缩放"
+      - "pickMultiImage() 在真机图库勾选 2 张后返回 count=2；同次 UI 树 currentSelectCount 为「已选 2/500」（picker-layout.json），两边计数一致"
+      - "retrieveLostData() 返回 isEmpty=true / files=null，随后探针打印 done，全程无 MissingPluginException / PlatformException"
+      - "XFile.mimeType 为 null（P-141）；PNG 探针图触发 ExifDataCopier 的 E 级 'does not support EXIF decoding' 逐字段告警，属 PNG 无 EXIF 的正常现象，不影响返回结果"
 confidence: high
 gaps:
-  - "相机路径需要宿主 module.json5 声明 ohos.permission.CAMERA 且运行时动态申请；仅相册选择不需要"
-  - "本族已验证构建与插件注册；图片选择/拍照的端到端交互仍需在真机上逐路径点击验证"
+  - "相机路径未真机验证：需要宿主 module.json5 声明 ohos.permission.CAMERA 且运行时动态申请；仅相册选择不需要"
+  - "pickVideo 与 imageQuality 压缩参数未真机验证（本轮只覆盖 pickImage/pickMultiImage/retrieveLostData）"
+  - "retrieveLostData 非空场景（进程被系统回收后恢复）未构造验证"

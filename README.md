@@ -36,7 +36,7 @@
 | 测试友好度 | **9/9 上游成员 = strong**（≥9/11） | `benchmark_audit.mjs` |
 | 能力族 | 40 个，6/6 canonical，39 high / 1 medium / 0 low | `capability_map_audit.mjs` |
 | 能力映射 SDK 对照 | 70/70（module / syscap 全命中本地 `api-index`） | `capability_map_audit.mjs --api-index` |
-| 能力族真机验证 | **35/40（87.5%）**（第七批新增 network.wifi-info：SSID/BSSID/IPv4/掩码/网关/广播全部真实取值；share 仍记录 PC 上 202 失败边界，未计为可用） | `capability_map_audit.mjs` |
+| 能力族真机验证 | **36/40（90.0%）**（第八批新增 media.image-picker：单图/多选(2 张)/lostData 闭环；share 仍记录 PC 上 202 失败边界，未计为可用） | `capability_map_audit.mjs` |
 | 全量自检 | **1040 条 / 30 脚本，0 失败** | `selftest_all.mjs` |
 
 > **两条口径必须说清：**
@@ -173,8 +173,8 @@ node "$SKILL_DIR"/scripts/apply_adapter_asset.mjs --project . --write
 | 映射 syscap | 48 | 全部经本地 `api-index` 核对 |
 | 高置信度 | 39（97.5%） | 有适配包源码行号，或「文档 + API 索引」两处独立证据 |
 | 中置信度 | 1 | `storage-database`（sqflite）：仅 SDK 索引，未做代码级核对 |
-| 真机运行时验证 | 35（87.5%） | `evidence.runtime` 同时含 device / probe / observed |
-| 已知缺口 | 110 | 见各文件 `gaps`，每条写明下一步核实方式 |
+| 真机运行时验证 | 36（90.0%） | `evidence.runtime` 同时含 device / probe / observed |
+| 已知缺口 | 113 | 见各文件 `gaps`，每条写明下一步核实方式 |
 | SDK 索引对照 | 70/70 | `--api-index` 逐条校验 module / syscap |
 
 **质量下限已写成断言**：`capability_map_audit.mjs` 的 CM1–CM14 锁结构（canonical、alias 去重、
@@ -190,7 +190,7 @@ CM15–CM19 锁真实索引对照与 high 置信度下限（≥8），CM20–CM2
    upgrade_kit 无可用更新（未走安装/重启）、`resetCustomBrightness()` 未恢复系统亮度。四条都写成真机断言后再计满。
 3. 扩能力族：候选 `in-app-purchase` / `bluetooth` / `nfc` / `map` / `push`，先核实适配包与 syscap 再建族；
    每加一族都要求映射数 ≥1、syscap 经索引核对，不凑数。
-4. 消化 112 条 gaps：能写成真机探针的转成 `verify_device` 用例，不能验证的降级为明确「不支持」并给替代方案。
+4. 消化 113 条 gaps：能写成真机探针的转成 `verify_device` 用例，不能验证的降级为明确「不支持」并给替代方案。
 
 ---
 

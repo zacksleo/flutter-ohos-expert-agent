@@ -1,0 +1,57 @@
+{
+  "schema": "flutter-ohos-expert/image-picker-probe@1",
+  "generatedAt": "2026-11-27T13:12:00+08:00",
+  "device": "HarmonyOS PC MNTXM-24B / OpenHarmony-7.0.0.109 / API 26 / arm64-v8a",
+  "app": "com.example.image_picker_probe (EntryAbility)",
+  "packages": {
+    "image_picker": "1.2.4",
+    "image_picker_harmonyos": "1.2.4"
+  },
+  "probeSource": "lib/main.dart 三步串联：pickImage(gallery, maxWidth:512) → pickMultiImage() → retrieveLostData()",
+  "buildNotes": [
+    "devecocli signature generate --force 按 bundleName com.example.image_picker_probe 签名",
+    "flutter build hap --release 成功（80.0s，23.3MB），hdc install -r 安装后 aa start 冷启",
+    "系统图库以 PC 模态子窗 photo_picker_pc_subWindow 出现，首屏顶部显示「安全访问图库 / 应用仅可访问您选定的图片和视频」"
+  ],
+  "commands": [
+    "flutter pub get",
+    "devecocli signature generate --force",
+    "flutter build hap --release",
+    "hdc -t 127.0.0.1:38381 install -r build/ohos/hap/entry-default-signed.hap",
+    "hdc -t 127.0.0.1:38381 shell hilog -r",
+    "hdc -t 127.0.0.1:38381 shell aa start -b com.example.image_picker_probe -a EntryAbility",
+    "hdc -t 127.0.0.1:38381 shell uitest dumpLayout -p /data/local/tmp/r4.json  (确认 已选 2/500 / Complete enabled)",
+    "hdc -t 127.0.0.1:38381 shell hilog -x | grep -a PICKER"
+  ],
+  "result": {
+    "pluginRegistered": "FlutterEngineCxnRegistry --> Adding plugin: ImagePickerPlugin",
+    "pickImage": {
+      "path": "/data/storage/el2/base/haps/entry/cache/scaled_probe_f_gal1795756187630.png",
+      "inAppCache": true,
+      "scaledByMaxWidth": true,
+      "size": 763,
+      "mimeType": null
+    },
+    "pickMultiImage": {
+      "selectedInUi": 2,
+      "returnedCount": 2
+    },
+    "retrieveLostData": {
+      "isEmpty": true,
+      "files": null
+    },
+    "done": true
+  },
+  "crossChecks": [
+    "UI 计数 已选 2/500（picker-layout.json 的 currentSelectCount）与插件返回 count=2 一致",
+    "P1 路径落在 /data/storage/el2/base/haps/entry/cache/，说明系统选择器给的 uri 已被插件复制进应用沙箱并按 maxWidth=512 缩放",
+    "mimeType=null 与 P-141 记录一致，不是本次引入的新问题",
+    "ExifDataCopier 的 E 级 'does not support EXIF decoding' 只出现在 PNG 探针图上，选图结果不受影响"
+  ],
+  "notCovered": [
+    "相机拍照路径（需宿主声明 ohos.permission.CAMERA 并运行时申请）",
+    "视频选择（pickVideo）",
+    "imageQuality 压缩质量参数",
+    "retrieveLostData 非空场景（进程被回收后恢复）"
+  ]
+}

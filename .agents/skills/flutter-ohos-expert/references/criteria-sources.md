@@ -3645,3 +3645,49 @@
 - **结论**：QRView 平台视图与生命周期方法、单次扫码取消回传、预览画面三条经真机闭环；
   预览帧按 NV21 被 ScanKit 接受（`results=0`）。**实时对准扫码未闭环**——
   本机只有前摄且无第二块屏幕展示二维码，不得按「已支持」计。
+
+## P-277 构建链前置：`$SHELL` 必须可执行（hvigor 派生 ohpm install）
+
+- **一手依据**（工具链行为，真机构建）：2026-11-27，HarmonyOS PC（API 26）。
+  `flutter build hap --release` 在 `assembleHap` 阶段报
+  `00306053 Specification Limit Violation / ohpm install failed`，而手工执行
+  `ohpm i --all --target_path <project>/ohos/.hvigor/dependencyMap` 返回 `install completed`。
+- **第二处证据**（代码级契约）：`hvigor-ohos-plugin/src/utils/run-command-util.js` 的实现是
+  `spawnSync(process.env.SHELL, ['-c', cmd], { cwd, env: process.env })`；
+  `$SHELL` 不可执行 → `status=null` → 统一报 `ohpm install failed`，信息里不含 SHELL。
+- **第三处证据**（变量对照）：同一台机器同一份源码，仅改 `SHELL=/bin/sh`：
+  `l2_vernet` 392.7s 产出 `entry-default-signed.hap (33.9MB)`；
+  `l3_gallery` 154.6s 产出 `entry-default-signed.hap (137.5MB)`。
+- **复现**：
+  ```bash
+  export SHELL=/nonexistent/sandbox/bash
+  node scripts/run_pipeline.mjs --project <dir> --id <id> --results <out> --only doctor,build
+  # 期望：doctor 的 env.vars.shell=fail(critical)；pipeline.json.env.shell.changed=true,
+  #       value=/bin/sh，buildGate=true
+  ```
+- **自动化**：`isUsableShell()` / `normalizeShellEnv()`（U24 正负向）、
+  `doctor.mjs` 的 `env.vars.shell`、`run_pipeline` 启动期归一与 `env.shell` 留痕。
+
+## P-278 ABI 映射 fork 必须带平台目录
+
+- **一手依据**（工具链行为）：`flutter build hap` 报
+  `The plugin 'jni' doesn't have a main class defined in
+  <project>/.flutter-ohos/forks/jni/android/src/main/java/com/github/dart_lang/jni/JniPlugin.java`，
+  而同一 pub cache 里的原包该文件存在（`find android -name JniPlugin.java` 命中）。
+- **第二处证据**（代码级契约）：`jni-1.2.1/pubspec.yaml` 的
+  `flutter.plugin.platforms.android.pluginClass=JniPlugin`；fork 目录 `ls` 无 `android/`。
+- **复现**：对任意声明 Android 插件的包跑 `patch_abi_mapping.mjs --apply`，再 `flutter build hap`。
+- **自动化**：`patch_abi_mapping.mjs` 自检 A7。
+
+## P-279 `cnativeapi` 原生资产 hook 不支持 OHOS（按 Linux 跑 GTK pkg-config）
+
+- **一手依据**（工具链行为）：`sentry_flutter 10.7.0` 的工程构建日志
+  `pkg-config --cflags gtk+-3.0 x11 xi failed; install the GTK 3, X11 and Xi development packages.`
+  → `Target build_hooks failed`。
+- **第二处证据**（代码级契约）：`cnativeapi-0.6.2/hook/build.dart` 的 `OS.linux` 分支调用
+  `_pkgConfig(['--cflags', ...])`，失败即 `throw StateError`；OHOS 目标命中该分支。
+- **第三处证据**（变量对照）：关闭原生资产后错误变为
+  `Package(s) cnativeapi objective_c sqlite3 require the dart assets feature to be enabled`；
+  同机不含 `jni` 的 `l2_vernet`（含 sqlite3）构建成功 —— 说明不是 sqlite3 的问题，而是 `jni/cnativeapi` 链。
+- **结论**：带 `jni`（`sentry_flutter` ≥10.7、`shared_preferences_android` 新版本）的工程
+  在 API 26 上判 T3，选型阶段过滤。

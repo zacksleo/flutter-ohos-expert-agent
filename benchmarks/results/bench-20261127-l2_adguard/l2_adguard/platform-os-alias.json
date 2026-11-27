@@ -1,0 +1,34 @@
+{
+  "schema": "flutter-ohos-expert/patch-platform-os-alias@1",
+  "ok": true,
+  "dryRun": false,
+  "project": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_adguard",
+  "packages": [
+    {
+      "package": "system_info2",
+      "ok": true,
+      "evidence": {
+        "package": "system_info2",
+        "status": "not-present",
+        "version": null,
+        "resolvedFrom": null,
+        "file": null,
+        "functions": null,
+        "insertions": [],
+        "sha256": null,
+        "fork": null,
+        "overridesAction": "none",
+        "upstreamOverridesAdded": []
+      },
+      "fork": null
+    }
+  ],
+  "summary": {
+    "total": 1,
+    "patchable": 0,
+    "alreadyPatched": 0,
+    "notPresent": 1,
+    "failed": 0
+  },
+  "note": "fork 已写入 .flutter-ohos/forks，pubspec_overrides.yaml 已登记 path 覆盖"
+}

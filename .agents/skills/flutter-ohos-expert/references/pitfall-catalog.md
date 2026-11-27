@@ -6599,3 +6599,65 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   `hasFrontCamera=true hasBackCamera=false`。
 - **实测**：`observed.txt` 中 `T1e getSystemFeatures hasFlash=false hasFrontCamera=true hasBackCamera=false`。
 - **可自动化**：是 —— 断言「单摄设备的 hasFrontCamera 与 hasBackCamera 不得同时为 true」。
+
+### P-277 【真机】HarmonyOS PC 上 `$SHELL` 指向 App 沙箱内 bash：hvigor 派生 `ohpm install` 失败，所有 `flutter build hap` 停在 `00306053`
+
+- **现象**：`flutter build hap --release` 在 `assembleHap` 阶段立刻失败，hvigor 只打印
+  `ERROR: 00306053 Specification Limit Violation / Error Message: ohpm install failed.`
+  并建议「检查网络、仓库地址、包名版本」。同一目录手工执行
+  `ohpm i --all --target_path <project>/ohos/.hvigor/dependencyMap` 却 `install completed`。
+- **复现条件**：`SHELL` 被设为沙箱内绝对路径（实测
+  `/data/storage/el1/bundle/libs/arm64/bash/bin/bash`），该路径对普通进程不可执行。
+- **根因**：hvigor 的 `run-command-util.js` 用
+  `spawnSync(process.env.SHELL, ['-c', cmd], { env: process.env })` 执行 `ohpm install`。
+  `$SHELL` 不可执行时 `spawnSync` 返回 `status=null`，hvigor 把它统一报成
+  `ohpm install failed` —— 错误信息里没有任何 SHELL 线索。
+- **判别**：`test -x "$SHELL"` 为假；或 `"$SHELL" -c 'echo ok'` 返回 126。
+  再用同一 `ohpm ... --target_path` 命令在工程 `ohos/` 下手工执行，成功即命中本条目。
+- **修法**：构建前把 `SHELL` 归一为 `/bin/sh`。`run_pipeline.mjs` 现在启动时调用
+  `normalizeShellEnv()` 并在 `pipeline.json.env.shell` 留下
+  `{value, changed, previous, reason}`；`doctor.mjs` 的 `env.vars.shell` 会在
+  `$SHELL` 不可执行时判 critical fail。
+- **实测**：同一台机器同一份代码，`SHELL=/bin/sh` 后：
+  `l2_vernet` 392.7s 出 `entry-default-signed.hap (33.9MB)`；
+  `l3_gallery` 154.6s 出 `entry-default-signed.hap (137.5MB)`。
+  反向验证：把 `SHELL` 设成 `/nonexistent/sandbox/bash` 跑流水线，
+  `env.shell={changed:true, previous:/nonexistent/sandbox/bash, value:/bin/sh}` 且 `buildGate=true`。
+- **可自动化**：是 —— `isUsableShell()` + `env.vars.shell` 断言 + U24 负向单测。
+
+### P-278 【真机】`patch_abi_mapping` 的 fork 只复制 `lib/pubspec/LICENSE`：Android 插件类校验失败，构建停在 “doesn't have a main class”
+
+- **现象**：对 `jni 1.2.1` 打 `ohosArm64` ABI 映射后重跑 `flutter build hap`，构建立刻失败：
+  `The plugin 'jni' doesn't have a main class defined in
+  <project>/.flutter-ohos/forks/jni/android/src/main/java/com/github/dart_lang/jni/JniPlugin.java
+  or .../JniPlugin.kt. This is likely due to an incorrect androidPackage ...`
+- **复现条件**：`jni` 的 `pubspec.yaml` 声明了 `flutter.plugin.platforms.android.pluginClass=JniPlugin`，
+  而 fork 目录里没有 `android/`。
+- **根因**：算子为了"只复制编译必需项"用了 `FORK_COPY=['lib','pubspec.yaml','LICENSE']`；
+  Flutter 在解析插件时按**声明**校验 Android 主类文件是否存在，缺目录即硬失败。
+- **判别**：`ls <project>/.flutter-ohos/forks/<pkg>` 里没有 `android/`，而该包 pubspec 声明了 android 插件。
+- **修法**：`FORK_COPY` 补上 `android/ios/macos/windows/linux/web/ohos` 平台目录
+  （`hook/` 仍不复制：算子只补 ABI 映射，不让 fork 额外触发原生资产构建）。
+- **实测**：补目录后同一工程不再报主类错误，继续走到 AOT 阶段。
+  自检 A7 断言 `FORK_COPY` 含全部平台目录且不含 `hook`。
+- **可自动化**：是 —— A7。
+
+### P-279 【真机】`cnativeapi 0.6.2` 的 build hook 在 OHOS 上按 Linux 目标跑 `pkg-config gtk+-3.0`：`sentry_flutter 10.7` 系工程直接构建失败
+
+- **现象**：`flutter build hap --release` 在 native assets 阶段失败：
+  `Building assets for package:cnativeapi failed.`
+  `Bad state: pkg-config --cflags gtk+-3.0 x11 xi failed; install the GTK 3, X11 and Xi development packages.`
+  → `Target build_hooks failed` → `Failed to compile application for the Ohos.`
+- **复现条件**：依赖树里出现 `jni`（`sentry_flutter 10.7.x` 或 `shared_preferences_android`
+  会带入）→ `jni` 依赖 `nativeapi` → `cnativeapi`，其后者的 `hook/build.dart`
+  对 `OS.linux` 分支无条件执行 GTK/X11 的 `pkg-config`，OHOS 目标被当成 Linux。
+- **判别**：`flutter pub deps --style=compact | grep -E 'jni|cnativeapi'`；
+  构建日志出现上面两行；把 `flutter config --no-enable-native-assets` 后错误变成
+  `Package(s) cnativeapi objective_c sqlite3 require the dart assets feature to be enabled`
+  （即关掉原生资产也走不通）。
+- **修法（当前结论）**：本机无 GTK3 开发包，且关掉原生资产会让 `sqlite3` 无法编译 ——
+  **这类工程在 API 26 上判 T3，进 reserve 而非分母**；选型阶段先按 `jni` 过滤，
+  避免把"上游原生资产 hook 不支持 OHOS"记成适配能力不足。
+- **实测**：`l2_adguard`（`sentry_flutter 10.7.0`）卡在此处；
+  同机 `l2_vernet`（drift/sqlite3，无 jni）与 `l3_gallery`（无原生资产依赖）均能出 HAP。
+- **可自动化**：部分 —— `triage` 可对 `jni`/`cnativeapi` 打 `native-hook-unsupported` 标记。

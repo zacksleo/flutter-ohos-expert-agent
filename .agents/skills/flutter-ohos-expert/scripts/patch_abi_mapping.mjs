@@ -52,7 +52,17 @@ import { applyPathOverride, mergeUpstreamOverrides } from './patch_enum_dep.mjs'
 const STATE_DIR = '.flutter-ohos';
 const FORK_DIR = path.posix.join(STATE_DIR, 'forks');
 /** fork 只带编译必需的东西：lib/ + 元数据。test/example/src 是干扰项。 */
-const FORK_COPY = ['lib', 'pubspec.yaml', 'LICENSE'];
+// ★ 必须连平台目录一起复制（2026-11-27 真机构建实测）：
+//   只复制 lib/pubspec/LICENSE 时，声明了 Android 插件的包（如 jni 1.2.1）在 fork 里
+//   找不到 `android/src/main/java/.../JniPlugin.java`，Flutter 直接拒绝构建：
+//   "The plugin `jni` doesn't have a main class defined in
+//    <project>/.flutter-ohos/forks/jni/android/src/main/java/... — fix the androidPackage
+//    entry or move the main class"。补上平台目录后同一工程继续走到 AOT。
+//   hook/ 故意不复制：算子只补 ABI 映射，不让 fork 额外触发原生资产构建。
+const FORK_COPY = [
+  'lib', 'pubspec.yaml', 'LICENSE',
+  'android', 'ios', 'macos', 'windows', 'linux', 'web', 'ohos',
+];
 const SCHEMA = 'flutter-ohos-expert/abi-mapping-patch@1';
 
 /**
@@ -374,6 +384,12 @@ export async function runSelfTest() {
   const e = patchAbiMapping(already, { className: 'Int32' });
   push('A6', '（负向）已含 ohosArm64 的映射表必须跳过，不重复插',
     e.ok && e.skipped === 'already-mapped' && e.text === already, JSON.stringify(e.skipped));
+
+  push('A7', 'fork 必须带上包内平台目录（只复制 lib 会让 Android 插件类校验失败）',
+    ['lib', 'pubspec.yaml', 'LICENSE', 'android', 'ios', 'macos', 'windows', 'linux', 'web', 'ohos']
+      .every((k) => FORK_COPY.includes(k))
+    && !FORK_COPY.includes('hook'),
+    JSON.stringify(FORK_COPY));
 
   const failed = results.filter((r) => !r.pass);
   await emit({

@@ -1,0 +1,156 @@
+{
+  "schema": "flutter-ohos-expert/patch-ohos@1",
+  "ok": true,
+  "generatedAt": "2026-11-27T12:29:25.228Z",
+  "projectDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_gallery",
+  "projectName": "gallery",
+  "bundleName": "io.flutter.demo.gallery",
+  "scaffoldPath": "flutter-create",
+  "dryRun": false,
+  "sdk": {
+    "sdkRoot": "/storage/Users/currentUser/command-line-tools/sdk",
+    "hitLayer": "PATH 反推（hvigorw 上溯）",
+    "picked": "/storage/Users/currentUser/command-line-tools/sdk/default/sdk-pkg.json",
+    "pickedRoot": "/storage/Users/currentUser/command-line-tools/sdk",
+    "harRequiredApi": 24,
+    "harSource": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/artifacts/engine/ohos-arm64-release/flutter.har",
+    "selectionRule": "max(候选 SDK 最低 API, embedding har 要求 API 24)，在满足硬下限的候选里取最低",
+    "compatibleSdkVersion": "26.0.0",
+    "displayName": "HarmonyOS 26.0.0",
+    "candidates": [
+      {
+        "root": "/storage/Users/currentUser/command-line-tools/sdk",
+        "apiDir": "default",
+        "api": "26",
+        "compatible": "26.0.0",
+        "displayName": "HarmonyOS 26.0.0",
+        "eligible": true
+      },
+      {
+        "root": "/storage/Users/currentUser/.ark-cli/runtime/sdk",
+        "apiDir": "default",
+        "api": "26",
+        "compatible": "26.0.0",
+        "displayName": "HarmonyOS 26.0.0",
+        "eligible": true
+      }
+    ]
+  },
+  "steps": [
+    {
+      "step": "dependency-fixes",
+      "action": "应用有双证据的 pubspec 依赖兼容修正",
+      "ok": true,
+      "detail": "无新增（命中 0 条规则且均已就位）"
+    },
+    {
+      "step": "t0-ohos-deps",
+      "action": "按 triage 追加 T0 适配包依赖（未整合式/非联合）",
+      "ok": true,
+      "detail": "注入 2 个：url_launcher_ohos: 6.3.0（来自 url_launcher）；path_provider_ohos: 2.2.1（来自 path_provider）"
+    },
+    {
+      "step": "scaffold",
+      "action": "flutter create . --platforms ohos",
+      "ok": true,
+      "detail": "由 flutter 工具生成，版本自洽；已复原上游 pubspec.lock（create 会用 SDK 骨架覆写它）"
+    },
+    {
+      "step": "compatibleSdkVersion",
+      "action": "skip",
+      "detail": "已是 26.0.0"
+    },
+    {
+      "step": "har-collection",
+      "action": "copied",
+      "source": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/artifacts/engine/ohos-arm64-release/flutter.har",
+      "target": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_gallery/ohos/har/flutter.har",
+      "ok": true
+    },
+    {
+      "step": "bundleName",
+      "action": "ok",
+      "bundleName": "io.flutter.demo.gallery"
+    }
+  ],
+  "permissions": {
+    "added": [],
+    "reasonKeys": []
+  },
+  "permissionHints": [],
+  "harCollection": {
+    "checks": [
+      {
+        "id": "H1",
+        "name": "har/ 产物齐全且 debug/release 引擎未混用",
+        "pass": true,
+        "detail": "1 个 har，齐全",
+        "harFiles": [
+          "flutter.har"
+        ]
+      },
+      {
+        "id": "H2",
+        "name": "oh-package.json5 的 overrides 无残留绝对路径",
+        "pass": true,
+        "detail": "无 overrides 段落（首次构建前正常）",
+        "absolutePaths": []
+      },
+      {
+        "id": "H3",
+        "name": "build-profile.json5 的 modules 无重复",
+        "pass": true,
+        "detail": "2 个 module，无重复",
+        "duplicates": []
+      }
+    ],
+    "open": true
+  },
+  "harCollectionStep": {
+    "action": "copied",
+    "source": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/artifacts/engine/ohos-arm64-release/flutter.har",
+    "target": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_gallery/ohos/har/flutter.har",
+    "ok": true
+  },
+  "signing": {
+    "checks": [
+      {
+        "id": "S1",
+        "name": "~/.ohos/config 存在",
+        "pass": true,
+        "detail": "/storage/Users/currentUser/.ohos/config 已存在"
+      },
+      {
+        "id": "S2",
+        "name": "hdc 可执行",
+        "pass": true,
+        "detail": "/storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc"
+      },
+      {
+        "id": "S3",
+        "name": "签名材料完整性（无材料时由 SDK 自动生成，不阻断）",
+        "pass": true,
+        "detail": "signingConfigs 为空，将由 ensureOhosSignedInfo 自动补齐（首次构建正常）",
+        "info": true
+      }
+    ],
+    "open": true
+  },
+  "evidence": [
+    "SDK 根：/storage/Users/currentUser/command-line-tools/sdk（命中层级 PATH 反推（hvigorw 上溯））；跨 3 个候选根找到 2 个可用版本；har 要求 API=24；compatibleSdkVersion=26.0.0",
+    "OHOS 平台目录：ohos（普通工程，待生成）",
+    "T0 依赖注入：triage=/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_gallery/.flutter-ohos/triage.json；候选 2，实际注入 2",
+    "$ /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter create . --platforms ohos\nexit=0\nstdout: Recreating project ....\n  .idea/libraries/Dart_SDK.xml (created)\n  .idea/libraries/KotlinJavaRuntime.xml (created)\n  .idea/modules.xml (created)\n  .idea/runConfigurations/main_dart.xml (created)\n  .idea/workspace.xml (created)\n  ohos/.gitignore (created)\n  ohos/.idea/.name (created)\nstderr: Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!",
+    "pubspec.lock 复原：create 前后内容不同 → 已写回上游已锁版本（S1 只需增量求解）",
+    "har 归集：/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/artifacts/engine/ohos-arm64-release/flutter.har → /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_gallery/ohos/har/flutter.har"
+  ],
+  "gate": {
+    "id": "Gate3(scaffold)",
+    "name": "脚手架",
+    "open": true,
+    "reason": "骨架合法 + 版本自洽 + 签名前置就绪",
+    "nextAction": "进入阶段 3：node scripts/build_api_index.mjs 然后 node scripts/gen_bridge.mjs",
+    "note": "har 归集在接线阶段完成（copied）；S2 以它为硬前置，不再留到阶段 4"
+  },
+  "warnings": []
+}

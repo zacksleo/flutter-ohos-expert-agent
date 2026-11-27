@@ -1,0 +1,46 @@
+{
+  "schema": "flutter-ohos-expert/patch-platform-gate@1",
+  "generatedAt": "2026-11-27T12:17:52.101Z",
+  "scannedFiles": 258,
+  "changedFiles": 0,
+  "insertions": 0,
+  "alreadyApplied": false,
+  "skipped": [
+    {
+      "file": "lib/screens/clients/client/logs_list_client.dart",
+      "line": 171,
+      "form": "negated-disjunction",
+      "reason": "no-exit-body",
+      "condition": "!(Platform.isAndroid || Platform.isIOS)"
+    },
+    {
+      "file": "lib/screens/home/appbar.dart",
+      "line": 125,
+      "form": "negated-disjunction",
+      "reason": "no-exit-body",
+      "condition": "!(Platform.isAndroid || Platform.isIOS)"
+    },
+    {
+      "file": "lib/screens/logs/logs_list_appbar.dart",
+      "line": 128,
+      "form": "negated-disjunction",
+      "reason": "no-exit-body",
+      "condition": "!(Platform.isAndroid || Platform.isIOS)"
+    },
+    {
+      "file": "lib/screens/settings/dhcp/dhcp.dart",
+      "line": 614,
+      "form": "negated-disjunction",
+      "reason": "no-exit-body",
+      "condition": "!(Platform.isAndroid || Platform.isIOS)"
+    },
+    {
+      "file": "lib/screens/settings/dhcp/dhcp.dart",
+      "line": 643,
+      "form": "negated-disjunction",
+      "reason": "no-exit-body",
+      "condition": "!(Platform.isAndroid || Platform.isIOS)"
+    }
+  ],
+  "files": []
+}

@@ -1,0 +1,175 @@
+{
+  "schema": "flutter-ohos-expert/build@1",
+  "generatedAt": "2026-11-27T12:17:52.831Z",
+  "platform": {
+    "platform": "openharmony",
+    "arch": "arm64",
+    "isMac": false,
+    "isWin": false,
+    "isLinux": false,
+    "isOhosHost": true,
+    "nativeDeviceHost": true,
+    "emulatorSupported": false,
+    "emulatorNote": null
+  },
+  "project": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_adguard",
+  "mode": "release",
+  "targetPlatform": null,
+  "dartEntrypoint": null,
+  "dryRun": false,
+  "tools": {
+    "flutter": {
+      "command": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter",
+      "resolved": true,
+      "source": "PATH"
+    },
+    "ohpm": {
+      "command": "/storage/Users/currentUser/command-line-tools/ohpm/bin/ohpm",
+      "resolved": true
+    }
+  },
+  "buildSdkHome": {
+    "path": "/storage/Users/currentUser/command-line-tools/sdk",
+    "source": "env:DEVECO_SDK_HOME"
+  },
+  "flutterVersion": "Flutter 3.50.0+ohos-1.3.2 • channel [user-branch] • git@atomgit.com:oh-flutter/flutter_flutter.git\nFramework • revision efa62dbe3b (9 days ago) • 2026-11-19 08:01:58 +0800\nEngine • hash bf601093ad255aaf5c6d0fc5c4f9acfa60943b2a (revision 371f77202a) (17 days ago) • 2026-11-09 15:57:36.000Z\nTools • Dart 3.14.0 • DevTools 2.61.0",
+  "sdk": {
+    "root": "/storage/Users/currentUser/command-line-tools/sdk",
+    "hitLayer": "PATH 反推（hvigorw 上溯）"
+  },
+  "fileLockProbe": {
+    "ok": true,
+    "detail": "目录支持 flock",
+    "probedDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_adguard/.flutter-ohos",
+    "dart": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/dart-sdk/bin/dart"
+  },
+  "summary": {
+    "total": 5,
+    "pass": 4,
+    "warn": 0,
+    "fail": 1,
+    "skip": 0,
+    "criticalFailed": [
+      "S4"
+    ],
+    "criticalSkipped": [],
+    "substitutedSkips": [],
+    "gateOpen": false
+  },
+  "checks": [
+    {
+      "id": "S1",
+      "cls": "build",
+      "title": "flutter pub get",
+      "status": "pass",
+      "critical": true,
+      "detail": "exit=0，耗时 2.6s",
+      "evidence": "$ /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter pub get\nexit=0\nstdout: Resolving dependencies...\nDownloading packages...\n  animations 2.2.0 (3.0.0 available)\n  cli_util 0.4.2 (0.6.1 available)\n! cupertino_ui 1.1.7 from path .flutter-ohos/forks/cupertino_ui (overridden in ./pubspec_overrides.yaml)\n  dynamic_color 1.9.0 (2.1.0 available)\n  material_color_utilities 0.13.0 (0.13.1 available)\n! material_ui 1.11.1 from path .flutter-ohos/forks/material_ui (overridden in ./pubspec_overrides.yaml)\n  test_api 0.7.14 (0.7.15 available)\n  vector_graphics_compiler 1.3.4 (1.3.7 available)\n  xml 7.0.1 (7.1.0 available)\nGot dependencies!\n7 packages have newer versions incompatible with dependency constraints.\nTry `flutter pub outdated` for more information.\nstderr: Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n--- 完整输出尾部 ---\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n",
+      "autofix": null,
+      "durationMs": 2558,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S2",
+      "cls": "build",
+      "title": "har 归集确认（flutter.har / flutter_embedding.har 可解析）",
+      "status": "pass",
+      "critical": true,
+      "detail": "1 个 har：flutter.har(188 项)",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": 150,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S2b",
+      "cls": "build",
+      "title": "依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）",
+      "status": "pass",
+      "critical": true,
+      "detail": "预检通过：⚠ device_info_plus_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ shared_preferences_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；根 har 已就位但 ohpm 尚未本地装入（首次构建的正常时序）：2 个插件的 har 依赖待 S3 ohpm install 证实；检查了 2 个插件 har 依赖：device_info_plus_harmonyos(缺失)、shared_preferences_harmonyos(缺失)；声明上限 4.0 ≥ 实际 Dart 3.14",
+      "evidence": "⚠ device_info_plus_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）\n⚠ shared_preferences_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）\n根 har 已就位但 ohpm 尚未本地装入（首次构建的正常时序）：2 个插件的 har 依赖待 S3 ohpm install 证实\n检查了 2 个插件 har 依赖：device_info_plus_harmonyos(缺失)、shared_preferences_harmonyos(缺失)\n声明上限 4.0 ≥ 实际 Dart 3.14",
+      "autofix": null,
+      "durationMs": 145,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S3",
+      "cls": "build",
+      "title": "ohpm install",
+      "status": "pass",
+      "critical": false,
+      "detail": "exit=0，耗时 3.0s",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/ohpm/bin/ohpm install --all\nexit=0\nstdout: ohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_adguard/ohos/oh_modules/.tmp\"\n\u001b[32minstall completed in 1s 218ms\u001b[39m\n--- 完整输出尾部 ---\nohpm INFO: remove useless folder succeed: \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_adguard/ohos/oh_modules/.tmp\"\n\u001b[32minstall completed in 1s 218ms\u001b[39m\n",
+      "autofix": null,
+      "durationMs": 2989,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S4",
+      "cls": "build",
+      "title": "flutter build hap（含 --no-tree-shake-icons）",
+      "status": "fail",
+      "critical": true,
+      "detail": "exit=1，耗时 51.1s；后续用 parse_errors.mjs 解析",
+      "evidence": "$ /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter build hap --release --no-tree-shake-icons\nexit=1\nstdout: start hap build...\nRunning Hvigor task assembleHap...                              \nError: error: AbiSpecificInteger 'Int32' is missing mapping for 'ohos_arm64'.\nstderr: Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\nDart snapshot generator failed with exit code 254\nTarget build_hooks failed: Error: Package(s) cnativeapi objective_c sqlite3 require the dart assets feature to be enabled.\n  Enable code assets using `flutter config --enable-native-assets`.  Enable data assets using `flutter config --enable-dart-data-assets`.\n#0      throwToolExit (package:flutter_tools/src/base/common.dart:36:3)\n#1      _hookRunRequired (package:flutter_tools/src/isolated/native_assets/native_assets.dart:694:5)\n<asynchronous suspension>\n#2      runFlutterSpecificBuildHooks (package:flutter_tools/src/isolated/native_assets/native_assets.dart:162:8)\n<asynchronous suspension>\n#3      BuildHooks.build (package:flutter_tools/src/build_system/targets/native_assets.dart:59:9)\n<asynchronous suspension>\n#4      _BuildInstance._invokeInternal (package:flutter_tools/src/build_system/build_system.dart:975:9)\n<asynchronous suspension>\n#5      Future.wait.<anonymous closure> (dart:async/future.dart:567:21)\n<asynchronous suspension>\n#6      _BuildInstance.invokeTarget (package:flutter_tools/src/build_system/build_system.dart:913:32)\n<asynchronous suspension>\n#7      Future.wait.<anonymous closure> (dart:async/future.dart:567:21)\n<asynchronous suspension>\n#8      _BuildInstance.invokeTarget (package:flutter_tools/src/build_system/build_system.dart:913:32)\n<asynchronous suspension>\n#9      Future.wait.<anonymous closure> (dart:async/future.dart:567:21)\n<asynchronous suspension>\n#10     _BuildInstance.invokeTarget (package:flutter_tools/src/build_system/build_system.dart:913:32)\n<asynchronous suspension>\n#11     Future.wait.<anonymous closure> (dart:async/future.dart:567:21)\n<asynchronous suspension>\n#12     _BuildInstance.invokeTarget (package:flutter_tools/src/build_system/build_system.dart:913:32)\n<asynchronous suspension>\n#13     FlutterBuildSystem.build (package:flutter_tools/src/build_system/build_system.dart:682:16)\n<asynchronous suspension>\n#14     OhosDartBuilder.flutterAssemble (package:flutter_tools/src/ohos/ohos_builder.dart:217:34)\n<asynchronous suspension>\n#15     OhosDartBuilder.flutterBuildPre (package:flutter_tools/src/ohos/ohos_builder.dart:466:27)\n<asynchronous suspension>\n#16     OhosDartBuilder.buildHap (package:flutter_tools/src/ohos/ohos_builder.dart:406:5)\n<asynchronous suspension>\n#17     BuildHapCommand.runCommand (package:flutter_tools/src/commands/build_hap.dart:85:5)\n<asynchronous suspension>\n#18     FlutterCommand.run.<anonymous closure> (package:flutter_tools/src/runner/flutter_command.dart:1268:27)\n--- 完整输出尾部 ---\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\nDart snapshot generator failed with exit code 254\nTarget build_hooks failed: Error: Package(s) cnativeapi objective_c sqlite3 require the dart assets feature to be enabled.\n  Enable code assets using `flutter config --enable-native-assets`.  Enable data assets using `flutter config --enable-dart-data-assets`.\n#0      throwToolExit (package:flutter_tools/src/base/common.dart:36:3)\n#1      _hookRunRequired (package:flutter_tools/src/isolated/native_assets/native_assets.dart:694:5)\n<asynchronous suspension>\n#2      runFlutterSpecificBuildHooks (package:flutter_tools/src/isolated/native_assets/native_assets.dart:162:8)\n<asynchronous suspension>\n#3      BuildHooks.build (package:flutter_tools/src/build_system/targets/native_assets.dart:59:9)\n<asynchronous suspension>\n#4      _BuildInstance._invokeInternal (package:flutter_tools/src/build_system/build_system.dart:975:9)\n<asynchronous suspension>\n#5      Future.wait.<anonymous closure> (dart:async/future.dart:567:21)\n<asynchronous suspension>\n#6      _BuildInstance.invokeTarget (package:flutter_tools/src/build_system/build_system.dart:913:32)\n<asynchronous suspension>\n#7      Future.wait.<anonymous closure> (dart:async/future.dart:567:21)\n<asynchronous suspension>\n#8      _BuildInstance.invokeTarget (package:flutter_tools/src/build_system/build_system.dart:913:32)\n<asynchronous suspension>\n#9      Future.wait.<anonymous closure> (dart:async/future.dart:567:21)\n<asynchronous suspension>\n#10     _BuildInstance.invokeTarget (package:flutter_tools/src/build_system/build_system.dart:913:32)\n<asynchronous suspension>\n#11     Future.wait.<anonymous closure> (dart:async/future.dart:567:21)\n<asynchronous suspension>\n#12     _BuildInstance.invokeTarget (package:flutter_tools/src/build_system/build_system.dart:913:32)\n<asynchronous suspension>\n#13     FlutterBuildSystem.build (package:flutter_tools/src/build_system/build_system.dart:682:16)\n<asynchronous suspension>\n#14     OhosDartBuilder.flutterAssemble (package:flutter_tools/src/ohos/ohos_builder.dart:217:34)\n<asynchronous suspension>\n#15     OhosDartBuilder.flutterBuildPre (package:flutter_tools/src/ohos/ohos_builder.dart:466:27)\n<asynchronous suspension>\n#16     OhosDartBuilder.buildHap (package:flutter_tools/src/ohos/ohos_builder.dart:406:5)\n<asynchronous suspension>\n#17     BuildHapCommand.runCommand (package:flutter_tools/src/commands/build_hap.dart:85:5)\n<asynchronous suspension>\n#18     FlutterCommand.run.<anonymous closure> (package:flutter_tools/src/runner/flutter_command.dart:1268:27)\n... (省略 46 行) ...\n<asynchronous suspension>\n#12     FlutterCommandRunner.runCommand.<anonymous closure> (package:flutter_tools/src/runner/flutter_command_runner.dart:651:9)\n<asynchronous suspension>\n#13     AppContext.run.<anonymous closure> (package:flutter_tools/src/base/context.dart:154:19)\n<asynchronous suspension>\n#14     FlutterCommandRunner.runCommand (package:flutter_tools/src/runner/flutter_command_runner.dart:585:5)\n<asynchronous suspension>\n#15     FlutterCommandRunner.run (package:flutter_tools/src/runner/flutter_command_runner.dart:355:5)\n<asynchronous suspension>\n#16     run.<anonymous closure>.<anonymous closure>.<anonymous closure> (package:flutter_tools/runner.dart:167:15)\n<asynchronous suspension>\n#17     AppContext.run.<anonymous closure> (package:flutter_tools/src/base/context.dart:154:19)\n<asynchronous suspension>\n#18     AppContext.run.<anonymous closure> (package:flutter_tools/src/base/context.dart:154:19)\n<asynchronous suspension>\n#19     main (package:flutter_tools/executable.dart:115:3)\n<asynchronous suspension>\n\nError: Failed to compile application for the Ohos.\n",
+      "autofix": null,
+      "durationMs": 51123,
+      "substitutes": [],
+      "nextActions": []
+    }
+  ],
+  "steps": [
+    {
+      "id": "S1",
+      "name": "flutter pub get",
+      "status": "pass",
+      "detail": "exit=0，耗时 2.6s"
+    },
+    {
+      "id": "S2",
+      "name": "har 归集确认（flutter.har / flutter_embedding.har 可解析）",
+      "status": "pass",
+      "detail": "1 个 har：flutter.har(188 项)"
+    },
+    {
+      "id": "S2b",
+      "name": "依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）",
+      "status": "pass",
+      "detail": "预检通过：⚠ device_info_plus_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ shared_preferences_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；根 har 已就位但 ohpm 尚未本地装入（首次构建的正常时序）：2 个插件的 har 依赖待 S3 ohpm install 证实；检查了 2 个插件 har 依赖：device_info_plus_harmonyos(缺失)、shared_preferences_harmonyos(缺失)；声明上限 4.0 ≥ 实际 Dart 3.14"
+    },
+    {
+      "id": "S3",
+      "name": "ohpm install",
+      "status": "pass",
+      "detail": "exit=0，耗时 3.0s"
+    },
+    {
+      "id": "S4",
+      "name": "flutter build hap（含 --no-tree-shake-icons）",
+      "status": "fail",
+      "detail": "exit=1，耗时 51.1s；后续用 parse_errors.mjs 解析"
+    },
+    {
+      "id": "STOP",
+      "name": "(中止)",
+      "status": "skip",
+      "detail": "S4 是关键步骤，失败后不再执行后续步骤 —— 从属错误会掩盖首错"
+    }
+  ],
+  "hapArtifacts": [],
+  "adapterDrops": [],
+  "gate": {
+    "id": "Gate4(build)",
+    "name": "构建",
+    "open": false,
+    "reason": "关键步骤失败：S4。下一步：node scripts/parse_errors.mjs --build <本文件>",
+    "nextAction": "node scripts/parse_errors.mjs --build /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_adguard/.flutter-ohos/build.json",
+    "signedArtifacts": 0,
+    "unsignedArtifacts": 0
+  }
+}

@@ -1,0 +1,199 @@
+{
+  "schema": "flutter-ohos-expert/patch-ohos@1",
+  "ok": true,
+  "generatedAt": "2026-11-27T08:56:51.758Z",
+  "projectDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_adguard",
+  "projectName": "adguard_home_manager",
+  "bundleName": "com.example.adguard_home_manager",
+  "scaffoldPath": "builtin-template",
+  "dryRun": false,
+  "sdk": {
+    "sdkRoot": "/storage/Users/currentUser/command-line-tools/sdk",
+    "hitLayer": "PATH 反推（hvigorw 上溯）",
+    "picked": "/storage/Users/currentUser/command-line-tools/sdk/default/sdk-pkg.json",
+    "pickedRoot": "/storage/Users/currentUser/command-line-tools/sdk",
+    "harRequiredApi": 24,
+    "harSource": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/artifacts/engine/ohos-arm64-release/flutter.har",
+    "selectionRule": "max(候选 SDK 最低 API, embedding har 要求 API 24)，在满足硬下限的候选里取最低",
+    "compatibleSdkVersion": "26.0.0",
+    "displayName": "HarmonyOS 26.0.0",
+    "candidates": [
+      {
+        "root": "/storage/Users/currentUser/command-line-tools/sdk",
+        "apiDir": "default",
+        "api": "26",
+        "compatible": "26.0.0",
+        "displayName": "HarmonyOS 26.0.0",
+        "eligible": true
+      },
+      {
+        "root": "/storage/Users/currentUser/.ark-cli/runtime/sdk",
+        "apiDir": "default",
+        "api": "26",
+        "compatible": "26.0.0",
+        "displayName": "HarmonyOS 26.0.0",
+        "eligible": true
+      }
+    ]
+  },
+  "steps": [
+    {
+      "step": "dependency-fixes",
+      "action": "应用有双证据的 pubspec 依赖兼容修正",
+      "ok": true,
+      "detail": "应用 2 条：device_info_plus_harmonyos: 13.3.0（same-generation 轨道注入）；shared_preferences_harmonyos: 2.5.6（同代换源，同代（2.5.6 对 2.5.6，接口 ^2.4.0）；_ohos 2.2.0 的接口停在 ^2.3.0）"
+    },
+    {
+      "step": "t0-ohos-deps",
+      "action": "按 triage 追加 T0 适配包依赖（未整合式/非联合）",
+      "ok": true,
+      "detail": "无新增（0 个 T0 依赖均已存在或 triage 无 patch-main-pubspec 动作）"
+    },
+    {
+      "step": "scaffold",
+      "action": "fallback",
+      "ok": false,
+      "detail": "flutter create 失败（exit=1）且骨架不完整，降级到内置模板",
+      "missing": [
+        "build-profile.json5",
+        "oh-package.json5",
+        "hvigorfile.ts",
+        "hvigorconfig.ts",
+        "hvigor/hvigor-config.json5",
+        "AppScope/app.json5",
+        "entry/build-profile.json5",
+        "entry/oh-package.json5",
+        "entry/src/main/module.json5",
+        "entry/src/main/ets/entryability/EntryAbility.ets",
+        "entry/src/main/ets/pages/Index.ets",
+        "entry/src/main/resources/base/profile/main_pages.json"
+      ]
+    },
+    {
+      "step": "scaffold-files",
+      "action": "builtin-template",
+      "ok": true,
+      "written": [
+        "AppScope/app.json5",
+        "AppScope/resources/base/element/string.json",
+        "AppScope/resources/base/media/app_icon.png",
+        "hvigor/hvigor-config.json5",
+        "hvigorconfig.ts",
+        "entry/src/main/resources/base/element/string.json",
+        "entry/src/main/resources/base/element/color.json",
+        "entry/src/main/resources/base/media/icon.png",
+        "entry/src/main/resources/base/profile/buildinfo.json5",
+        "build-profile.json5",
+        "oh-package.json5",
+        "hvigorfile.ts",
+        "entry/build-profile.json5",
+        "entry/oh-package.json5",
+        "entry/hvigorfile.ts",
+        "entry/src/main/module.json5",
+        "entry/src/main/ets/entryability/EntryAbility.ets",
+        "entry/src/main/resources/base/profile/main_pages.json",
+        "entry/src/main/ets/pages/Index.ets"
+      ],
+      "caveat": "内置模板等价于\"能构建的最小集\"：含占位图标（1×1 PNG）、含 hvigor 配置，但**不含** ohosTest 测试工程与多语言资源。建议后续在有 flutter 工具的机器上重跑一次拿到官方骨架。"
+    },
+    {
+      "step": "compatibleSdkVersion",
+      "action": "skip",
+      "detail": "已是 26.0.0"
+    },
+    {
+      "step": "har-collection",
+      "action": "copied",
+      "source": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/artifacts/engine/ohos-arm64-release/flutter.har",
+      "target": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_adguard/ohos/har/flutter.har",
+      "ok": true
+    },
+    {
+      "step": "bundleName",
+      "action": "ok",
+      "bundleName": "com.example.adguard_home_manager"
+    }
+  ],
+  "permissions": {
+    "added": [],
+    "reasonKeys": []
+  },
+  "permissionHints": [],
+  "harCollection": {
+    "checks": [
+      {
+        "id": "H1",
+        "name": "har/ 产物齐全且 debug/release 引擎未混用",
+        "pass": true,
+        "detail": "1 个 har，齐全",
+        "harFiles": [
+          "flutter.har"
+        ]
+      },
+      {
+        "id": "H2",
+        "name": "oh-package.json5 的 overrides 无残留绝对路径",
+        "pass": true,
+        "detail": "无 overrides 段落（首次构建前正常）",
+        "absolutePaths": []
+      },
+      {
+        "id": "H3",
+        "name": "build-profile.json5 的 modules 无重复",
+        "pass": true,
+        "detail": "2 个 module，无重复",
+        "duplicates": []
+      }
+    ],
+    "open": true
+  },
+  "harCollectionStep": {
+    "action": "copied",
+    "source": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/artifacts/engine/ohos-arm64-release/flutter.har",
+    "target": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_adguard/ohos/har/flutter.har",
+    "ok": true
+  },
+  "signing": {
+    "checks": [
+      {
+        "id": "S1",
+        "name": "~/.ohos/config 存在",
+        "pass": true,
+        "detail": "/storage/Users/currentUser/.ohos/config 已存在"
+      },
+      {
+        "id": "S2",
+        "name": "hdc 可执行",
+        "pass": true,
+        "detail": "/storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc"
+      },
+      {
+        "id": "S3",
+        "name": "签名材料完整性（无材料时由 SDK 自动生成，不阻断）",
+        "pass": true,
+        "detail": "signingConfigs 为空，将由 ensureOhosSignedInfo 自动补齐（首次构建正常）",
+        "info": true
+      }
+    ],
+    "open": true
+  },
+  "evidence": [
+    "SDK 根：/storage/Users/currentUser/command-line-tools/sdk（命中层级 PATH 反推（hvigorw 上溯））；跨 3 个候选根找到 2 个可用版本；har 要求 API=24；compatibleSdkVersion=26.0.0",
+    "OHOS 平台目录：ohos（普通工程，待生成）",
+    "T0 依赖注入：triage=/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_adguard/.flutter-ohos/triage.json；候选 0，实际注入 0",
+    "$ /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter create . --platforms ohos\nexit=1\nstderr: /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter: line 40: /storage/Users/currentUser/.harmonybrew/opt/coreutils/libexec/gnubin/dirname: Out of memory\n/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter: line 40: cd: null directory\n/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter: line 41: /storage/Users/currentUser/.harmonybrew/opt/coreutils/libexec/gnubin/basename: Out of memory\n/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter: line 62: /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_adguard/internal/shared.sh: No such file or directory",
+    "pubspec.lock 复核：create 前后逐字节相同，上游锁定未被破坏",
+    "har 归集：/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/artifacts/engine/ohos-arm64-release/flutter.har → /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_adguard/ohos/har/flutter.har"
+  ],
+  "gate": {
+    "id": "Gate3(scaffold)",
+    "name": "脚手架",
+    "open": true,
+    "reason": "骨架合法 + 版本自洽 + 签名前置就绪",
+    "nextAction": "进入阶段 3：node scripts/build_api_index.mjs 然后 node scripts/gen_bridge.mjs",
+    "note": "har 归集在接线阶段完成（copied）；S2 以它为硬前置，不再留到阶段 4"
+  },
+  "warnings": [
+    "使用了内置降级模板：不含图标二进制 / ohosTest / hvigor-config.json5。建议在装有 flutter 工具的机器上重跑以获取官方骨架。"
+  ]
+}

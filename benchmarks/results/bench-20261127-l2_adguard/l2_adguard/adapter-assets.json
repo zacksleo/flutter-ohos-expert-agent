@@ -1,0 +1,161 @@
+{
+  "schema": "flutter-ohos-expert/adapter-asset@1",
+  "ok": false,
+  "generatedAt": "2026-11-27T12:17:48.590Z",
+  "assetDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters",
+  "projectDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_adguard",
+  "write": true,
+  "summary": {
+    "assets": 15,
+    "matched": 0,
+    "applied": 0,
+    "unchanged": 0,
+    "wouldApply": 0,
+    "skipped": 15
+  },
+  "packages": [
+    {
+      "package": "camerawesome_ohos",
+      "version": "1.0.0",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "file_selector_ohos",
+      "version": "0.5.0+2",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "flutter_acrylic",
+      "version": "1.1.4",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "flutter_barcode_scanner_ohos",
+      "version": "1.0.0",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "flutter_install_referrer",
+      "version": "2.1.1",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "flutter_secure_storage_ohos",
+      "version": "1.0.0",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "flutter_timezone_ohos",
+      "version": "1.0.1",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "geocoding_ohos",
+      "version": "1.0.0",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "open_filex",
+      "version": "4.7.0",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "open_filex_ohos",
+      "version": "4.7.0",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "permission_handler_ohos",
+      "version": "0.0.8",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "printing_ohos",
+      "version": "1.0.1",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "qr_code_scanner_ohos",
+      "version": "1.0.0",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "speech_to_text",
+      "version": "7.5.0",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "window_manager",
+      "version": "0.5.2",
+      "installedVersion": "0.7.1",
+      "status": "version-mismatch",
+      "reason": "插件实际版本 0.7.1 ≠ 资产锁定版本 0.5.2",
+      "pluginDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/window_manager-0.7.1",
+      "resolvedBy": "package-config",
+      "evidence": [
+        "package_config: /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_adguard/.dart_tool/package_config.json → window_manager=/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/window_manager-0.7.1",
+        "plugin pubspec version=0.7.1",
+        "asset window_manager/0.5.2/manifest.json files=6 sha256 校验=6/6"
+      ],
+      "fileChecks": [
+        {
+          "path": "ohos/build-profile.json5",
+          "ok": true,
+          "expected": "2fce80329ac6b6f805f8fd9640031fb67739de2e4e7362c0816e870cdfe189d3",
+          "actual": "2fce80329ac6b6f805f8fd9640031fb67739de2e4e7362c0816e870cdfe189d3",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/window_manager/0.5.2/files/ohos/build-profile.json5"
+        },
+        {
+          "path": "ohos/hvigorfile.ts",
+          "ok": true,
+          "expected": "92ff4d030c41710517bfc5188f9d64d431cd747129032084da3c892d19e359ce",
+          "actual": "92ff4d030c41710517bfc5188f9d64d431cd747129032084da3c892d19e359ce",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/window_manager/0.5.2/files/ohos/hvigorfile.ts"
+        },
+        {
+          "path": "ohos/index.ets",
+          "ok": true,
+          "expected": "d7c7c5548a0a5b2aa609062c01b6f021a10a8db0617d04970ae9f375235748a9",
+          "actual": "d7c7c5548a0a5b2aa609062c01b6f021a10a8db0617d04970ae9f375235748a9",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/window_manager/0.5.2/files/ohos/index.ets"
+        },
+        {
+          "path": "ohos/oh-package.json5",
+          "ok": true,
+          "expected": "93108820736faf3f3c174d87a15b576bfe128265a87bd63a609ca5cd7569dae1",
+          "actual": "93108820736faf3f3c174d87a15b576bfe128265a87bd63a609ca5cd7569dae1",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/window_manager/0.5.2/files/ohos/oh-package.json5"
+        },
+        {
+          "path": "ohos/src/main/ets/components/plugin/WindowManagerPlugin.ets",
+          "ok": true,
+          "expected": "4dd4527989223c415bb8e6da3c0b25a1e17a47f5946877d562aa84fb1c9d55c5",
+          "actual": "4dd4527989223c415bb8e6da3c0b25a1e17a47f5946877d562aa84fb1c9d55c5",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/window_manager/0.5.2/files/ohos/src/main/ets/components/plugin/WindowManagerPlugin.ets"
+        },
+        {
+          "path": "ohos/src/main/module.json5",
+          "ok": true,
+          "expected": "b1489569f5e292f95e4da36147b17b7ed4d79ca516f9ef4bf00ee39b098f2efb",
+          "actual": "b1489569f5e292f95e4da36147b17b7ed4d79ca516f9ef4bf00ee39b098f2efb",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/window_manager/0.5.2/files/ohos/src/main/module.json5"
+        }
+      ]
+    }
+  ],
+  "skippedManifests": []
+}

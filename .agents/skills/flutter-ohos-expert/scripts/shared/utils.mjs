@@ -15,7 +15,7 @@
 
 import { spawn } from 'node:child_process';
 import { readFile, writeFile, mkdir, stat, readdir, access } from 'node:fs/promises';
-import { constants as FS, realpathSync, mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from 'node:fs';
+import { constants as FS, accessSync, realpathSync, mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
@@ -27,6 +27,58 @@ import crypto from 'node:crypto';
 
 /** 单条外部命令的默认超时。环境探针里有 DeviceManager 之类会卡住的命令。 */
 export const DEFAULT_TIMEOUT_MS = 30_000;
+
+/**
+ * $SHELL 是否可用于派生命令（存在 + 绝对路径 + 可执行位）。
+ *
+ * 为什么要专门判这个：hvigor 的 ohpm install 不是直接 spawn('ohpm')，而是
+ * `spawnSync(process.env.SHELL, ['-c', 'ohpm i --all --target_path ...'])`
+ * （hvigor-ohos-plugin/src/utils/run-command-util.js）。SHELL 指向一个**不可执行**
+ * 的路径时，spawnSync 返回 status=null，hvigor 只会打印
+ * `00306053 Specification Limit Violation / ohpm install failed`，
+ * 看不出任何与 SHELL 相关的线索 —— 实测在 HarmonyOS PC 上，
+ * SHELL 被设成 App 沙箱内的 bash 绝对路径（普通进程不可执行），
+ * 于是所有 `flutter build hap` 都停在 ohpm install，而手工执行同一条 ohpm 命令却成功。
+ */
+export function isUsableShell(shellPath) {
+  if (typeof shellPath !== 'string' || shellPath.length === 0) return false;
+  if (!path.isAbsolute(shellPath)) return false;
+  try {
+    const st = realpathSync(shellPath);
+    accessSync(st, FS.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 归一化 $SHELL，返回可复核的修复记录（不修改入参以外的状态）。
+ *
+ * 只在 POSIX 且当前 SHELL 不可执行时动手；Windows 用 ComSpec，不参与该判定。
+ * 回退顺序固定为 /bin/sh → /usr/bin/sh，都不可用时返回 changed=false，
+ * 由调用方把原因写进报告（不静默吞掉）。
+ */
+export function normalizeShellEnv(env = process.env) {
+  if (process.platform === 'win32') {
+    return { changed: false, shell: env.ComSpec ?? null, reason: 'win32 由 ComSpec 接管，不判 SHELL' };
+  }
+  const previous = env.SHELL ?? null;
+  if (isUsableShell(previous)) {
+    return { changed: false, shell: previous, reason: '$SHELL 可执行' };
+  }
+  const fallback = ['/bin/sh', '/usr/bin/sh'].find(isUsableShell) ?? null;
+  if (!fallback) {
+    return { changed: false, shell: previous, reason: '未找到可执行的回退 shell（/bin/sh、/usr/bin/sh 均不可用）' };
+  }
+  env.SHELL = fallback;
+  return {
+    changed: true,
+    shell: fallback,
+    previous,
+    reason: 'hvigor 用 $SHELL -c 派生 ohpm install；原值不可执行会让构建停在 00306053',
+  };
+}
 
 /** 全流程唯一事实源文件名，散落各处以常量引用，避免拼写漂移。 */
 export const ARTIFACTS = {
@@ -1878,11 +1930,29 @@ export async function runUtilsSelfTest() {
     }
   }
 
+  // U24 ★ $SHELL 可用性与归一化（真机事故：SHELL 指向不可执行路径时全部构建停在 ohpm install）
+  {
+    const env = { SHELL: '/nonexistent/sandbox/bash' };
+    const fixed = normalizeShellEnv(env);
+    const untouched = normalizeShellEnv({ SHELL: '/bin/sh' });
+    cases.push({
+      id: 'U24',
+      name: '$SHELL 不可执行时必须回退到 /bin/sh 并改写 env；可执行时保持原值不动（负向 + 正向）',
+      pass: isUsableShell('/bin/sh') === true
+        && isUsableShell('/nonexistent/sandbox/bash') === false
+        && isUsableShell('relative/sh') === false
+        && fixed.changed === true && fixed.shell === '/bin/sh' && env.SHELL === '/bin/sh'
+        && untouched.changed === false && untouched.shell === '/bin/sh',
+      got: `usable=/bin/sh:${isUsableShell('/bin/sh')} fixed=${fixed.changed}/${fixed.shell} untouched=${untouched.changed}/${untouched.shell}`,
+    });
+  }
+
   return cases;
 }
 
 export default {
   ARTIFACTS, DEFAULT_TIMEOUT_MS, HOME,
+  isUsableShell, normalizeShellEnv,
   probePlatform, run, headLines, evidenceFromRun,
   exists, isDir, isFile, readText, readJson, walk, ensureDir, writeJson,
   detectFlutterModule, resolveOhosPlatformDir,

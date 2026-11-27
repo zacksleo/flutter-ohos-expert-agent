@@ -1,0 +1,284 @@
+{
+  "schema": "flutter-ohos-expert/pipeline@1",
+  "runId": "bench-20261127-l2_adguard",
+  "generatedAt": "2026-11-27T12:18:57.504Z",
+  "project": {
+    "id": "l2_adguard",
+    "root": "benchmarks/_cache/l2_adguard",
+    "stateDir": "benchmarks/_cache/l2_adguard/.flutter-ohos",
+    "evidenceDir": "benchmarks/results/bench-20261127-l2_adguard/l2_adguard"
+  },
+  "env": {
+    "node": "v24.18.1",
+    "flutter": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter",
+    "toolchain": {
+      "frameworkVersion": "3.50.0+ohos-1.3.2",
+      "dartSdkVersion": "3.14.0",
+      "frameworkRevision": "efa62dbe3b8b8d577774b89720da3c108dbc2763",
+      "channel": "[user-branch]"
+    },
+    "sdkRoot": "/storage/Users/currentUser/command-line-tools/sdk",
+    "sdkHitLayer": "PATH 反推（hvigorw 上溯）",
+    "hdc": "/storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc",
+    "DEVECO_SDK_HOME": "/storage/Users/currentUser/command-line-tools/sdk",
+    "dartEntrypoint": null,
+    "commit": "f4cfa1488f64c253d7f4f2f8515749450f8065e0",
+    "dirty": true,
+    "deviceKeepAwake": [
+      {
+        "id": "screen-timeout-override",
+        "ok": true,
+        "tail": ""
+      },
+      {
+        "id": "screen-wakeup",
+        "ok": true,
+        "tail": ""
+      },
+      {
+        "id": "screen-unlock",
+        "ok": true,
+        "status": "unlocked",
+        "attempts": [],
+        "lockedBefore": false
+      },
+      {
+        "id": "screen-timeout-restore",
+        "ok": true,
+        "tail": ""
+      }
+    ]
+  },
+  "stages": [
+    {
+      "id": "adapters",
+      "label": "阶段 3 已实测适配资产安装",
+      "status": "fail",
+      "rc": 2,
+      "seconds": 0.3,
+      "stdoutBytes": 6555,
+      "gate": {
+        "id": "adapter-assets",
+        "open": false
+      },
+      "parsed": {
+        "ok": false,
+        "schema": "flutter-ohos-expert/adapter-asset@1",
+        "gateId": null,
+        "gateOpen": null,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-27T12:17:48.297Z",
+      "artifacts": [
+        "adapter-assets.json"
+      ],
+      "missingArtifacts": [],
+      "stdoutTail": "\"path\": \"ohos/oh-package.json5\",\n          \"ok\": true,\n          \"expected\": \"93108820736faf3f3c174d87a15b576bfe128265a87bd63a609ca5cd7569dae1\",\n          \"actual\": \"93108820736faf3f3c174d87a15b576bfe128265a87bd63a609ca5cd7569dae1\",\n          \"full\": \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/window_manager/0.5.2/files/ohos/oh-package.json5\"\n        },\n        {\n          \"path\": \"ohos/src/main/ets/components/plugin/WindowManagerPlugin.ets\",\n          \"ok\": true,\n          \"expected\": \"4dd4527989223c415bb8e6da3c0b25a1e17a47f5946877d562aa84fb1c9d55c5\",\n          \"actual\": \"4dd4527989223c415bb8e6da3c0b25a1e17a47f5946877d562aa84fb1c9d55c5\",\n          \"full\": \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/window_manager/0.5.2/files/ohos/src/main/ets/components/plugin/WindowManagerPlugin.ets\"\n        },\n        {\n          \"path\": \"ohos/src/main/module.json5\",\n          \"ok\": true,\n          \"expected\": \"b1489569f5e292f95e4da36147b17b7ed4d79ca516f9ef4bf00ee39b098f2efb\",\n          \"actual\": \"b1489569f5e292f95e4da36147b17b7ed4d79ca516f9ef4bf00ee39b098f2efb\",\n          \"full\": \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/window_manager/0.5.2/files/ohos/src/main/module.json5\"\n        }\n      ]\n    }\n  ],\n  \"skippedManifests\": []\n}\n",
+      "stderrTail": ""
+    },
+    {
+      "id": "enum-dep",
+      "label": "阶段 4 修复算子 枚举扩展补丁",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 2.4,
+      "stdoutBytes": 1818,
+      "gate": {
+        "id": "enum-dep",
+        "open": true
+      },
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/patch-enum-dep@1",
+        "gateId": null,
+        "gateOpen": null,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-27T12:17:48.611Z",
+      "artifacts": [],
+      "missingArtifacts": []
+    },
+    {
+      "id": "arkts-api",
+      "label": "阶段 4 修复算子 ArkTS 接口缺口",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 0.3,
+      "stdoutBytes": 331,
+      "gate": {
+        "id": "arkts-api",
+        "open": true
+      },
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/patch-arkts-api@1",
+        "gateId": null,
+        "gateOpen": null,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-27T12:17:51.004Z",
+      "artifacts": [],
+      "missingArtifacts": []
+    },
+    {
+      "id": "adapter-pin",
+      "label": "阶段 4 修复算子 平台接口钉版",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 0.3,
+      "stdoutBytes": 269,
+      "gate": {
+        "id": "adapter-pin",
+        "open": true
+      },
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/patch-adapter-pin@1",
+        "gateId": null,
+        "gateOpen": null,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-27T12:17:51.296Z",
+      "artifacts": [],
+      "missingArtifacts": []
+    },
+    {
+      "id": "platform-gate",
+      "label": "阶段 4 修复算子 平台门禁补丁",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 0.5,
+      "stdoutBytes": 561,
+      "gate": {
+        "id": "platform-gate",
+        "open": true
+      },
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/patch-platform-gate@1",
+        "gateId": null,
+        "gateOpen": null,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-27T12:17:51.618Z",
+      "artifacts": [
+        "platform-gate-patch.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "platform-os-alias",
+      "label": "阶段 4 修复算子 纯 Dart 平台 OS 别名",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 0.2,
+      "stdoutBytes": 864,
+      "gate": {
+        "id": "platform-os-alias",
+        "open": true
+      },
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/patch-platform-os-alias@1",
+        "gateId": null,
+        "gateOpen": null,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-27T12:17:52.119Z",
+      "artifacts": [
+        "platform-os-alias.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "desktop-window",
+      "label": "阶段 4 修复算子 桌面窗口实现",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 0.3,
+      "stdoutBytes": 1002,
+      "gate": {
+        "id": "desktop-window",
+        "open": true
+      },
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/patch-desktop-window@1",
+        "gateId": null,
+        "gateOpen": null,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-27T12:17:52.361Z",
+      "artifacts": [
+        "desktop-window.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "build",
+      "label": "阶段 4 构建 S1–S8",
+      "status": "fail",
+      "rc": 1,
+      "seconds": 60.5,
+      "stdoutBytes": 14927,
+      "gate": {
+        "id": "Gate4(build)",
+        "name": "构建",
+        "open": false,
+        "reason": "关键步骤失败：S4。下一步：node scripts/parse_errors.mjs --build <本文件>",
+        "nextAction": "node scripts/parse_errors.mjs --build /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_adguard/.flutter-ohos/build.json",
+        "signedArtifacts": 0,
+        "unsignedArtifacts": 0
+      },
+      "parsed": {
+        "ok": null,
+        "schema": "flutter-ohos-expert/build@1",
+        "gateId": "Gate4(build)",
+        "gateOpen": false,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-27T12:17:52.616Z",
+      "artifacts": [
+        "build.json"
+      ],
+      "missingArtifacts": [
+        "build-artifacts.json"
+      ],
+      "stdoutTail": "（har 版本冲突 / 插件 har 存在性）\",\n      \"status\": \"pass\",\n      \"detail\": \"预检通过：⚠ device_info_plus_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ shared_preferences_harmonyos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；根 har 已就位但 ohpm 尚未本地装入（首次构建的正常时序）：2 个插件的 har 依赖待 S3 ohpm install 证实；检查了 2 个插件 har 依赖：device_info_plus_harmonyos(缺失)、shared_preferences_harmonyos(缺失)；声明上限 4.0 ≥ 实际 Dart 3.14\"\n    },\n    {\n      \"id\": \"S3\",\n      \"name\": \"ohpm install\",\n      \"status\": \"pass\",\n      \"detail\": \"exit=0，耗时 3.0s\"\n    },\n    {\n      \"id\": \"S4\",\n      \"name\": \"flutter build hap（含 --no-tree-shake-icons）\",\n      \"status\": \"fail\",\n      \"detail\": \"exit=1，耗时 51.1s；后续用 parse_errors.mjs 解析\"\n    },\n    {\n      \"id\": \"STOP\",\n      \"name\": \"(中止)\",\n      \"status\": \"skip\",\n      \"detail\": \"S4 是关键步骤，失败后不再执行后续步骤 —— 从属错误会掩盖首错\"\n    }\n  ],\n  \"hapArtifacts\": [],\n  \"adapterDrops\": [],\n  \"gate\": {\n    \"id\": \"Gate4(build)\",\n    \"name\": \"构建\",\n    \"open\": false,\n    \"reason\": \"关键步骤失败：S4。下一步：node scripts/parse_errors.mjs --build <本文件>\",\n    \"nextAction\": \"node scripts/parse_errors.mjs --build /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_adguard/.flutter-ohos/build.json\",\n    \"signedArtifacts\": 0,\n    \"unsignedArtifacts\": 0\n  }\n}\n",
+      "stderrTail": ""
+    }
+  ],
+  "summary": {
+    "stagesRun": 8,
+    "failed": [
+      "adapters",
+      "build"
+    ],
+    "stoppedAt": null,
+    "gates": {
+      "gate1": null,
+      "gate3": null,
+      "buildGate": false,
+      "deviceGate": null,
+      "e2eGate": null
+    },
+    "metrics": null,
+    "accept": false,
+    "missingStages": [
+      "doctor",
+      "scan",
+      "triage",
+      "build",
+      "verify",
+      "eval"
+    ]
+  }
+}

@@ -33,6 +33,7 @@ import {
   parseArgs,
   readJson,
   resolveFlutter,
+  normalizeShellEnv,
   resolveSdkRoot,
   resolveTool,
   run,
@@ -555,6 +556,14 @@ async function mainFn() {
   }
   if (pathParts.length) envPatch.PATH = [...pathParts, process.env.PATH ?? ''].join(path.delimiter);
 
+  // ★ 真机事故（2026-11-27，l2_vernet / l3_gallery）：
+  //   HarmonyOS PC 上 $SHELL 指向 App 沙箱内 bash 的绝对路径，普通进程不可执行。
+  //   hvigor 的 ohpm install 走 `spawnSync($SHELL, ['-c', 'ohpm i ...'])`，
+  //   spawn 失败只会抛 `00306053 / ohpm install failed`，手工跑同一条 ohpm 命令却成功。
+  //   两个项目都卡在同一处；改成 /bin/sh 后分别用 392.7s / 154.6s 出 HAP。
+  //   在这里统一归一，命令子进程继承 process.env 即可生效。
+  const shellFix = normalizeShellEnv(process.env);
+
   const flutterResolved = await resolveFlutter({ cwd: projectDir });
   const sdkResolved = await resolveSdkRoot({ cwd: projectDir });
   const envFacts = {
@@ -568,6 +577,8 @@ async function mainFn() {
     //   非默认安装的机器上 hdc 直接解析成 null，防锁屏静默失效（实测 keepAwake=[]）。
     hdc: (await resolveTool('hdc', { cwd: projectDir, ...toolLookupOpts({ sdkRoot: sdkResolved?.resolved }) }))?.path ?? null,
     DEVECO_SDK_HOME: envPatch.DEVECO_SDK_HOME ?? process.env.DEVECO_SDK_HOME ?? null,
+    // $SHELL 归一是 hvigor 能派生出 ohpm 的前提；留下改前/改后值供复核
+    shell: { value: shellFix.shell, changed: shellFix.changed, previous: shellFix.previous ?? null, reason: shellFix.reason },
     // 入口影响产物内容（不是环境变量，但复核时必须知道用了哪个 -t）
     dartEntrypoint,
     ...(await repoFacts()),

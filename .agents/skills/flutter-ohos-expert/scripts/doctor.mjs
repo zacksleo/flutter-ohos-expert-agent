@@ -27,7 +27,7 @@ import {
   ARTIFACTS, HOME, ProbeReport, exists, isDir, isFile, readText, readJson,
   run, emit, parseArgs, main, probePlatform, classifyHost, resolveSdkRoot, readSdkPkgVersions,
   collectSdkAcrossRoots,
-  resolveTool, resolveFlutter, walk,
+  resolveTool, resolveFlutter, walk, isUsableShell,
   evidenceFromRun, headLines, probeFileLock,
 } from './shared/utils.mjs';
 import {
@@ -792,6 +792,40 @@ async function checkEnvVars(rep) {
         '官方推荐值现为 https://storage.flutter-io.cn（国内镜像）',
         '旧值 https://flutter-ohos.obs.cn-south-1.myhuaweicloud.com 仍可用',
         '缺失时的症状：Error while initializing the Dart VM（配合 cache 污染）',
+      ].join('\n'),
+    };
+  });
+
+  // ★ 真机事故（2026-11-27）：HarmonyOS PC 的 $SHELL 指向 App 沙箱内 bash 的绝对路径，
+  //   普通进程不可执行。hvigor 用 `spawnSync($SHELL, ['-c', 'ohpm i ...'])` 派生安装，
+  //   失败只报 00306053 / "ohpm install failed"，与项目无关却让每个工程都停在 ohpm。
+  //   判据必须是"可执行"，只看字符串非空会把最坏情况判成通过。
+  await rep.guarded('env.vars.shell', 'envvars', '$SHELL 可被 hvigor 派生', async () => {
+    const shell = process.env.SHELL ?? null;
+    if (process.platform === 'win32') {
+      const comspec = process.env.ComSpec ?? null;
+      return {
+        status: comspec ? 'pass' : 'warn',
+        critical: false,
+        detail: `win32 由 ComSpec 接管：${comspec ?? '(未设置)'}`,
+        evidence: `ComSpec=${comspec ?? '(not set)'}`,
+      };
+    }
+    const ok = isUsableShell(shell);
+    const fallback = ['/bin/sh', '/usr/bin/sh'].find(isUsableShell) ?? null;
+    return {
+      status: ok ? 'pass' : (fallback ? 'fail' : 'warn'),
+      // 不可执行且没有回退 = 所有 hap 构建都会停在 ohpm install，必须 blocking
+      critical: !ok && Boolean(fallback),
+      detail: ok
+        ? `SHELL=${shell} 可执行`
+        : `SHELL=${shell ?? '(未设置)'} 不可执行 —— hvigor 派生 ohpm install 会失败；已确认回退 ${fallback ?? '无'}`,
+      evidence: [
+        `SHELL=${shell ?? '(not set)'}`,
+        `isUsableShell=${ok} fallback=${fallback ?? '(none)'}`,
+        'hvigor-ohos-plugin/src/utils/run-command-util.js: spawnSync(process.env.SHELL, ["-c", cmd])',
+        '症状：hvigor ERROR 00306053 Specification Limit Violation / ohpm install failed，而手工执行同一条 ohpm 命令成功',
+        '修法：run_pipeline 启动时把不可执行的 SHELL 归一为 /bin/sh（见 env.shell 记录）',
       ].join('\n'),
     };
   });

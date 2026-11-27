@@ -1,0 +1,39 @@
+diff --git a/lib/src/widgets/filters/awesome_filter_selector.dart b/lib/src/widgets/filters/awesome_filter_selector.dart
+index b3f5dd8..36411cb 100644
+--- a/lib/src/widgets/filters/awesome_filter_selector.dart
++++ b/lib/src/widgets/filters/awesome_filter_selector.dart
+@@ -25,7 +25,7 @@ class AwesomeFilterSelector extends StatefulWidget {
+ }
+ 
+ class _AwesomeFilterSelectorState extends State<AwesomeFilterSelector> {
+-  final CarouselController _controller = CarouselController();
++  final CarouselSliderController _controller = CarouselSliderController();
+   int? _textureId;
+   int _selected = 0;
+ 
+diff --git a/ohos/src/main/ets/components/cameraX/CameraState.ets b/ohos/src/main/ets/components/cameraX/CameraState.ets
+index 0281224..6f70617 100644
+--- a/ohos/src/main/ets/components/cameraX/CameraState.ets
++++ b/ohos/src/main/ets/components/cameraX/CameraState.ets
+@@ -936,7 +936,7 @@ export class CameraState implements StreamHandler {
+     getAllPriveiwSize(): PreviewSize[] {
+         let psList: Array<PreviewSize> = []
+         for (let pf of this.previewProfilesArray!!) {
+-            psList.push(new PreviewSize(pf.size.width, pf.size.height))
++            psList.push(new PreviewSize(pf.size.width + 0.01, pf.size.height + 0.01))
+         }
+         return psList
+     }
+diff --git a/pubspec.yaml b/pubspec.yaml
+index 956f63a..1f11b49 100644
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -10,7 +10,7 @@ environment:
+   flutter: ">=1.20.0"
+ 
+ dependencies:
+-  carousel_slider: ^4.2.1
++  carousel_slider: ^5.1.2
+   collection: ^1.17.0
+   colorfilter_generator: ^0.0.8
+   flutter:

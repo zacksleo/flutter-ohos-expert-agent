@@ -36,7 +36,7 @@
 | 测试友好度 | **9/9 上游成员 = strong**（≥9/11） | `benchmark_audit.mjs` |
 | 能力族 | 40 个，6/6 canonical，40 high / 0 medium / 0 low | `capability_map_audit.mjs` |
 | 能力映射 SDK 对照 | 70/70（module / syscap 全命中本地 `api-index`） | `capability_map_audit.mjs --api-index` |
-| 能力族真机验证 | **38/40（95.0%）**（file.picker 原版定位两处缺陷，补丁后 openFiles 多选 2 项、getDirectoryPath 选目录均真机闭环） | `capability_map_audit.mjs` |
+| 能力族真机验证 | **39/40（97.5%）**（file.picker 补丁后多选与选目录闭环；media.camera 前摄预览 1600.01x1200.01、27 档尺寸、532KB JPEG 拍照闭环） | `capability_map_audit.mjs` |
 | 全量自检 | **1040 条 / 30 脚本，0 失败** | `selftest_all.mjs` |
 
 > **两条口径必须说清：**
@@ -136,7 +136,7 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
 
 ## 已实测适配资产
 
-`assets/adapters/` 收录 11 个在 API 26 真机跑通的插件实现，按「包名 + 版本」锁定并逐文件校验 sha256；同一资产内 Dart 通道必须被 ArkTS 实现（A10）：
+`assets/adapters/` 收录 13 个在 API 26 真机跑通的插件实现，按「包名 + 版本」锁定并逐文件校验 sha256；同一资产内 Dart 通道必须被 ArkTS 实现（A10）：
 
 | 包 | 版本 | 作用 |
 |---|---|---|
@@ -151,6 +151,8 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
 | `geocoding_ohos` | 1.0.0 | 补 `dartPluginClass: GeocodingOhos`，修复联合插件不实例化 Dart 平台实现的空指针（P-261） |
 | `printing_ohos` | 1.0.1 | 移除 API 26 已删除的 `print.cancelPrintJob`，打印面板可拉起（P-265） |
 | `flutter_timezone_ohos` | 1.0.1 | 统一 Dart/ArkTS 通道名并放宽 Dart SDK 上界；上游与包内 API 双路径真机 5/5（P-268） |
+| `file_selector_ohos` | 0.5.0+2 | openFiles 传 maxSelectNumber=100 恢复多选；getDirectoryPath 实现并注册 Pigeon 通道，走 FOLDER 模式 |
+| `camerawesome_ohos` | 1.0.0 | 修复 getSizes 整数→double 崩溃、CarouselController 重名；前摄预览/27 档尺寸/JPEG 拍照真机闭环 |
 
 ```bash
 node "$SKILL_DIR"/scripts/apply_adapter_asset.mjs --project . --write
@@ -173,8 +175,8 @@ node "$SKILL_DIR"/scripts/apply_adapter_asset.mjs --project . --write
 | 映射 syscap | 48 | 全部经本地 `api-index` 核对 |
 | 高置信度 | 40（100%） | 有适配包源码行号，或「文档 + API 索引」两处独立证据 |
 | 中置信度 | 0 | — |
-| 真机运行时验证 | 38（95.0%） | `evidence.runtime` 同时含 device / probe / observed |
-| 已知缺口 | 116 | 见各文件 `gaps`，每条写明下一步核实方式 |
+| 真机运行时验证 | 39（97.5%） | `evidence.runtime` 同时含 device / probe / observed |
+| 已知缺口 | 119 | 见各文件 `gaps`，每条写明下一步核实方式 |
 | SDK 索引对照 | 70/70 | `--api-index` 逐条校验 module / syscap |
 
 **质量下限已写成断言**：`capability_map_audit.mjs` 的 CM1–CM14 锁结构（canonical、alias 去重、
@@ -185,13 +187,14 @@ CM15–CM19 锁真实索引对照与 high 置信度下限（≥8），CM20–CM2
 
 **继续提分的方案（按收益排序）**：
 
-1. 40 个能力族已全部 high。剩余 2 个未真机验证：`media-camera`、`media-barcode-scan`，优先在 HarmonyOS PC 上补相机与扫码探针。
-2. `file-picker` 补丁已真机闭环（`assets/adapters/file_selector_ohos/0.5.0+2`）：openFiles 传 maxSelectNumber=100 后勾选 2 项返回 2 个文件；getDirectoryPath 走 FOLDER 模式并注册 Pigeon 通道，返回 `file://docs/...`。剩余 gap 是 document URI 到 POSIX 路径的转换、getSaveLocation 未实现。
+1. 40 个能力族已全部 high，39 个已真机验证。仅剩 `media-barcode-scan` 未跑真机，下一步用 ScanKit 图片解码 + 前摄预览补探针。
 2. 先补完第五批未闭环的四条：打印只到系统面板（未点「开始打印」）、gal 未回相册查询新增资产、
    upgrade_kit 无可用更新（未走安装/重启）、`resetCustomBrightness()` 未恢复系统亮度。四条都写成真机断言后再计满。
-3. 扩能力族：候选 `in-app-purchase` / `bluetooth` / `nfc` / `map` / `push`，先核实适配包与 syscap 再建族；
+3. `file-picker` 补丁已真机闭环（`assets/adapters/file_selector_ohos/0.5.0+2`）：openFiles 传 maxSelectNumber=100 后勾选 2 项返回 2 个文件；getDirectoryPath 走 FOLDER 模式并注册 Pigeon 通道，返回 `file://docs/...`。剩余 gap 是 document URI 到 POSIX 路径的转换、getSaveLocation 未实现。
+4. `media.camera` 补丁已真机闭环（`assets/adapters/camerawesome_ohos/1.0.0`）：前摄预览、27 档 getSizes、532KB JPEG 拍照；剩余 gap 是后摄 7400101（本机无后摄）、hasFlash=false 下补光、录像与图像分析流。
+5. 扩能力族：候选 `in-app-purchase` / `bluetooth` / `nfc` / `map` / `push`，先核实适配包与 syscap 再建族；
    每加一族都要求映射数 ≥1、syscap 经索引核对，不凑数。
-4. 消化 116 条 gaps：能写成真机探针的转成 `verify_device` 用例，不能验证的降级为明确「不支持」并给替代方案。
+6. 消化 119 条 gaps：能写成真机探针的转成 `verify_device` 用例，不能验证的降级为明确「不支持」并给替代方案。
 
 ---
 

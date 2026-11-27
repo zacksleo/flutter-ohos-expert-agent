@@ -28,8 +28,22 @@ evidence:
     - "同上 cameraX/CameraState.ets:51 session: camera.PhotoSession | camera.VideoSession；:180-188 getSupportedSceneModes / getSupportedOutputCapability；:287 / :289 createSession；:305-362 beginConfig / addInput / addOutput / commitConfig；:370 start()"
     - "同上 CameraState.ets:208 / :246 createPreviewOutput / createPhotoOutput；:506 createVideoOutput；:629 camera.getCameraManager(context)；:493 media.createAVRecorder；:549-550 VideoOutput 与 AVRecorder 同步 start"
     - "api-index/by-module.json: multimedia.camera（kit=CameraKit，119 符号，含 CameraManager / SceneMode / PhotoSession / VideoSession / PreviewOutput / PhotoOutput / VideoOutput）；multimedia.media 含 AVRecorder"
+  runtime:
+    device: "HarmonyOS 7.0.0.109（API 26）/ HarmonyOS PC MNTXM-24B / arm64-v8a"
+    probe: "benchmarks/results/bench-20261127-plugin_camerawesome/camera-probe/（release HAP；hilog-run1..run4 + observed.txt + meta.json + app-final.jpeg + patch）"
+    packages: "camerawesome_ohos 1.0.0（本地补丁）+ carousel_slider 5.1.2"
+    observed:
+      - "hilog 出现 FlutterEngineCxnRegistry --> Adding plugin: CameraAwesomeX，ArkTS 端已注册"
+      - "前摄预览返回 previewSize=1600.01x1200.01 / textureId=2，截图 app-final.jpeg 为实时桌面画面而非黑屏占位"
+      - "getSizes() 返回 27 档（480x480…800x480），修复前为 type 'int' is not a subtype of type 'double' in type cast"
+      - "takePhoto 状态 null → MediaCaptureStatus.capturing → success，落盘 532509B，JPEG magic ff d8 ff e0"
+      - "flash on/none 通道各返回 ok，setSensor(front) 返回 ok；P4 后 done，无 MissingPluginException"
+      - "资产目录 assets/adapters/camerawesome_ohos/1.0.0 安装后重建重跑（hilog-run4-asset-installed.txt）逐项一致"
 confidence: high
 gaps:
-  - "camerawesome_ohos 1.0.0 的 pubspec 声明 ohos.pluginClass=CamerawesomePlugin，但 ArkTS 默认导出为 CameraAwesomeX（CameraAwesomeX.ets:50），注册前必须对齐，否则 GeneratedPluginRegistrant 找不到类"
-  - "该包是 camerawesome 的整包 fork（无 implements: camerawesome），宿主需替换依赖而非追加适配包"
-  - "预览 PlatformView 合成、前后摄切换与闪光灯未真机验证"
+  - "本机后摄不可用：Failed to createCameraInput errorCode = 7400101，探针 10s 超时后切前摄；插件未把该错误回传 Dart，宿主无法区分「无后摄」与「初始化失败」"
+  - "hasFlash=false：setFlashMode() 返回成功但真实补光未验证；返回值语义不能证明硬件能力存在"
+  - "视频录制（createVideoOutput + media.createAVRecorder）与图像分析流（enableImageStream）未真机验证"
+  - "对焦 setFocusPoint / 曝光 setExposureBias / 变焦 getMaxZoom/setZoom 未真机验证"
+  - "该包是 camerawesome 的整包 fork（pubspec 无 implements: camerawesome），宿主需把依赖换成 camerawesome_ohos 而非追加适配包"
+  - "pubspec 声明 ohos.pluginClass=CamerawesomePlugin，ohos/index.ets 默认导出却是 CameraAwesomeX；生成物只把 pluginClass 当 import 标识符，注册可用，但名称不一致易误导"

@@ -1,0 +1,36 @@
+{
+  "schema": "flutter-ohos-expert/adapter-asset@1",
+  "package": "camerawesome_ohos",
+  "version": "1.0.0",
+  "kind": "ohos-bridge",
+  "capability": "media.camera",
+  "pluginPlatforms": null,
+  "files": [
+    {
+      "path": "pubspec.yaml",
+      "sha256": "df5e34ae7921a8dafdc556363762d289613a1806474a30255efb1335ea0ffc89",
+      "bytes": 2463
+    },
+    {
+      "path": "lib/src/widgets/filters/awesome_filter_selector.dart",
+      "sha256": "26a0c28ba52af2b9116e40a2b893c85e0c74c8b3f8430170121057cf16e75d5b",
+      "bytes": 4986
+    },
+    {
+      "path": "ohos/src/main/ets/components/cameraX/CameraState.ets",
+      "sha256": "d9af53786d25f972606320a03dcf78d7fd4734f97f1c97fcd49bcccbc34ef996",
+      "bytes": 40437
+    }
+  ],
+  "usage": [
+    "复制 files/ 下文件覆盖 <pub-cache>/camerawesome_ohos-1.0.0/ 同名路径，或在工程内放置补丁副本并用 dependency_overrides 指向它",
+    "flutter pub get && flutter build hap --release",
+    "宿主要把 camerawesome 换成 camerawesome_ohos（整包 fork，无 implements: camerawesome）"
+  ],
+  "notes": "三处修复：carousel_slider 升到 ^5.1.2 并把 CarouselController 改名 CarouselSliderController；getAllPriveiwSize() 把整数宽高转 double（+0.01）修复 Dart cast。真机前摄预览 1600.01x1200.01、getSizes 27 档、takePhoto 落盘 532509B JPEG 均通过。",
+  "verified": {
+    "device": "HarmonyOS PC MNTXM-24B / OpenHarmony-7.0.0.109 / API 26 / arm64-v8a",
+    "packages": "camerawesome_ohos 1.0.0（本地补丁）+ carousel_slider 5.1.2",
+    "evidence": "benchmarks/results/bench-20261127-plugin_camerawesome/camera-probe/"
+  }
+}

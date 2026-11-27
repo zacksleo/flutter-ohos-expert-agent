@@ -1,0 +1,15 @@
+[PROBE +0ms] P0 start sensor=back
+[PROBE +10001ms] P1 timeout sensor=back no photo state in 10s
+[PROBE +10607ms] P1 ready sensor=front
+[PROBE +10608ms] P1 preview=1600.01x1200.01 textureId=2
+[PROBE +10610ms] P1 sizes head=[480x480,640x360,640x400,640x480,640x640,720x480,720x720,800x480] total=27
+[PROBE +13609ms] P2 capture-start
+[PROBE +13609ms] P2 captureState=null path=null
+[PROBE +13610ms] P2 captureState=MediaCaptureStatus.capturing path=/data/storage/el2/base/cache/probe_photos/probe_1795759586562.jpg
+[PROBE +13815ms] P2 takePhoto returned path=/data/storage/el2/base/cache/probe_photos/probe_1795759586562.jpg
+[PROBE +13815ms] P2 captureState=MediaCaptureStatus.success path=/data/storage/el2/base/cache/probe_photos/probe_1795759586562.jpg
+[PROBE +13817ms] P2 file exists=true len=532509 magic=ff d8 ff e0
+[PROBE +13817ms] P3 flash on ok
+[PROBE +13818ms] P3 flash none ok
+[PROBE +13818ms] P4 setSensor(front) ok
+[PROBE +13819ms] done

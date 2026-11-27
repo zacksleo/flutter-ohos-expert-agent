@@ -1,0 +1,17 @@
+11-27 14:12:22.395  9342  9342 W A000FF/com.example.camera_probe/Flutter: FlutterEngineCxnRegistry --> Adding plugin: CameraAwesomeX
+11-27 14:12:22.605  9342  9342 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +0ms] P0 start sensor=back
+11-27 14:12:23.134  9342  9342 E A0FF00/com.example.camera_probe/cameraDemo: CameraState, Failed to createCameraInput errorCode = 7400101
+11-27 14:12:32.606  9342  9342 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +10000ms] P1 timeout sensor=back no photo state in 10s
+11-27 14:12:33.251  9342  9342 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +10645ms] P1 ready sensor=front
+11-27 14:12:33.252  9342  9342 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +10647ms] P1 preview=1600.01x1200.01 textureId=2
+11-27 14:12:33.255  9342  9342 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +10649ms] P1 sizes head=[480x480,640x360,640x400,640x480,640x640,720x480,720x720,800x480] total=27
+11-27 14:12:36.252  9342  9342 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +13646ms] P2 capture-start
+11-27 14:12:36.252  9342  9342 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +13646ms] P2 captureState=null path=null
+11-27 14:12:36.254  9342  9342 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +13648ms] P2 captureState=MediaCaptureStatus.capturing path=/data/storage/el2/base/cache/probe_photos/probe_1795759956254.jpg
+11-27 14:12:36.453  9342  9342 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +13847ms] P2 takePhoto returned path=/data/storage/el2/base/cache/probe_photos/probe_1795759956254.jpg
+11-27 14:12:36.453  9342  9342 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +13847ms] P2 captureState=MediaCaptureStatus.success path=/data/storage/el2/base/cache/probe_photos/probe_1795759956254.jpg
+11-27 14:12:36.454  9342  9342 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +13848ms] P2 file exists=true len=535579 magic=ff d8 ff e0
+11-27 14:12:36.456  9342  9342 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +13850ms] P3 flash on ok
+11-27 14:12:36.457  9342  9342 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +13851ms] P3 flash none ok
+11-27 14:12:36.457  9342  9342 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +13852ms] P4 setSensor(front) ok
+11-27 14:12:36.457  9342  9342 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +13852ms] done

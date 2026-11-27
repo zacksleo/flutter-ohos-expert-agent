@@ -1,0 +1,74 @@
+11-27 14:04:24.346  4490  4490 W A04223/com.ohos.sceneboard/SCBMain: [a92ab11d6851ab9 20f3b 3d8aa14]startSceneFromOther:{persistentId:847, screenId: 0, bundleInfo:EntryAbility/com.example.camera_probe/entry/0, unclearableSession:undefined, callerPersistentId:0, callerAbilityName: , toPersistentId:0, launchType:0, isNewInstance:false, fullScreenStart:false, _windowMode:1, isAppUseControl:undefined, isUnclearableInRecent:undefined, focusedOnShow:true, isAtomicService:falseisStartupInstallFree:false, isNewAppInstance:false, appInstanceKey:}, startMode:1, forceStart:null, forceNewWant:null
+11-27 14:04:24.346  4490  4490 W A04204/com.ohos.sceneboard/WMSScb: [a92ab11d6851ab9 20f3b 3d8aa14]ExclusiveChecker --> Check exclusive for bundleName: com.example.camera_probe, mode: FULL_SCREEN
+11-27 14:04:24.363  4490  4490 W A0420A/com.ohos.sceneboard/WMSLife: [a92ab11d6851ab9 20f3b 3d8aa14]Request scene container session activation, name: EntryAbility/com.example.camera_probe/entry/0(persistentId: 847)(containerId: 519) isNewActive: false, isPersist: true, reason: 0
+11-27 14:04:24.365  4490  4490 W A04200/com.ohos.sceneboard/WMS: [a92ab11d6851ab9 20f3b 3d8aa14]SCBSCS --> [SCBSCS] border radius from topLeft: 0, topRight: 0, bottomLeft: 0, bottomRight: 0 to 38. reason: init, extra: EntryAbility/com.example.camera_probe/entry/0(persistentId: 847)(containerId: 519)
+11-27 14:04:24.365  4490  4490 W A04200/com.ohos.sceneboard/WMS: [a92ab11d6851ab9 20f3b 3d8aa14]SCBSCS --> [SCBSCS] sceneAlpha from 0 to 1. reason: init, extra: EntryAbility/com.example.camera_probe/entry/0(persistentId: 847)(containerId: 519)
+11-27 14:04:24.365  4490  4490 W A01B01/com.ohos.sceneboard/HOME: [a92ab11d6851ab9 20f3b 3d8aa14]PageDesktopModel: findTransitionController shortcutId empty bundleName:com.example.camera_probe
+11-27 14:04:24.365  4490  4490 W A01B01/com.ohos.sceneboard/HOME: [a92ab11d6851ab9 20f3b 3d8aa14]PageDesktopModel: findTransitionController bundleName: com.example.camera_probe, abilityName: EntryAbility, startType: 0, formCardId: undefined, cardId: undefined, extraId: undefined, appIndex: 0, shortcutId: undefined, appInstanceKey: %{public}s
+11-27 14:04:24.366  4490  4490 W A04444/com.ohos.sceneboard/WMSOTHER: [a92ab11d6851ab9 20f3b 3d8aa14]SCBTM --> Find controller success ? false, findData: {"bundleName":"com.example.camera_probe","abilityName":"EntryAbility","appIndex":0,"appIconId":"","iconRadius":0,"appIconNumber":0,"startAppType":0,"appInstanceKey":"","screenId":0,"isOpenFolder":false}
+11-27 14:04:24.366  4490  4490 W A04444/com.ohos.sceneboard/WMSOTHER: [a92ab11d6851ab9 20f3b 3d8aa14]SCBTM --> Find controller success ? false, findData: {"bundleName":"com.example.camera_probe","abilityName":"EntryAbility","appIndex":0,"appIconId":"","iconRadius":0,"appIconNumber":0,"startAppType":0,"appInstanceKey":"","screenId":0,"isOpenFolder":false}
+11-27 14:04:24.366  4490  4490 W A04444/com.ohos.sceneboard/WMSOTHER: [a92ab11d6851ab9 20f3b 3d8aa14]SCBTM --> Find controller success ? false, findData: {"bundleName":"com.example.camera_probe","abilityName":"EntryAbility","appIndex":0,"appIconId":"","iconRadius":0,"appIconNumber":0,"startAppType":2,"appInstanceKey":"","screenId":0,"isOpenFolder":false}
+11-27 14:04:24.366  4490  4490 W A04444/com.ohos.sceneboard/WMSOTHER: [a92ab11d6851ab9 20f3b 3d8aa14]SCBTM --> Find controller success ? false, findData: {"bundleName":"com.example.camera_probe","abilityName":"EntryAbility","appIndex":0,"appIconId":"","iconRadius":0,"appIconNumber":0,"startAppType":2,"appInstanceKey":"","screenId":0,"isOpenFolder":false}
+11-27 14:04:24.366  4490  4490 E A04200/com.ohos.sceneboard/WMS: [a92ab11d6851ab9 20f3b 3d8aa14]SCBSCS --> initCompanionIconInfo com.example.camera_probe,EntryAbility without transitionController
+11-27 14:04:24.366  4490  4490 W A04200/com.ohos.sceneboard/WMS: [a92ab11d6851ab9 20f3b 3d8aa14]SCBSCS --> initCompanionIconInfo companionIconInfo: com.example.camera_probe, EntryAbility, entry, iconId: undefined; persistentId: 847
+11-27 14:04:24.388  4490  4490 W A01B00/com.ohos.sceneboard/SCB: [a92ab11d6851ab9 298a77e 674be7]IconResourceManager: combIcon is empty: false, bundleName: **.example.camera_probe
+11-27 14:04:24.394  4490  4490 W A01B00/com.ohos.sceneboard/SCB: [a92ab11d6851ab9 139025 38021cb]BundleManagerFwk --> getIconResourceFromFwk for com.example.camera_probe entry undefined 0 false undefined undefined begin
+11-27 14:04:24.395  4490 65444 W A01B00/com.ohos.sceneboard/SCB: BundleManagerFwk --> getIconResource from bms getBundleResourceInfo for com.example.camera_probe 0
+11-27 14:04:24.396  4490 65444 W A01B00/com.ohos.sceneboard/SCB: GraphicUtils --> getHdsIcon bundleName: com.example.camera_probe
+11-27 14:04:24.397  4490 65444 W A01B00/com.ohos.sceneboard/SCB: GraphicUtils --> com.example.camera_probe - getHdsIcon, size: (144, 144), pixelFormat: 4, leftTopPixel is transparent: true, 0-0-0-0
+11-27 14:04:24.405  4490 65444 W A01B00/com.ohos.sceneboard/SCB: GraphicUtils --> combinePic from HdsIcon, bundleName: com.example.camera_probe, iconSizeOfGrid: 109.71428571428571, hasBorder: false
+11-27 14:04:24.417  4490  4490 W A01C06/com.ohos.sceneboard/ICON: AppIconBadgeEvent --> getBadge start: **.example.camera_probe
+11-27 14:04:24.417  4490  4490 W A01C06/com.ohos.sceneboard/ICON: AppIconBadgeEvent --> getBadge end: **.example.camera_probe, badge: 0
+11-27 14:04:24.417  4490  4490 W A01B01/com.ohos.sceneboard/HOME: BadgeManager --> registerBadgeListener bundle:com.example.camera_probe 0
+11-27 14:04:24.420  4490  4490 W A01C06/com.ohos.sceneboard/ICON: AppIconCommonView --> isShowInstallImage, bundleName:com.example.camera_probe, itemShow:false
+11-27 14:04:24.420  4490  4490 E A01C06/com.ohos.sceneboard/ICON: AppIconCommonEvent --> get image error: Failed to create image loader., bunldName: com.example.camera_probe, isOuterDesktop: false!
+11-27 14:04:24.421  4490  4490 W A01B00/com.ohos.sceneboard/SCB: BundleManagerFwk --> getIconResourceFromFwk for com.example.camera_probe entry undefined  0 false  undefined undefined end
+11-27 14:04:24.421  4490  4490 W A01B00/com.ohos.sceneboard/SCB: MemoryCache --> setCacheIconPicTypeToMemory: cacheKey com.example.camera_probe#entry0 iconType normal, foregroundLength:undefined, backgroundLength:undefined, combinePicLength:12946
+11-27 14:04:24.421  4490  4490 W A01B00/com.ohos.sceneboard/SCB: IconResourceManager: combinePicSrc is empty: false, bundleName: com.example.camera_probe, combinePicLength:12946, lastClearAppResourceCacheTag:None
+11-27 14:04:24.422  4490  4490 W A01B00/com.ohos.sceneboard/SCB: IconResourceManager: combIcon is empty: false, bundleName: **.example.camera_probe
+11-27 14:04:24.582  4240  4240 E A00000/com.example.camera_probe/XComFlutterOHOS_Native: system font file not found
+11-27 14:04:24.584  4240  4240 W A000FF/com.example.camera_probe/Flutter: FlutterNapi --> HAR_VERSION=1.0.0-3b0c4bbfc3e
+11-27 14:04:24.585  4240  4240 E A00000/com.example.camera_probe/XComFlutterOHOS_Native: system font file not found
+11-27 14:04:24.606  4240  4240 E A0140A/com.example.camera_probe/iGraphicsCore: LoadXml(27): document is not parsed successfully.
+11-27 14:04:24.606  4240  4240 E A0140A/com.example.camera_probe/iGraphicsCore: IsGameInBlackList(167): load local config xml fail!
+11-27 14:04:24.607  4240  4240 E A0140A/com.example.camera_probe/iGraphicsCore: LoadXml(27): document is not parsed successfully.
+11-27 14:04:24.607  4240  4240 E A0140A/com.example.camera_probe/iGraphicsCore: GetPlatformProduct(98): load local config xml fail!
+11-27 14:04:24.667  4240  4240 W A000FF/com.example.camera_probe/Flutter: FlutterEngineCxnRegistry --> Adding plugin: CameraAwesomeX
+11-27 14:04:24.668  4240  4240 W A000FF/com.example.camera_probe/Flutter: FlutterEngineCxnRegistry --> Adding plugin: PathProviderPlugin
+11-27 14:04:24.669  4240  4240 E A000FF/com.example.camera_probe/Flutter: SplitViewConfigSystemChannel --> Error reading rawfile: Error: Invalid relative path. Please confirm:
+11-27 14:04:24.669  4240  4240 E A000FF/com.example.camera_probe/Flutter:         1. Whether the file path is correct;
+11-27 14:04:24.669  4240  4240 E A000FF/com.example.camera_probe/Flutter:         2. Whether there are any logs of resource loading failures;
+11-27 14:04:24.669  4240  4240 E A000FF/com.example.camera_probe/Flutter:         3. Whether the context used matches the resource.
+11-27 14:04:24.669  4240  4240 W A000FF/com.example.camera_probe/Flutter: SplitViewConfigSystemChannel --> Config content is empty, skip sending
+11-27 14:04:24.728  4240  4240 W A000FF/com.example.camera_probe/Flutter: FlutterViewTag --> tryGetUIContext failed: {"code":1300002}
+11-27 14:04:24.729  4240  4240 E A000FF/com.example.camera_probe/Flutter: FlutterViewTag --> UIContext is null, cannot send Settings!
+11-27 14:04:24.812  4240  4240 E A000FF/com.example.camera_probe/Flutter: TextInputMethodHandlerImpl --> Failed to updateCursor:{"code":12800009,"message":"input method client detached. "}
+11-27 14:04:24.813  4240  4240 E A000FF/com.example.camera_probe/Flutter: TextInputMethodHandlerImpl --> Failed to updateCursor:{"code":12800009,"message":"input method client detached. "}
+11-27 14:04:24.870  4240  4240 W A000FF/com.example.camera_probe/Flutter: MethodChannel# --> method not implemented
+11-27 14:04:24.873  4240  4240 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +0ms] P0 start sensor=back
+11-27 14:04:25.403  4240  4240 E A0FF00/com.example.camera_probe/cameraDemo: CameraState, Failed to createCameraInput errorCode = 7400101
+11-27 14:04:34.873  4240  4240 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +10000ms] P1 timeout sensor=back no photo state in 10s
+11-27 14:04:35.451  4240  4240 E A0FF00/com.example.camera_probe/cameraDemo: CameraState, hasFlash success, hasFlash: false
+11-27 14:04:35.495  4240  4240 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +10622ms] P1 ready sensor=front
+11-27 14:04:35.498  4240  4240 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +10624ms] P1 preview=1600.01x1200.01 textureId=2
+11-27 14:04:35.499  4240  4240 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +10626ms] P1 sizes head=[480x480,640x360,640x400,640x480,640x640,720x480,720x720,800x480] total=27
+11-27 14:04:38.496  4240  4240 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +13623ms] P2 capture-start
+11-27 14:04:38.496  4240  4240 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +13623ms] P2 captureState=null path=null
+11-27 14:04:38.497  4240  4240 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +13624ms] P2 captureState=MediaCaptureStatus.capturing path=/data/storage/el2/base/cache/probe_photos/probe_1795759478497.jpg
+11-27 14:04:38.690  4240  4240 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +13817ms] P2 takePhoto returned path=/data/storage/el2/base/cache/probe_photos/probe_1795759478497.jpg
+11-27 14:04:38.691  4240  4240 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +13817ms] P2 captureState=MediaCaptureStatus.success path=/data/storage/el2/base/cache/probe_photos/probe_1795759478497.jpg
+11-27 14:04:38.692  4240  4240 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +13819ms] P2 file exists=true len=533366 magic=ff d8 ff e0
+11-27 14:04:38.692  4240  4240 E A0FF00/com.example.camera_probe/cameraDemo: CameraState, hasFlash success, hasFlash: false
+11-27 14:04:38.692  4240  4240 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +13819ms] P3 flash on ok
+11-27 14:04:38.693  4240  4240 E A0FF00/com.example.camera_probe/cameraDemo: CameraState, hasFlash success, hasFlash: false
+11-27 14:04:38.693  4240  4240 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +13820ms] P3 flash none ok
+11-27 14:04:38.694  4240  4240 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +13821ms] P4 setSensor(front) ok
+11-27 14:04:38.694  4240  4240 W A00000/com.example.camera_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +13821ms] done
+11-27 14:04:38.996  4240  4240 E A0FF00/com.example.camera_probe/cameraDemo: CameraState, hasFlash success, hasFlash: false
+11-27 14:04:39.485  4240  4359 E C01401/com.example.camera_probe/Bufferqueue: <buffer_queue.cpp:1272-ReleaseBufferLocked>: cache not find the buffer(277872647), uniqueId: 18210661335041.
+11-27 14:04:39.485  4240  4359 E C01401/com.example.camera_probe/Bufferqueue: <surface_image.cpp:538-ReleaseNativeWindowBuffer>: ReleaseBuffer failed: 41210000, uniqueId: 18210661335041.
+11-27 14:04:39.485  4240  4359 E A00000/com.example.camera_probe/XComFlutterEngine: Thread:388411107472  [ERROR:flutter/shell/platform/ohos/ohos_external_texture.cpp(453)] OH_NativeImage_ReleaseNativeWindowBuffer() failed, ret = 41210000
+11-27 14:04:50.068  4240  4359 E C01401/com.example.camera_probe/Bufferqueue: <buffer_queue.cpp:936-LogAndTraceAllBufferInBufferQueueCacheLocked>: there is no dirty buffer or no dirty buffer ready, producer pid: 1183, consumer pid: 4240, uniqueId: 18210661335041, Released: 1 Requested: 10 Flushed: 0 Acquired: 1
+11-27 14:04:50.068  4240  4359 E A00000/com.example.camera_probe/XComFlutterEngine: Thread:388411107472  [ERROR:flutter/shell/platform/ohos/ohos_external_texture.cpp(488)] OH_NativeImage_AcquireNativeWindowBuffer() failed or buffer is null, ret = 40601000
+11-27 14:04:50.069  4240  4240 W C03924/com.example.camera_probe/AceAccessibility: [(-2:100000:singleton)] Invalid eventType
+11-27 14:04:50.069  4240  4240 W C03924/com.example.camera_probe/AceAccessibility: [(-2:100000:singleton)] Invalid eventType

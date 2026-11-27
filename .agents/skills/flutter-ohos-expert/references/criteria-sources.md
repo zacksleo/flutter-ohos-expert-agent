@@ -3522,7 +3522,7 @@
   hdc -t 127.0.0.1:38381 shell hilog -x | grep -a PROBE
   node "$SKILL_DIR"/scripts/capability_map_audit.mjs --api-index references/capability-map/api-index
   ```
-  期望 `ok=true`、`problems=[]`、`quality.runtimeVerifiedFamilies=38`、`quality.gapsTotal=117`。
+  期望 `ok=true`、`problems=[]`；`quality` 计数随能力族增删浮动，不写死，以 `ok/problems` 为准。
 - **结论**：openFile 路径真机可用；openFiles 被降级为单选、getDirectoryPath 未接通道，
   两条作为 gap 保留（修复方向已写明：传 maxSelectNumber、用 `DocumentSelectMode.FOLDER` 并注册通道）。
 
@@ -3558,7 +3558,51 @@
   hdc -t 127.0.0.1:38381 shell hilog -x | grep -a PROBE
   node "$SKILL_DIR"/scripts/capability_map_audit.mjs --api-index references/capability-map/api-index
   ```
-  期望 `ok=true`、`problems=[]`、`quality.runtimeVerifiedFamilies=38`、`quality.gapsTotal=116`。
+  期望 `ok=true`、`problems=[]`；`quality` 计数随能力族增删浮动，不写死，以 `ok/problems` 为准。
 - **结论**：maxSelectNumber 与 FOLDER 模式两条修复经真机闭环验证；剩余 gap 为
   `getDirectoryPath` 返回 document URI 而非 POSIX 路径、`getSaveLocation` 未实现、
   `initialDirectory/confirmButtonText` 与大文件时延未验证、`file_picker_ohos` 1.0.1 SDK 约束冲突。
+
+## 能力族 media.camera（camerawesome_ohos）真机闭环：预览 / getSizes / 拍照
+
+- **一手依据**（代码级契约，本地补丁副本核对 / 2026-11-27）：
+  `assets/adapters/camerawesome_ohos/1.0.0/files/ohos/src/main/ets/components/cameraX/CameraState.ets:936-942`
+  的 `getAllPriveiwSize()` 原实现 `psList.push(new PreviewSize(pf.size.width, pf.size.height))`
+  把 ArkTS `number`（整数）直接塞进 Dart 侧 `PreviewSize(width: double, height: double)`，
+  Pigeon BasicMessageChannel 按 double 解码即抛
+  `type 'int' is not a subtype of type 'double' in type cast`；
+  补丁改为 `+ 0.01` 保证走 double 分支。
+- **第二处证据**（代码级契约）：同资产 `files/pubspec.yaml:13` 把 `carousel_slider` 从
+  `^4.2.1` 升到 `^5.1.2`；`files/lib/src/widgets/filters/awesome_filter_selector.dart:28`
+  的 `CarouselController` 与新版 Flutter 内置 `CarouselController` 重名，改为
+  `CarouselSliderController`。两处均为编译期报错，不与运行期证据混算。
+- **第三处证据**（运行时行为）：HarmonyOS PC 7.0.0.109 / API 26（MNTXM-24B），
+  `benchmarks/results/bench-20261127-plugin_camerawesome/camera-probe/`：
+  - `hilog-run1-before-fix.txt`：`P1 sizes FAIL type 'int' is not a subtype of type 'double' in type cast`（修复前）
+  - `hilog-run3-final.txt` / `hilog-run4-asset-installed.txt`：
+    `P1 preview=1600.01x1200.01 textureId=2`、
+    `P1 sizes head=[480x480,640x360,...] total=27`、
+    `P2 captureState=null → capturing → success`、
+    `P2 takePhoto returned path=.../probe_photos/probe_*.jpg`、
+    `P2 file exists=true len=532509 magic=ff d8 ff e0`、
+    `P3 flash on ok` / `none ok`、`P4 setSensor(front) ok`、`done`
+  - `app-final.jpeg` / `app-asset-installed.jpeg`：预览画面为实时桌面俯拍，非黑屏占位
+  - `hilog-run3-final.txt` 同时记录 `Failed to createCameraInput errorCode = 7400101`
+    （本机后摄不可用）与 `hasFlash success, hasFlash: false`
+- **第四处证据**（资产安装链路，确定性）：`node scripts/apply_adapter_asset.mjs
+  --project <lab49> --package camerawesome_ohos --write` 首跑 `applied=3`，再跑 `unchanged=3`
+  （幂等）；随后 `flutter build hap --release`（93.7s）重装重跑得到 `hilog-run4-asset-installed.txt`，
+  与 run3 逐项一致 —— 证明资产目录三文件即可复现，不依赖工作区手工改动。
+- **补丁可应用性**：上游三文件均为 CRLF，补丁以 bytes replace 生成；
+  `git apply --check` 通过，应用后 CRLF 计数保持 77/160/1010 不变（`source-snapshot.json` 记录）。
+- **复跑命令**：
+  ```bash
+  cd plugin_lab49_camerawesome && flutter pub get && flutter build hap --release
+  hdc -t 127.0.0.1:38381 install -r build/ohos/hap/entry-default-signed.hap
+  hdc -t 127.0.0.1:38381 shell aa force-stop com.example.camera_probe
+  hdc -t 127.0.0.1:38381 shell hilog -r
+  hdc -t 127.0.0.1:38381 shell aa start -b com.example.camera_probe -a EntryAbility
+  hdc -t 127.0.0.1:38381 shell hilog -x | grep -a "PROBE\|7400101"
+  ```
+- **结论**：前摄预览、getSizes、拍照三条经真机闭环；后摄在本机建流失败（7400101）、
+  `hasFlash=false` 下补光未验证、录像与图像分析流未跑，均作为 gap 保留，不按「已支持」计。

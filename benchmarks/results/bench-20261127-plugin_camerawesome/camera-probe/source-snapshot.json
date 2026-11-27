@@ -1,0 +1,43 @@
+{
+  "schema": "flutter-ohos-expert/camerawesome-source-snapshot@1",
+  "capturedAt": "2026-11-27T14:06:30+08:00",
+  "package": "camerawesome_ohos",
+  "version": "1.0.0",
+  "baselinePath": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/camerawesome_ohos-1.0.0",
+  "patchedPath": "/storage/Users/currentUser/projects/plugin_lab49_camerawesome/third_party/camerawesome_ohos",
+  "pubspec": {
+    "environment": { "sdk": ">=2.17.3 <4.0.0", "flutter": ">=1.20.0" },
+    "pluginClass": "CamerawesomePlugin",
+    "dependencies": { "carousel_slider": "^5.1.2 (patched from ^4.2.1)" }
+  },
+  "codeAnchors": {
+    "lib/src/widgets/filters/awesome_filter_selector.dart": [
+      "28: final CarouselSliderController _controller = CarouselSliderController();（补丁：旧 CarouselController 与 Flutter 新版内置类冲突）"
+    ],
+    "ohos/src/main/ets/components/cameraX/CameraState.ets": [
+      "43: export class CameraState implements StreamHandler",
+      "151: this.cameraManager = this.getCameraManagerFn()",
+      "188: getSupportedOutputCapability(device, SceneMode.NORMAL_PHOTO)",
+      "208/228: cameraManager.createPreviewOutput(...)",
+      "246: cameraManager.createPhotoOutput(...)",
+      "287/289: cameraManager.createSession(NORMAL_VIDEO / NORMAL_PHOTO)",
+      "493: media.createAVRecorder()",
+      "506: cameraManager.createVideoOutput(videoProfileObj, surfaceId)",
+      "629: camera.getCameraManager(context)",
+      "936-942: getAllPriveiwSize() → psList.push(new PreviewSize(w + 0.01, h + 0.01))（补丁：原为 int 直塞，Dart cast<double> 抛错）"
+    ],
+    "ohos/src/main/ets/components/plugin/CameraAwesomeX.ets": [
+      "44: import { camera } from '@kit.CameraKit'",
+      "50: export default class CameraAwesomeX extends CameraInterface implements FlutterPlugin, AbilityAware"
+    ],
+    "ohos/index.ets": [
+      "默认导出 CameraAwesomeX —— 与 pubspec pluginClass=CamerawesomePlugin 名称不一致但注册可用"
+    ]
+  },
+  "lineEndings": {
+    "note": "上游三文件 CRLF；补丁按 bytes replace 生成，应用后 CRLF 计数保持不变",
+    "pubspec.yaml": { "crlf": 77, "lf": 77 },
+    "awesome_filter_selector.dart": { "crlf": 160, "lf": 160 },
+    "CameraState.ets": { "crlf": 1010, "lf": 1010 }
+  }
+}

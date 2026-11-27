@@ -1,0 +1,16 @@
+11-27 13:23:20.573 30879 30879 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +40972ms] P1 path=/data/storage/el2/base/haps/entry/cache/file_selector-KAJomC/pick_sample_a.txt
+11-27 13:23:20.573 30879 30879 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +40972ms] P1 name=pick_sample_a.txt len=46 mime=text/plain
+11-27 13:23:20.573 30879 30879 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +40972ms] P1 body=hello-from-ohos-file-selector A\nsecond-line-A
+11-27 13:23:20.574 30879 30879 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +40972ms] P2-start openFiles(txt, multi)
+11-27 13:23:53.611 30879 30879 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +74010ms] P2 count=1 names=[pick_sample_a.txt]
+11-27 13:23:53.611 30879 30879 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +74010ms] P2 item name=pick_sample_a.txt len=46 body=hello-from-ohos-file-selector A
+11-27 13:23:53.611 30879 30879 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +74010ms] P3-start getDirectoryPath
+11-27 13:23:53.612 30879 30879 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +74011ms] P3 FAIL PlatformException: PlatformException(channel-error, Unable to establish connection on channel., null, null)
+11-27 13:23:53.612 30879 30879 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +74011ms] done
+11-27 13:24:13.992 32542 32542 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +0ms] P1-start openFile(txt)
+11-27 13:24:30.334 32542 32542 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +16342ms] P1 null (user cancelled)
+11-27 13:24:30.335 32542 32542 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +16342ms] P2-start openFiles(txt, multi)
+11-27 13:24:33.852 32542 32542 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +19859ms] P2 count=0 names=[]
+11-27 13:24:33.852 32542 32542 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +19860ms] P3-start getDirectoryPath
+11-27 13:24:33.852 32542 32542 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +19860ms] P3 FAIL PlatformException: PlatformException(channel-error, Unable to establish connection on channel., null, null)
+11-27 13:24:33.852 32542 32542 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +19860ms] done

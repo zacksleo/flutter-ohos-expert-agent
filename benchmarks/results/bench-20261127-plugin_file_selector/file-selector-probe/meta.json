@@ -1,0 +1,64 @@
+{
+  "schema": "flutter-ohos-expert/file-selector-probe@1",
+  "generatedAt": "2026-11-27T13:24:00+08:00",
+  "device": "HarmonyOS PC MNTXM-24B / OpenHarmony-7.0.0.109 / API 26 / arm64-v8a",
+  "app": "com.example.file_selector_probe (EntryAbility)",
+  "probeProject": "/storage/Users/currentUser/projects/plugin_lab44_file_selector（保留，可复跑）",
+  "packages": {
+    "file_selector": "1.0.3",
+    "file_selector_ohos": "0.5.0+2"
+  },
+  "probeSource": "lib/main.dart 三步串联：openFile(extensions:['txt']) → openFiles(extensions:['txt']) → getDirectoryPath()",
+  "buildNotes": [
+    "cd ohos && devecocli signature generate --force（bundleName com.example.file_selector_probe）",
+    "flutter build hap --release 成功（80.9s，23.2MB），hdc install -r 后 aa start 冷启",
+    "系统文件选择器以 PC 模态窗打开，标题「选择文件」，顶部提示「安全访问文件 / 应用仅可访问您选定的文件或文件夹」",
+    "桌面预置 pick_sample_a.txt（46B）与 pick_sample_b.txt（15B）用于选择"
+  ],
+  "commands": [
+    "flutter pub get",
+    "cd ohos && devecocli signature generate --force",
+    "flutter build hap --release",
+    "hdc -t 127.0.0.1:38381 install -r build/ohos/hap/entry-default-signed.hap",
+    "hdc -t 127.0.0.1:38381 shell aa start -b com.example.file_selector_probe -a EntryAbility",
+    "hdc -t 127.0.0.1:38381 shell uitest dumpLayout -p /data/local/tmp/fs_shot.json",
+    "hdc -t 127.0.0.1:38381 shell uitest uiInput click <桌面> / <pick_sample_a.txt> 双击确认",
+    "hdc -t 127.0.0.1:38381 shell hilog -x | grep -a PROBE"
+  ],
+  "result": {
+    "openFile": {
+      "path": "/data/storage/el2/base/haps/entry/cache/file_selector-KAJomC/pick_sample_a.txt",
+      "name": "pick_sample_a.txt",
+      "length": 46,
+      "mimeType": "text/plain",
+      "contentMatches": true
+    },
+    "openFiles": {
+      "requested": "multi",
+      "returnedCount": 1,
+      "uiMaxSelect": "已选 (0/1)",
+      "verdict": "接口存在但被换成单文件语义：ArkTS 侧 filePicker() 未传 maxSelectNumber，系统选择器按默认 1 个上限"
+    },
+    "getDirectoryPath": {
+      "error": "PlatformException(channel-error, Unable to establish connection on channel., null, null)",
+      "cause": "FileSelectorApiImpl 未注册 getDirectoryPath 的 Pigeon 通道（实现体直接 throw Method not implemented.）"
+    },
+    "cancelPath": {
+      "openFile": "null",
+      "openFiles": "[]",
+      "note": "取消不抛异常，Dart 侧按空结果处理"
+    }
+  },
+  "crossChecks": [
+    "选择器 UI 明确显示「已选 (0/1)」，与 ArkTS filePicker(initialDirectory, allowedTypes) 未传 selectorNumber 一致；openFile 传 1 也是同一分支",
+    "openFile 返回的路径落在应用沙箱 cache/file_selector-*/ 下，说明系统选择器给的 uri 已被插件复制进应用沙箱并可被 Dart 读取",
+    "mime=text/plain 由插件按后缀推导，与 .txt 过滤条件一致",
+    "getDirectoryPath 的 channel-error 与 FileSelectorApiImpl.ets:159-160 的 throw new Error('Method not implemented.') + 未注册通道两处证据一致"
+  ],
+  "notCovered": [
+    "未验证多文件多选（当前插件实现上限为 1，需要先修插件再测）",
+    "getSaveLocation 未验证；file_selector_ohos 0.5.0+2 未实现该 API",
+    "initialDirectory / confirmButtonText 参数未验证",
+    "大文件（>数 MB）经 bytes 通道搬运的时延与内存未测"
+  ]
+}

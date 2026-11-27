@@ -36,7 +36,7 @@
 | 测试友好度 | **9/9 上游成员 = strong**（≥9/11） | `benchmark_audit.mjs` |
 | 能力族 | 40 个，6/6 canonical，40 high / 0 medium / 0 low | `capability_map_audit.mjs` |
 | 能力映射 SDK 对照 | 70/70（module / syscap 全命中本地 `api-index`） | `capability_map_audit.mjs --api-index` |
-| 能力族真机验证 | **37/40（92.5%）**（新增 storage.database：sqflite D0–D9 全绿；share 仍记录 PC 上 202 失败边界，未计为可用） | `capability_map_audit.mjs` |
+| 能力族真机验证 | **38/40（95.0%）**（新增 file.picker：openFile 选 txt 拿到沙箱路径与内容；openFiles/getDirectoryPath 的真机缺陷已逐条记入 gaps） | `capability_map_audit.mjs` |
 | 全量自检 | **1040 条 / 30 脚本，0 失败** | `selftest_all.mjs` |
 
 > **两条口径必须说清：**
@@ -173,8 +173,8 @@ node "$SKILL_DIR"/scripts/apply_adapter_asset.mjs --project . --write
 | 映射 syscap | 48 | 全部经本地 `api-index` 核对 |
 | 高置信度 | 40（100%） | 有适配包源码行号，或「文档 + API 索引」两处独立证据 |
 | 中置信度 | 0 | — |
-| 真机运行时验证 | 37（92.5%） | `evidence.runtime` 同时含 device / probe / observed |
-| 已知缺口 | 113 | 见各文件 `gaps`，每条写明下一步核实方式 |
+| 真机运行时验证 | 38（95.0%） | `evidence.runtime` 同时含 device / probe / observed |
+| 已知缺口 | 117 | 见各文件 `gaps`，每条写明下一步核实方式 |
 | SDK 索引对照 | 70/70 | `--api-index` 逐条校验 module / syscap |
 
 **质量下限已写成断言**：`capability_map_audit.mjs` 的 CM1–CM14 锁结构（canonical、alias 去重、
@@ -185,7 +185,8 @@ CM15–CM19 锁真实索引对照与 high 置信度下限（≥8），CM20–CM2
 
 **继续提分的方案（按收益排序）**：
 
-1. 40 个能力族已全部 high。剩余 3 个未真机验证：`file-picker`、`media-camera`、`media-barcode-scan`，优先在 HarmonyOS PC 上补系统文件选择器与相机探针。
+1. 40 个能力族已全部 high。剩余 2 个未真机验证：`media-camera`、`media-barcode-scan`，优先在 HarmonyOS PC 上补相机与扫码探针。
+2. `file-picker` 的真机缺陷已定位到行：openFiles 未传 maxSelectNumber（限 1 个）、getDirectoryPath 未注册 Pigeon 通道。下一步做适配补丁并复测多选与目录选择。
 2. 先补完第五批未闭环的四条：打印只到系统面板（未点「开始打印」）、gal 未回相册查询新增资产、
    upgrade_kit 无可用更新（未走安装/重启）、`resetCustomBrightness()` 未恢复系统亮度。四条都写成真机断言后再计满。
 3. 扩能力族：候选 `in-app-purchase` / `bluetooth` / `nfc` / `map` / `push`，先核实适配包与 syscap 再建族；

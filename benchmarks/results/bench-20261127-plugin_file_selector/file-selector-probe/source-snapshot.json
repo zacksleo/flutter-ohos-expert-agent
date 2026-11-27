@@ -1,0 +1,34 @@
+{
+  "schema": "flutter-ohos-expert/file-selector-source-snapshot@1",
+  "capturedAt": "2026-11-27T15:20:00+08:00",
+  "package": "file_selector_ohos",
+  "version": "0.5.0+2",
+  "localPath": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/file_selector_ohos-0.5.0+2",
+  "pubspec": {
+    "environment": {"sdk": ">=2.19.0 <4.0.0", "flutter": ">=3.7.0"},
+    "pluginClass": "FileSelectorOhosPlugin"
+  },
+  "codeAnchors": {
+    "lib/src/file_selector_ohos.dart": [
+      "24: class FileSelectorOhos extends FileSelectorPlatform",
+      "31: static void registerWith() → FileSelectorPlatform.instance = FileSelectorOhos()",
+      "36-47: openFile → _api.openFile(initialDirectory, fileTypes)",
+      "49-63: openFiles → _api.openFiles(initialDirectory, fileTypes)",
+      "65-70: getDirectoryPath → _api.getDirectoryPath(initialDirectory)"
+    ],
+    "lib/src/file_selector_api.g.dart": [
+      "186-190: Pigeon 通道 dev.flutter.pigeon.FileSelectorApi.getDirectoryPath"
+    ],
+    "ohos/src/main/ets/file_selector/FileSelectorApiImpl.ets": [
+      "81-84: openFileWithExtensions → filePicker(initialDirectory, allowedTypes, 1)",
+      "115-118: openFilesWithExtensions → filePicker(initialDirectory, allowedTypes)（未传 maxSelectNumber）",
+      "159-160: getDirectoryPath(...) { throw new Error('Method not implemented.') }",
+      "215/237: setup() 只注册 openFile / openFiles 两个 Pigeon 通道，没有 getDirectoryPath"
+    ],
+    "ohos/src/main/ets/file_selector/FIleSelectorUtil.ets": [
+      "297: export async function filePicker(initialDirectory, allowedTypes, selectorNumber?)",
+      "301: if (selectorNumber != undefined) documentSelectOptions.maxSelectNumber = selectorNumber",
+      "320-321: new picker.DocumentViewPicker(); documentViewPicker.select(documentSelectOptions)"
+    ]
+  }
+}

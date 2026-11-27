@@ -1,0 +1,48 @@
+11-27 13:22:39.601 30879 30879 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +0ms] P1-start openFile(txt)
+11-27 13:23:20.573 30879 30879 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +40972ms] P1 path=/data/storage/el2/base/haps/entry/cache/file_selector-KAJomC/pick_sample_a.txt
+11-27 13:23:20.573 30879 30879 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +40972ms] P1 name=pick_sample_a.txt len=46 mime=text/plain
+11-27 13:23:20.573 30879 30879 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +40972ms] P1 body=hello-from-ohos-file-selector A\nsecond-line-A
+11-27 13:23:20.574 30879 30879 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +40972ms] P2-start openFiles(txt, multi)
+11-27 13:23:26.514  1098  9900 E C01723/resource_schedule_service/APP_NAP: [a92ab013ce7d48e 0 0]appId:com.example.file_selector_probe_BFZ/zBiwrQ25eKZgMINMwTYXunlNsAihN1aiEkESYv1B9Bd02+kI85ozSL9eKDXPSwL9sdb4flivpPIDNaASclY= is not in system exemption list
+11-27 13:23:30.927 30879 30879 W C03924/om.example.file_selector_probe/AceAccessibility: [(-2:100000:singleton)] Invalid eventType
+11-27 13:23:30.927 30879 30879 W C03924/om.example.file_selector_probe/AceAccessibility: [(-2:100000:singleton)] Invalid eventType
+11-27 13:23:30.970  1098  9901 E C01723/resource_schedule_service/APP_NAP: [a92abc13d2ecaf0 0 0]appId:com.example.file_selector_probe_BFZ/zBiwrQ25eKZgMINMwTYXunlNsAihN1aiEkESYv1B9Bd02+kI85ozSL9eKDXPSwL9sdb4flivpPIDNaASclY= is not in system exemption list
+11-27 13:23:38.337  1098  9899 E C01723/resource_schedule_service/APP_NAP: [a92ab013da524c0 0 0]appId:com.example.file_selector_probe_BFZ/zBiwrQ25eKZgMINMwTYXunlNsAihN1aiEkESYv1B9Bd02+kI85ozSL9eKDXPSwL9sdb4flivpPIDNaASclY= is not in system exemption list
+11-27 13:23:45.314 30879 30879 W C03924/om.example.file_selector_probe/AceAccessibility: [(-2:100000:singleton)] Invalid eventType
+11-27 13:23:45.314 30879 30879 W C03924/om.example.file_selector_probe/AceAccessibility: [(-2:100000:singleton)] Invalid eventType
+11-27 13:23:45.362  1098 17322 E C01723/resource_schedule_service/APP_NAP: [a92ab613e156a20 0 0]appId:com.example.file_selector_probe_BFZ/zBiwrQ25eKZgMINMwTYXunlNsAihN1aiEkESYv1B9Bd02+kI85ozSL9eKDXPSwL9sdb4flivpPIDNaASclY= is not in system exemption list
+11-27 13:23:51.928  1098  9899 E C01723/resource_schedule_service/APP_NAP: [a92ab913e7e2821 0 0]appId:com.example.file_selector_probe_BFZ/zBiwrQ25eKZgMINMwTYXunlNsAihN1aiEkESYv1B9Bd02+kI85ozSL9eKDXPSwL9sdb4flivpPIDNaASclY= is not in system exemption list
+11-27 13:23:53.567  1098  8945 E C01723/resource_schedule_service/APP_NAP: [a92abe13e98a1d9 0 0]appId:com.example.file_selector_probe_BFZ/zBiwrQ25eKZgMINMwTYXunlNsAihN1aiEkESYv1B9Bd02+kI85ozSL9eKDXPSwL9sdb4flivpPIDNaASclY= is not in system exemption list
+11-27 13:23:53.573 30879 30992 W C01406/om.example.file_selector_probe/OHOS::RS: RSNodeMap::UnregisterNode: node id 220340412225545 not found
+11-27 13:23:53.575 30879 30879 W C03900/om.example.file_selector_probe/Ace: [(100000:100000:scope)] The sessionId 1200222211 does not exist
+11-27 13:23:53.575  4490  4490 W C0393B/com.ohos.sceneboard/AceWindowScene: [(100000:100000:scope)] OnDetachFromFrameNode id: 818, node id: 120862, type: 1001, name: com.example.file_selector_probeEntryAbility1795757000692
+11-27 13:23:53.590 30879 30879 W C0392A/om.example.file_selector_probe/AceUiExtensionComponent: [(100000:100000:scope)] [@2057][ID: 1] UIExtension pattern instanceId 100000 not equal frame node instanceId -1
+11-27 13:23:53.590 30879 30879 W C01406/om.example.file_selector_probe/OHOS::RS: RSNodeMap::UnregisterNode: node id 220340412225545 not found
+11-27 13:23:53.591 30879 30879 W C03900/om.example.file_selector_probe/Ace: [(100000:100000:scope)] The sessionId 1200222211 does not exist
+11-27 13:23:53.611 30879 30879 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +74010ms] P2 count=1 names=[pick_sample_a.txt]
+11-27 13:23:53.611 30879 30879 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +74010ms] P2 item name=pick_sample_a.txt len=46 body=hello-from-ohos-file-selector A
+11-27 13:23:53.611 30879 30879 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: second-line-A
+11-27 13:23:53.611 30879 30879 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +74010ms] P3-start getDirectoryPath
+11-27 13:23:53.612 30879 30879 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +74011ms] P3 FAIL PlatformException: PlatformException(channel-error, Unable to establish connection on channel., null, null)
+11-27 13:23:53.612 30879 30879 W A00000/om.example.file_selector_probe/XComFlutterOHOS_Native: flutter settings log message: [PROBE +74011ms] done
+11-27 13:23:53.639  1098  9901 E C01723/resource_schedule_service/APP_NAP: [a92abc13e99a971 0 0]appId:com.example.file_selector_probe_BFZ/zBiwrQ25eKZgMINMwTYXunlNsAihN1aiEkESYv1B9Bd02+kI85ozSL9eKDXPSwL9sdb4flivpPIDNaASclY= is not in system exemption list
+11-27 13:23:54.049 30879 30879 E A000FF/om.example.file_selector_probe/Flutter: DartMessenger --> Uncaught exception in binary message listenergetIndex +elementSize > viewSizeCannot get SourceMap info, dump raw stack:
+11-27 13:23:54.049 30879 30879 E A000FF/om.example.file_selector_probe/Flutter:     at getUint8 (entry|@ohos/flutter_ohos|1.0.0-3b0c4bbfc3e|src/main/ets/util/ByteBuffer.ts:78:31)
+11-27 13:23:54.049 30879 30879 E A000FF/om.example.file_selector_probe/Flutter:     at readUint8 (entry|@ohos/flutter_ohos|1.0.0-3b0c4bbfc3e|src/main/ets/util/ByteBuffer.ts:81:21)
+11-27 13:23:54.049 30879 30879 E A000FF/om.example.file_selector_probe/Flutter:     at readValue (entry|@ohos/flutter_ohos|1.0.0-3b0c4bbfc3e|src/main/ets/plugin/common/StandardMessageCodec.ts:259:25)
+11-27 13:23:54.049 30879 30879 E A000FF/om.example.file_selector_probe/Flutter:     at decodeMethodCall (entry|@ohos/flutter_ohos|1.0.0-3b0c4bbfc3e|src/main/ets/plugin/common/StandardMethodCodec.ts:23:45)
+11-27 13:23:54.049 30879 30879 E A000FF/om.example.file_selector_probe/Flutter:     at onMessage (entry|@ohos/flutter_ohos|1.0.0-3b0c4bbfc3e|src/main/ets/plugin/common/MethodChannel.ts:77:33)
+11-27 13:23:54.049 30879 30879 E A000FF/om.example.file_selector_probe/Flutter:     at invokeHandler (entry|@ohos/flutter_ohos|1.0.0-3b0c4bbfc3e|src/main/ets/embedding/engine/dart/DartMessenger.ts:76:21)
+11-27 13:23:54.049 30879 30879 E A000FF/om.example.file_selector_probe/Flutter:     at handleMessageFromDart (entry|@ohos/flutter_ohos|1.0.0-3b0c4bbfc3e|src/main/ets/embedding/engine/dart/DartMessenger.ts:95:18)
+11-27 13:23:54.049 30879 30879 E A000FF/om.example.file_selector_probe/Flutter:     at handlePlatformMessage (entry|@ohos/flutter_ohos|1.0.0-3b0c4bbfc3e|src/main/ets/embedding/engine/FlutterNapi.ts:313:41)
+11-27 13:23:54.150 30879 30879 E C02D66/om.example.file_selector_probe/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+11-27 13:23:54.152 30879 30879 E A000FF/om.example.file_selector_probe/Flutter: DartMessenger --> Uncaught exception in binary message listenergetIndex +elementSize > viewSizeCannot get SourceMap info, dump raw stack:
+11-27 13:23:54.152 30879 30879 E A000FF/om.example.file_selector_probe/Flutter:     at getUint8 (entry|@ohos/flutter_ohos|1.0.0-3b0c4bbfc3e|src/main/ets/util/ByteBuffer.ts:78:31)
+11-27 13:23:54.152 30879 30879 E A000FF/om.example.file_selector_probe/Flutter:     at readUint8 (entry|@ohos/flutter_ohos|1.0.0-3b0c4bbfc3e|src/main/ets/util/ByteBuffer.ts:81:21)
+11-27 13:23:54.152 30879 30879 E A000FF/om.example.file_selector_probe/Flutter:     at readValue (entry|@ohos/flutter_ohos|1.0.0-3b0c4bbfc3e|src/main/ets/plugin/common/StandardMessageCodec.ts:259:25)
+11-27 13:23:54.152 30879 30879 E A000FF/om.example.file_selector_probe/Flutter:     at decodeMethodCall (entry|@ohos/flutter_ohos|1.0.0-3b0c4bbfc3e|src/main/ets/plugin/common/StandardMethodCodec.ts:23:45)
+11-27 13:23:54.152 30879 30879 E A000FF/om.example.file_selector_probe/Flutter:     at onMessage (entry|@ohos/flutter_ohos|1.0.0-3b0c4bbfc3e|src/main/ets/plugin/common/MethodChannel.ts:77:33)
+11-27 13:23:54.152 30879 30879 E A000FF/om.example.file_selector_probe/Flutter:     at invokeHandler (entry|@ohos/flutter_ohos|1.0.0-3b0c4bbfc3e|src/main/ets/embedding/engine/dart/DartMessenger.ts:76:21)
+11-27 13:23:54.152 30879 30879 E A000FF/om.example.file_selector_probe/Flutter:     at handleMessageFromDart (entry|@ohos/flutter_ohos|1.0.0-3b0c4bbfc3e|src/main/ets/embedding/engine/dart/DartMessenger.ts:95:18)
+11-27 13:23:54.152 30879 30879 E A000FF/om.example.file_selector_probe/Flutter:     at handlePlatformMessage (entry|@ohos/flutter_ohos|1.0.0-3b0c4bbfc3e|src/main/ets/embedding/engine/FlutterNapi.ts:313:41)
+11-27 13:24:00.369  1098  8924 E C01723/resource_schedule_service/APP_NAP: [a92abd13f059323 0 0]appId:com.example.file_selector_probe_BFZ/zBiwrQ25eKZgMINMwTYXunlNsAihN1aiEkESYv1B9Bd02+kI85ozSL9eKDXPSwL9sdb4flivpPIDNaASclY= is not in system exemption list

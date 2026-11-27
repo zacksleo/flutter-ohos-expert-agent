@@ -3496,3 +3496,32 @@
   `quality.runtimeVerifiedFamilies=37`、`quality.gapsTotal=113`。
 - **结论**：适配包源码行号 + 真机 19 项探针两处独立证据，满足 high 口径；
   复杂 SQL 改写、破坏性迁移、加密/只读库与 `l2_mhabit` 依赖冲突仍留作 gaps。
+
+## 能力族 file.picker（file_selector）补真机证据并定位两处适配缺陷
+
+- **一手依据**（代码级契约，`file_selector_ohos` 0.5.0+2 本地 pub-cache 核对 / 2026-11-27）：
+  `lib/src/file_selector_ohos.dart:24` `class FileSelectorOhos extends FileSelectorPlatform`；
+  `ohos/src/main/ets/file_selector/FileSelectorApiImpl.ets:81-84` openFile 调
+  `filePicker(initialDirectory, allowedTypes, 1)`、`:115-118` openFiles 调
+  `filePicker(initialDirectory, allowedTypes)` 未传 maxSelectNumber；
+  `FIleSelectorUtil.ets:297-301` 只有 `selectorNumber != undefined` 才写
+  `DocumentSelectOptions.maxSelectNumber`；`FileSelectorApiImpl.ets:159-160`
+  `getDirectoryPath` 实现体直接 `throw new Error('Method not implemented.')`，
+  且 `:215/:237` setup() 只注册 openFile / openFiles 两个 Pigeon 通道。
+- **第二处证据**（运行时行为）：HarmonyOS PC 7.0.0.109 / API 26，
+  `benchmarks/results/bench-20261127-plugin_file_selector/file-selector-probe/`：
+  openFile 双击 `pick_sample_a.txt` 后返回
+  `/data/storage/el2/base/haps/entry/cache/file_selector-KAJomC/pick_sample_a.txt`，
+  len=46、mime=text/plain、内容与写入一致；openFiles 的选择器 UI 计数为
+  「已选 (0/1)」（picker-layout.json），实际返回 count=1；getDirectoryPath 返回
+  `PlatformException(channel-error, Unable to establish connection on channel.)`；
+  取消时 openFile→null、openFiles→[] 且不抛异常。
+- **复跑命令**：
+  ```bash
+  hdc -t 127.0.0.1:38381 shell uitest dumpLayout -p /data/local/tmp/fs_shot.json
+  hdc -t 127.0.0.1:38381 shell hilog -x | grep -a PROBE
+  node "$SKILL_DIR"/scripts/capability_map_audit.mjs --api-index references/capability-map/api-index
+  ```
+  期望 `ok=true`、`problems=[]`、`quality.runtimeVerifiedFamilies=38`、`quality.gapsTotal=117`。
+- **结论**：openFile 路径真机可用；openFiles 被降级为单选、getDirectoryPath 未接通道，
+  两条作为 gap 保留（修复方向已写明：传 maxSelectNumber、用 `DocumentSelectMode.FOLDER` 并注册通道）。

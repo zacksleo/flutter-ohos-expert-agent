@@ -1,6 +1,6 @@
 # 已发布鸿蒙适配仓库
 
-本页登记经 `flutter-ohos-expert` 适配并推送到 `atomgit.com/zacksleo` 的三方库仓库。
+本页登记经 `flutter-ohos-expert` 适配并推送到 `atomgit.com/zacksleo` 的 18 个三方库仓库。
 每个仓库 = 对应版本的上游完整源码 + 鸿蒙适配补丁，根目录 `OHOS-ADAPTER.md` 记录原仓库 URL、适配摘要、验证证据与逐文件 sha256。
 
 **验证口径**：`真机` 指 API 26 HarmonyOS/OpenHarmony 设备实测；`模拟器` 指 API 26 模拟器实测；`上游 SIG` 指沿用上游 OpenHarmony SIG 的多版本验证记录、本仓库未复测；`未验证` 不得计入任何验收指标。
@@ -31,6 +31,14 @@
 | [flutter_keychain](https://atomgit.com/zacksleo/flutter_keychain) | 2.3.0 | <https://github.com/jeroentrappers/flutter_keychain> | 上游 SIG 多版本 |
 | [smart_auth](https://atomgit.com/zacksleo/smart_auth) | 3.2.0 | <https://github.com/Tkko/flutter_smart_auth> | 真机 API 26（能力受限） |
 | [sound_mode](https://atomgit.com/zacksleo/sound_mode) | 3.1.1 | <https://github.com/TryingOutSomething/sound_mode> | 模拟器 API 26 |
+
+## 第三批：第二轮 100 插件补位（1）
+
+| 仓库 | 版本 | 原仓库 | 验证 |
+|---|---|---|---|
+| [keep_screen_on](https://atomgit.com/zacksleo/keep_screen_on) | 7.0.0 | <https://github.com/craftsoft-dev/flutter_keep_screen_on> | 真机 API 26（`isOn → turnOn → turnOff` 闭环） |
+
+> 第二轮矩阵中该项原为 `FAIL（未鸿蒙化）`。补位实现走 `AbilityAware` 取 `UIAbilityContext`，再 `window.setWindowKeepScreenOn()` 并回读 `WindowProperties.isKeepScreenOn`；证据见仓库 `docs/verification-20261127.log`。
 
 ## 复算
 

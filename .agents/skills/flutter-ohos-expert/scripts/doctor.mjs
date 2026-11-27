@@ -21,7 +21,8 @@
 
 import path from 'node:path';
 import os from 'node:os';
-import { statfsSync } from 'node:fs';
+import net from 'node:net';
+import { statfsSync, unlinkSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import {
   ARTIFACTS, HOME, ProbeReport, exists, isDir, isFile, readText, readJson,
@@ -776,7 +777,57 @@ async function checkToolchain(rep, ctx) {
 }
 
 /** ⑦ 环境变量 —— 镜像源与关键变量 */
+/**
+ * 探测 AF_UNIX（UDS）能不能在指定目录建起来。
+ *
+ * 为什么需要：hdc 的 server 必须在固定路径建 Unix socket（/tmp 下）。
+ * Codex 这类沙箱会按目录分别放行 —— 实测同一进程里
+ *   /tmp            → EACCES(13)   （hdc 用的就是这类系统路径）
+ *   $HOME           → EPERM(1)
+ *   应用 cache 目录 → OK
+ * 结果就是 `hdc -m` 永远停在 `SetUdsListen: bind uds addr fail! ret:-13`，
+ * 而所有依赖 hdc 的步骤（安装 HAP、uitest、hilog）全部不可用 ——
+ * 报错却只出现在 hdc 自己的日志里，外层看到的是"没有设备"。
+ */
+export async function probeUnixSocket(dirPath) {
+  const sock = path.join(dirPath, `foh-uds-probe-${process.pid}-${Date.now()}.sock`);
+  return await new Promise((resolve) => {
+    const srv = net.createServer();
+    const done = (ok, code, message) => {
+      try { srv.close(); } catch { /* 已关闭 */ }
+      try { unlinkSync(sock); } catch { /* 不存在则忽略 */ }
+      resolve({ ok, dir: dirPath, path: sock, code: code ?? null, message: message ?? null });
+    };
+    srv.once('error', (e) => done(false, e.code, e.message));
+    srv.listen(sock, () => done(true));
+  });
+}
+
 async function checkEnvVars(rep) {
+  // ★ 沙箱能力：hdc server 需要 UDS。放行与否直接决定"能不能连设备"，
+  //   而失败时 hdc 只输出 00306053/无设备，极易被误判成"无线调试没开"。
+  await rep.guarded('env.sandbox.af_unix', 'envvars', 'AF_UNIX socket 可用（hdc server 前置）', async () => {
+    const tmpDir = os.tmpdir();
+    const tmp = await probeUnixSocket('/tmp');
+    const appCache = await probeUnixSocket(tmpDir);
+    const hdcUsable = tmp.ok;         // hdc 的 server socket 固定在 /tmp 这类系统路径
+    return {
+      status: hdcUsable ? 'pass' : 'warn',
+      // 不阻塞：外部已有 hdc server 时本进程不需要自建 UDS
+      critical: false,
+      detail: hdcUsable
+        ? '可以在 /tmp 建 UDS，hdc server 可本进程拉起'
+        : `/tmp 建 UDS 失败(${tmp.code ?? '?'})—— hdc server 无法在本进程启动；需外部 hdc server（应用 cache 目录${appCache.ok ? '可用' : '也不可用'}）`,
+      evidence: [
+        `/tmp: ok=${tmp.ok} code=${tmp.code ?? '-'} msg=${tmp.message ?? '-'}`,
+        `${tmpDir}: ok=${appCache.ok} code=${appCache.code ?? '-'} msg=${appCache.message ?? '-'}`,
+        'hdc 日志原文：SetUdsListen:279 bind uds addr fail! ret:-13 / Initial:386 SetUdsListen failed',
+        '外层症状：hdc list targets 为空、devecocli device list 报 No active devices、ai 安装 HAP 失败',
+        '修法：在沙箱外用同一账号执行一次 `hdc start`（或 `devecocli device list`）拉起 server；客户端会走 TCP 回连',
+      ].join('\n'),
+    };
+  });
+
   await rep.guarded('env.vars.mirror', 'envvars', 'Flutter 镜像源配置', async () => {
     const base = process.env.FLUTTER_STORAGE_BASE_URL ?? null;
     const pub = process.env.PUB_HOSTED_URL ?? null;

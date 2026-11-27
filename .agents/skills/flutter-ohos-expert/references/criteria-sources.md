@@ -3709,3 +3709,16 @@
   ```
 - **实测数字**：l10n 88 文件 89 处；rename 2 文件 3 处；analyze 0 error（316 info/warning）。
 - **自动化**：两个算子的 `--self-test`（L1–L5 / M1–M4），并入 `selftest_all`。
+
+## P-281 沙箱 AF_UNIX 能力决定 hdc server 能否启动
+
+- **一手依据**（运行时行为）：`hdc -m` 输出
+  `bind uds addr fail! ret:-13` / `SetUdsListen failed`；同时 `hdc list targets` 为空。
+- **第二处证据**（独立探针）：Node `net.createServer().listen(path)` 在
+  `/tmp` 返回 `EACCES`、在 `$HOME/.cache` 返回 `EPERM`、在 `os.tmpdir()`
+  （`/data/storage/el2/base/cache`）成功 —— 说明限制是沙箱按目录放行，而非 hdc 配置错误。
+- **第三处证据**（工具链行为）：`DEVECO_CLI_DEBUG=1 devecocli device list` 显示它
+  在 `param get persist.hdc.mode=tcp` / `persist.hdc.port=41973` 之后，
+  仍调用同一个 `hdc list targets` / `hdc tconn` —— **devecocli 不绕过 hdc**。
+- **修法**：沙箱外 `hdc start` 一次；或由宿主应用提供 device bridge。
+- **自动化**：`doctor.mjs` 的 `env.sandbox.af_unix`（`probeUnixSocket()`）。

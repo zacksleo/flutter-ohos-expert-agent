@@ -6683,3 +6683,23 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   （l10n：88 文件 89 处；rename：2 文件 3 处）→ `dart analyze lib` **0 error**（316 条 info/warning）。
   同源工程打补丁后 `flutter build hap --release` 154.6s 产出 137.5MB signed HAP。
 - **可自动化**：是 —— 自检 L1–L5、M1–M4 覆盖正负向与幂等。
+
+### P-281 【真机】沙箱内 AF_UNIX bind 被拒：hdc server 起不来，所有"连设备"步骤报「无设备」
+
+- **现象**：`hdc list targets` 恒为空；`devecocli device list` 报 `No active devices`；
+  `hdc -m` 日志停在
+  `SetUdsListen:279 bind uds addr fail! ret:-13` → `Initial:386 SetUdsListen failed`。
+  外层看起来像"无线调试没开"，实际是**进程没权限建 Unix socket**。
+- **复现条件**：Codex 一类沙箱会按目录放行 AF_UNIX。实测同一进程：
+  `/tmp` → `EACCES(13)`；`$HOME` 与 `$HOME/.cache` → `EPERM(1)`；
+  应用 cache 目录（`os.tmpdir()`）→ 可建。
+  hdc 的 server socket 固定在 `/tmp` 一类系统路径，因此在沙箱内**永远起不来**。
+- **判别**：`probeUnixSocket('/tmp')` 返回 `ok:false code:EACCES`；
+  而 `node -e "net.createServer().listen(os.tmpdir()+'/x.sock')"` 成功。
+- **修法**：hdc server 必须在**沙箱外**（同一账号的普通终端）启动一次：
+  `hdc start`（或任意一次 `devecocli device list` 也会拉起它）；
+  之后沙箱内客户端会走 TCP 回连，`hdc list targets` 恢复。
+  设备侧参数可直接读 `param get persist.hdc.port`（实测 `tcp` 模式、端口 41973）。
+- **实测**：`doctor` 新增 `env.sandbox.af_unix`：`/tmp ok=false code=EACCES`，
+  `${os.tmpdir()} ok=true`；据此把"无设备"与"无线调试未开"区分开。
+- **可自动化**：是 —— `probeUnixSocket()` + `env.sandbox.af_unix` 检查项。

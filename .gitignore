@@ -13,6 +13,7 @@ node_modules/
 .workbuddy
 .flutter-ohos/
 .report
+dist/
 
 # DevEco Code 的运行时目录：它自己会写 .gitignore / node_modules / package.json，
 # 里面的 skills/ 只是安装时的入口（指向 .agents/skills/ 的符号链接），不是源码

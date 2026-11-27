@@ -10,6 +10,7 @@
 
 - **原仓库**：<https://atomgit.com/zacksleo/flutter-ohos-expert-agent>（本 Skill 的唯一源码仓库）
 - **发布包**：Releases 页的 `flutter-ohos-export-v<版本>.zip`，内容等于 `.agents/skills/flutter-ohos-expert/`，同页附 `.sha256`。
+- **已发布适配仓库**：17 个三方库的鸿蒙适配版，逐个登记原仓库 URL 与验证级别，见 [`docs/published-adapters.md`](docs/published-adapters.md)。
 
 ---
 

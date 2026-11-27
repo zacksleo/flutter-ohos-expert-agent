@@ -177,14 +177,18 @@ async function checkTemplates(files, outDir) {
   const missing = [];
   const drifted = [];
   for (const [rel, expected] of files) {
+    // 按字节比对，不按 utf8 字符串比对：TEMPLATES 里的 1×1 占位图标是 Buffer
+    // （0x89 不是合法 UTF-8 起始字节），readFile(..., 'utf8') 会把非法字节换成
+    // U+FFFD，导致 --write 刚写完的文件立刻被判 drifted —— 基线永远修不绿。
     let actual = null;
     try {
-      actual = await readFile(path.join(outDir, rel), 'utf8');
+      actual = await readFile(path.join(outDir, rel));
     } catch {
       missing.push(rel);
       continue;
     }
-    if (actual !== expected) drifted.push(rel);
+    const expectedBuf = Buffer.isBuffer(expected) ? expected : Buffer.from(String(expected), 'utf8');
+    if (!actual.equals(expectedBuf)) drifted.push(rel);
   }
   const expectedSet = new Set([...files.keys()]);
   const extra = (await listFiles(outDir))

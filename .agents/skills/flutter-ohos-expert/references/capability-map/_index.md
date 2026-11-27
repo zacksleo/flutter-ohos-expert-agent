@@ -23,8 +23,8 @@
 | medium 置信度 | 1 | 只有 SDK 索引，未做代码级核对 |
 | 低置信度 | 0 | — |
 | 未覆盖 high 的 canonical | 无 | 六族均至少有一个 high |
-| 真机运行时验证 | 34/40（85.0%） | `evidence.runtime` 必须同时有 device / probe / observed |
-| 已知缺口 | 110 条 | 见各文件 `gaps`，每条写明下一步核实方式 |
+| 真机运行时验证 | 35/40（87.5%） | `evidence.runtime` 必须同时有 device / probe / observed |
+| 已知缺口 | 112 条 | 见各文件 `gaps`，每条写明下一步核实方式 |
 | SDK 索引对照 | 70/70 | module / syscap / kit 全部命中真实 API 索引 |
 
 ## 复核

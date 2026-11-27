@@ -5,7 +5,7 @@ aliases:
   - wifi-information
 flutter_packages:
   - network_info_plus
-flutter_need: "network_info_plus —— 当前 Wi-Fi 名称、BSSID、IP 与是否连接"
+flutter_need: "network_info_plus —— 当前 Wi-Fi 名称、BSSID、IP、掩码、网关、广播地址"
 ohos:
   - module: wifiManager
     kit: ConnectivityKit
@@ -14,12 +14,25 @@ ohos:
     note: "isWifiActive / getLinkedInfo / getIpInfo / getIpv6Info"
 permission:
   - ohos.permission.GET_WIFI_INFO
-  - ohos.permission.GET_WIFI_PEERS_MAC
 evidence:
   kind: code
   detail:
     - "network_info_plus_ohos-0.0.4/ohos/src/main/ets/components/plugin/NetworkInfoPlusOhosPlugin.ets:10 → import wifiManager"
     - "同文件 :36 → isWifiActive；:40 → getLinkedInfo；:53 → getIpInfo"
+    - "network_info_plus 8.2.2 的 MethodChannelNetworkInfo 使用通道 dev.fluttercommunity.plus/network_info；network_info_plus_ohos 的 Dart 层为空，只靠该通道的 ArkTS 端注册"
+    - "【真机】HarmonyOS 7.0.0.109 / API 26：network_info_plus 8.2.2 + network_info_plus_ohos 0.0.4（pub 镜像原包，未改 pubspec），7 个方法全部返回：SSID 37-1001 / BSSID f2:06:06:55:dd:4a / IPv4 192.168.3.62 / IPv6 null / 掩码 255.255.255.0 / 网关 192.168.3.1 / 广播 192.168.3.255"
+  runtime:
+    device: "HarmonyOS 7.0.0.109（API 26）/ HarmonyOS PC MNTXM-24B / ohos-arm64"
+    probe: "benchmarks/results/bench-20261127-plugin_wifi/network-info-probe/（release HAP，meta.json + hilog.txt + observed.txt + device-wlan0.txt）"
+    packages: "network_info_plus 8.2.2 + network_info_plus_ohos 0.0.4（pub 镜像原包）+ network_info_plus_platform_interface 3.1.0"
+    observed:
+      - "hilog 出现 FlutterEngineCxnRegistry --> Adding plugin: NetworkInfoPlusOhosPlugin，ArkTS 端已注册"
+      - "7 个 MethodChannel 调用均正常返回，无 MissingPluginException / PlatformException，最后打印 WIFI: done"
+      - "IPv4 192.168.3.62、掩码 255.255.255.0、广播 192.168.3.255 与同机 ifconfig wlan0 输出逐字段一致"
+      - "IPv6=null 与 ifconfig wlan0 无 inet6 行一致，属于设备无 IPv6 地址而非插件失败"
+      - "BSSID f2:06:06:55:dd:4a 与 wlan0 的 HWaddr d8:cc:98:2c:8f:07 不同，前者是 AP 的 BSSID，语义正确"
 confidence: high
 gaps:
-  - "SSID / BSSID 在未授予定位权限时可能返回空或占位值，必须按不可用处理"
+  - "仅验证 STA 已连接场景；Wi-Fi 未连接时插件直接返回 null，调用方必须按不可用处理"
+  - "SSID/BSSID 在部分系统版本需要定位授权，未覆盖拒绝授权路径"
+  - "ohos.permission.GET_WIFI_PEERS_MAC 是 system_basic 级权限，普通签名 HAP 申请会被 9568289 拒绝；读取当前连接信息只需 GET_WIFI_INFO"

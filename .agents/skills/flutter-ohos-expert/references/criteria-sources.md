@@ -3450,3 +3450,21 @@
   ```
 - **结论**：新增 P-271；HarmonyOS 主机构建音频探针时必须把 `path_provider_foundation`
   钉到 `<2.6.0`，否则卡在 objective_c build hook 锁，表面像「构建太慢」实为死锁超时。
+
+## P-272 `GET_WIFI_PEERS_MAC` 是 system_basic，普通签名安装被拒
+
+- **一手依据**（运行时行为）：HarmonyOS PC 7.0.0.109 / API 26，
+  `com.example.network_probe` 声明 `GET_WIFI_PEERS_MAC` 后安装失败：
+  `code:9568289 error: install failed due to grant request permissions failed.
+  PermissionName: ohos.permission.GET_WIFI_PEERS_MAC`。
+- **第二处证据**（环境事实）：SDK
+  `toolchains/lib/PermissionDefinitions.json` 中该权限
+  `"availableLevel":"system_basic"`，而 `GET_WIFI_INFO` 为 `"normal"`；
+  同一 HAP 移除 PEERS_MAC 后安装成功且 BSSID 可读。
+- **复现命令**：
+  ```bash
+  hdc -t 127.0.0.1:38381 install -r build/ohos/hap/entry-default-signed.hap
+  python3 -c "import json;d=json.load(open('$DEVECO_SDK_HOME/default/openharmony/toolchains/lib/PermissionDefinitions.json'));print([p for p in d['definePermissions'] if 'WIFI' in p['name']])"
+  ```
+- **结论**：新增 P-272；Wi-Fi 信息类插件默认只申请 `GET_WIFI_INFO`，
+  不把 README 里的 PEERS_MAC 一起抄进普通应用。

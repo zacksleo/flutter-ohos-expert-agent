@@ -1,0 +1,47 @@
+{
+  "schema": "flutter-ohos-expert/wifi-probe@1",
+  "generatedAt": "2026-11-27T13:00:00+08:00",
+  "device": "HarmonyOS PC MNTXM-24B / OpenHarmony-7.0.0.109 / API 26",
+  "app": "com.example.network_probe (EntryAbility)",
+  "packages": {
+    "network_info_plus": "8.2.2",
+    "network_info_plus_ohos": "0.0.4",
+    "network_info_plus_platform_interface": "3.1.0"
+  },
+  "permissions": [
+    "ohos.permission.INTERNET",
+    "ohos.permission.GET_WIFI_INFO"
+  ],
+  "buildNotes": [
+    "network_info_plus_ohos 0.0.4 的 pubspec 写 sdk <3.0.0，但在 Dart 3.14 下可直接解析（Dart 3 对 null-safe 旧包放宽上界），无需 fork 或修改 pubspec；最终证据使用 pub 镜像原包",
+    "ohos.permission.GET_WIFI_PEERS_MAC 是 system_basic 级权限，普通签名 HAP 安装报 9568289 grant request permissions failed；移除后 GET_WIFI_INFO 足够读取 SSID/BSSID",
+    "签名用 devecocli signature generate --force 按新 bundleName com.example.network_probe 重新生成（复用 audio_probe 的 profile 会触发 00303074）"
+  ],
+  "commands": [
+    "flutter pub get --offline  (PUB_HOSTED_URL=https://pub.flutter-io.cn)",
+    "devecocli signature generate --force",
+    "flutter build hap --release",
+    "hdc -t 127.0.0.1:38381 install -r build/ohos/hap/entry-default-signed.hap",
+    "hdc -t 127.0.0.1:38381 shell hilog -r",
+    "hdc -t 127.0.0.1:38381 shell aa start -b com.example.network_probe -a EntryAbility",
+    "hdc -t 127.0.0.1:38381 shell hilog -x | grep com.example.network_probe",
+    "hdc -t 127.0.0.1:38381 shell ifconfig wlan0"
+  ],
+  "result": {
+    "pluginRegistered": true,
+    "channelRoundTrip": "7/7 methods returned without MissingPluginException/PlatformException",
+    "ssid": "37-1001",
+    "bssid": "f2:06:06:55:dd:4a",
+    "ipv4": "192.168.3.62",
+    "ipv6": null,
+    "submask": "255.255.255.0",
+    "gateway": "192.168.3.1",
+    "broadcast": "192.168.3.255",
+    "done": true
+  },
+  "crossChecks": [
+    "ipv4 192.168.3.62 / mask 255.255.255.0 / broadcast 192.168.3.255 与 device-wlan0.txt 的 ifconfig 完全一致",
+    "ipv6=null 与 ifconfig wlan0 无 inet6 行一致，属于设备侧无 IPv6 地址，不是插件失败",
+    "gateway 192.168.3.1 落在同一 /24 网段，符合链路可达性"
+  ]
+}

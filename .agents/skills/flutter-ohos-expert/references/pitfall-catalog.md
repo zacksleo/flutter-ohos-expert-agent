@@ -2662,10 +2662,14 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
 - **判别**：`00303074` 直接看 `AppScope/app.json5` 的 `bundleName` 与签名 profile 的
   bundleName 是否一致；`hilog` 与 Dart 层都不会出现这条错误。
 - **修法**：统一 bundleName —— 要么新工程沿用 profile 的 bundleName（lab8 实测做法），
-  要么用 DevEco Studio 重新生成绑定新 bundleName 的 profile。
+  要么在工程 `ohos/` 下运行 `devecocli signature generate --force` 重新生成绑定当前
+  `AppScope/app.json5` bundleName 的 profile（可自动识别已连接设备 UDID 并写入
+  `build-profile.json5`）。
   **不要把复用旧 profile 当推荐做法**，只把"必须一致"当判据。
 - **实测**：lab8 改 `app.json5` 为 `com.example.plugin_lab7` 后 `SignHap` 通过，
-  产出 `entry-default-signed.hap` 并安装成功。
+  产出 `entry-default-signed.hap` 并安装成功。第七批 `network_info_plus` 探针改名为
+  `com.example.network_probe` 后，`devecocli signature generate --force` 6s 完成、
+  自动识别 1 台设备，随后 `flutter build hap --release` 与安装均成功。
 - **可自动化**：是（静态比对 `app.json5` 的 bundleName 与签名 profile 解析出的 bundleName；
   未脚本化，先记为可静态判定）。
 
@@ -6495,3 +6499,31 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   `build-fail-objective_c.txt` 与 `build-success.txt`）。
 - **可自动化**：部分 —— 可由构建日志指纹命中 `objective_c .lock` + `TimeoutException after 0:05:00`
   给出「钉 path_provider_foundation <2.6.0」的修复建议；具体版本选择仍由人确认。
+
+### P-272 【真机】`ohos.permission.GET_WIFI_PEERS_MAC` 是 system_basic：普通签名 HAP 安装被 `9568289` 拒绝，读取当前 Wi-Fi 只需要 `GET_WIFI_INFO`
+
+- **现象**：`network_info_plus_ohos` 的 README 建议在 `module.json5` 同时声明
+  `INTERNET` 与 `GET_WIFI_PEERS_MAC`；照做后 `hdc install` 失败：
+  ```
+  code:9568289 error: install failed due to grant request permissions failed.
+  PermissionName: ohos.permission.GET_WIFI_PEERS_MAC
+  ```
+  HAP 构建和签名都成功，失败只发生在安装阶段的权限授予。
+- **复现条件**：HarmonyOS PC 7.0.0.109 / API 26，`devecocli signature generate` 生成的
+  普通 debug profile（`"acls":{}`）；`requestPermissions` 含
+  `ohos.permission.GET_WIFI_PEERS_MAC`。
+- **根因**：该权限在 `PermissionDefinitions.json` 中是
+  `"availableLevel":"system_basic"`，普通签名 profile 没有对应 ACL，系统拒绝授予；
+  而读取当前连接 SSID/BSSID/IPv4 使用的是 `GET_WIFI_INFO`（`availableLevel":"normal"`），
+  不需要 PEERS_MAC。
+- **判别**：安装日志出现 `9568289 ... grant request permissions failed` 并点名权限；
+  对照 SDK `toolchains/lib/PermissionDefinitions.json` 的 `availableLevel`，
+  为 `system_basic`/`system_core` 的就是签名侧无 ACL，不是权限拼写错误。
+- **修法**：从 `requestPermissions` 移除 `GET_WIFI_PEERS_MAC`，只保留
+  `ohos.permission.INTERNET` + `ohos.permission.GET_WIFI_INFO`；需要扫描周边 AP 的
+  系统应用才申请 PEERS_MAC。改完重新 `flutter build hap` 再安装。
+- **实测**：移除后同一 HAP `install bundle successfully`；探针 7 个方法全部返回，
+  BSSID 仍可读出 `f2:06:06:55:dd:4a`（见
+  `benchmarks/results/bench-20261127-plugin_wifi/network-info-probe/`）。
+- **可自动化**：是 —— 可静态比对 `requestPermissions` 与 `PermissionDefinitions.json`，
+  对 `availableLevel != normal` 且签名 profile 无 ACL 的项在构建前告警。

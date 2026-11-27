@@ -1,0 +1,8 @@
+wlan0     Link encap:Ethernet  HWaddr d8:cc:98:2c:8f:07
+          inet addr:192.168.3.62  Bcast:192.168.3.255  Mask:255.255.255.0 
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:35755469 errors:0 dropped:195 overruns:0 frame:0 
+          TX packets:31906205 errors:0 dropped:0 overruns:0 carrier:0 
+          collisions:0 txqueuelen:1000 
+          RX bytes:28483208177 TX bytes:28514153429 
+

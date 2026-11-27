@@ -1,0 +1,317 @@
+{
+  "schema": "flutter-ohos-expert/pipeline@1",
+  "runId": "bench-20261127-l3_gallery-clean",
+  "generatedAt": "2026-11-27T16:00:31.428Z",
+  "project": {
+    "id": "l3_gallery_clean",
+    "root": "benchmarks/_cache/l3_gallery_clean",
+    "stateDir": "benchmarks/_cache/l3_gallery_clean/.flutter-ohos",
+    "evidenceDir": "benchmarks/results/bench-20261127-l3_gallery-clean/l3_gallery_clean"
+  },
+  "env": {
+    "node": "v24.18.1",
+    "flutter": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter",
+    "toolchain": {
+      "frameworkVersion": "3.50.0+ohos-1.3.2",
+      "dartSdkVersion": "3.14.0",
+      "frameworkRevision": "efa62dbe3b8b8d577774b89720da3c108dbc2763",
+      "channel": "[user-branch]"
+    },
+    "sdkRoot": "/storage/Users/currentUser/command-line-tools/sdk",
+    "sdkHitLayer": "PATH 反推（hvigorw 上溯）",
+    "hdc": "/storage/Users/currentUser/.local/bin/hdc",
+    "DEVECO_SDK_HOME": "/storage/Users/currentUser/command-line-tools/sdk",
+    "shell": {
+      "value": "/bin/sh",
+      "changed": false,
+      "previous": null,
+      "reason": "$SHELL 可执行"
+    },
+    "dartEntrypoint": null,
+    "commit": "094214934ac4a3c986d623e9f0a1a14fc6fdc142",
+    "dirty": true,
+    "deviceKeepAwake": [
+      {
+        "id": "screen-timeout-override",
+        "ok": true,
+        "tail": ""
+      },
+      {
+        "id": "screen-wakeup",
+        "ok": true,
+        "tail": ""
+      },
+      {
+        "id": "screen-unlock",
+        "ok": true,
+        "status": "unlocked",
+        "attempts": [],
+        "lockedBefore": false
+      },
+      {
+        "id": "screen-timeout-restore",
+        "ok": true,
+        "tail": ""
+      }
+    ]
+  },
+  "stages": [
+    {
+      "id": "doctor",
+      "label": "阶段 1 环境就绪",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 9.5,
+      "stdoutBytes": 33680,
+      "gate": {
+        "id": "Gate1",
+        "name": "环境就绪",
+        "open": true,
+        "reason": "全部 critical 项通过 —— 可进入阶段 2",
+        "nextAction": "node scripts/scan_project.mjs --project <dir>"
+      },
+      "parsed": {
+        "ok": null,
+        "schema": "flutter-ohos-expert/doctor@1",
+        "gateId": "Gate1",
+        "gateOpen": true,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-27T15:57:16.401Z",
+      "artifacts": [
+        "doctor.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "patch",
+      "label": "阶段 2′ 脚手架 + T0 依赖注入",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 7.1,
+      "stdoutBytes": 5680,
+      "gate": {
+        "id": "Gate3(scaffold)",
+        "name": "脚手架",
+        "open": true,
+        "reason": "骨架合法 + 版本自洽 + 签名前置就绪",
+        "nextAction": "进入阶段 3：node scripts/build_api_index.mjs 然后 node scripts/gen_bridge.mjs",
+        "note": "har 归集在接线阶段完成（copied）；S2 以它为硬前置，不再留到阶段 4"
+      },
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/patch-ohos@1",
+        "gateId": "Gate3(scaffold)",
+        "gateOpen": true,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-27T15:57:25.915Z",
+      "artifacts": [
+        "scaffold-report.json",
+        "migration-plan-scaffold.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "enum-dep",
+      "label": "阶段 4 修复算子 枚举扩展补丁",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 0.5,
+      "stdoutBytes": 1065,
+      "gate": {
+        "id": "enum-dep",
+        "open": true
+      },
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/patch-enum-dep@1",
+        "gateId": null,
+        "gateOpen": null,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-27T15:57:32.992Z",
+      "artifacts": [],
+      "missingArtifacts": []
+    },
+    {
+      "id": "platform-gate",
+      "label": "阶段 4 修复算子 平台门禁补丁",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 1.2,
+      "stdoutBytes": 573,
+      "gate": {
+        "id": "platform-gate",
+        "open": true
+      },
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/patch-platform-gate@1",
+        "gateId": null,
+        "gateOpen": null,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-27T15:57:33.471Z",
+      "artifacts": [
+        "platform-gate-patch.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "platform-os-alias",
+      "label": "阶段 4 修复算子 纯 Dart 平台 OS 别名",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 0.2,
+      "stdoutBytes": 870,
+      "gate": {
+        "id": "platform-os-alias",
+        "open": true
+      },
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/patch-platform-os-alias@1",
+        "gateId": null,
+        "gateOpen": null,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-27T15:57:34.688Z",
+      "artifacts": [
+        "platform-os-alias.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "desktop-window",
+      "label": "阶段 4 修复算子 桌面窗口实现",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 0.2,
+      "stdoutBytes": 1008,
+      "gate": {
+        "id": "desktop-window",
+        "open": true
+      },
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/patch-desktop-window@1",
+        "gateId": null,
+        "gateOpen": null,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-27T15:57:34.929Z",
+      "artifacts": [
+        "desktop-window.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "sdk-drift-l10n",
+      "label": "阶段 4 修复算子 flutter_gen 合成包移除",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 0.7,
+      "stdoutBytes": 16257,
+      "gate": {
+        "id": "l10n-synthetic",
+        "open": true
+      },
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/l10n-synthetic-patch@1",
+        "gateId": null,
+        "gateOpen": true,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-27T15:57:35.178Z",
+      "artifacts": [
+        "l10n-synthetic.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "sdk-drift-material",
+      "label": "阶段 4 修复算子 Material 主题类改名",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 0.7,
+      "stdoutBytes": 652,
+      "gate": {
+        "id": "material-api-rename",
+        "open": true
+      },
+      "parsed": {
+        "ok": true,
+        "schema": "flutter-ohos-expert/material-api-rename@1",
+        "gateId": null,
+        "gateOpen": true,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-27T15:57:35.840Z",
+      "artifacts": [
+        "material-api-rename.json"
+      ],
+      "missingArtifacts": []
+    },
+    {
+      "id": "build",
+      "label": "阶段 4 构建 S1–S8",
+      "status": "pass",
+      "rc": 0,
+      "seconds": 168.7,
+      "stdoutBytes": 10664,
+      "gate": {
+        "id": "Gate4(build)",
+        "name": "构建",
+        "open": true,
+        "reason": "关键步骤全部通过且产物已签名",
+        "nextAction": "node scripts/verify_device.mjs --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_gallery_clean",
+        "signedArtifacts": 1,
+        "unsignedArtifacts": 0
+      },
+      "parsed": {
+        "ok": null,
+        "schema": "flutter-ohos-expert/build@1",
+        "gateId": "Gate4(build)",
+        "gateOpen": true,
+        "blockers": null,
+        "error": null
+      },
+      "startedAt": "2026-11-27T15:57:36.547Z",
+      "artifacts": [
+        "build.json",
+        "build-artifacts.json"
+      ],
+      "missingArtifacts": []
+    }
+  ],
+  "summary": {
+    "stagesRun": 9,
+    "failed": [],
+    "stoppedAt": null,
+    "gates": {
+      "gate1": true,
+      "gate3": true,
+      "buildGate": true,
+      "deviceGate": null,
+      "e2eGate": null
+    },
+    "metrics": null,
+    "accept": false,
+    "missingStages": [
+      "scan",
+      "triage",
+      "verify",
+      "eval"
+    ]
+  }
+}

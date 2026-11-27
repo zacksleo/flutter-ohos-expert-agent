@@ -304,7 +304,7 @@ node "$SKILL_DIR"/scripts/apply_adapter_asset.mjs --project <工程目录> --wri
 
 - 资产在 `assets/adapters/<包>/<版本>/`，manifest 锁定每个文件的 sha256 与验证设备；版本或哈希不符直接拒绝。
 - 只写工程依赖副本的插件 `ohos/` 与 pubspec，**不写 pub-cache**；写盘路径进 provenance，供 `manualEdits` 归因。
-- `run_pipeline` 的顺序是 `patch → adapters → enum-dep → arkts-api → adapter-pin → platform-gate → platform-os-alias → desktop-window → build`。顺序颠倒时各阶段仍返回 0，但产物里没有资产实现——所以用 P10 结构断言拦住。每个修复算子都是**确定性改写、有负向单测**，只在命中既定形态时落盘：
+- `run_pipeline` 的顺序是 `patch → adapters → enum-dep → arkts-api → adapter-pin → platform-gate → platform-os-alias → desktop-window → sdk-drift-l10n → sdk-drift-material → build`。顺序颠倒时各阶段仍返回 0，但产物里没有资产实现——所以用 P10 结构断言拦住。每个修复算子都是**确定性改写、有负向单测**，只在命中既定形态时落盘：
   - `patch_enum_dep.mjs`：`material_ui`/`cupertino_ui` 这类 `TargetPlatform` 穷尽 switch fork 出 ohos 分支，否则 build 的 kernel_snapshot 必报 `not exhaustively matched 'TargetPlatform.ohos'`；只写 `.flutter-ohos/forks` 与 `pubspec_overrides.yaml`。
   - `patch_platform_gate.mjs`：`!(Platform.isWindows || ...) { exit(...) }` 整机门禁补 `|| Platform.isOhos`，否则 OHOS 上 `runApp` 永不执行而进程仍存活。
   - `patch_platform_os_alias.mjs`：`Platform.operatingSystem` 白名单补 `ohos`，否则 `Unsupported operating system` 让页面 provider 进 error。

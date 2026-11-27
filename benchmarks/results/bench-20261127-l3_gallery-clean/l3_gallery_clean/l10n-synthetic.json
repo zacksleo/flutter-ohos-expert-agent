@@ -1,0 +1,361 @@
+{
+  "schema": "flutter-ohos-expert/l10n-synthetic-patch@1",
+  "package": "gallery",
+  "outDir": "l10n",
+  "files": [
+    {
+      "file": "lib/data/demos.dart",
+      "replacements": 2
+    },
+    {
+      "file": "lib/demos/cupertino/cupertino_activity_indicator_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/cupertino/cupertino_alert_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/cupertino/cupertino_button_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/cupertino/cupertino_context_menu_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/cupertino/cupertino_navigation_bar_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/cupertino/cupertino_picker_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/cupertino/cupertino_scrollbar_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/cupertino/cupertino_search_text_field_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/cupertino/cupertino_segmented_control_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/cupertino/cupertino_slider_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/cupertino/cupertino_switch_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/cupertino/cupertino_tab_bar_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/cupertino/cupertino_text_field_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/app_bar_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/banner_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/bottom_app_bar_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/bottom_navigation_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/bottom_sheet_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/button_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/cards_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/chip_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/data_table_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/dialog_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/divider_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/grid_list_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/list_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/menu_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/navigation_drawer.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/navigation_rail_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/picker_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/progress_indicator_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/selection_controls_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/sliders_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/snackbar_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/tabs_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/text_field_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/material/tooltip_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/reference/colors_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/reference/motion_demo_container_transition.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/reference/motion_demo_fade_scale_transition.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/reference/motion_demo_fade_through_transition.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/reference/motion_demo_shared_x_axis_transition.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/reference/motion_demo_shared_y_axis_transition.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/reference/motion_demo_shared_z_axis_transition.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/reference/transformations_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/reference/two_pane_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/demos/reference/typography_demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/main.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/pages/about.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/pages/backdrop.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/pages/category_list_item.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/pages/demo.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/pages/home.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/pages/settings.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/pages/splash.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/crane/app.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/crane/backdrop.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/crane/eat_form.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/crane/fly_form.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/crane/model/data.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/crane/model/destination.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/crane/model/formatters.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/crane/sleep_form.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/fortnightly/app.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/fortnightly/shared.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/rally/app.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/rally/data.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/rally/finance.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/rally/home.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/rally/login.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/rally/tabs/accounts.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/rally/tabs/bills.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/rally/tabs/budgets.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/rally/tabs/overview.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/reply/adaptive_nav.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/reply/app.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/shrine/app.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/shrine/backdrop.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/shrine/category_menu_page.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/shrine/expanding_bottom_sheet.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/shrine/login.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/shrine/model/product.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/shrine/model/products_repository.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/shrine/shopping_cart.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/shrine/supplemental/product_card.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/starter/app.dart",
+      "replacements": 1
+    },
+    {
+      "file": "lib/studies/starter/home.dart",
+      "replacements": 1
+    }
+  ],
+  "totalReplacements": 89,
+  "patchedAt": "2026-11-27T15:57:35.817Z"
+}

@@ -29,7 +29,7 @@ import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import {
-  emit, isDir, isFile, main, parseArgs, readText, walk, writeJson, isCliEntry,
+  emit, isDir, isFile, main, parseArgs, readText, run, walk, writeJson, isCliEntry,
 } from './shared/utils.mjs';
 
 export const SCHEMA = 'flutter-ohos-expert/l10n-synthetic-patch@1';
@@ -162,6 +162,25 @@ if (isCliEntry(import.meta.url)) {
       const args = parseArgs();
       const projectDir = path.resolve(args.project ?? '.');
       const apply = args.apply === true;
+
+      // ★ `--gen`：目标目录为空时先跑 `flutter gen-l10n`。
+      //   上游只声明 `generate: true`，生成动作发生在 build 里；而本算子运行在 build 之前，
+      //   不先生成就会因为"没有目标文件"拒绝 apply（l3_gallery 实测）。
+      let gen = null;
+      if (args.gen === true) {
+        const probe = await planPatch(projectDir, {
+          packageName: args.package ? String(args.package) : null,
+          outDir: args['out-dir'] ? String(args['out-dir']) : 'l10n',
+        });
+        const needGen = probe.ok && probe.totalReplacements > 0 && probe.generatedFiles.length === 0;
+        if (needGen) {
+          const r = await run('flutter', ['gen-l10n'], { cwd: projectDir, timeoutMs: 180_000 });
+          gen = { ran: true, ok: r.ok, exit: r.code ?? null, tail: String(r.stdout || r.stderr || '').trim().slice(-400) };
+        } else {
+          gen = { ran: false, ok: true, reason: probe.ok ? '已有生成文件或无需修补' : '计划不可用' };
+        }
+      }
+
       const plan = await planPatch(projectDir, {
         packageName: args.package ? String(args.package) : null,
         outDir: args['out-dir'] ? String(args['out-dir']) : 'l10n',
@@ -203,6 +222,7 @@ if (isCliEntry(import.meta.url)) {
         totalReplacements: plan.totalReplacements,
         files: plan.files.map((f) => ({ file: f.file, replacements: f.replacements })),
         generatedFiles: plan.generatedFiles,
+        gen,
         gate: plan.gate,
         evidence,
         nextActions: plan.gate.open

@@ -218,6 +218,30 @@ const STAGES = [
     gateOf: (j) => (j && typeof j.ok === 'boolean' ? { id: 'desktop-window', open: j.ok } : null),
   },
   {
+    id: 'sdk-drift-l10n',
+    label: '阶段 4 修复算子 flutter_gen 合成包移除',
+    script: 'patch_l10n_synthetic.mjs',
+    timeoutMs: 120_000,
+    // ★ 必须在 build 之前：Flutter 3.29+ 不再生成 `flutter_gen` 合成包，
+    //   老工程的 `package:flutter_gen/gen_l10n/...` 会编译期报 URI 不存在
+    //   （l3_gallery 实测 88 文件 89 处，级联 300 条未定义）。
+    //   目标目录没有生成文件时算子自行关门（先 flutter gen-l10n），不猜文件。
+    artifacts: ['l10n-synthetic.json'],
+    argv: (ctx) => ['--project', ctx.projectDir, '--apply', '--gen'],
+    gateOf: (j) => (j && typeof j.ok === 'boolean' ? { id: 'l10n-synthetic', open: j.ok } : null),
+  },
+  {
+    id: 'sdk-drift-material',
+    label: '阶段 4 修复算子 Material 主题类改名',
+    script: 'patch_material_api_rename.mjs',
+    timeoutMs: 120_000,
+    // ★ 必须在 build 之前：Flutter 3.29 起 BottomAppBarTheme 更名 BottomAppBarThemeData，
+    //   老代码 3 处构造调用 + 1 条 const 连带错误（l3_gallery 实测）。
+    artifacts: ['material-api-rename.json'],
+    argv: (ctx) => ['--project', ctx.projectDir, '--apply'],
+    gateOf: (j) => (j && typeof j.ok === 'boolean' ? { id: 'material-api-rename', open: j.ok } : null),
+  },
+  {
     id: 'build',
     label: '阶段 4 构建 S1–S8',
     script: 'build.mjs',
@@ -834,7 +858,7 @@ export function decideExitCode({ evalRan, accept, failed }) {
  *   各自的 rc 仍然是 0（资产装到了、构建也成功了，只是构建用的是旧插件实现），
  *   流水线账本会显示全绿而产物里没有适配 —— 只能靠结构断言拦住。
  */
-export const REQUIRED_STAGE_ORDER = ['patch', 'adapters', 'arkts-api', 'adapter-pin', 'build'];
+export const REQUIRED_STAGE_ORDER = ['patch', 'adapters', 'arkts-api', 'adapter-pin', 'sdk-drift-l10n', 'sdk-drift-material', 'build'];
 export const REQUIRED_E2E_ORDER = ['verify', 'e2e', 'eval'];
 
 function requiredOrderOk(ids, required) {

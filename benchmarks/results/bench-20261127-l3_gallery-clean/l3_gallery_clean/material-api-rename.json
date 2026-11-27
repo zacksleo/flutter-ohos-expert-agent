@@ -1,0 +1,43 @@
+{
+  "schema": "flutter-ohos-expert/material-api-rename@1",
+  "files": [
+    {
+      "file": "lib/studies/reply/app.dart",
+      "count": 2,
+      "hits": [
+        {
+          "line": 148,
+          "rule": "bottom-app-bar-theme-data",
+          "from": "const BottomAppBarTheme(",
+          "to": "const BottomAppBarThemeData("
+        },
+        {
+          "line": 195,
+          "rule": "bottom-app-bar-theme-data",
+          "from": "const BottomAppBarTheme(",
+          "to": "const BottomAppBarThemeData("
+        }
+      ]
+    },
+    {
+      "file": "lib/themes/material_demo_theme_data.dart",
+      "count": 1,
+      "hits": [
+        {
+          "line": 27,
+          "rule": "bottom-app-bar-theme-data",
+          "from": "BottomAppBarTheme(",
+          "to": "BottomAppBarThemeData("
+        }
+      ]
+    }
+  ],
+  "totalReplacements": 3,
+  "rules": [
+    {
+      "id": "bottom-app-bar-theme-data",
+      "since": "3.29"
+    }
+  ],
+  "patchedAt": "2026-11-27T15:57:36.522Z"
+}

@@ -10,13 +10,14 @@
 
 - **原仓库**：<https://atomgit.com/zacksleo/flutter-ohos-expert-agent>（本 Skill 的唯一源码仓库）
 - **发布包**：Releases 页的 `flutter-ohos-export-v<版本>.zip`，内容等于 `.agents/skills/flutter-ohos-expert/`，同页附 `.sha256`。
-- **已发布适配仓库**：18 个三方库的鸿蒙适配版，逐个登记原仓库 URL 与验证级别，见 [`docs/published-adapters.md`](docs/published-adapters.md)。
+- **已发布适配仓库**：**29 个**，全部托管在 `shaohushuo` 组织——18 个三方库/插件 + 11 个完整项目，逐个登记原仓库 URL、上游 commit 与验证级别，见 [`docs/published-adapters.md`](docs/published-adapters.md)。
 
 ---
 
 ## 当前基线
 
 - 测试宿主：**HarmonyOS PC 真机**，直接 `flutter build hap`、签名、安装、冷启，不使用模拟器。
+- 测试总量：插件去重后 **195 个**、设备实测 **141 个**（OK 64 / PARTIAL 23 / BLOCKED 3 / FAIL 51）；完整项目流水线 **18 个**，冻结验收分母 **10 个**，已发布 **11 个**。
 - 验收基线：**HarmonyOS 7.0.0.115(SP11C00E103R12P2)（API 26）/ ohos-arm64**（`hdc shell param get const.product.software.version` 实测），Flutter `3.50.0+ohos-1.3.2` / Dart `3.14.0`。
 - **HarmonyOS 6.0 尚未验证**：先冻结 API 26 结论，再做 6.0 专项。
 

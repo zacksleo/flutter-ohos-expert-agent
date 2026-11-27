@@ -1,6 +1,12 @@
 # 已发布鸿蒙适配仓库
 
-本页登记经 `flutter-ohos-expert` 适配并推送到 `atomgit.com/zacksleo` 的 18 个三方库仓库。
+本页登记经 `flutter-ohos-expert` 适配并推送到 `atomgit.com/shaohushuo` 组织的 **29 个**适配仓库：
+18 个三方库/插件 + 11 个完整项目。
+
+**测试总量（截至 2026-11-27）**：插件两轮入选 200 条记录、去重后 **195 个**，设备实测 **141 个**
+（OK 64 / PARTIAL 23 / BLOCKED 3 / FAIL 51）；完整项目进入流水线 **18 个**，冻结验收分母 **10 个**，
+本轮发布 **11 个**（9 accept + 2 build-only）。
+
 每个仓库 = 对应版本的上游完整源码 + 鸿蒙适配补丁，根目录 `OHOS-ADAPTER.md` 记录原仓库 URL、适配摘要、验证证据与逐文件 sha256。
 
 **验证口径**：`真机` 指 API 26 HarmonyOS/OpenHarmony 设备实测；`模拟器` 指 API 26 模拟器实测；`上游 SIG` 指沿用上游 OpenHarmony SIG 的多版本验证记录、本仓库未复测；`未验证` 不得计入任何验收指标。
@@ -9,43 +15,74 @@
 
 | 仓库 | 版本 | 原仓库 | 验证 |
 |---|---|---|---|
-| [window_manager](https://atomgit.com/zacksleo/window_manager) | 0.5.2 | <https://github.com/leanflutter/window_manager> | 真机 API 26 |
-| [flutter_acrylic](https://atomgit.com/zacksleo/flutter_acrylic) | 1.1.4 | <https://github.com/alexmercerind/flutter_acrylic> | 真机 API 26 |
-| [speech_to_text](https://atomgit.com/zacksleo/speech_to_text) | 7.5.0 | <https://github.com/csdcorp/speech_to_text> | 真机 API 26 |
-| [flutter_install_referrer](https://atomgit.com/zacksleo/flutter_install_referrer) | 2.1.1 | <https://github.com/all-win-solutions/flutter-install-referrer> | 真机 API 26 |
-| [flutter_secure_storage_ohos](https://atomgit.com/zacksleo/flutter_secure_storage_ohos) | 1.0.0 | <https://gitee.com/openharmony-sig/fluttertpc_flutter_secure_storage> | 真机 API 26 |
-| [flutter_timezone_ohos](https://atomgit.com/zacksleo/flutter_timezone_ohos) | 1.0.0 | <https://gitee.com/openharmony-sig/fluttertpc_flutter_native_timezone> | 未验证（仅静态修复通道名） |
-| [geocoding_ohos](https://atomgit.com/zacksleo/geocoding_ohos) | 1.0.0 | <https://gitee.com/openharmony-sig/fluttertpc_geocoding> | 真机 API 26 |
-| [open_filex](https://atomgit.com/zacksleo/open_filex) | 4.7.0 | <https://github.com/javaherisaber/open_file> | 真机 API 26 |
-| [open_filex_ohos](https://atomgit.com/zacksleo/open_filex_ohos) | 4.7.0 | <https://gitcode.com/openharmony-sig/fluttertpc_open_filex> | 真机 API 26 |
-| [permission_handler_ohos](https://atomgit.com/zacksleo/permission_handler_ohos) | 0.0.8 | <https://github.com/harmonycandies/permission_handler_ohos> | 真机 API 26 |
-| [printing_ohos](https://atomgit.com/zacksleo/printing_ohos) | 1.0.1 | <https://gitee.com/openharmony-sig/fluttertpc_printing> | 真机 API 26 |
+| [window_manager](https://atomgit.com/shaohushuo/window_manager) | 0.5.2 | <https://github.com/leanflutter/window_manager> | 真机 API 26 |
+| [flutter_acrylic](https://atomgit.com/shaohushuo/flutter_acrylic) | 1.1.4 | <https://github.com/alexmercerind/flutter_acrylic> | 真机 API 26 |
+| [speech_to_text](https://atomgit.com/shaohushuo/speech_to_text) | 7.5.0 | <https://github.com/csdcorp/speech_to_text> | 真机 API 26 |
+| [flutter_install_referrer](https://atomgit.com/shaohushuo/flutter_install_referrer) | 2.1.1 | <https://github.com/all-win-solutions/flutter-install-referrer> | 真机 API 26 |
+| [flutter_secure_storage_ohos](https://atomgit.com/shaohushuo/flutter_secure_storage_ohos) | 1.0.0 | <https://gitee.com/openharmony-sig/fluttertpc_flutter_secure_storage> | 真机 API 26 |
+| [flutter_timezone_ohos](https://atomgit.com/shaohushuo/flutter_timezone_ohos) | 1.0.0 | <https://gitee.com/openharmony-sig/fluttertpc_flutter_native_timezone> | 未验证（仅静态修复通道名） |
+| [geocoding_ohos](https://atomgit.com/shaohushuo/geocoding_ohos) | 1.0.0 | <https://gitee.com/openharmony-sig/fluttertpc_geocoding> | 真机 API 26 |
+| [open_filex](https://atomgit.com/shaohushuo/open_filex) | 4.7.0 | <https://github.com/javaherisaber/open_file> | 真机 API 26 |
+| [open_filex_ohos](https://atomgit.com/shaohushuo/open_filex_ohos) | 4.7.0 | <https://gitcode.com/openharmony-sig/fluttertpc_open_filex> | 真机 API 26 |
+| [permission_handler_ohos](https://atomgit.com/shaohushuo/permission_handler_ohos) | 0.0.8 | <https://github.com/harmonycandies/permission_handler_ohos> | 真机 API 26 |
+| [printing_ohos](https://atomgit.com/shaohushuo/printing_ohos) | 1.0.1 | <https://gitee.com/openharmony-sig/fluttertpc_printing> | 真机 API 26 |
 
 ## 第二批：本地适配分支发布（6）
 
 | 仓库 | 版本 | 原仓库 | 验证 |
 |---|---|---|---|
-| [audioplayers](https://atomgit.com/zacksleo/audioplayers) | 6.8.1（ohos 包 5.3.0） | <https://github.com/bluefireteam/audioplayers> | 模拟器 API 26 |
-| [biometric_storage](https://atomgit.com/zacksleo/biometric_storage) | 5.0.1 | <https://github.com/authpass/biometric_storage> | 真机 API 26 |
-| [flutter_appauth](https://atomgit.com/zacksleo/flutter_appauth) | 12.1.0 | <https://github.com/MaikuB/flutter_appauth> | 真机 API 26 |
-| [flutter_keychain](https://atomgit.com/zacksleo/flutter_keychain) | 2.3.0 | <https://github.com/jeroentrappers/flutter_keychain> | 上游 SIG 多版本 |
-| [smart_auth](https://atomgit.com/zacksleo/smart_auth) | 3.2.0 | <https://github.com/Tkko/flutter_smart_auth> | 真机 API 26（能力受限） |
-| [sound_mode](https://atomgit.com/zacksleo/sound_mode) | 3.1.1 | <https://github.com/TryingOutSomething/sound_mode> | 模拟器 API 26 |
+| [audioplayers](https://atomgit.com/shaohushuo/audioplayers) | 6.8.1（ohos 包 5.3.0） | <https://github.com/bluefireteam/audioplayers> | 模拟器 API 26 |
+| [biometric_storage](https://atomgit.com/shaohushuo/biometric_storage) | 5.0.1 | <https://github.com/authpass/biometric_storage> | 真机 API 26 |
+| [flutter_appauth](https://atomgit.com/shaohushuo/flutter_appauth) | 12.1.0 | <https://github.com/MaikuB/flutter_appauth> | 真机 API 26 |
+| [flutter_keychain](https://atomgit.com/shaohushuo/flutter_keychain) | 2.3.0 | <https://github.com/jeroentrappers/flutter_keychain> | 上游 SIG 多版本 |
+| [smart_auth](https://atomgit.com/shaohushuo/smart_auth) | 3.2.0 | <https://github.com/Tkko/flutter_smart_auth> | 真机 API 26（能力受限） |
+| [sound_mode](https://atomgit.com/shaohushuo/sound_mode) | 3.1.1 | <https://github.com/TryingOutSomething/sound_mode> | 模拟器 API 26 |
 
 ## 第三批：第二轮 100 插件补位（1）
 
 | 仓库 | 版本 | 原仓库 | 验证 |
 |---|---|---|---|
-| [keep_screen_on](https://atomgit.com/zacksleo/keep_screen_on) | 7.0.0 | <https://github.com/craftsoft-dev/flutter_keep_screen_on> | 真机 API 26（`isOn → turnOn → turnOff` 闭环） |
+| [keep_screen_on](https://atomgit.com/shaohushuo/keep_screen_on) | 7.0.0 | <https://github.com/craftsoft-dev/flutter_keep_screen_on> | 真机 API 26（`isOn → turnOn → turnOff` 闭环） |
 
 > 第二轮矩阵中该项原为 `FAIL（未鸿蒙化）`。补位实现走 `AbilityAware` 取 `UIAbilityContext`，再 `window.setWindowKeepScreenOn()` 并回读 `WindowProperties.isKeepScreenOn`；证据见仓库 `docs/verification-20261127.log`。
+
+## 第四批：完整项目适配仓库（11）
+
+完整项目 = 整仓 Flutter 应用（含业务代码），不是单插件仓库。判定分两档：
+`accept` = 编译 5/5 + 设备闸门通过 + 真机功能探针全通过；`build-only` = 构建/安装/冷启/控件树通过，但功能完备度未判定，
+不计入功能通过率。
+
+| 仓库 | 层 | lib codeLines | 上游（原仓库） | 上游 commit | 结论 |
+|---|---|---|---|---|---|
+| [flutter-design-patterns](https://atomgit.com/shaohushuo/flutter-design-patterns) | L1 | 6,673 | <https://github.com/mkobuolys/flutter-design-patterns> | `a4e7f17` | **accept**：编译 5/5、设备闸门通过、功能 8/8 |
+| [xiaozhi-android-client](https://atomgit.com/shaohushuo/xiaozhi-android-client) | L1 | 11,006 | <https://github.com/TOM88812/xiaozhi-android-client> | `30a0c80` | **accept**：编译 5/5、设备闸门通过、功能 5/5 |
+| [sidekick](https://atomgit.com/shaohushuo/sidekick) | L1 | 10,641 | <https://github.com/leoafarias/sidekick> | `7d7d5cb` | **accept**：编译 5/5、设备闸门通过、功能 9/9 |
+| [flutter_v2ex](https://atomgit.com/shaohushuo/flutter_v2ex) | L2 | 19,398 | <https://github.com/guozhigq/flutter_v2ex> | `b1a3cc4` | **accept**：编译 5/5、设备闸门通过、功能 6/6 |
+| [flutter_deer](https://atomgit.com/shaohushuo/flutter_deer) | L2 | 16,604 | <https://github.com/simplezhli/flutter_deer> | `7b86fd0` | **accept**：编译 5/5、设备闸门通过、功能 6/6 |
+| [flutter-wonderous-app](https://atomgit.com/shaohushuo/flutter-wonderous-app) | L2 | 23,407 | <https://github.com/gskinnerTeam/flutter-wonderous-app> | `30ccc36` | **accept**：编译 5/5、设备闸门通过、功能 7/7 |
+| [Rain](https://atomgit.com/shaohushuo/Rain) | L2 | 18,056 | <https://github.com/darkmoonight/Rain> | `9afa1fd` | **build-only**：编译 5/5、安装/冷启/控件树通过；应用未按 `[E2E]` 协议输出，功能未判定 |
+| [proxypin](https://atomgit.com/shaohushuo/proxypin) | L3 | 69,402 | <https://github.com/wanghongenpin/proxypin> | `bc625ec` | **accept**：编译 5/5、设备闸门通过、功能 6/6 |
+| [smooth-app](https://atomgit.com/shaohushuo/smooth-app) | L3 | 98,396 | <https://github.com/openfoodfacts/smooth-app> | `f1ea62f` | **build-only**：编译 5/5、安装/冷启/控件树通过；设备闸门 V6 命中 `MissingPluginException`，功能未判定 |
+| [flutter-ohos-hybrid](https://atomgit.com/shaohushuo/flutter-ohos-hybrid) | L4 | 74 | 自建 add-to-app 样板（`module/` + HarmonyOS 宿主） | — | **accept**：编译 5/5、设备闸门通过、功能 3/3（生命周期 + MethodChannel 双向） |
+| [ollama-app](https://atomgit.com/shaohushuo/ollama-app) | L1 | 5,607 | <https://github.com/JHubi1/ollama-app> | `3759d32` | **accept**：编译 5/5、设备闸门通过、功能 14/14（另 1 项 SKIP） |
+
+> 11 个项目中 **9 个 accept / 2 个 build-only**。两个 build-only 的失败点分别是「应用未实现 `[E2E]` 输出协议」和
+> 「设备闸门 V6 命中 `MissingPluginException`」，均照实登记，不折算为通过。
+> `flutter-ohos-hybrid` 是自建样板，只考察 add-to-app 能力面，不参与上游规模统计。
+
+## 迁移说明
+
+- 18 个三方库仓库通过 GitCode API `POST /repos/{owner}/{repo}/transfer` 整体迁移到 `shaohushuo`，
+  **提交历史、tag、issue、PR 随仓库一起迁移**，旧路径 `zacksleo/<repo>` 自动重定向到新路径。
+- 11 个完整项目仓库为新建仓库，首个提交即本页登记的适配快照（含 `evidence/`、`SHA256SUMS`、`OHOS-ADAPTER.md`）。
+- 每个仓库根目录 `OHOS-ADAPTER.md` 记录上游 URL、上游 commit、适配摘要与验证边界；`SHA256SUMS` 覆盖 `ohos/`、`.flutter-ohos/forks`、`pubspec*.yaml`、`lib/`、`evidence/`。
 
 ## 复算
 
 对任一仓库执行：
 
 ```bash
-git ls-remote git@atomgit.com:zacksleo/<repo>.git
+git ls-remote git@atomgit.com:shaohushuo/<repo>.git
 ```
 
 再核对根目录 `OHOS-ADAPTER.md` 的「验证」与「逐文件哈希」两节。哈希只覆盖鸿蒙相关文件，上游源码保持对应版本原样。

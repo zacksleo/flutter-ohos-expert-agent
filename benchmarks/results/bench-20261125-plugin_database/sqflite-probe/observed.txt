@@ -1,0 +1,20 @@
+PROBE: OK   D0.getDatabasesPath (28ms) :: path=/data/storage/el2/database/rdb deleteExisting=done
+PROBE: OK   D1.open.onCreate (93ms) :: open=1 version=1 tables=[sqlite_sequence, t]
+PROBE: OK   D2.insert (19ms) :: ids=[1, 2, 3]
+PROBE: OK   D3.query.orderBy (6ms) :: count=3 order=[beta, gamma, alpha] row0=[{id: 2, name: beta, score: 30}, {id: 3, name: gamma, score: 20}, {id: 1, name: alpha, score: 10}]
+PROBE: OK   D4.whereArgs.injectionSafe (4ms) :: evil matched 0 rows, literal alpha matched 1 (≈ok)
+PROBE: OK   D5.transaction.rollback (16ms) :: before=3 after=3
+PROBE: OK   D6.batch.100rows (43ms) :: batch=[] total=103
+PROBE: OK   D7.badSql.throws (4ms) :: SqfliteDatabaseException: DatabaseException(no such table: table_that_does_not_exist) sql 'SELECT * FROM table_that_does_not_exist' args []
+PROBE: OK   D8.updateDelete (8ms) :: update=1 delete=1 beta.score=99
+PROBE: OK   D9.closeReopen.persist (25ms) :: reopen count=102 beta.score=99 (no version arg needed)
+PROBE: OK   H1.init.open (49ms) :: dir=/data/storage/el2/database/rdb/hive21 box.isOpen=true
+PROBE: OK   H2.typed.roundtrip (26ms) :: int/str/list/map/bool all roundtrip; keys=5
+PROBE: OK   H3.largeValue.200k (24ms) :: stored+read 200000 chars
+PROBE: OK   H4.closeReopen.persist (21ms) :: persisted keys=6 str/big intact
+PROBE: OK   H5.delete (9ms) :: deleted int, containsKey=false
+PROBE: OK   S1.open.put (94ms) :: db=/data/storage/el2/database/rdb/sembast21.db a={n: 1, tag: x}
+PROBE: OK   S2.query.filterSortLimit (26ms) :: matched=3 top3=[14, 13, 12]
+PROBE: OK   S3.transaction.rollback (2ms) :: before=7 after=7
+PROBE: OK   S4.reopen.persist (16ms) :: reopen count=7 a.tag=x
+PROBE: === SUMMARY ok=19 fail=0 ===

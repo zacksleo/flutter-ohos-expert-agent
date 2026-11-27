@@ -11,14 +11,31 @@ ohos:
     kit: ArkData
     syscap: SystemCapability.DistributedDataManager.RelationalStore.Core
     symbols: 63
-    note: "getRdbStore / executeSql / querySql / beginTransaction / commit；RDB 是 SQLite 之上的关系库封装"
+    note: "getRdbStore / executeSql / querySql / beginTransaction / commit；RDB 是 SQLite 之上的关系库封装，raw SQL 可基本透传"
 evidence:
-  kind: api-index-only
+  kind: code
   detail:
+    - "sqflite_ohos-2.4.2/lib/sqflite_ohos.dart:10 → class SqfliteOhos extends SqflitePlatform；:14-15 → registerWith() 调 SqflitePlatform.initWithDatabaseFactoryMethodChannel()，Dart 侧工厂走 MethodChannel，不需要单独的插件注册回调"
+    - "sqflite_ohos/ohos/src/main/ets/.../SqflitePlugin.ets:41 → class SqflitePlugin implements FlutterPlugin；:44/:69 → 用 worker.ThreadWorker('./SqfliteWorker.ets') 把 RDB 调用放到 worker 线程，避免阻塞 UI"
+    - "同目录 DatabaseHelper.ets:16 → import relationalStore from '@ohos.data.relationalStore'；:104-107 → relationalStore.getRdbStore(context, config)"
+    - "同目录 Database.ets:194 → db.querySql(`PRAGMA table_info(...)`)；:242 → DDL 走 db.executeSql(sql)；:519-521 → db.querySql(sql, args)"
+    - "同文件 :529 → querySql 在缺表/语法错误时返回 columnCount=0 而不抛异常，插件主动检测并抛 SqfliteDatabaseException（对应真机 D7）"
     - "api-index/by-module.json: data.relationalStore（kit=ArkData，63 个符号，syscap=RelationalStore.Core）"
-    - "api-index/symbols.jsonl: data.relationalStore.getRdbStore / executeSql / querySql"
-confidence: medium
+    - "【真机】HarmonyOS 7.0.0.109 / API 26：sqflite 2.4.2 + sqflite_ohos 2.4.2，19 项探针全绿（D0–D9 sqflite + H1–H5 hive_ce + S1–S4 sembast），SUMMARY ok=19 fail=0"
+  runtime:
+    device: "HarmonyOS 7.0.0.109（API 26）/ HarmonyOS PC MNTXM-24B / arm64-v8a"
+    probe: "benchmarks/results/bench-20261125-plugin_database/sqflite-probe/（flutter run debug；run1.log + observed.txt + meta.json + source-snapshot.json）"
+    packages: "sqflite 2.4.2 + sqflite_ohos 2.4.2（SIG 分支 br_v2.4.2_ohos，commit 5ef0761）"
+    observed:
+      - "getDatabasesPath() 返回 /data/storage/el2/database/rdb，与 relationalStore 的 RDB 落盘目录一致"
+      - "openDatabase(version:1, onCreate) 建表成功，getVersion()=1，sqlite_master 查到 [sqlite_sequence, t]"
+      - "insert 返回 ids=[1,2,3]；query(orderBy: 'score DESC') 返回 [beta, gamma, alpha]，排序在库内完成"
+      - "where: 'name = ?' + whereArgs 传入注入串 \"alpha' OR 1=1 --\" 匹配 0 行，参数化绑定未退化为字符串拼接"
+      - "transaction 内主动抛错后 count 3→3 回滚；batch 100 行后总数 103"
+      - "坏 SQL 抛 SqfliteDatabaseException(no such table)，不是静默空结果"
+      - "update+delete 生效（beta.score=99），close 后重开 count=102 且修改仍在，持久化正常"
+confidence: high
 gaps:
-  - "本仓库尚未对 sqflite 适配包做代码级核对；表结构 / 事务 / 迁移语句的逐项映射未验证"
-  - "sqflite 的 raw SQL 与 RDB 的谓词 API 不是一一对应，复杂查询需要改写而不是直接透传"
-  - "l2_mhabit 的依赖求解失败（flutter_test/test/analyzer 冲突），当前无真机结论"
+  - "复杂 SQL 改写（JOIN / 子查询 / PRAGMA 扩展）、VACUUM 大库回收未真机验证；raw SQL 绝大部分可透传，但不是方言完全等价"
+  - "onUpgrade / onDowngrade 破坏性迁移、并发多 isolate 同时打开、加密库（securityLevel/密钥）与只读库未覆盖"
+  - "l2_mhabit 真实工程的依赖求解（flutter_test/test/analyzer 冲突）仍未解决，当前只有探针工程结论"

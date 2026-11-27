@@ -132,7 +132,7 @@
 ### references/capability-map/
 
 @note **当前 40 个能力族 + `_index.md` + `_schema.md` 已落盘，6/6 canonical family 全覆盖。**
-39 high / 1 medium / 0 low，映射 43 个 Flutter 包、48 个 syscap、113 条已知缺口；70/70 条映射已与本机
+40 high / 0 medium / 0 low，映射 43 个 Flutter 包、48 个 syscap、113 条已知缺口；70/70 条映射已与本机
 真实 SDK 索引对照（module / syscap / kit 全命中）。改完 yaml 必跑 `capability_map_audit.mjs`，
 结构或质量下限掉线会直接判红。
 

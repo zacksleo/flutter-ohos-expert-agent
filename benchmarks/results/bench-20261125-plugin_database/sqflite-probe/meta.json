@@ -1,0 +1,50 @@
+{
+  "schema": "flutter-ohos-expert/sqflite-probe@1",
+  "generatedAt": "2026-11-25T05:10:00+08:00",
+  "archivedAt": "2026-11-27T15:00:00+08:00",
+  "device": "HarmonyOS PC MNTXM-24B / OpenHarmony-7.0.0.109 / API 26 / arm64-v8a",
+  "app": "com.example.plugin_lab7 (EntryAbility)",
+  "probeProject": "/storage/Users/currentUser/projects/plugin_lab21（保留，可复跑；pubspec 里 sqflite 用 third_party/sqflite 路径覆盖）",
+  "packages": {
+    "sqflite": "2.4.2",
+    "sqflite_ohos": "2.4.2",
+    "sqflite_common": "2.5.17",
+    "hive_ce": "2.24.0",
+    "sembast": "3.10.1"
+  },
+  "probeSource": "lib/main.dart 19 个用例：D0–D9 覆盖 getDatabasesPath / onCreate / insert / query.orderBy / whereArgs 注入安全 / transaction 回滚 / batch 100 行 / 坏 SQL 抛 SqfliteDatabaseException / update+delete / close 后重开持久化；H1–H5 (hive_ce) 与 S1–S4 (sembast) 作为同族相邻方案对照",
+  "capture": "flutter run --debug 的控制台输出（非 hilog）；原始日志见 run1.log，逐行清洗见 observed.txt",
+  "commands": [
+    "flutter pub get",
+    "flutter run -d 127.0.0.1:38381",
+    "（日志采集完成后 Lost connection to device，属主动断开）"
+  ],
+  "result": {
+    "summary": "ok=19 fail=0",
+    "sqflite": {
+      "D0.getDatabasesPath": "path=/data/storage/el2/database/rdb",
+      "D1.open.onCreate": "open=1 version=1 tables=[sqlite_sequence, t]",
+      "D2.insert": "ids=[1, 2, 3]",
+      "D3.query.orderBy": "count=3 order=[beta, gamma, alpha]",
+      "D4.whereArgs.injectionSafe": "evil matched 0 rows, literal alpha matched 1",
+      "D5.transaction.rollback": "before=3 after=3",
+      "D6.batch.100rows": "total=103",
+      "D7.badSql.throws": "SqfliteDatabaseException: DatabaseException(no such table: table_that_does_not_exist)",
+      "D8.updateDelete": "update=1 delete=1 beta.score=99",
+      "D9.closeReopen.persist": "reopen count=102 beta.score=99"
+    }
+  },
+  "crossChecks": [
+    "getDatabasesPath() 返回 /data/storage/el2/database/rdb，与 data.relationalStore 的 RDB 默认落盘目录一致，说明 Dart 层路径 API 已被 sqflite_ohos 映射到应用沙箱数据库目录",
+    "D3 的 order=[beta, gamma, alpha] 对应 score 30/20/10，证明 orderBy 由插件翻译为 RDB 查询而非在 Dart 侧排序",
+    "D4 用 name = ? + whereArgs 传入 \"alpha' OR 1=1 --\" 匹配 0 行，参数化绑定未退化成字符串拼接",
+    "D7 抛出 SqfliteDatabaseException 而不是返回空结果集，与插件 Database.ets 里 querySql 不抛异常需主动检测并抛出的实现一致",
+    "D9 关闭后重开 count=102，配合 D8 的 update/delete 证明写入已落盘、持久化正常"
+  ],
+  "notCovered": [
+    "复杂 SQL 改写（JOIN / 子查询 / PRAGMA 扩展）与 VACUUM 大库回收",
+    "onUpgrade / onDowngrade 破坏性迁移与并发多 isolate 访问",
+    "加密库（RDB securityLevel / 密钥）与只读库打开",
+    "l2_mhabit 真实工程的依赖求解（flutter_test/test/analyzer 冲突）仍未解决"
+  ]
+}

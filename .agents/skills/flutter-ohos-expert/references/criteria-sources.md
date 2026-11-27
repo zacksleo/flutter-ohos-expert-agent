@@ -2870,7 +2870,8 @@
 - **复跑命令**：`node "$SKILL_DIR"/scripts/capability_map_audit.mjs --api-index references/capability-map/api-index`，
   期望 `ok=true`、`warns=[]`、`stats.byConfidence.high=21`、`quality.highConfidenceShare=0.955`。
 - **结论**：有适配包源码行号 + SDK 索引两处独立证据，满足 `_schema.md` 的 high 口径；
-  唯一 medium 变为 `storage-database`（sqflite，无 OHOS 侧适配包源码可核）。
+  当时唯一 medium 变为 `storage-database`（sqflite，无 OHOS 侧适配包源码可核）；其后已由本文末
+  「storage.database（sqflite）medium → high」条目补齐代码级与真机证据。
 
 ## 能力族 network.webview（webview_flutter）新增并以 high 入库
 
@@ -3468,3 +3469,30 @@
   ```
 - **结论**：新增 P-272；Wi-Fi 信息类插件默认只申请 `GET_WIFI_INFO`，
   不把 README 里的 PEERS_MAC 一起抄进普通应用。
+
+## 能力族 storage.database（sqflite）置信度 medium → high
+
+- **一手依据**（代码级契约，`flutter_sqflite` SIG 适配仓分支 `br_v2.4.2_ohos`
+  commit `5ef0761` 本地核对 / 2026-11-27）：
+  `sqflite_ohos/lib/sqflite_ohos.dart:10` → `class SqfliteOhos extends SqflitePlatform`；
+  `:14-15` `registerWith()` → `SqflitePlatform.initWithDatabaseFactoryMethodChannel()`；
+  `ohos/src/main/ets/io/flutter/plugins/sqflite/SqflitePlugin.ets:41` →
+  `class SqflitePlugin implements FlutterPlugin`，`:69` 用 `worker.ThreadWorker('./SqfliteWorker.ets')`
+  把 RDB 调用移出 UI 线程；`DatabaseHelper.ets:107` → `relationalStore.getRdbStore(context, config)`；
+  `Database.ets:194` → `db.querySql("PRAGMA table_info(...)")`、`:242` → DDL 走 `db.executeSql(sql)`、
+  `:519-521` → `db.querySql(sql, args)`、`:529` → querySql 缺表不抛异常需主动检测。
+- **第二处证据**（运行时行为）：HarmonyOS PC 7.0.0.109 / API 26，
+  `benchmarks/results/bench-20261125-plugin_database/sqflite-probe/run1.log`
+  记录 `flutter run` 下 19 项探针全绿（`SUMMARY ok=19 fail=0`）：D0 `getDatabasesPath`
+  返回 `/data/storage/el2/database/rdb`、D1 `openDatabase(version:1)` 建表并 `getVersion()=1`、
+  D3 `orderBy: 'score DESC'` 得 `[beta, gamma, alpha]`、D4 `whereArgs` 注入串匹配 0 行、
+  D5 事务抛错后 count 3→3、D7 坏 SQL 抛 `SqfliteDatabaseException`、
+  D9 close 后重开持久化 count=102。
+- **复跑命令**：
+  ```bash
+  node "$SKILL_DIR"/scripts/capability_map_audit.mjs --api-index references/capability-map/api-index
+  ```
+  期望 `ok=true`、`problems=[]`、`stats.byConfidence={high:40,medium:0,low:0}`、
+  `quality.runtimeVerifiedFamilies=37`、`quality.gapsTotal=113`。
+- **结论**：适配包源码行号 + 真机 19 项探针两处独立证据，满足 high 口径；
+  复杂 SQL 改写、破坏性迁移、加密/只读库与 `l2_mhabit` 依赖冲突仍留作 gaps。

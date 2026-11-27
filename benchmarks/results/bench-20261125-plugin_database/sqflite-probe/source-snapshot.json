@@ -1,0 +1,37 @@
+{
+  "schema": "flutter-ohos-expert/sqflite-source-snapshot@1",
+  "capturedAt": "2026-11-27T15:00:00+08:00",
+  "repository": "openharmony-sig/flutter_sqflite（HarmonyOS SIG 适配仓）",
+  "branch": "br_v2.4.2_ohos",
+  "commit": "5ef0761001378455e872e46d1c0620d39dcc1002",
+  "commitDate": "2026-08-21T15:25:39+08:00",
+  "commitSubject": "!133 merge br_v2.4.2_ohos_dev into br_v2.4.2_ohos",
+  "localPath": "/storage/Users/currentUser/projects/plugin_lab21/third_party/sqflite",
+  "pubspec": {
+    "sqflite_ohos.name": "sqflite_ohos",
+    "sqflite_ohos.version": "2.4.2",
+    "pluginClass": "SqflitePlugin",
+    "dartPluginClass": "SqfliteOhos"
+  },
+  "codeAnchors": {
+    "sqflite_ohos/lib/sqflite_ohos.dart": [
+      "10: class SqfliteOhos extends SqflitePlatform",
+      "14-15: registerWith() → SqflitePlatform.initWithDatabaseFactoryMethodChannel()"
+    ],
+    "sqflite_ohos/ohos/src/main/ets/io/flutter/plugins/sqflite/SqflitePlugin.ets": [
+      "41: export default class SqflitePlugin implements FlutterPlugin",
+      "44: private sqfliteWorker: worker.ThreadWorker | null",
+      "69: new worker.ThreadWorker('./SqfliteWorker.ets', {name: 'SqfliteWorker'})"
+    ],
+    "sqflite_ohos/ohos/src/main/ets/io/flutter/plugins/sqflite/DatabaseHelper.ets": [
+      "16: import relationalStore from '@ohos.data.relationalStore'",
+      "104-107: createDatabaseConfig(...) → relationalStore.getRdbStore(context, config)"
+    ],
+    "sqflite_ohos/ohos/src/main/ets/io/flutter/plugins/sqflite/Database.ets": [
+      "194: db.querySql(`PRAGMA table_info(${tableName})`)",
+      "242: await db.executeSql(sql)（DDL 走 executeSql）",
+      "519-521: db.querySql(sql, sqlArguments) / db.querySql(sql)",
+      "529: querySql 语法/缺表时不抛异常，需主动检测并抛出"
+    ]
+  }
+}

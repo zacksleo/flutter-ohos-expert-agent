@@ -6,6 +6,13 @@
 
 ---
 
+## 仓库
+
+- **原仓库**：<https://atomgit.com/zacksleo/flutter-ohos-expert-agent>（本 Skill 的唯一源码仓库）
+- **发布包**：Releases 页的 `flutter-ohos-export-v<版本>.zip`，内容等于 `.agents/skills/flutter-ohos-expert/`，同页附 `.sha256`。
+
+---
+
 ## 当前基线
 
 - 测试宿主：**HarmonyOS PC 真机**，直接 `flutter build hap`、签名、安装、冷启，不使用模拟器。

@@ -79,7 +79,15 @@ PY
 
 | # | 检查 | 命令 / 判据 |
 |---|---|---|
-| 5.1 | 不出现外部仓库地址、不写"依赖某 Skill" | 范围限定**交付物**：`grep -rnE 'https?://(github\|gitlab\|gitee\|atomgit)' README.md AGENTS.md .agents/skills/flutter-ohos-expert/{SKILL.md,FILES.md,references/*.md,scripts/*.mjs,agents/*.md}` 无命中。`docs/` 是评审与存档材料（含课题原文、核实台账），`references/capability-map/api-index/` 是 SDK 注释的自动抽取数据，两者都不进 Skill 包正文，不参与此项 |
+| 5.1 | 入口文档只允许一个仓库地址（README 的「原仓库」行）、不写"依赖某 Skill" | 约束范围是**面向使用者**的四份入口文档（`README.md`、`AGENTS.md`、`SKILL.md`、`FILES.md`）。判据是一条命令：唯一命中 `https://atomgit.com/zacksleo/flutter-ohos-expert-agent`，且恰好 1 次（0 次=丢了溯源；≥2 次=地址扩散；出现别的 `owner/repo` = 又在教用户去外部仓库取东西）：
+```bash
+HITS=$(grep -rnoE 'https?://(github|gitlab|gitee|atomgit)\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+' \
+  README.md AGENTS.md \
+  .agents/skills/flutter-ohos-expert/{SKILL.md,FILES.md})
+BAD=$(printf '%s\n' "$HITS" | grep -v 'https://atomgit.com/zacksleo/flutter-ohos-expert-agent$' | grep -v '^$')
+test -z "$BAD" && test "$(printf '%s\n' "$HITS" | grep -c .)" = 1 && echo PASS
+```
+`references/`、`scripts/` 不参与这项：里面的 `atomgit.com` 是**工具行为数据**（组织仓库列表 API、镜像 `insteadOf` 配置、适配包 git 依赖候选），不是让用户去外部仓库拿交付物；`docs/` 是评审与存档材料，`references/capability-map/api-index/` 是 SDK 注释的自动抽取数据，同样不参与 |
 | 5.2 | 签名材料不入库 | 查**真实值**而非字段名：`git diff --cached \| grep -nE '(keyPassword\|storePassword).{0,30}[0-9a-f]{32}'` 必须无命中；另人工核一眼有无 `~/.ohos/config` 下的具体文件路径。文档里出现 `certpath` / `storePassword` 字段名或 `~/.ohos/config` 泛称，都不算泄漏 |
 | 5.3 | 不留内部审计留痕 | 临时脚本、调试日志、`.flutter-ohos/`、`benchmarks/_cache/` 不进提交；`git status --short` 里不应出现它们 |
 | 5.4 | 不加 `.version` | Skill 目录下不得有 `.version`（那是"目录归程序所有"的唯一标记，会被升级删除） |

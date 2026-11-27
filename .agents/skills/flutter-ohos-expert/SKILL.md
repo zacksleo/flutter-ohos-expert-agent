@@ -446,6 +446,19 @@ snapshot_display -f /data/local/tmp/x.jpeg # 截图
 
 > `uitest dumpLayout` 能穿透 Flutter 自绘层这一点很关键：实测在一个 Flutter 鸿蒙应用上取到 `XComponent → root → View×4 → Header("Flutter Demo Home Page") / Text / Text / Button` 共 51 个语义节点。这让「按控件树遍历 + 与功能清单对齐」的自动探针路线成立。
 
+**每轮测试结束立刻关应用（硬性）**：
+
+```bash
+hdc -t <target> shell aa force-stop <bundle>     # 每轮深链/探针跑完即执行
+kill <自己启动的 hilog 采集进程 pid>              # 只回收自己拉起的采集进程，别 pkill 系统 hilog
+hdc -t <target> shell "pidof <bundle>"           # 收尾核对：无输出才算关干净
+```
+
+理由不是洁癖：留在前台的应用会继续占用相机/麦克风、盖住下一次测试要点的目标窗口、把上一轮的
+`PROBE` 日志混进下一轮 hilog（表现为「这一轮怎么又失败了」）。探针脚本要把 `force-stop` 写成
+`finally`，失败路径也必须执行；日志采集进程同样在退出时回收。验证方式是收尾跑一次
+`hdc shell "pidof <bundle>"`，必须为空。
+
 **日志免疫检查**：抓 `hilog`，模式拦截 `MissingPluginException` / `ChannelError` / ArkTS `TypeError`·`ReferenceError` / `jscrash` / `AppFreeze`。**命中即该功能点判失败**，即使 UI 看起来正常。
 
 **T1 纯 Dart 图形/截图类包**：无通道、无 hilog 报错也不等于"能用"——至少要有一帧真实光栅化并读回像素（`Picture.toImage` + `rawRgba`）。尺寸断言按 `devicePixelRatio` 与库语义换算（如 lottie `endFrame = op - 0.01`、`capture()` 默认 dpr），否则会把正确实现判成失败（P-134；模板见 `references/verification-protocol.md` §24）。

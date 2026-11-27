@@ -1,0 +1,31 @@
+{
+  "schema": "flutter-ohos-expert/adapter-asset@1",
+  "package": "flutter_barcode_scanner_ohos",
+  "version": "1.0.0",
+  "kind": "ohos-bridge",
+  "capability": "media.barcode-scan",
+  "pluginPlatforms": null,
+  "files": [
+    {
+      "path": "ohos/src/main/ets/components/plugin/ScannerView.ets",
+      "sha256": "c55d37f13a8dc3d88d4689bb691a42b3051f8759a57d368b94e1d6ec2e2f25b0",
+      "bytes": 10687
+    },
+    {
+      "path": "ohos/src/main/ets/components/plugin/CameraService.ets",
+      "sha256": "bcdc68052e6375e5f5c0cf8809f8bab9f8fa64172d44c332fbe46593bed126f6",
+      "bytes": 16807
+    }
+  ],
+  "usage": [
+    "复制 files/ 下文件覆盖 <pub-cache>/flutter_barcode_scanner_ohos-1.0.0/ 同名路径，或在工程内放置补丁副本并用 dependency_overrides 指向它",
+    "PC 单相机机型需要 ohos.permission.CAMERA，首次进入弹窗需用户授权",
+    "flutter pub get && flutter build hap --release"
+  ],
+  "notes": "两处修复：①ScannerView 增加 finish() 单次回传保护，取消时回传 -1（与 Android 对齐），修复 Dart Future 永久挂起；scan() 改 async 并捕获相机初始化异常。②CameraService 在设备无 1920x1080 预览档位时回退最接近 16:9 的档位，在请求的相机位置缺失时回退 cameras[0]（PC 仅前摄时 GetSupportedModes 7400101）；确认 ImageReceiver 的 JPEG 分量实为可直接交给 ScanKit 的 NV21 预览数据。",
+  "verified": {
+    "device": "HarmonyOS PC MNTXM-24B / OpenHarmony-7.0.0.109 / API 26 / arm64-v8a",
+    "packages": "flutter_barcode_scanner_ohos 1.0.0（本地补丁）+ qr_code_scanner_ohos 1.0.0（本地补丁）",
+    "evidence": "benchmarks/results/bench-20261127-plugin_barcode_scan/barcode-probe/"
+  }
+}

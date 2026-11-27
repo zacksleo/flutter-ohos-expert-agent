@@ -1,0 +1,19 @@
+# filtered evidence
+# source: hilog-scankit-probe3.txt  original_lines=3711  kept=16
+# filter: PROBE|QR_OHOS|[CameraService]|SCANKIT_PROBE|ScannerView|MissingPluginException|jscrash|AppFreeze|7400101|ArkTS
+11-27 14:40:27.307 28428 28428 E A01234/com.example.plugin_lab7/SCANKIT_PROBE: START payload=FLUTTER-OHOS-BARCODE-OK-42
+11-27 14:40:27.402 28428 28428 E A01234/com.example.plugin_lab7/SCANKIT_PROBE: GENERATE_OK
+11-27 14:40:27.470 28428 28428 E A01234/com.example.plugin_lab7/SCANKIT_PROBE: PM<private> size=400x400 pixelFormat=3
+11-27 14:40:27.569 28428 28428 E A01234/com.example.plugin_lab7/SCANKIT_PROBE: DECODE_OK<private> count=1 value=FLUTTER-OHOS-BARCODE-OK-42
+11-27 14:40:27.570 28428 28428 E A01234/com.example.plugin_lab7/SCANKIT_PROBE: END
+11-27 14:40:27.597 28428 28428 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +0ms] START lab43 qr/barcode batch
+11-27 14:40:27.622 28428 28428 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +0ms] T1 QRView platform-view created, channel=qrview
+11-27 14:40:27.623 28428 28428 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +0ms] T1a qr_code_scanner_ohos 平台视图 PASS value=onQRViewCreated 已回调
+11-27 14:40:31.624 28428 28428 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4001ms] T1b getCameraInfo=CameraFacing.back
+11-27 14:40:31.624 28428 28428 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4001ms] T1b getCameraInfo PASS value=CameraFacing.back
+11-27 14:40:31.624 28428 28428 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4001ms] T1c hasPermissions=false
+11-27 14:40:31.624 28428 28428 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4001ms] T1c onPermissionSet PARTIAL hasPermissions=false（未收到授权回调）
+11-27 14:40:31.625 28428 28428 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4002ms] T1d getFlashStatus=false
+11-27 14:40:31.625 28428 28428 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4002ms] T1d getFlashStatus PASS value=false
+11-27 14:40:31.628 28428 28428 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4005ms] T1e getSystemFeatures hasFlash=false hasFrontCamera=true hasBackCamera=true
+11-27 14:40:31.628 28428 28428 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4005ms] T1e getSystemFeatures PASS value=hasFlash=false

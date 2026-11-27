@@ -3606,3 +3606,42 @@
   ```
 - **结论**：前摄预览、getSizes、拍照三条经真机闭环；后摄在本机建流失败（7400101）、
   `hasFlash=false` 下补光未验证、录像与图像分析流未跑，均作为 gap 保留，不按「已支持」计。
+
+## 能力族 media.barcode-scan（qr_code_scanner_ohos + flutter_barcode_scanner_ohos）真机闭环
+
+- **一手依据**（代码级契约）：两包 ohos 适配实现直接落在 ScanKit 与 CameraKit 上。
+  `flutter_barcode_scanner_ohos/ohos/src/main/ets/components/plugin/CameraService.ets:21`
+  引入 `detectBarcode`，`ScannerView.ets` 的取消路径只调用 `release()`；
+  `qr_code_scanner_ohos/libs/EventHub.ets` 的三个 `on*` 回调把 `(...args)` 整体透传，
+  `QrCodeViewManager.ets` 的 `resumeCamera` 不传 `result`，
+  `OhosQrCodeView.ets` 仅在鉴权被拒时 `invokeMethod(ON_PERMISSION_SET)`。
+- **第二处独立证据**（工具链/运行时行为）：
+  1. `GetSupportedModes args parse error` + `errorCode 7400101` 出现在默认按「后摄」查找
+     但机型只有 `cameraPosition=2`（FRONT）单摄时，证明位置缺失后 `undefined` 被继续使用；
+  2. `Decode image header failed`（把预览帧当 JPEG 走 `createImageSource`）与
+     `decodeImage ok results=0`（同一字节按 NV21 交给 ScanKit）成对出现，
+     证明 `ImageReceiver` 的 JPEG 分量是原始预览数据而非 JPEG；
+  3. ScanKit 原生探针 `GENERATE_OK → DECODE_OK count=1`，证明 API 26 上解码链路本身可用，
+     失败点不在 ScanKit。
+- **核实方式**（真机，release HAP）：
+  `benchmarks/results/bench-20261127-plugin_barcode_scan/barcode-probe/`
+  - `observed.txt`：`T1a…T1i PASS`、`T1e hasFrontCamera=true hasBackCamera=false`、
+    `T2 scanBarcode returned r="-1"`、`DONE lab43 ok=9 partial=0 fail=0 skip=0`
+  - `screen-final-modal.jpeg`：扫描框叠加实时桌面画面（预览非黑屏）
+  - `hilog-jpeg-header-fail.txt` / `hilog-nv21-decode-accepted.txt` / `hilog-frame-components.txt`
+  - `source-snapshot.json`：pub.dev 归档 sha256 与补丁后文件 sha256
+  - `flutter_barcode_scanner_ohos-1.0.0.patch`、`qr_code_scanner_ohos-1.0.0.patch`
+- **复跑命令**：
+  ```bash
+  cd /storage/Users/currentUser/projects/plugin_lab43
+  flutter build hap --release
+  hdc -t 127.0.0.1:38381 install -r build/ohos/hap/entry-default-signed.hap
+  hdc -t 127.0.0.1:38381 shell aa start -a EntryAbility -b com.example.plugin_lab7 -m entry
+  # 等 T2 弹窗出现后，用 uitest dumpLayout 定位“取消”按钮并 uitest uiInput click
+  hdc -t 127.0.0.1:38381 shell aa force-stop com.example.plugin_lab7   # 每轮结束立即执行
+  ```
+- **自动化**：`capability_map_audit.mjs` 校验本族 runtime 证据目录存在；
+  补丁文件等价性由 `assets/adapters/<package>/1.0.0/files/` 的 sha256 固定。
+- **结论**：QRView 平台视图与生命周期方法、单次扫码取消回传、预览画面三条经真机闭环；
+  预览帧按 NV21 被 ScanKit 接受（`results=0`）。**实时对准扫码未闭环**——
+  本机只有前摄且无第二块屏幕展示二维码，不得按「已支持」计。

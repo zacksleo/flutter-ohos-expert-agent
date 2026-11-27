@@ -1,0 +1,90 @@
+# filtered evidence
+# source: hilog-frame-components.txt  original_lines=7617  kept=87
+# filter: PROBE|QR_OHOS|[CameraService]|SCANKIT_PROBE|ScannerView|MissingPluginException|jscrash|AppFreeze|7400101|ArkTS
+11-27 15:20:05.458  4608  4608 E A01234/com.example.plugin_lab7/SCANKIT_PROBE: START payload=FLUTTER-OHOS-BARCODE-OK-42
+11-27 15:20:05.540  4608  4608 E A01234/com.example.plugin_lab7/SCANKIT_PROBE: GENERATE_OK
+11-27 15:20:05.596  4608  4608 E A01234/com.example.plugin_lab7/SCANKIT_PROBE: PM<private> size=400x400 pixelFormat=3
+11-27 15:20:05.699  4608  4608 E A01234/com.example.plugin_lab7/SCANKIT_PROBE: DECODE_OK<private> count=1 value=FLUTTER-OHOS-BARCODE-OK-42
+11-27 15:20:05.700  4608  4608 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +0ms] START lab43 qr/barcode batch
+11-27 15:20:05.701  4608  4608 E A01234/com.example.plugin_lab7/SCANKIT_PROBE: END
+11-27 15:20:05.719  4608  4608 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +0ms] T1 QRView platform-view created, channel=qrview
+11-27 15:20:05.719  4608  4608 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +0ms] T1a qr_code_scanner_ohos 平台视图 PASS value=onQRViewCreated 已回调
+11-27 15:20:05.741  4608  4608 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +22ms] T1 permissionSet hasPermissions=true
+11-27 15:20:05.766  4608  4608 E A07E01/com.example.plugin_lab7/QR_OHOS: cameras count=1
+11-27 15:20:05.766  4608  4608 E A07E01/com.example.plugin_lab7/QR_OHOS: camera[0] position=2
+11-27 15:20:05.766  4608  4608 E A07E01/com.example.plugin_lab7/QR_OHOS: initCamera enter front=0 deviceCount=1 surface=7838315316949
+11-27 15:20:05.766  4608  4608 E A07E01/com.example.plugin_lab7/QR_OHOS: sceneModes len=3 normalPhoto=1
+11-27 15:20:05.800  4608  4608 E A07E01/com.example.plugin_lab7/QR_OHOS: session config done, committing
+11-27 15:20:05.838  4608  4608 E A07E01/com.example.plugin_lab7/QR_OHOS: session started
+11-27 15:20:09.723  4608  4608 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4004ms] T1b getCameraInfo=CameraFacing.back
+11-27 15:20:09.723  4608  4608 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4004ms] T1b getCameraInfo PASS value=CameraFacing.back
+11-27 15:20:09.723  4608  4608 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4004ms] T1c hasPermissions=true
+11-27 15:20:09.723  4608  4608 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4004ms] T1c onPermissionSet PASS value=true
+11-27 15:20:09.724  4608  4608 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4005ms] T1d getFlashStatus=false
+11-27 15:20:09.724  4608  4608 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4005ms] T1d getFlashStatus PASS value=false
+11-27 15:20:09.726  4608  4608 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4007ms] T1e getSystemFeatures hasFlash=false hasFrontCamera=true hasBackCamera=true
+11-27 15:20:09.726  4608  4608 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4007ms] T1e getSystemFeatures PASS value=hasFlash=false
+11-27 15:20:09.728  4608  4608 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4009ms] T1f pauseCamera PASS value=返回
+11-27 15:20:09.728  4608  4608 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4009ms] T1g stopCamera PASS value=返回
+11-27 15:20:09.728  4608  4608 E A07E01/com.example.plugin_lab7/QR_OHOS: initCamera enter front=0 deviceCount=1 surface=7838315316949
+11-27 15:20:09.728  4608  4608 E A07E01/com.example.plugin_lab7/QR_OHOS: sceneModes len=3 normalPhoto=1
+11-27 15:20:10.015  4608  4608 E A07E01/com.example.plugin_lab7/QR_OHOS: session config done, committing
+11-27 15:20:10.045  4608  4608 E A07E01/com.example.plugin_lab7/QR_OHOS: session started
+11-27 15:20:10.045  4608  4608 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4326ms] T1h resumeCamera PASS value=返回
+11-27 15:20:12.046  4608  4608 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +6327ms] T1i QRView 卸载完成，进程存活
+11-27 15:20:12.046  4608  4608 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +6327ms] T2 scanBarcode() 调用，等待原生弹窗
+11-27 15:20:12.067  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [ScannerView]scan enter surfaceId=7838315316950
+11-27 15:20:12.067  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [ScannerView]cameraManager ok
+11-27 15:20:12.068  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [ScannerView]createCamera done
+11-27 15:20:12.068  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :initCamera enter devices=1
+11-27 15:20:12.068  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :requested position not found, fallback to device[0] position=2
+11-27 15:20:12.068  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :preview profile=1920x1080
+11-27 15:20:12.134  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [ScannerView]initCamera returned
+11-27 15:20:12.673  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :frame size=1920x1080
+11-27 15:20:12.673  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :Y getComponent threw Error: Unsupport arg type!
+11-27 15:20:12.707  4608  4608 E C01317/com.example.plugin_lab7/AppKit:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)
+11-27 15:20:12.708  4608  4608 E A000FF/com.example.plugin_lab7/Flutter:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)
+11-27 15:20:12.736  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :frame size=1920x1080
+11-27 15:20:12.736  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :Y getComponent threw Error: Unsupport arg type!
+11-27 15:20:12.737  4608  4608 E C01317/com.example.plugin_lab7/AppKit:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)
+11-27 15:20:12.737  4608  4608 E A000FF/com.example.plugin_lab7/Flutter:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)
+11-27 15:20:12.784  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :frame size=1920x1080
+11-27 15:20:12.784  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :Y getComponent threw Error: Unsupport arg type!
+11-27 15:20:12.786  4608  4608 E C01317/com.example.plugin_lab7/AppKit:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)
+11-27 15:20:12.787  4608  4608 E A000FF/com.example.plugin_lab7/Flutter:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)
+11-27 15:20:12.836  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :frame size=1920x1080
+11-27 15:20:12.836  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :Y getComponent threw Error: Unsupport arg type!
+11-27 15:20:12.837  4608  4608 E C01317/com.example.plugin_lab7/AppKit:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)
+11-27 15:20:12.838  4608  4608 E A000FF/com.example.plugin_lab7/Flutter:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)
+11-27 15:20:12.887  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :frame size=1920x1080
+11-27 15:20:12.887  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :Y getComponent threw Error: Unsupport arg type!
+11-27 15:20:12.888  4608  4608 E C01317/com.example.plugin_lab7/AppKit:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)
+11-27 15:20:12.888  4608  4608 E A000FF/com.example.plugin_lab7/Flutter:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)
+11-27 15:20:12.938  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :frame size=1920x1080
+11-27 15:20:12.938  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :Y getComponent threw Error: Unsupport arg type!
+11-27 15:20:12.939  4608  4608 E C01317/com.example.plugin_lab7/AppKit:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)
+11-27 15:20:12.939  4608  4608 E A000FF/com.example.plugin_lab7/Flutter:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)
+11-27 15:20:12.987  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :frame size=1920x1080
+11-27 15:20:12.987  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :Y getComponent threw Error: Unsupport arg type!
+11-27 15:20:12.988  4608  4608 E C01317/com.example.plugin_lab7/AppKit:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)
+11-27 15:20:12.989  4608  4608 E A000FF/com.example.plugin_lab7/Flutter:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)
+11-27 15:20:13.038  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :frame size=1920x1080
+11-27 15:20:13.038  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :Y getComponent threw Error: Unsupport arg type!
+11-27 15:20:13.039  4608  4608 E C01317/com.example.plugin_lab7/AppKit:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)
+11-27 15:20:13.040  4608  4608 E A000FF/com.example.plugin_lab7/Flutter:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)
+11-27 15:20:13.086  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :frame size=1920x1080
+11-27 15:20:13.087  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :Y getComponent threw Error: Unsupport arg type!
+11-27 15:20:13.088  4608  4608 E C01317/com.example.plugin_lab7/AppKit:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)
+11-27 15:20:13.088  4608  4608 E A000FF/com.example.plugin_lab7/Flutter:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)
+11-27 15:20:13.135  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :frame size=1920x1080
+11-27 15:20:13.135  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :Y getComponent threw Error: Unsupport arg type!
+11-27 15:20:13.136  4608  4608 E C01317/com.example.plugin_lab7/AppKit:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)
+11-27 15:20:13.137  4608  4608 E A000FF/com.example.plugin_lab7/Flutter:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)
+11-27 15:20:13.188  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :frame size=1920x1080
+11-27 15:20:13.188  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :Y getComponent threw Error: Unsupport arg type!
+11-27 15:20:13.189  4608  4608 E C01317/com.example.plugin_lab7/AppKit:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)
+11-27 15:20:13.189  4608  4608 E A000FF/com.example.plugin_lab7/Flutter:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)
+11-27 15:20:13.238  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :frame size=1920x1080
+11-27 15:20:13.238  4608  4608 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :Y getComponent threw Error: Unsupport arg type!
+11-27 15:20:13.240  4608  4608 E C01317/com.example.plugin_lab7/AppKit:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)
+11-27 15:20:13.240  4608  4608 E A000FF/com.example.plugin_lab7/Flutter:     at (../../../.pub-cache/hosted/pub.dev/flutter_barcode_scanner_ohos-1.0.0/ohos/src/main/ets/components/plugin/ScannerView.ets:332:3)

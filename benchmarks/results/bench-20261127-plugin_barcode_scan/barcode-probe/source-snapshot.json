@@ -1,0 +1,47 @@
+{
+  "schema": "flutter-ohos-expert/source-snapshot@1",
+  "sources": [
+    {
+      "package": "flutter_barcode_scanner_ohos",
+      "version": "1.0.0",
+      "archive": "https://pub.dev/api/archives/flutter_barcode_scanner_ohos-1.0.0.tar.gz",
+      "sha256": "3dce9a3a6c52b3e4469ea92b58792102831265f2f9eabc2f776780a5cf9830be"
+    },
+    {
+      "package": "qr_code_scanner_ohos",
+      "version": "1.0.0",
+      "archive": "https://pub.dev/api/archives/qr_code_scanner_ohos-1.0.0.tar.gz",
+      "sha256": "efd3b9ad0c69a187afc51a07340b1d9de7d7b7975b47912cbfc447b4f7be24d8"
+    }
+  ],
+  "patchedFiles": {
+    "flutter_barcode_scanner_ohos-1.0.0": [
+      {
+        "path": "ohos/src/main/ets/components/plugin/ScannerView.ets",
+        "sha256": "c55d37f13a8dc3d88d4689bb691a42b3051f8759a57d368b94e1d6ec2e2f25b0"
+      },
+      {
+        "path": "ohos/src/main/ets/components/plugin/CameraService.ets",
+        "sha256": "bcdc68052e6375e5f5c0cf8809f8bab9f8fa64172d44c332fbe46593bed126f6"
+      }
+    ],
+    "qr_code_scanner_ohos-1.0.0": [
+      {
+        "path": "ohos/src/main/ets/components/plugin/OhosQrCodeView.ets",
+        "sha256": "a48cc01e64144f66982367d1727c3107e66388478dcda70a9f528d3016ffb15e"
+      },
+      {
+        "path": "ohos/src/main/ets/components/plugin/QrCodeViewManager.ets",
+        "sha256": "2b30b54926af477bebda71132563cdf5900b2f8f6d0005859dc2a5f8d52ef862"
+      },
+      {
+        "path": "ohos/src/main/ets/components/plugin/libs/EventHub.ets",
+        "sha256": "0e68008a12696fb552e7c4ba9301db8627b04f45e2e9107e6f568a2ab128b94e"
+      },
+      {
+        "path": "ohos/src/main/ets/components/plugin/libs/CameraService.ets",
+        "sha256": "97d7f762c84f4adfbe68b3416852ad6248bef5f4db79d9b7f5a26b9bfc662985"
+      }
+    ]
+  }
+}

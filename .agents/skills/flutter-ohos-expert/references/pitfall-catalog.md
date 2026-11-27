@@ -6527,3 +6527,75 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   `benchmarks/results/bench-20261127-plugin_wifi/network-info-probe/`）。
 - **可自动化**：是 —— 可静态比对 `requestPermissions` 与 `PermissionDefinitions.json`，
   对 `availableLevel != normal` 且签名 profile 无 ACL 的项在构建前告警。
+
+### P-273 【真机】`flutter_barcode_scanner_ohos 1.0.0` 取消扫描不回传结果：Dart `scanBarcode()` 永远挂起
+
+- **现象**：调 `FlutterBarcodeScanner.scanBarcode(...)` 弹出原生扫描框，点「取消」后界面关闭，
+  但 Dart 侧 Future 既不完成也不抛错；探针 20s 超时，日志只有
+  `[PROBE +26356ms] T2 ... 结果回传 FAIL`。
+- **复现条件**：HarmonyOS PC 7.0.0.109 / API 26；`flutter_barcode_scanner_ohos 1.0.0` 原包；
+  `ScannerView.cancel()` 只做 `release()`，只有识别命中时才 `result.success(...)`。
+- **根因**：`cancel()` 没有回传 `MethodResult`，而 Dart 侧等待的是同一个 result；
+  Android 实现取消时返回 `-1`，鸿蒙实现漏了这一步。
+- **判别**：原生弹窗已关闭、无 `MissingPluginException`、Dart Future 仍 pending；
+  `hilog` 里无对应 `result.success` 调用记录。与「插件未注册」的区别是弹窗能正常起来。
+- **修法**：新增 `finish(value)` 单次回传保护，`cancel()` 里 `finish('-1')`；命中路径也走 `finish()`
+  避免取消定时器二次回传。实测改后 8.9s 返回 `r="-1"`。
+- **实测**：`benchmarks/results/bench-20261127-plugin_barcode_scan/barcode-probe/`，
+  `observed.txt` 尾部 `T2 flutter_barcode_scanner_ohos 取消回传 PASS value=r=-1`，
+  `DONE lab43 ok=9 partial=0 fail=0 skip=0`。
+- **可自动化**：是 —— 探针断言「取消后 N 秒内 Future 必须完成且值为 -1」，超时即红。
+
+### P-274 【真机】`qr_code_scanner_ohos 1.0.0` 的 EventHub 把参数数组整体传给回调：`resumeCamera` 挂起、`hasPermissions` 恒为 false
+
+- **现象**：三个方法通道表现异常但互不相干：`controller.resumeCamera()` 不返回；
+  `controller.hasPermissions` 永远 `false`（系统权限其实已授予）；
+  `pauseCamera()` 无回传。
+- **复现条件**：HarmonyOS PC 7.0.0.109 / API 26；`qr_code_scanner_ohos 1.0.0` 原包；
+  挂载 `QRView` 后依次调 `getCameraInfo/pauseCamera/stopCamera/resumeCamera`。
+- **根因**：三处叠加。①`EventHub.onPauseCamera/onChangeScanArea/onInvertScan` 用
+  `(...args: Any)` 接事件再把整个数组传给 `callBack`，而回调声明的是单参数；
+  ②`QrCodeViewManager` 的 `resumeCamera` 没把 `MethodResult` 交给 `emitResum`，
+  原生侧拿不到回传对象；③`OhosQrCodeView` 只在授权被拒时 `invokeMethod(ON_PERMISSION_SET)`，
+  已授权路径与 `onStartScan` 都不补发，Dart 侧 `hasPermissions` 没有更新来源。
+- **判别**：`resumeCamera` 超时但相机预览正常；`hilog` 无异常栈；
+  Dart 侧 `hasPermissions=false` 与系统「已授权」矛盾。三者同时出现即为本条，
+  不是权限没给。
+- **修法**：回调改单参数；`emitResum(context, result)` 透传；`pauseCamera` 两条分支都
+  `result.success(null)`；新增 `notifyPermissionState()` 在已授权、刚授权、`onStartScan`
+  三处调用。实测 T1a–T1i 全 PASS。
+- **实测**：同上 `benchmarks/results/bench-20261127-plugin_barcode_scan/barcode-probe/`，
+  `observed.txt` 中 `T1c hasPermissions=true`、`T1f pauseCamera PASS`、`T1h resumeCamera PASS`。
+- **可自动化**：是 —— 探针断言「QRView 创建后 10s 内 resumeCamera 必须返回且 hasPermissions=true」。
+
+### P-275 【真机】HarmonyOS PC 单摄机型没有 1920x1080 预览档位、也没有后摄：扫码插件直接抛错或 `7400101 args parse error`
+
+- **现象**：`flutter_barcode_scanner_ohos` / `qr_code_scanner_ohos` 在 PC 上打开扫描界面黑屏或初始化失败；
+  `hilog` 出现 `GetSupportedModes args parse error`、`errorCode 7400101`，
+  或 `createPreviewOutput` 抛错导致整段初始化中断。
+- **复现条件**：MNTXM-24B（只有 1 枚相机，`cameraPosition=2` 即 FRONT，无闪光灯），
+  两个插件原包都用 `find(1920x1080)` 取预览档位、都默认按「后摄」查找设备。
+- **根因**：机型没有 1920x1080 档位时 `find` 返回 `undefined` 仍被传入
+  `createPreviewOutput`；默认找后摄得到 `undefined` 后再调
+  `getSupportedSceneModes(undefined)` 触发参数解析失败。
+- **判别**：`hilog` 里先有 `camera[0] position=2` / `cameras count=1`，随后
+  `7400101`；不是权限问题（权限已授予，预览 XComponent 已创建）。
+- **修法**：预览档位缺失时回退「宽高比最接近 16:9」的档位；请求位置不存在时回退 `cameras[0]`；
+  档位仍为空则提前 `return`，不把 `undefined` 传下去。
+- **实测**：回退后预览出画面（`screen-final-modal.jpeg` 为实时桌面画面），
+  帧按 NV21 交给 ScanKit 不再报解码错误；见 `hilog-nv21-decode-accepted.txt`。
+- **可自动化**：是 —— 静态断言「传给 createPreviewOutput 的 profile 必须判空」，
+  运行期断言「initCamera 返回后必须 commit 成功」。
+
+### P-276 【自检/审计】`qr_code_scanner_ohos` 的 `hasBackCamera` 恒等于 `hasFrontCamera`
+
+- **现象**：单前摄 PC 上 `getSystemFeatures()` 返回 `hasFrontCamera=true hasBackCamera=true`，
+  与实际只有一枚前摄不符。
+- **复现条件**：`OhosQrCodeView` 中 `const hasBackCamera = this.cameraService?.hasCamera();`；
+  `CameraService.hasCamera(type: string = 'front')` 的默认值是 `front`。
+- **根因**：默认参数是 `front`，所以「查后摄」实际查的是前摄，两个布尔值永远相同。
+- **判别**：对比 `camerasDevices` 长度与 `getSystemFeatures` 输出；单位置设备上两个标志同为 true 即命中。
+- **修法**：显式 `hasCamera('back')`。改后同一设备返回
+  `hasFrontCamera=true hasBackCamera=false`。
+- **实测**：`observed.txt` 中 `T1e getSystemFeatures hasFlash=false hasFrontCamera=true hasBackCamera=false`。
+- **可自动化**：是 —— 断言「单摄设备的 hasFrontCamera 与 hasBackCamera 不得同时为 true」。

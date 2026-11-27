@@ -1,0 +1,20 @@
+[PROBE +0ms] START lab43 qr/barcode batch
+[PROBE +0ms] T1 QRView platform-view created, channel=qrview
+[PROBE +0ms] T1a qr_code_scanner_ohos 平台视图 PASS value=onQRViewCreated 已回调
+[PROBE +19ms] T1 permissionSet hasPermissions=true
+[PROBE +4003ms] T1b getCameraInfo=CameraFacing.back
+[PROBE +4003ms] T1b getCameraInfo PASS value=CameraFacing.back
+[PROBE +4003ms] T1c hasPermissions=true
+[PROBE +4003ms] T1c onPermissionSet PASS value=true
+[PROBE +4003ms] T1d getFlashStatus=false
+[PROBE +4003ms] T1d getFlashStatus PASS value=false
+[PROBE +4006ms] T1e getSystemFeatures hasFlash=false hasFrontCamera=true hasBackCamera=false
+[PROBE +4006ms] T1e getSystemFeatures PASS value=hasFlash=false
+[PROBE +4013ms] T1f pauseCamera PASS value=返回
+[PROBE +4013ms] T1g stopCamera PASS value=返回
+[PROBE +4356ms] T1h resumeCamera PASS value=返回
+[PROBE +6357ms] T1i QRView 卸载完成，进程存活
+[PROBE +6358ms] T2 scanBarcode() 调用，等待原生弹窗
+[PROBE +8863ms] T2 scanBarcode returned r="-1"
+[PROBE +8863ms] T2 flutter_barcode_scanner_ohos 取消回传 PASS value=r=-1
+[PROBE +8863ms] DONE lab43 ok=9 partial=0 fail=0 skip=0

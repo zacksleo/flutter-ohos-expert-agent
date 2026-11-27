@@ -6,7 +6,8 @@ aliases:
   - qr-scan
 flutter_packages:
   - flutter_barcode_scanner
-flutter_need: "flutter_barcode_scanner —— 相机连续扫码 / 图片解码，返回一维码与二维码原始值"
+  - qr_code_scanner
+flutter_need: "扫码 —— 相机预览 + 连续识别，或单次弹出扫描框返回原始值；一维码与二维码"
 ohos:
   - module: core.scan.scanBarcode
     kit: ScanKit
@@ -18,6 +19,11 @@ ohos:
     syscap: SystemCapability.Multimedia.Scan.ScanBarcode
     symbols: 8
     note: "detectBarcode.decodeImage(ByteImage{NV21}, options) → DetectResult.scanResults"
+  - module: multimedia.camera
+    kit: CameraKit
+    syscap: SystemCapability.Multimedia.Camera.Core
+    symbols: 119
+    note: "XComponent 预览面 + PreviewOutput(profile)；PC 单摄机型需按实际档位回退"
 permission:
   - ohos.permission.CAMERA
 evidence:
@@ -26,8 +32,22 @@ evidence:
     - "flutter_barcode_scanner_ohos 1.0.0 ohos/src/main/ets/components/plugin/CameraService.ets:21 → import { detectBarcode, scanBarcode, scanCore } from '@kit.ScanKit'；:203 scanBarcode.ScanOptions；:208-211 detectBarcode.decodeImage(...).scanResults[0].originalValue"
     - "同上 CameraService.ets:227-233 scanCore.ScanType.ONE_D_CODE / TWO_D_CODE / FORMAT_UNKNOWN 码制映射；ScannerView.ets:23 与 util.ets:17 同样走 @kit.ScanKit"
     - "同上 MethodCallHandlerImpl.ets:34 MethodChannel(..., 'flutter_barcode_scanner')；:35 EventChannel(..., 'flutter_barcode_scanner_receiver')；:50 case 'scanBarcode'"
+    - "qr_code_scanner_ohos 1.0.0 ohos/src/main/ets/components/plugin/QrCodeViewManager.ets:20 PlatformViewFactory('qrview')；libs/EventHub.ets 定义 EVENT_QRCODE_* 事件；OhosQrCodeView.ets 用 XComponent(SURFACE) 承载 PreviewOutput"
     - "api-index/by-module.json: core.scan.scanBarcode（ScanKit，10 符号）与 core.scan.detectBarcode（ScanKit，8 符号），syscap 均为 SystemCapability.Multimedia.Scan.ScanBarcode"
+  runtime:
+    device: "HarmonyOS 7.0.0.109（API 26）/ HarmonyOS PC MNTXM-24B / arm64-v8a"
+    probe: "benchmarks/results/bench-20261127-plugin_barcode_scan/barcode-probe/（release HAP；observed.txt + meta.json + hilog-final-run.txt + screen-final-modal.jpeg + 两个 .patch）"
+    packages: "qr_code_scanner_ohos 1.0.0（本地补丁）+ flutter_barcode_scanner_ohos 1.0.0（本地补丁）"
+    observed:
+      - "[PROBE] T1a QRView 平台视图 PASS；T1b getCameraInfo=CameraFacing.back；T1c hasPermissions=true；T1d getFlashStatus=false；T1e hasFlash=false hasFrontCamera=true hasBackCamera=false；T1f pauseCamera PASS；T1g stopCamera PASS；T1h resumeCamera PASS；T1i 卸载后进程存活"
+      - "[PROBE] T2 scanBarcode 原生弹窗出现，点击“取消”后 8.9s 返回 r=\"-1\"；DONE lab43 ok=9 partial=0 fail=0 skip=0"
+      - "screen-final-modal.jpeg 为扫描框叠加的实时桌面画面，非黑屏占位"
+      - "hilog-nv21-decode-accepted.txt：decodeImage enter 1920x1080 bytes=3112960 expectedNv21=3110400 stride=1920 → decodeImage ok results=0（帧被 ScanKit 接受，当帧无码）"
+      - "hilog-jpeg-header-fail.txt：把该分量当 JPEG 走 createImageSource 时 Decode image header failed，证明分量不是 JPEG"
+      - "SCANKIT_PROBE：GENERATE_OK → PM 400x400 pixelFormat=3 → DECODE_OK count=1 value=FLUTTER-OHOS-BARCODE-OK-42，证明 API 26 上 ScanKit 生成/解码链路可用"
 confidence: high
 gaps:
-  - "适配包 flutter_barcode_scanner_ohos 1.0.0 的 SDK 约束为 >=2.19.6 <3.0.0，Dart 3.x 工程无法直接解析；需同代适配包或按本族 API 手写桥接"
-  - "XComponent 预览面上的连续扫码与手电筒/相册识别未真机验证"
+  - "实时相机对准二维码未闭环：本机只有前摄且无可展示二维码的第二块屏幕，日志只到 results=0，没有 results>0 与 Dart 返回内容的证据"
+  - "连续扫码（isContinuousScan=true）与手电筒、相册识别未真机验证"
+  - "两个包均为 ohos 适配包（非联邦实现），宿主侧要么直接依赖 *_ohos 包，要么用 dependency_overrides 指到补丁副本"
+  - "flutter_barcode_scanner_ohos 原包 pubspec 约束为 >=2.19.6 <3.0.0，Dart 3.x 工程需选用同代适配包后再打本补丁"

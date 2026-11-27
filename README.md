@@ -36,7 +36,7 @@
 | 测试友好度 | **9/9 上游成员 = strong**（≥9/11） | `benchmark_audit.mjs` |
 | 能力族 | 40 个，6/6 canonical，40 high / 0 medium / 0 low | `capability_map_audit.mjs` |
 | 能力映射 SDK 对照 | 70/70（module / syscap 全命中本地 `api-index`） | `capability_map_audit.mjs --api-index` |
-| 能力族真机验证 | **39/40（97.5%）**（file.picker 补丁后多选与选目录闭环；media.camera 前摄预览 1600.01x1200.01、27 档尺寸、532KB JPEG 拍照闭环） | `capability_map_audit.mjs` |
+| 能力族真机验证 | **40/40（100%）**（media.barcode-scan：QRView 生命周期 9/9 PASS、单次扫码取消回传 -1、预览帧按 NV21 被 ScanKit 接受） | `capability_map_audit.mjs` |
 | 全量自检 | **1040 条 / 30 脚本，0 失败** | `selftest_all.mjs` |
 
 > **两条口径必须说清：**
@@ -136,7 +136,7 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
 
 ## 已实测适配资产
 
-`assets/adapters/` 收录 13 个在 API 26 真机跑通的插件实现，按「包名 + 版本」锁定并逐文件校验 sha256；同一资产内 Dart 通道必须被 ArkTS 实现（A10）：
+`assets/adapters/` 收录 15 个在 API 26 真机跑通的插件实现，按「包名 + 版本」锁定并逐文件校验 sha256；同一资产内 Dart 通道必须被 ArkTS 实现（A10）：
 
 | 包 | 版本 | 作用 |
 |---|---|---|
@@ -153,6 +153,8 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
 | `flutter_timezone_ohos` | 1.0.1 | 统一 Dart/ArkTS 通道名并放宽 Dart SDK 上界；上游与包内 API 双路径真机 5/5（P-268） |
 | `file_selector_ohos` | 0.5.0+2 | openFiles 传 maxSelectNumber=100 恢复多选；getDirectoryPath 实现并注册 Pigeon 通道，走 FOLDER 模式 |
 | `camerawesome_ohos` | 1.0.0 | 修复 getSizes 整数→double 崩溃、CarouselController 重名；前摄预览/27 档尺寸/JPEG 拍照真机闭环 |
+| `qr_code_scanner_ohos` | 1.0.0 | EventHub 单参数回调、resumeCamera 透传 result、三路径补发 onPermissionSet、hasBackCamera 按 back 查询；QRView 生命周期真机 9/9 PASS |
+| `flutter_barcode_scanner_ohos` | 1.0.0 | 取消回传 -1 + 单次回传保护；预览档位与相机位置回退；预览帧按 NV21 交 ScanKit（实时对准扫码未闭环，已登记 gap） |
 
 ```bash
 node "$SKILL_DIR"/scripts/apply_adapter_asset.mjs --project . --write

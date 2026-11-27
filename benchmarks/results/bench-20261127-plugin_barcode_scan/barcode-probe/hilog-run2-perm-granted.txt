@@ -1,0 +1,21 @@
+# filtered evidence
+# source: hilog-run2-perm-granted.txt  original_lines=4432  kept=18
+# filter: PROBE|QR_OHOS|[CameraService]|SCANKIT_PROBE|ScannerView|MissingPluginException|jscrash|AppFreeze|7400101|ArkTS
+11-27 14:24:03.151 19158 19158 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +0ms] START lab43 qr/barcode batch
+11-27 14:24:03.175 19158 19158 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +0ms] T1 QRView platform-view created, channel=qrview
+11-27 14:24:03.176 19158 19158 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +0ms] T1a qr_code_scanner_ohos 平台视图 PASS value=onQRViewCreated 已回调
+11-27 14:24:07.179 19158 19158 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4003ms] T1b getCameraInfo=CameraFacing.back
+11-27 14:24:07.179 19158 19158 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4003ms] T1b getCameraInfo PASS value=CameraFacing.back
+11-27 14:24:07.179 19158 19158 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4003ms] T1c hasPermissions=false
+11-27 14:24:07.179 19158 19158 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4003ms] T1c onPermissionSet PARTIAL hasPermissions=false（未收到授权回调）
+11-27 14:24:07.179 19158 19158 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4004ms] T1d getFlashStatus=false
+11-27 14:24:07.179 19158 19158 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4004ms] T1d getFlashStatus PASS value=false
+11-27 14:24:07.182 19158 19158 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4006ms] T1e getSystemFeatures hasFlash=false hasFrontCamera=true hasBackCamera=true
+11-27 14:24:07.182 19158 19158 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4006ms] T1e getSystemFeatures PASS value=hasFlash=false
+11-27 14:24:13.183 19158 19158 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +10007ms] T1f pauseCamera FAIL noOhosImpl=false Fail: ASSERT-FAIL pauseCamera 超时 6s
+11-27 14:24:19.184 19158 19158 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +16008ms] T1g stopCamera FAIL noOhosImpl=false Fail: ASSERT-FAIL stopCamera 超时 6s
+11-27 14:24:25.185 19158 19158 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +22009ms] T1h resumeCamera FAIL noOhosImpl=false Fail: ASSERT-FAIL resumeCamera 超时 6s
+11-27 14:24:27.186 19158 19158 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +24010ms] T1i QRView 卸载完成，进程存活
+11-27 14:24:27.186 19158 19158 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +24010ms] T2 scanBarcode() 调用，等待原生弹窗
+11-27 14:24:47.187 19158 19158 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +44011ms] T2 flutter_barcode_scanner_ohos 结果回传 FAIL noOhosImpl=false String: 20s 未返回：原生弹出扫描框但取消路径未回调 MethodResult（Dart Future 永久挂起）
+11-27 14:24:47.187 19158 19158 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +44011ms] DONE lab43 ok=4 partial=1 fail=4 skip=0

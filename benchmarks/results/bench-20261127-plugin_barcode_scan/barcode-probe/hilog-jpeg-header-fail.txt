@@ -1,0 +1,107 @@
+# filtered evidence
+# source: hilog-jpeg-header-fail.txt  original_lines=6413  kept=104
+# filter: PROBE|QR_OHOS|[CameraService]|SCANKIT_PROBE|ScannerView|MissingPluginException|jscrash|AppFreeze|7400101|ArkTS
+11-27 15:12:49.049 60526 60526 E A01234/com.example.plugin_lab7/SCANKIT_PROBE: START payload=FLUTTER-OHOS-BARCODE-OK-42
+11-27 15:12:49.136 60526 60526 E A01234/com.example.plugin_lab7/SCANKIT_PROBE: GENERATE_OK
+11-27 15:12:49.205 60526 60526 E A01234/com.example.plugin_lab7/SCANKIT_PROBE: PM<private> size=400x400 pixelFormat=3
+11-27 15:12:49.330 60526 60526 E A01234/com.example.plugin_lab7/SCANKIT_PROBE: DECODE_OK<private> count=1 value=FLUTTER-OHOS-BARCODE-OK-42
+11-27 15:12:49.331 60526 60526 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +0ms] START lab43 qr/barcode batch
+11-27 15:12:49.331 60526 60526 E A01234/com.example.plugin_lab7/SCANKIT_PROBE: END
+11-27 15:12:49.351 60526 60526 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +0ms] T1 QRView platform-view created, channel=qrview
+11-27 15:12:49.351 60526 60526 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +0ms] T1a qr_code_scanner_ohos 平台视图 PASS value=onQRViewCreated 已回调
+11-27 15:12:49.369 60526 60526 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +18ms] T1 permissionSet hasPermissions=true
+11-27 15:12:49.402 60526 60526 E A07E01/com.example.plugin_lab7/QR_OHOS: cameras count=1
+11-27 15:12:49.402 60526 60526 E A07E01/com.example.plugin_lab7/QR_OHOS: camera[0] position=2
+11-27 15:12:49.402 60526 60526 E A07E01/com.example.plugin_lab7/QR_OHOS: initCamera enter front=0 deviceCount=1 surface=7838315316939
+11-27 15:12:49.402 60526 60526 E A07E01/com.example.plugin_lab7/QR_OHOS: sceneModes len=3 normalPhoto=1
+11-27 15:12:49.443 60526 60526 E A07E01/com.example.plugin_lab7/QR_OHOS: session config done, committing
+11-27 15:12:49.485 60526 60526 E A07E01/com.example.plugin_lab7/QR_OHOS: session started
+11-27 15:12:53.354 60526 60526 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4002ms] T1b getCameraInfo=CameraFacing.back
+11-27 15:12:53.354 60526 60526 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4002ms] T1b getCameraInfo PASS value=CameraFacing.back
+11-27 15:12:53.354 60526 60526 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4002ms] T1c hasPermissions=true
+11-27 15:12:53.354 60526 60526 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4002ms] T1c onPermissionSet PASS value=true
+11-27 15:12:53.355 60526 60526 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4003ms] T1d getFlashStatus=false
+11-27 15:12:53.355 60526 60526 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4003ms] T1d getFlashStatus PASS value=false
+11-27 15:12:53.357 60526 60526 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4005ms] T1e getSystemFeatures hasFlash=false hasFrontCamera=true hasBackCamera=true
+11-27 15:12:53.357 60526 60526 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4005ms] T1e getSystemFeatures PASS value=hasFlash=false
+11-27 15:12:53.359 60526 60526 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4007ms] T1f pauseCamera PASS value=返回
+11-27 15:12:53.359 60526 60526 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4007ms] T1g stopCamera PASS value=返回
+11-27 15:12:53.359 60526 60526 E A07E01/com.example.plugin_lab7/QR_OHOS: initCamera enter front=0 deviceCount=1 surface=7838315316939
+11-27 15:12:53.359 60526 60526 E A07E01/com.example.plugin_lab7/QR_OHOS: sceneModes len=3 normalPhoto=1
+11-27 15:12:53.669 60526 60526 E A07E01/com.example.plugin_lab7/QR_OHOS: session config done, committing
+11-27 15:12:53.703 60526 60526 E A07E01/com.example.plugin_lab7/QR_OHOS: session started
+11-27 15:12:53.704 60526 60526 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +4352ms] T1h resumeCamera PASS value=返回
+11-27 15:12:55.705 60526 60526 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +6354ms] T1i QRView 卸载完成，进程存活
+11-27 15:12:55.705 60526 60526 W A00000/com.example.plugin_lab7/XComFlutterOHOS_Native: flutter settings log message: [PROBE +6354ms] T2 scanBarcode() 调用，等待原生弹窗
+11-27 15:12:55.737 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [ScannerView]scan enter surfaceId=7838315316940
+11-27 15:12:55.737 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [ScannerView]cameraManager ok
+11-27 15:12:55.737 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [ScannerView]createCamera done
+11-27 15:12:55.737 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :initCamera enter devices=1
+11-27 15:12:55.737 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :requested position not found, fallback to device[0] position=2
+11-27 15:12:55.738 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :preview profile=1920x1080
+11-27 15:12:55.802 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [ScannerView]initCamera returned
+11-27 15:12:56.353 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 enter bytes=3112960
+11-27 15:12:56.356 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :imageSource created
+11-27 15:12:56.357 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :createPixelMap(RGBA_8888) failed typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:12:56.357 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 failed code=undefined name=undefined msg=undefined stack=undefined typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:12:56.357 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpeg->nv21 fallback to raw jpeg bytes
+11-27 15:12:57.164 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 enter bytes=3112960
+11-27 15:12:57.165 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :imageSource created
+11-27 15:12:57.165 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :createPixelMap(RGBA_8888) failed typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:12:57.166 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 failed code=undefined name=undefined msg=undefined stack=undefined typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:12:57.166 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpeg->nv21 fallback to raw jpeg bytes
+11-27 15:12:57.967 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 enter bytes=3112960
+11-27 15:12:57.967 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :imageSource created
+11-27 15:12:57.968 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :createPixelMap(RGBA_8888) failed typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:12:57.968 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 failed code=undefined name=undefined msg=undefined stack=undefined typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:12:57.968 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpeg->nv21 fallback to raw jpeg bytes
+11-27 15:12:58.769 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 enter bytes=3112960
+11-27 15:12:58.769 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :imageSource created
+11-27 15:12:58.770 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :createPixelMap(RGBA_8888) failed typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:12:58.770 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 failed code=undefined name=undefined msg=undefined stack=undefined typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:12:58.770 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpeg->nv21 fallback to raw jpeg bytes
+11-27 15:12:59.574 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 enter bytes=3112960
+11-27 15:12:59.574 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :imageSource created
+11-27 15:12:59.575 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :createPixelMap(RGBA_8888) failed typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:12:59.576 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 failed code=undefined name=undefined msg=undefined stack=undefined typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:12:59.576 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpeg->nv21 fallback to raw jpeg bytes
+11-27 15:13:00.377 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 enter bytes=3112960
+11-27 15:13:00.377 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :imageSource created
+11-27 15:13:00.378 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :createPixelMap(RGBA_8888) failed typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:13:00.378 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 failed code=undefined name=undefined msg=undefined stack=undefined typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:13:00.378 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpeg->nv21 fallback to raw jpeg bytes
+11-27 15:13:01.178 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 enter bytes=3112960
+11-27 15:13:01.180 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :imageSource created
+11-27 15:13:01.181 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :createPixelMap(RGBA_8888) failed typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:13:01.181 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 failed code=undefined name=undefined msg=undefined stack=undefined typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:13:01.181 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpeg->nv21 fallback to raw jpeg bytes
+11-27 15:13:01.981 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 enter bytes=3112960
+11-27 15:13:01.981 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :imageSource created
+11-27 15:13:01.983 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :createPixelMap(RGBA_8888) failed typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:13:01.983 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 failed code=undefined name=undefined msg=undefined stack=undefined typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:13:01.983 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpeg->nv21 fallback to raw jpeg bytes
+11-27 15:13:02.783 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 enter bytes=3112960
+11-27 15:13:02.783 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :imageSource created
+11-27 15:13:02.784 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :createPixelMap(RGBA_8888) failed typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:13:02.784 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 failed code=undefined name=undefined msg=undefined stack=undefined typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:13:02.784 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpeg->nv21 fallback to raw jpeg bytes
+11-27 15:13:03.586 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 enter bytes=3112960
+11-27 15:13:03.586 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :imageSource created
+11-27 15:13:03.588 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :createPixelMap(RGBA_8888) failed typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:13:03.588 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 failed code=undefined name=undefined msg=undefined stack=undefined typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:13:03.588 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpeg->nv21 fallback to raw jpeg bytes
+11-27 15:13:04.390 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 enter bytes=3112960
+11-27 15:13:04.393 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :imageSource created
+11-27 15:13:04.394 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :createPixelMap(RGBA_8888) failed typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:13:04.395 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 failed code=undefined name=undefined msg=undefined stack=undefined typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:13:04.395 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpeg->nv21 fallback to raw jpeg bytes
+11-27 15:13:05.190 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 enter bytes=3112960
+11-27 15:13:05.190 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :imageSource created
+11-27 15:13:05.191 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :createPixelMap(RGBA_8888) failed typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:13:05.191 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 failed code=undefined name=undefined msg=undefined stack=undefined typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:13:05.191 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpeg->nv21 fallback to raw jpeg bytes
+11-27 15:13:05.994 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 enter bytes=3112960
+11-27 15:13:05.994 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :imageSource created
+11-27 15:13:05.996 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :createPixelMap(RGBA_8888) failed typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:13:05.996 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpegToNv21 failed code=undefined name=undefined msg=undefined stack=undefined typeof=string str=Decode failed. e.g.,Decode image header failed. json="Decode failed. e.g.,Decode image header failed."
+11-27 15:13:05.996 60526 60526 E A03D00/com.example.plugin_lab7/JSAPP: [CameraService] :jpeg->nv21 fallback to raw jpeg bytes

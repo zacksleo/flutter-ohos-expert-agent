@@ -1,0 +1,41 @@
+{
+  "schema": "flutter-ohos-expert/adapter-asset@1",
+  "package": "qr_code_scanner_ohos",
+  "version": "1.0.0",
+  "kind": "ohos-bridge",
+  "capability": "media.barcode-scan",
+  "pluginPlatforms": null,
+  "files": [
+    {
+      "path": "ohos/src/main/ets/components/plugin/OhosQrCodeView.ets",
+      "sha256": "a48cc01e64144f66982367d1727c3107e66388478dcda70a9f528d3016ffb15e",
+      "bytes": 10727
+    },
+    {
+      "path": "ohos/src/main/ets/components/plugin/QrCodeViewManager.ets",
+      "sha256": "2b30b54926af477bebda71132563cdf5900b2f8f6d0005859dc2a5f8d52ef862",
+      "bytes": 4437
+    },
+    {
+      "path": "ohos/src/main/ets/components/plugin/libs/EventHub.ets",
+      "sha256": "0e68008a12696fb552e7c4ba9301db8627b04f45e2e9107e6f568a2ab128b94e",
+      "bytes": 7300
+    },
+    {
+      "path": "ohos/src/main/ets/components/plugin/libs/CameraService.ets",
+      "sha256": "97d7f762c84f4adfbe68b3416852ad6248bef5f4db79d9b7f5a26b9bfc662985",
+      "bytes": 18322
+    }
+  ],
+  "usage": [
+    "复制 files/ 下文件覆盖 <pub-cache>/qr_code_scanner_ohos-1.0.0/ 同名路径，或在工程内放置补丁副本并用 dependency_overrides 指向它",
+    "QRView 需要 200vp 以上高度；权限回调在 onStartScan 时补发一次",
+    "flutter pub get && flutter build hap --release"
+  ],
+  "notes": "五处修复：①EventHub 的 onPauseCamera/onChangeScanArea/onInvertScan 回调改为单参数（原实现把参数数组整体传入，Dart 端解析失败）；emitResum 透传 MethodResult。②QrCodeViewManager 的 resumeCamera 把 result 交给 EventHub，否则 Dart Future 挂起。③OhosQrCodeView 的 pauseCamera 回传 success，并在已授权/刚授权/onStartScan 三条路径同步 onPermissionSet，修复 hasPermissions 恒为 false。④CameraService 无 1920x1080 档位时回退最接近 16:9 档位，并在档位缺失时提前返回避免崩溃。⑤getSystemFeatures 的 hasBackCamera 显式按 back 查询（原实现调用 hasCamera() 默认查 front，导致前后摄标志恒等）。",
+  "verified": {
+    "device": "HarmonyOS PC MNTXM-24B / OpenHarmony-7.0.0.109 / API 26 / arm64-v8a",
+    "packages": "qr_code_scanner_ohos 1.0.0（本地补丁）",
+    "evidence": "benchmarks/results/bench-20261127-plugin_barcode_scan/barcode-probe/"
+  }
+}

@@ -1,0 +1,192 @@
+--- a/ohos/src/main/ets/components/plugin/ScannerView.ets
++++ b/ohos/src/main/ets/components/plugin/ScannerView.ets
+@@ -23,6 +23,7 @@
+ import { detectBarcode } from '@kit.ScanKit';
+ import { EventSink, StreamHandler } from '@ohos/flutter_ohos/src/main/ets/plugin/common/EventChannel';
+ import { GlobalContext } from './GlobalContext';
++import { BusinessError } from '@kit.BasicServicesKit';
+ 
+ const TAG = '[ScannerView]';
+ const width: number = px2vp(display.getDefaultDisplaySync().width)
+@@ -50,6 +51,7 @@
+   private dialog: ScannerDialog = new ScannerDialog(this.context);
+   private cameraService: CameraService = new CameraService(this.context);
+   private imageStreamSink: EventSink | null = null;
++  private replied: boolean = false;
+ 
+   aboutToAppear(): void {
+     this.isOpen = false;
+@@ -90,7 +92,7 @@
+       this.cameraService.onImageArrival(this.cameraService.imageReceiver, this.result, this.isContinuousScan,
+         null, this.scanMode, (r: detectBarcode.DetectResult) => {
+           if (r.scanResults && r.scanResults.length) {
+-            this.result?.success(r.scanResults[0].originalValue);
++            this.finish(r.scanResults[0].originalValue);
+             setTimeout(() => {
+               this.cancel();
+             }, 500);
+@@ -115,11 +117,16 @@
+   }
+ 
+   // 扫一扫初始化
+-  scan() {
+-    this.resultInit()
+-    const cameraManager = camera.getCameraManager(this.context);
+-    this.cameraService.createCamera(cameraManager);
+-    this.cameraService.initCamera(this.surfaceId);
++  async scan() {
++    try {
++      this.resultInit()
++      const cameraManager = camera.getCameraManager(this.context);
++      this.cameraService.createCamera(cameraManager);
++      await this.cameraService.initCamera(this.surfaceId);
++    } catch (error) {
++      const err = error as BusinessError;
++      console.error(TAG + 'scan failed code=' + err.code + ' msg=' + err.message);
++    }
+   }
+ 
+   // 申请权限
+@@ -152,7 +159,18 @@
+     }, 1000)
+   }
+ 
++  // MethodResult 只能回一次；扫描命中与取消共用
++  private finish(value: string) {
++    if (this.replied) {
++      return;
++    }
++    this.replied = true;
++    this.result?.success(value);
++  }
++
+   async cancel() {
++    // 与 Android 实现对齐：取消返回 '-1'，否则 Dart Future 永久挂起
++    this.finish('-1');
+     this.isOpen = false;
+     this.cameraService.setTorchMode(this.isOpen);
+     await this.release();
+--- a/ohos/src/main/ets/components/plugin/CameraService.ets
++++ b/ohos/src/main/ets/components/plugin/CameraService.ets
+@@ -100,7 +100,27 @@
+     let previewProfilesObj = previewProfiles.find((profile: camera.Profile) => {
+       return profile.size.width === captureSize.width && profile.size.height === captureSize.height;
+     });
+-    return previewProfilesObj;
++    if (previewProfilesObj !== undefined) {
++      return previewProfilesObj;
++    }
++    // 设备没有 1920x1080 预览档位时，退回最接近 16:9 的档位；否则 createPreviewOutput 会直接抛错
++    let bestIndex: number = -1;
++    let bestDelta: number = Number.MAX_VALUE;
++    const targetRatio: number = captureSize.width / captureSize.height;
++    for (let i = 0; i < previewProfiles.length; i++) {
++      const profile: camera.Profile = previewProfiles[i];
++      const delta: number = Math.abs(profile.size.width / profile.size.height - targetRatio);
++      if (delta < bestDelta) {
++        bestDelta = delta;
++        bestIndex = i;
++      }
++    }
++    if (bestIndex < 0) {
++      return undefined;
++    }
++    const chosen: camera.Profile = previewProfiles[bestIndex];
++    console.info(TAG + 'fallback previewProfile=' + chosen.size.width + 'x' + chosen.size.height);
++    return chosen;
+   }
+ 
+   // 初始化相机并开始捕获预览流
+@@ -108,7 +128,8 @@
+     if (!this.camerasDevices) {
+       return;
+     }
+-    // 前置
++    // 前置/后置缺失时退回第一个可用相机：PC 只有一枚前置相机，默认找后置会拿到 undefined，
++    // 后续 getSupportedSceneModes(undefined) 直接抛 7400101 args parse error
+     if (front) {
+       this.curcamerasDevice =
+         this.camerasDevices.find(el => el.cameraPosition === camera.CameraPosition.CAMERA_POSITION_FRONT);
+@@ -116,6 +137,11 @@
+       this.curcamerasDevice =
+         this.camerasDevices.find(el => el.cameraPosition === camera.CameraPosition.CAMERA_POSITION_BACK);
+     }
++    if (this.curcamerasDevice === undefined) {
++      this.curcamerasDevice = this.camerasDevices[0];
++      console.error(TAG + 'requested position not found, fallback to device[0] position=' +
++        this.curcamerasDevice.cameraPosition);
++    }
+     // 获取支持的模式类型
+     let sceneModes: Array<camera.SceneMode> = this.cameraManager!.getSupportedSceneModes(this.curcamerasDevice);
+     let isSupportPhotoMode: boolean = sceneModes.indexOf(camera.SceneMode.NORMAL_PHOTO) >= 0;
+@@ -125,6 +151,10 @@
+     }
+     // 预览流1
+     let previewProfilesObj: camera.Profile | undefined = this.getPreviewProfilesObj();
++    if (previewProfilesObj === undefined) {
++      console.error(TAG + 'initCamera failed: no preview profile');
++      return;
++    }
+     // 预览流2
+     let previewProfilesObj2: camera.Profile | undefined = this.getPreviewProfilesObj();
+     // 创建 预览流1 输出对象
+@@ -157,7 +187,8 @@
+     this.setFocusMode(camera.FocusMode.FOCUS_MODE_CONTINUOUS_AUTO);
+   }
+ 
+-  // 获取预览流并解析
++  // 预览帧走 ImageReceiver：实测该接口把 previewOutput 的原始 NV21 数据放在 JPEG 分量里返回，
++  // 因此这里取 JPEG 分量后直接按 NV21 交给 ScanKit（不再走 createImageSource，JPEG 头解码必然失败）。
+   onImageArrival(receiver: image.ImageReceiver, result: MethodResult | undefined, rescan: boolean = false,
+     imageStreamSink: EventSink | null, scanMode: ScanMode,
+     callback: ((r: detectBarcode.DetectResult) => void) | null): void {
+@@ -168,12 +199,11 @@
+           console.error(TAG + 'nextImage is undefined');
+           return;
+         }
+-        nextImage.getComponent(image.ComponentType.JPEG, (err: BusinessError, imgComponent: image.Component) => {
+-          if (err || imgComponent === undefined) {
+-          }
+-          if (imgComponent && imgComponent.byteBuffer as ArrayBuffer) {
+-            // do something...
+-            this.decodeImageBuffer(imgComponent, nextImage.size.width, nextImage.size.height, result, rescan,
++        const width: number = nextImage.size.width;
++        const height: number = nextImage.size.height;
++        nextImage.getComponent(image.ComponentType.JPEG, (errJ: BusinessError, imgComponent: image.Component) => {
++          if (!errJ && imgComponent !== undefined && imgComponent.byteBuffer) {
++            this.decodeImageBuffer(imgComponent, width, height, result, rescan,
+               imageStreamSink, scanMode, callback);
+           } else {
+             result!.error("onImageArrival", "byteBuffer is null", null);
+@@ -185,14 +215,14 @@
+     })
+   }
+ 
+-  // 从ImageReceiver获取imgComponent: image.Component，预览流设置的宽高: width, height
+-  decodeImageBuffer(imgComponent: image.Component, width: number, height: number, result: MethodResult | undefined,
+-    rescan: boolean = false, imageStreamSink: EventSink | null, scanMode: ScanMode,
++  // 预览帧宽高来自 image.Image.size；按原厂实现把分量缓冲直接视为 NV21
++  decodeImageBuffer(imgComponent: image.Component, width: number, height: number,
++    result: MethodResult | undefined, rescan: boolean = false,
++    imageStreamSink: EventSink | null, scanMode: ScanMode,
+     callback: ((r: detectBarcode.DetectResult) => void) | null) {
+     if (MyDebounceSingletonUtil.getInstance().isDebounced(TAG + 'Debounced', 800)) {
+       return;
+     }
+-    const that = this;
+     let byteImg: detectBarcode.ByteImage = {
+       byteBuffer: imgComponent.byteBuffer,
+       width: width,
+@@ -213,11 +243,11 @@
+       }
+       callback && callback(detectBarcode);
+     }).catch((error: BusinessError) => {
++      console.error(TAG + 'decodeImage error str=' + String(error));
+       if (rescan) {
+         imageStreamSink!.error("decodeImageBuffer", "The image decode err", null);
+       }
+       result!.error("decodeImageBuffer", "The image decode err", null);
+-      console.error(TAG + error.message);
+     })
+   }
+ 

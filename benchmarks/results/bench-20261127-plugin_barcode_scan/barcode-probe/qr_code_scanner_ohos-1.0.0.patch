@@ -1,0 +1,156 @@
+--- a/ohos/src/main/ets/components/plugin/OhosQrCodeView.ets
++++ b/ohos/src/main/ets/components/plugin/OhosQrCodeView.ets
+@@ -97,16 +97,19 @@
+     EventHub.onStartScan(context, async (args: Any) => {
+       this.channel = args.channel;
+       this.barcodeFormats = args.barcodeFormats || [];
++      this.notifyPermissionState();
+     });
+ 
+     // 暂停扫描
+     EventHub.onPauseCamera(context, async (result: MethodResult) => {
+       if (this.isStop) {
++        result.success(null);
+         return;
+       }
+       this.cameraService?.stopCamera().then(() => {
+         this.isStop = true;
+         this.cameraService?.setTorchMode(false, result);
++        result.success(null);
+       })
+     });
+ 
+@@ -144,7 +147,8 @@
+     EventHub.onGetSystemFeatures(context, async (result: MethodResult) => {
+       const fatures = new Map<string, boolean | string | undefined>();
+       const hasFrontCamera = this.cameraService?.hasCamera('front');
+-      const hasBackCamera = this.cameraService?.hasCamera();
++      // hasCamera() 默认按 front 查找，原实现让 hasBackCamera 与 hasFrontCamera 恒等，必须显式传 'back'
++      const hasBackCamera = this.cameraService?.hasCamera('back');
+       const hasFlash = this.cameraService?.hasFlashCamera();
+       const activeCamera = this.cameraService?.activeCamera();
+       fatures.set('hasFrontCamera', hasFrontCamera);
+@@ -173,11 +177,21 @@
+     let grantStatus = await PermissionsUtil.checkAccessToken(permissions[0]);
+     if (grantStatus === abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED) {
+       this.userGrant = true;
++      this.notifyPermissionState();
+     } else {
+-      this.requestCameraPermission();
++      await this.requestCameraPermission();
+     }
+   }
+ 
++  // 权限状态回传 Dart，保证 controller.hasPermissions 与系统真实授权一致
++  private notifyPermissionState() {
++    if (this.channel == null) {
++      return;
++    }
++    console.info(TAG + 'notifyPermissionState userGrant=' + this.userGrant);
++    this.channel.invokeMethod(ChannelMethods.CHANNEL_METHOD_ON_PERMISSION_SET, this.userGrant);
++  }
++
+   // 申请权限
+   async requestCameraPermission() {
+     let grantStatus = await PermissionsUtil.reqPermissionsFromUser(this.context);
+@@ -190,9 +204,7 @@
+         this.userGrant = false;
+       }
+     }
+-    if (!this.userGrant) {
+-      this.channel!.invokeMethod(ChannelMethods.CHANNEL_METHOD_ON_PERMISSION_SET, this.userGrant);
+-    }
++    this.notifyPermissionState();
+   }
+ 
+   // 扫一扫初始化
+--- a/ohos/src/main/ets/components/plugin/QrCodeViewManager.ets
++++ b/ohos/src/main/ets/components/plugin/QrCodeViewManager.ets
+@@ -90,7 +90,7 @@
+         break;
+       case "resumeCamera":
+         console.info(TAG + ' ==================resumeCamera ');
+-        EventHub.emitResum(context);
++        EventHub.emitResum(context, result);
+         break;
+       case "getSystemFeatures":
+         console.info(TAG + ' ==================getSystemFeatures ');
+--- a/ohos/src/main/ets/components/plugin/libs/EventHub.ets
++++ b/ohos/src/main/ets/components/plugin/libs/EventHub.ets
+@@ -49,8 +49,8 @@
+     context.eventHub.emit(EventHub.EVENT_QRCODE_PAUSECAMERA, result);
+   }
+ 
+-  public static emitResum(context: common.Context) {
+-    context.eventHub.emit(EventHub.EVENT_QRCODE_RESUM);
++  public static emitResum(context: common.Context, result?: MethodResult) {
++    context.eventHub.emit(EventHub.EVENT_QRCODE_RESUM, result);
+   }
+ 
+   public static emitGetCameraInfo(context: common.Context, result: MethodResult) {
+@@ -97,8 +97,8 @@
+     });
+   }
+ 
+-  public static onPauseCamera(context: common.Context, callBack: (...arg: Any) => void) {
+-    context.eventHub.on(EventHub.EVENT_QRCODE_PAUSECAMERA, (...args: Any) => {
++  public static onPauseCamera(context: common.Context, callBack: (arg: Any) => void) {
++    context.eventHub.on(EventHub.EVENT_QRCODE_PAUSECAMERA, (args: Any) => {
+       callBack(args)
+     });
+   }
+@@ -128,13 +128,13 @@
+   }
+ 
+   public static onChangeScanArea(context: common.Context, callBack: (arg: Any) => void) {
+-    context.eventHub.on(EventHub.EVENT_QRCODE_CHANGESCANAREA, (...args: Any) => {
++    context.eventHub.on(EventHub.EVENT_QRCODE_CHANGESCANAREA, (args: Any) => {
+       callBack(args)
+     });
+   }
+ 
+   public static onInvertScan(context: common.Context, callBack: (arg: Any) => void) {
+-    context.eventHub.on(EventHub.EVENT_QRCODE_INVERTSCAN, (...args: Any) => {
++    context.eventHub.on(EventHub.EVENT_QRCODE_INVERTSCAN, (args: Any) => {
+       callBack(args)
+     });
+   }
+--- a/ohos/src/main/ets/components/plugin/libs/CameraService.ets
++++ b/ohos/src/main/ets/components/plugin/libs/CameraService.ets
+@@ -145,10 +145,26 @@
+       this.cameraManager!.getSupportedOutputCapability(this.curcamerasDevice,
+         camera.SceneMode.NORMAL_PHOTO); // 获取对应相机设备profiles
+     let previewProfiles: Array<camera.Profile> = profiles.previewProfiles;
++    if (!previewProfiles || previewProfiles.length === 0) {
++      return undefined;
++    }
+     let captureSize: camera.Size = { width: 1920, height: 1080 } as camera.Size;
+     let previewProfilesObj = previewProfiles.find((profile: camera.Profile) => {
+       return profile.size.width === captureSize.width && profile.size.height === captureSize.height;
+     });
++    if (!previewProfilesObj) {
++      let best = previewProfiles[0];
++      let bestScore = Number.MAX_VALUE;
++      for (let pi = 0; pi < previewProfiles.length; pi++) {
++        let pr = previewProfiles[pi];
++        let ar = pr.size.width / pr.size.height;
++        let score = Math.abs(ar - 16 / 9);
++        if (score < bestScore) { bestScore = score; best = pr; }
++      }
++      console.info(TAG + 'preview profile fallback ' + best.size.width + 'x' + best.size.height +
++        ' of ' + previewProfiles.length);
++      previewProfilesObj = best;
++    }
+     return previewProfilesObj;
+   }
+ 
+@@ -174,6 +190,9 @@
+     let previewProfilesObj: camera.Profile | undefined = this.getPreviewProfilesObj();
+     // 预览流2
+     let previewProfilesObj2: camera.Profile | undefined = this.getPreviewProfilesObj();
++    if (!previewProfilesObj || !previewProfilesObj2) {
++      return;
++    }
+     // 创建 预览流1 输出对象
+     let previewOutput: camera.PreviewOutput =
+       this.cameraManager!.createPreviewOutput(previewProfilesObj, XComponentSurfaceId);

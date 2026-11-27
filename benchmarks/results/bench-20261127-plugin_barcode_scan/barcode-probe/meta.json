@@ -1,0 +1,96 @@
+{
+  "schema": "flutter-ohos-expert/barcode-probe@1",
+  "variant": "patched",
+  "generatedAt": "2026-11-27T15:42:00+08:00",
+  "device": "HarmonyOS PC MNTXM-24B / OpenHarmony-7.0.0.109 / API 26 / arm64-v8a",
+  "app": "com.example.plugin_lab7 (EntryAbility)",
+  "toolchain": "Flutter 3.50.0+ohos-1.3.2 / Dart 3.14.0",
+  "probeProject": "/storage/Users/currentUser/projects/plugin_lab43",
+  "packages": {
+    "qr_code_scanner_ohos": "1.0.0（本地补丁）",
+    "flutter_barcode_scanner_ohos": "1.0.0（本地补丁）"
+  },
+  "hostFacts": {
+    "cameraCount": 1,
+    "cameraPosition": 2,
+    "cameraPositionMeaning": "CameraPosition.CAMERA_POSITION_FRONT = 2，该 PC 机型只有一枚前摄",
+    "screen": "2880x1920"
+  },
+  "patch": {
+    "files": [
+      "flutter_barcode_scanner_ohos-1.0.0.patch",
+      "qr_code_scanner_ohos-1.0.0.patch"
+    ],
+    "upstreamPath": "~/.pub-cache/hosted/pub.dev/{package}-1.0.0（pub.dev 归档，sha256 见 source-snapshot.json）",
+    "lineEndings": "上游 .ets 为 CRLF；补丁按 LF 归一化生成，等价补丁文件已固化为 assets/adapters/<package>/1.0.0/files/",
+    "changes": {
+      "flutter_barcode_scanner_ohos": [
+        "ScannerView：finish() 单次回传保护；取消回传 -1（与 Android 对齐），修复 Dart Future 永久挂起",
+        "ScannerView：scan() 改 async 并捕获相机初始化异常，避免未捕获 rejection",
+        "CameraService：无 1920x1080 预览档位时回退最接近 16:9 的档位",
+        "CameraService：请求的相机位置缺失时回退 cameras[0]，修复 PC 单摄下 GetSupportedModes 7400101"
+      ],
+      "qr_code_scanner_ohos": [
+        "EventHub：onPauseCamera/onChangeScanArea/onInvertScan 回调由 (...args) 改为单参数",
+        "EventHub：emitResum 透传 MethodResult",
+        "QrCodeViewManager：resumeCamera 把 result 交给 EventHub",
+        "OhosQrCodeView：pauseCamera 回传 success；已授权/刚授权/onStartScan 三条路径补发 onPermissionSet",
+        "OhosQrCodeView：hasBackCamera 显式调用 hasCamera('back')（原 hasCamera() 默认查 front，前后摄标志恒等）",
+        "CameraService：预览档位回退与空档位提前返回"
+      ]
+    }
+  },
+  "probeSource": "lib/main.dart：T1 挂载 QRView → getCameraInfo/hasPermissions/getFlashStatus/getSystemFeatures → pause/stop/resume → 卸载；T2 调用 scanBarcode 并由脚本定位“取消”按钮点击",
+  "commands": [
+    "flutter build hap --release",
+    "hdc -t 127.0.0.1:38381 install -r build/ohos/hap/entry-default-signed.hap",
+    "hdc -t 127.0.0.1:38381 shell aa start -a EntryAbility -b com.example.plugin_lab7 -m entry",
+    "hdc -t 127.0.0.1:38381 shell uitest dumpLayout -p /data/local/tmp/l.json",
+    "hdc -t 127.0.0.1:38381 shell uitest uiInput click <取消按钮中心>",
+    "hdc -t 127.0.0.1:38381 shell aa force-stop com.example.plugin_lab7（每轮结束立即执行）"
+  ],
+  "result": {
+    "summary": "ok=9 partial=0 fail=0 skip=0",
+    "t1": {
+      "verdict": "pass",
+      "items": [
+        "T1a QRView 平台视图",
+        "T1b getCameraInfo=CameraFacing.back",
+        "T1c hasPermissions=true",
+        "T1d getFlashStatus=false",
+        "T1e getSystemFeatures hasFlash=false hasFrontCamera=true hasBackCamera=false",
+        "T1f pauseCamera",
+        "T1g stopCamera",
+        "T1h resumeCamera",
+        "T1i QRView 卸载后进程存活"
+      ]
+    },
+    "t2": {
+      "verdict": "pass",
+      "detail": "scanBarcode 原生弹窗出现，点击取消后 8.9s 返回 r=\"-1\""
+    },
+    "preview": {
+      "verdict": "pass",
+      "evidence": "screen-final-modal.jpeg 为实时桌面画面，非黑屏占位"
+    },
+    "frameDecode": {
+      "verdict": "partial",
+      "evidence": "hilog-nv21-decode-accepted.txt",
+      "detail": "1920x1080 bytes=3112960，按 NV21 交给 ScanKit 不再报解码错误（results=0）；当帧无二维码，未得到 results>0"
+    },
+    "realtimeScan": {
+      "verdict": "not-closed",
+      "detail": "本机只有前摄且无第二块屏幕可展示二维码，未构造出相机可见的二维码；不得据此宣称实时扫码成功"
+    },
+    "scanKitNativeProbe": {
+      "verdict": "pass",
+      "detail": "SCANKIT_PROBE: GENERATE_OK → DECODE_OK count=1 value=FLUTTER-OHOS-BARCODE-OK-42，证明 API 26 上 ScanKit 生成/解码链路可用"
+    }
+  },
+  "evidenceNotes": [
+    "hilog-nv21-decode-accepted.txt / hilog-jpeg-header-fail.txt / hilog-frame-components.txt 来自 decode 日志版本（最终版仅删除逐帧日志，解码代码未变）",
+    "screen-preview-build-b0.jpeg 为 B0 构建下 QRView 预览画面；最终版 QRView 预览在同一代码路径",
+    "所有运行结束均执行 aa force-stop，设备上不留驻测试应用",
+    "除 hilog-final-run.txt 为原始全量流外，其余 hilog-*.txt 已按 PROBE|QR_OHOS|[CameraService]|SCANKIT_PROBE|MissingPluginException|jscrash|AppFreeze|7400101|ArkTS 过滤，文件头记录原始行数与保留行数"
+  ]
+}

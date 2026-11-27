@@ -1,0 +1,35 @@
+{
+  "schema": "flutter-ohos-expert/adapter-asset@1",
+  "package": "file_selector_ohos",
+  "version": "0.5.0+2",
+  "kind": "ohos-bridge",
+  "capability": "file_selector",
+  "pluginPlatforms": {
+    "ohos": {
+      "package": "dev.flutter.packages.file_selector_ohos",
+      "pluginClass": "FileSelectorOhosPlugin"
+    }
+  },
+  "files": [
+    {
+      "path": "ohos/src/main/ets/file_selector/FIleSelectorUtil.ets",
+      "sha256": "23fd194227324971074937efadc28e104cda6e10557a312855993653b054e376",
+      "bytes": 12077
+    },
+    {
+      "path": "ohos/src/main/ets/file_selector/FileSelectorApiImpl.ets",
+      "sha256": "7dbba19df540d6a39177bad1f8cc9c3abd8a1bb0e83af5fa7a5524c6179e285a",
+      "bytes": 13821
+    }
+  ],
+  "usage": [
+    "复制 files/ 下文件覆盖 <pub-cache>/file_selector_ohos-0.5.0+2/ 同名路径，或在工程内放置补丁副本并用 dependency_overrides 指向它",
+    "flutter pub get && flutter build hap --release"
+  ],
+  "notes": "补 openFiles 多选（maxSelectNumber=100）、实现并注册 getDirectoryPath（DocumentSelectMode.FOLDER）。真机两项均通过；getDirectoryPath 返回 file://docs/... document URI 而非 POSIX 路径。",
+  "verified": {
+    "device": "HarmonyOS PC MNTXM-24B / OpenHarmony-7.0.0.109 / API 26 / arm64-v8a",
+    "packages": "file_selector 1.0.3 + file_selector_ohos 0.5.0+2（本地补丁）",
+    "evidence": "benchmarks/results/bench-20261127-plugin_file_selector/file-selector-patched-probe/"
+  }
+}

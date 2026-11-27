@@ -1,0 +1,84 @@
+{
+  "schema": "flutter-ohos-expert/file-selector-probe@1",
+  "variant": "patched",
+  "generatedAt": "2026-11-27T13:42:00+08:00",
+  "device": "HarmonyOS PC MNTXM-24B / OpenHarmony-7.0.0.109 / API 26 / arm64-v8a",
+  "app": "com.example.file_selector_probe (EntryAbility)",
+  "probeProject": "/storage/Users/currentUser/projects/plugin_lab44_file_selector（dependency_overrides 指向 third_party/file_selector_ohos 补丁副本）",
+  "packages": {
+    "file_selector": "1.0.3",
+    "file_selector_ohos": "0.5.0+2（本地补丁）"
+  },
+  "patch": {
+    "file": "file-selector_ohos-0.5.0+2.patch",
+    "changes": [
+      "FIleSelectorUtil.ets：新增 directoryPicker(initialDirectory)，DocumentSelectOptions.selectMode = picker.DocumentSelectMode.FOLDER",
+      "FileSelectorApiImpl.ets：openFilesWithExtensions 调 filePicker(initialDirectory, allowedTypes, 100)，maxSelectNumber=100",
+      "FileSelectorApiImpl.ets：getDirectoryPath 由 throw 改为调用 directoryPicker 并 result.success(uris[0])",
+      "FileSelectorApiImpl.ets：setup() 注册 dev.flutter.pigeon.FileSelectorApi.getDirectoryPath 通道"
+    ]
+  },
+  "probeSource": "lib/main.dart 三步串联：openFile(extensions:['txt']) → openFiles(extensions:['txt']) → getDirectoryPath()",
+  "buildNotes": [
+    "flutter pub get（path override 生效）",
+    "flutter build hap --release 成功（64.3s），hdc install -r 后 aa start 冷启",
+    "系统选择器多选交互：长按文件 → 菜单「多选」→ 勾选两项 → 回车确认（PC 窗口下未见独立确定按钮）",
+    "目录选择交互：侧栏「桌面」→ 单击 新建文件夹 → 回车确认"
+  ],
+  "commands": [
+    "flutter pub get",
+    "flutter build hap --release",
+    "hdc -t 127.0.0.1:38381 install -r build/ohos/hap/entry-default-signed.hap",
+    "hdc -t 127.0.0.1:38381 shell aa start -b com.example.file_selector_probe -a EntryAbility",
+    "hdc -t 127.0.0.1:38381 shell hilog -r（清缓冲后流式采集）",
+    "hdc -t 127.0.0.1:38381 shell uitest dumpLayout -p /data/local/tmp/flow.json",
+    "hdc -t 127.0.0.1:38381 shell uitest uiInput longClick/click/keyEvent 2054",
+    "hdc -t 127.0.0.1:38381 shell hilog -x | grep -a PROBE"
+  ],
+  "result": {
+    "openFile": {
+      "path": "/data/storage/el2/base/haps/entry/cache/file_selector-ephbdM/pick_sample_a.txt",
+      "name": "pick_sample_a.txt",
+      "length": 46,
+      "mimeType": "text/plain",
+      "contentMatches": true,
+      "elapsedMs": 6732
+    },
+    "openFiles": {
+      "requested": "multi",
+      "uiMaxSelect": "已选 (0/100)",
+      "returnedCount": 2,
+      "names": ["pick_sample_b.txt", "pick_sample_a.txt"],
+      "items": [
+        {"name": "pick_sample_b.txt", "length": 15, "body": "file-B-content"},
+        {"name": "pick_sample_a.txt", "length": 46, "body": "hello-from-ohos-file-selector A\\nsecond-line-A"}
+      ],
+      "elapsedMs": 26177,
+      "verdict": "补丁生效：maxSelectNumber=100 后勾选 2 项确认返回 2 个文件，内容逐字一致"
+    },
+    "getDirectoryPath": {
+      "value": "file://docs/storage/Users/currentUser/Desktop/%E6%96%B0%E5%BB%BA%E6%96%87%E4%BB%B6%E5%A4%B9",
+      "decoded": "file://docs/storage/Users/currentUser/Desktop/新建文件夹",
+      "elapsedMs": 115554,
+      "verdict": "补丁生效：返回 document URI 而非 channel-error；示例中 115.5s 含人工导航与两次等待加载，不是 API 纯耗时"
+    },
+    "cancelPath": {
+      "openFile": "null",
+      "openFiles": "[]",
+      "note": "沿用未打补丁轮次的取消证据（hilog-run2-cancel.txt）"
+    }
+  },
+  "crossChecks": [
+    "openFiles 的 UI 上限由未打补丁的「已选 (0/1)」变为「已选 (0/100)」，与 maxSelectNumber=100 一致",
+    "勾选两项后 UI 显示「已选择 2 项 / 已选 (2/100)」，layout 中两个 GridItem checked=true，返回 count=2 与 UI 状态一致",
+    "getDirectoryPath 返回 file://docs/... 且与所选桌面文件夹名解码一致，证明 FOLDER 模式与 Pigeon 通道均已接通",
+    "openFile 与 openFiles 返回的缓存路径均为应用沙箱 cache/file_selector-*/，说明插件把 uri 复制进沙箱后可被 Dart 读取"
+  ],
+  "notCovered": [
+    "getDirectoryPath 返回的是 document URI（file://docs/...），不是 POSIX 路径；下游若需要本地路径需自行转换",
+    "getSaveLocation 未验证；file_selector_ohos 0.5.0+2 未实现该 API",
+    "initialDirectory / confirmButtonText 参数未验证",
+    "大文件（>数 MB）经 bytes 通道搬运的时延与内存未测",
+    "PC 窗口下多选确认依赖回车键；未见独立确定按钮，属于系统选择器交互，不影响 API 语义"
+  ]
+}

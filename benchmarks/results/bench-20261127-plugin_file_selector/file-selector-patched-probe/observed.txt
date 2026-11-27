@@ -1,0 +1,11 @@
+[PROBE +0ms] P1-start openFile(txt)
+[PROBE +6732ms] P1 path=/data/storage/el2/base/haps/entry/cache/file_selector-ephbdM/pick_sample_a.txt
+[PROBE +6732ms] P1 name=pick_sample_a.txt len=46 mime=text/plain
+[PROBE +6732ms] P1 body=hello-from-ohos-file-selector A\nsecond-line-A
+[PROBE +6732ms] P2-start openFiles(txt, multi)
+[PROBE +26177ms] P2 count=2 names=[pick_sample_b.txt, pick_sample_a.txt]
+[PROBE +26177ms] P2 item name=pick_sample_b.txt len=15 body=file-B-content
+[PROBE +26177ms] P2 item name=pick_sample_a.txt len=46 body=hello-from-ohos-file-selector A
+[PROBE +26177ms] P3-start getDirectoryPath
+[PROBE +115554ms] P3 dir=file://docs/storage/Users/currentUser/Desktop/%E6%96%B0%E5%BB%BA%E6%96%87%E4%BB%B6%E5%A4%B9
+[PROBE +115554ms] done

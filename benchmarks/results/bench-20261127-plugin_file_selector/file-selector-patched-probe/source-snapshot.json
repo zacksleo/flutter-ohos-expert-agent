@@ -1,0 +1,36 @@
+{
+  "schema": "flutter-ohos-expert/file-selector-source-snapshot@1",
+  "capturedAt": "2026-11-27T13:42:00+08:00",
+  "package": "file_selector_ohos",
+  "version": "0.5.0+2",
+  "baselinePath": "/storage/Users/currentUser/.pub-cache/hosted/pub.dev/file_selector_ohos-0.5.0+2",
+  "patchedPath": "/storage/Users/currentUser/projects/plugin_lab44_file_selector/third_party/file_selector_ohos",
+  "pubspec": {
+    "environment": {
+      "sdk": ">=2.19.0 <4.0.0",
+      "flutter": ">=3.7.0"
+    },
+    "pluginClass": "FileSelectorOhosPlugin"
+  },
+  "codeAnchors": {
+    "lib/src/file_selector_ohos.dart": [
+      "24: class FileSelectorOhos extends FileSelectorPlatform",
+      "31: static void registerWith() → FileSelectorPlatform.instance = FileSelectorOhos()",
+      "36-47: openFile → _api.openFile(initialDirectory, fileTypes)",
+      "49-63: openFiles → _api.openFiles(initialDirectory, fileTypes)",
+      "65-70: getDirectoryPath → _api.getDirectoryPath(initialDirectory)"
+    ],
+    "lib/src/file_selector_api.g.dart": [
+      "186-190: Pigeon 通道 dev.flutter.pigeon.FileSelectorApi.getDirectoryPath"
+    ],
+    "ohos/src/main/ets/file_selector/FileSelectorApiImpl.ets (patched)": [
+      "119: openFilesWithExtensions → filePicker(initialDirectory, allowedTypes, 100)",
+      "159-171: getDirectoryPath → directoryPicker(initialDirectory) → result.success(uris[0])",
+      "266-285: setup() 新增注册 dev.flutter.pigeon.FileSelectorApi.getDirectoryPath"
+    ],
+    "ohos/src/main/ets/file_selector/FIleSelectorUtil.ets (patched)": [
+      "297-305: directoryPicker(initialDirectory) → DocumentSelectOptions.selectMode = picker.DocumentSelectMode.FOLDER",
+      "307+: filePicker(initialDirectory, allowedTypes, selectorNumber?) 原实现不变（selectorNumber!=undefined 时写 maxSelectNumber）"
+    ]
+  }
+}

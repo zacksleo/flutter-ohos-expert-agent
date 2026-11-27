@@ -3525,3 +3525,40 @@
   期望 `ok=true`、`problems=[]`、`quality.runtimeVerifiedFamilies=38`、`quality.gapsTotal=117`。
 - **结论**：openFile 路径真机可用；openFiles 被降级为单选、getDirectoryPath 未接通道，
   两条作为 gap 保留（修复方向已写明：传 maxSelectNumber、用 `DocumentSelectMode.FOLDER` 并注册通道）。
+
+## 能力族 file.picker（file_selector）补丁复测：多选与目录选择闭环
+
+- **一手依据**（代码级契约，本地补丁副本核对 / 2026-11-27）：
+  `assets/adapters/file_selector_ohos/0.5.0+2/files/ohos/src/main/ets/file_selector/FileSelectorApiImpl.ets:119`
+  `openFilesWithExtensions` 改为 `filePicker(initialDirectory, allowedTypes, 100)`；
+  `:159-171` `getDirectoryPath` 改为 `directoryPicker(initialDirectory)` 并
+  `result.success(uris[0])`；`:266-285` `setup()` 注册
+  `dev.flutter.pigeon.FileSelectorApi.getDirectoryPath`；
+  `FIleSelectorUtil.ets:297-305` 新增 `directoryPicker`：
+  `DocumentSelectOptions.selectMode = picker.DocumentSelectMode.FOLDER`。
+- **第二处证据**（运行时行为）：HarmonyOS PC 7.0.0.109 / API 26，
+  `benchmarks/results/bench-20261127-plugin_file_selector/file-selector-patched-probe/`：
+  `hilog-run1-patched.txt` 记录 `P2 count=2 names=[pick_sample_b.txt, pick_sample_a.txt]`
+  （15B/46B，内容逐字一致），`P3 dir=file://docs/storage/Users/currentUser/Desktop/%E6%96%B0%E5%BB%BA%E6%96%87%E4%BB%B6%E5%A4%B9`；
+  `picker-multiselect-layout.json` 两个 GridItem `checked=true`、计数「已选 (2/100)」；
+  `app-final.jpeg` 同屏可见三步输出与 `done`。
+- **第三处证据**（资产安装链路，确定性）：临时工程 `flutter pub get` 后执行
+  `node scripts/apply_adapter_asset.mjs --project <tmp> --package file_selector_ohos`，
+  首次 `applied=1`，再跑一次 `unchanged=1`（幂等），安装后文件含
+  `filePicker(initialDirectory, allowedTypes, 100)` 与 getDirectoryPath 通道注册；
+  manifest sha256 校验 2/2。
+- **复跑命令**：
+  ```bash
+  flutter pub get   # dependency_overrides 指向补丁副本
+  flutter build hap --release
+  hdc -t 127.0.0.1:38381 shell aa force-stop com.example.file_selector_probe
+  hdc -t 127.0.0.1:38381 shell hilog -r
+  hdc -t 127.0.0.1:38381 shell aa start -a EntryAbility -b com.example.file_selector_probe
+  # 选择器交互：单选用单击+回车；多选长按→「多选」→勾选两项→回车；目录侧栏「桌面」→选文件夹→回车
+  hdc -t 127.0.0.1:38381 shell hilog -x | grep -a PROBE
+  node "$SKILL_DIR"/scripts/capability_map_audit.mjs --api-index references/capability-map/api-index
+  ```
+  期望 `ok=true`、`problems=[]`、`quality.runtimeVerifiedFamilies=38`、`quality.gapsTotal=116`。
+- **结论**：maxSelectNumber 与 FOLDER 模式两条修复经真机闭环验证；剩余 gap 为
+  `getDirectoryPath` 返回 document URI 而非 POSIX 路径、`getSaveLocation` 未实现、
+  `initialDirectory/confirmButtonText` 与大文件时延未验证、`file_picker_ohos` 1.0.1 SDK 约束冲突。

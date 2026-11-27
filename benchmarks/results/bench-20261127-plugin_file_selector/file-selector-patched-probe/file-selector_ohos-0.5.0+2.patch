@@ -1,0 +1,85 @@
+--- /storage/Users/currentUser/.pub-cache/hosted/pub.dev/file_selector_ohos-0.5.0+2/ohos/src/main/ets/file_selector/FIleSelectorUtil.ets	2026-11-25 08:14:57.985548594 +0800
++++ /storage/Users/currentUser/projects/plugin_lab44_file_selector/third_party/file_selector_ohos/ohos/src/main/ets/file_selector/FIleSelectorUtil.ets	2026-11-27 13:27:41.915536406 +0800
+@@ -294,6 +294,16 @@
+   return result;
+ }
+ 
++export async function directoryPicker(initialDirectory: string): Promise<ESObject> {
++  let options = new picker.DocumentSelectOptions();
++  options.selectMode = picker.DocumentSelectMode.FOLDER;
++  if (initialDirectory != null && initialDirectory.length > 0) {
++    options.defaultFilePathUri = initialDirectory;
++  }
++  const documentViewPicker = new picker.DocumentViewPicker();
++  return await documentViewPicker.select(options);
++}
++
+ export async function filePicker(initialDirectory: string, allowedTypes: FileTypes, selectorNumber?: number): Promise<ESObject> {
+   let documentSelectOptions = new picker.DocumentSelectOptions();
+   documentSelectOptions.defaultFilePathUri = initialDirectory;
+--- /storage/Users/currentUser/.pub-cache/hosted/pub.dev/file_selector_ohos-0.5.0+2/ohos/src/main/ets/file_selector/FileSelectorApiImpl.ets	2026-11-25 08:14:57.985548594 +0800
++++ /storage/Users/currentUser/projects/plugin_lab44_file_selector/third_party/file_selector_ohos/ohos/src/main/ets/file_selector/FileSelectorApiImpl.ets	2026-11-27 13:27:47.727538281 +0800
+@@ -21,7 +21,7 @@
+ import BasicMessageChannel, { Reply } from '@ohos/flutter_ohos/src/main/ets/plugin/common/BasicMessageChannel';
+ import { AbilityPluginBinding } from '@ohos/flutter_ohos/src/main/ets/embedding/engine/plugins/ability/AbilityPluginBinding';
+ import common from '@ohos.app.ability.common';
+-import { filePicker, getMimeTypeFromPath } from './FIleSelectorUtil'
++import { filePicker, directoryPicker, getMimeTypeFromPath } from './FIleSelectorUtil'
+ import ArrayList from '@ohos.util.ArrayList';
+ 
+ const TAG = "FileSelectorApiImpl";
+@@ -116,7 +116,7 @@
+     Log.d(TAG, 'openFiles mimeTypes:' + allowedTypes.mimeTypes
+       + ' extensions:' + allowedTypes.extensions + ' dir:' + initialDirectory);
+ 
+-    filePicker(initialDirectory, allowedTypes).then(async (filePickerResult: ESObject) => {
++    filePicker(initialDirectory, allowedTypes, 100).then(async (filePickerResult: ESObject) => {
+       if (filePickerResult == undefined) {
+         Log.i(TAG, 'documentPickerSelect cancelled or no files selected');
+         result.success([]);
+@@ -157,7 +157,17 @@
+   }
+ 
+   getDirectoryPath(initialDirectory: string, result: Result<string>): void {
+-    throw new Error('Method not implemented.')
++    directoryPicker(initialDirectory).then((pickerResult: ESObject) => {
++      const uris = pickerResult as string[];
++      if (uris == null || uris.length === 0) {
++        result.success(null);
++        return;
++      }
++      result.success(uris[0]);
++    }).catch((err: ESObject) => {
++      Log.e(TAG, 'directoryPicker failed: ' + JSON.stringify(err));
++      result.error(err instanceof Error ? err : new Error('Failed to pick directory.'));
++    });
+   }
+ 
+   async getUrisForPaths(paths: string[]): Promise<Array<string>> {
+@@ -253,6 +263,26 @@
+         }
+       });
+     }
++    {
++      this.binding = abilityPluginBinding;
++      const channel: BasicMessageChannel<ESObject> = new BasicMessageChannel<ESObject>(
++        binaryMessenger, "dev.flutter.pigeon.FileSelectorApi.getDirectoryPath", FileSelectorApiImpl.getCodec());
++      channel.setMessageHandler({
++        onMessage(msg: ESObject, reply: Reply<ESObject>): void {
++          const wrapped: Array<ESObject> = new Array<ESObject>();
++          const args: Array<ESObject> = msg as Array<ESObject>;
++          const initialDirectoryArg = args[0] as string;
++          const resultCallback: Result<string> = new ResultBuilder((result: string | null): void => {
++            wrapped.push(result);
++            reply.reply(wrapped);
++          },(error: Error): void => {
++            const wrappedError: ArrayList<ESObject> = msg.wrapError(error);
++            reply.reply(wrappedError);
++          })
++          api.getDirectoryPath(initialDirectoryArg, resultCallback);
++        }
++      });
++    }
+   }
+ 
+   static readFileContent(uri: string, name: string): FileContent | null {

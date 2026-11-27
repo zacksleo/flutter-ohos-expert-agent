@@ -31,6 +31,7 @@ export const SCRIPT_LIST = [
   'patch_abi_mapping.mjs',
   'patch_l10n_synthetic.mjs',
   'patch_material_api_rename.mjs',
+  'patch_optional_init.mjs',
   'patch_adapter_pin.mjs',
   'patch_arkts_api.mjs',
   'patch_platform_gate.mjs',

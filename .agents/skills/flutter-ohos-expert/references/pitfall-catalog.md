@@ -6703,3 +6703,19 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
 - **实测**：`doctor` 新增 `env.sandbox.af_unix`：`/tmp ok=false code=EACCES`，
   `${os.tmpdir()} ok=true`；据此把"无设备"与"无线调试未开"区分开。
 - **可自动化**：是 —— `probeUnixSocket()` + `env.sandbox.af_unix` 检查项。
+
+### P-282 【真机】无 OHOS 实现的可选插件在 `runApp()` 前被 await：应用白屏（窗口在、首帧永不出现）
+
+- **现象**：`l2_vernet` 装机启动后进程存活（`pidof` 有值）、窗口也创建了，但整窗纯白、一直不出首帧。
+- **复现条件**：`main()` 里 `await NotificationService.initNotification();` 位于 `runApp()` 之前，
+  而 `flutter_local_notifications` 没有 OHOS 实现。
+- **根因**：插件调用抛 `MissingPluginException`（引擎日志里插件注册列表有 8 个插件、唯独没有它，
+  随后出现 `MethodChannel# --> method not implemented`），异步 `main` 中断 →
+  `runApp()` 未执行 → `FlutterNativeSplash.preserve()` 之后没人 `remove()` → 原生启动页白屏。
+- **判别**：`hdc shell hilog -x | grep "Adding plugin"` 对比插件清单缺项；
+  再用 `patch_optional_init.mjs` 的计划输出确认该包 pubspec 无 `ohos:` 平台声明。
+- **修法**：把该 `await` 包进 `try/catch`，失败只 `debugPrint`（通知属可选能力，不应阻断启动）。
+  算子要求「代码锚点 + 依赖无 ohos 实现」双证据同时成立才动手，且幂等（已包裹则跳过）。
+- **实测**：修补后重装启动，首屏正常渲染（语言选择页）；`uitest dumpLayout` 对 Flutter 窗口
+  仍返回 0 字节（语义树未暴露），改用 `snapshot_display` 截图核对。
+- **可自动化**：是 —— `patch_optional_init.mjs` 自检 G1–G4。

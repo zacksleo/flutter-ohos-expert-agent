@@ -6661,3 +6661,25 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
 - **实测**：`l2_adguard`（`sentry_flutter 10.7.0`）卡在此处；
   同机 `l2_vernet`（drift/sqlite3，无 jni）与 `l3_gallery`（无原生资产依赖）均能出 HAP。
 - **可自动化**：部分 —— `triage` 可对 `jni`/`cnativeapi` 打 `native-hook-unsupported` 标记。
+
+### P-280 【真机】Flutter 3.29+ 移除 `flutter_gen` 合成包：老工程 analyze 从 0 涨到 393 error，构建前就被 G6 拦下
+
+- **现象**：`l3_gallery`（BSD-3，7.8 万行，env `flutter ^3.13.0`）在本机 3.50 上
+  `dart analyze lib` 报 **393 error**：88 条
+  `Target of URI doesn't exist: 'package:flutter_gen/gen_l10n/...'`、
+  300 条级联的 `Undefined class 'GalleryLocalizations'`、3 条
+  `BottomAppBarTheme` 不能赋给 `BottomAppBarThemeData?`、1 条 const 列表连带。
+- **复现条件**：工程的 `l10n.yaml` 依赖 SDK 合成包（没有把生成物落到 `lib/`），
+  代码里 `import 'package:flutter_gen/gen_l10n/xxx.dart'`；本机 Flutter 3.50。
+- **根因**：3.29 起不再生成合成包 `flutter_gen`；同时 3.29 把
+  `BottomAppBarTheme` 更名 `BottomAppBarThemeData`。两者都是 SDK 版本漂移，与鸿蒙无关。
+- **判别**：error 文件名/URI 全部指向 `package:flutter_gen/`，或错误信息里出现
+  `BottomAppBarThemeData`；`flutter gen-l10n` 能在 `lib/l10n` 产出文件即命中。
+- **修法**（两个确定性算子，不改业务逻辑）：
+  1. `patch_l10n_synthetic.mjs`：把 `import/export 'package:flutter_gen/gen_l10n/X.dart'`
+     改为 `package:<pubspec.name>/l10n/X.dart`，且要求目标目录已有生成文件才 apply；
+  2. `patch_material_api_rename.mjs`：规则表驱动，只改构造调用（含 `const`），不动类型注解。
+- **实测**：pristine 副本执行 `flutter gen-l10n` → 两个算子 `--apply`
+  （l10n：88 文件 89 处；rename：2 文件 3 处）→ `dart analyze lib` **0 error**（316 条 info/warning）。
+  同源工程打补丁后 `flutter build hap --release` 154.6s 产出 137.5MB signed HAP。
+- **可自动化**：是 —— 自检 L1–L5、M1–M4 覆盖正负向与幂等。

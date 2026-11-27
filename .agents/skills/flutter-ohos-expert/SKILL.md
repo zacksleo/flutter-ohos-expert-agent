@@ -304,14 +304,21 @@ node "$SKILL_DIR"/scripts/apply_adapter_asset.mjs --project <工程目录> --wri
 
 - 资产在 `assets/adapters/<包>/<版本>/`，manifest 锁定每个文件的 sha256 与验证设备；版本或哈希不符直接拒绝。
 - 只写工程依赖副本的插件 `ohos/` 与 pubspec，**不写 pub-cache**；写盘路径进 provenance，供 `manualEdits` 归因。
-- `run_pipeline` 的顺序是 `patch → adapters → enum-dep → arkts-api → adapter-pin → platform-gate → platform-os-alias → desktop-window → build`。顺序颠倒时各阶段仍返回 0，但产物里没有资产实现——所以用 P10 结构断言拦住。六个修复算子都是**确定性改写、有负向单测**，只在命中既定形态时落盘：
+- `run_pipeline` 的顺序是 `patch → adapters → enum-dep → arkts-api → adapter-pin → platform-gate → platform-os-alias → desktop-window → build`。顺序颠倒时各阶段仍返回 0，但产物里没有资产实现——所以用 P10 结构断言拦住。每个修复算子都是**确定性改写、有负向单测**，只在命中既定形态时落盘：
   - `patch_enum_dep.mjs`：`material_ui`/`cupertino_ui` 这类 `TargetPlatform` 穷尽 switch fork 出 ohos 分支，否则 build 的 kernel_snapshot 必报 `not exhaustively matched 'TargetPlatform.ohos'`；只写 `.flutter-ohos/forks` 与 `pubspec_overrides.yaml`。
   - `patch_platform_gate.mjs`：`!(Platform.isWindows || ...) { exit(...) }` 整机门禁补 `|| Platform.isOhos`，否则 OHOS 上 `runApp` 永不执行而进程仍存活。
   - `patch_platform_os_alias.mjs`：`Platform.operatingSystem` 白名单补 `ohos`，否则 `Unsupported operating system` 让页面 provider 进 error。
   - `patch_arkts_api.mjs`：插件 ArkTS 实现落后于 `@ohos` 接口声明时补齐缺失成员（以 SDK `d.ts` 声明为准做差集，只在有登记实现体时补；实测 `just_audio_harmonyos 0.0.1` 缺 API 26 `MediaSource.getID`）。
   - `patch_adapter_pin.mjs`：适配包的 caret 下界不承诺 minor 兼容时钉住平台接口版本（实测 `record_platform_interface` 1.6.0 下 `RecordLinux` 缺 `startStream`，钉 1.2.0 后编过）；只写 `pubspec_overrides.yaml`，不覆盖他人 path/git 块。
-  - `patch_desktop_window.mjs`：桌面窗口依赖补 OHOS 平台声明，复用 `window_manager` 通道，不注册第二个原生插件。
-  无受害者时六个算子都 ok=true，不改任何字节。
+  - `patch_l10n_synthetic.mjs`：Flutter 3.29+ 不再生成合成包 `flutter_gen`，把
+    `import/export 'package:flutter_gen/gen_l10n/X.dart'` 改到 `package:<pubspec.name>/l10n/X.dart`；
+    目标目录没有生成文件时**拒绝 apply**（先跑 `flutter gen-l10n`）。
+  - `patch_material_api_rename.mjs`：Material 改名（`BottomAppBarTheme` → `BottomAppBarThemeData`）
+    只改构造调用、不动类型注解；规则表每条带 `since`。实测 `l3_gallery`：88 文件 89 处 + 2 文件 3 处，
+    `dart analyze lib` 由 393 error 归零。
+  - `patch_abi_mapping.mjs`：`AbiSpecificInteger` 缺 `ohos_arm64` 映射时补一行（fork 必须带平台目录，
+    否则 Android 插件类校验失败）。
+  无受害者时各算子都 ok=true，不改任何字节。
 
 ---
 

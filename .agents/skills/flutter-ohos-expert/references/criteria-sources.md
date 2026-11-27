@@ -3691,3 +3691,21 @@
   同机不含 `jni` 的 `l2_vernet`（含 sqlite3）构建成功 —— 说明不是 sqlite3 的问题，而是 `jni/cnativeapi` 链。
 - **结论**：带 `jni`（`sentry_flutter` ≥10.7、`shared_preferences_android` 新版本）的工程
   在 API 26 上判 T3，选型阶段过滤。
+
+## P-280 `flutter_gen` 合成包移除与 Material 主题改名（SDK 漂移，非平台增量）
+
+- **一手依据**（工具链行为）：`l3_gallery` 在 Flutter 3.50 上 `dart analyze lib` 393 error，
+  归类为 88（URI 不存在）+ 300（级联未定义）+ 3（`BottomAppBarTheme`→`BottomAppBarThemeData`）
+  + 1（const 列表）+ 1（`GalleryLocalizationsEn`）。
+- **第二处证据**（代码级契约）：`l10n.yaml` 无 `output-dir`，源码直接
+  `import 'package:flutter_gen/gen_l10n/gallery_localizations.dart'`；`flutter gen-l10n`
+  在 `lib/l10n` 产出 78 个 dart 文件（即合成包不再是唯一来源）。
+- **复现**：
+  ```bash
+  flutter gen-l10n
+  node scripts/patch_l10n_synthetic.mjs --project <dir> --apply
+  node scripts/patch_material_api_rename.mjs --project <dir> --apply
+  dart analyze lib   # 期望 0 error
+  ```
+- **实测数字**：l10n 88 文件 89 处；rename 2 文件 3 处；analyze 0 error（316 info/warning）。
+- **自动化**：两个算子的 `--self-test`（L1–L5 / M1–M4），并入 `selftest_all`。

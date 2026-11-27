@@ -13,7 +13,7 @@
  * 本文件不依赖任何第三方包，Node >= 22 可直接运行。
  */
 
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { readFile, writeFile, mkdir, stat, readdir, access } from 'node:fs/promises';
 import { constants as FS, accessSync, realpathSync, mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -46,7 +46,15 @@ export function isUsableShell(shellPath) {
   try {
     const st = realpathSync(shellPath);
     accessSync(st, FS.X_OK);
-    return true;
+  } catch {
+    return false;
+  }
+  // ★ 只有"存在 + 可执行位"不够：HarmonyOS PC 上 $SHELL 指向 App 包内的 bash，
+  //   文件属性完全正常，但普通进程执行它直接 126（exec 失败）。
+  //   判据必须是"真的能跑起来"，否则这条检查会把它判 pass，而构建照样挂。
+  try {
+    const r = spawnSync(shellPath, ['-c', 'exit 0'], { timeout: 3000, stdio: 'ignore' });
+    return r.status === 0;
   } catch {
     return false;
   }
@@ -1935,15 +1943,25 @@ export async function runUtilsSelfTest() {
     const env = { SHELL: '/nonexistent/sandbox/bash' };
     const fixed = normalizeShellEnv(env);
     const untouched = normalizeShellEnv({ SHELL: '/bin/sh' });
+    // 有可执行位但执行即失败（模拟 App 包内 bash）：必须判不可用
+    let fakeOk = /* 占位 */ null;
+    try {
+      const tmp = mkdtempSync(path.join(os.tmpdir(), 'foh-shell-'));
+      const fake = path.join(tmp, 'fakebash');
+      writeFileSync(fake, 'not-a-binary\n', { mode: 0o755 });
+      fakeOk = isUsableShell(fake);
+      rmSync(tmp, { recursive: true, force: true });
+    } catch { fakeOk = 'setup-failed'; }
     cases.push({
       id: 'U24',
-      name: '$SHELL 不可执行时必须回退到 /bin/sh 并改写 env；可执行时保持原值不动（负向 + 正向）',
+      name: '$SHELL 必须"真能执行"才算可用：路径不存在 / 相对路径 / 有执行位但 exec 失败都判不可用，并回退 /bin/sh',
       pass: isUsableShell('/bin/sh') === true
         && isUsableShell('/nonexistent/sandbox/bash') === false
         && isUsableShell('relative/sh') === false
+        && fakeOk === false
         && fixed.changed === true && fixed.shell === '/bin/sh' && env.SHELL === '/bin/sh'
         && untouched.changed === false && untouched.shell === '/bin/sh',
-      got: `usable=/bin/sh:${isUsableShell('/bin/sh')} fixed=${fixed.changed}/${fixed.shell} untouched=${untouched.changed}/${untouched.shell}`,
+      got: `usable=/bin/sh:${isUsableShell('/bin/sh')} fakeExec=${fakeOk} fixed=${fixed.changed}/${fixed.shell} untouched=${untouched.changed}/${untouched.shell}`,
     });
   }
 

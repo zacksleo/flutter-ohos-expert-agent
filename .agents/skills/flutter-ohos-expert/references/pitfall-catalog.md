@@ -6391,3 +6391,107 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   `logs/run9_audio_rates_mic.txt`（授权后 48000/44100 均成功）；早前
   `logs/run3_audio48k.txt` 的 48000 成功可作复跑对照。
 - **可自动化**：是 —— 指纹 `runtime-audio-streamer-missing-mic-permission`（parse_errors 自检 P32）。
+
+### P-268 【真机】【自检/审计】`flutter_timezone_ohos 1.0.0` 两侧通道名不一致，且 Dart SDK 上界 `<3.0.0`：修好原生侧反而让包内 API 全部 `MissingPluginException`
+
+- **现象**：1.0.0 的 ArkTS 已注册 `flutter_timezone`，包内 `FlutterNativeTimezone`
+  却仍向 `flutter_timezone_ohos` 发消息。用它自己的示例页取时区会抛
+  `MissingPluginException(No implementation found for method getLocalTimezone on channel flutter_timezone_ohos)`；
+  同时 `pubspec.yaml` 写 `sdk: '>=2.19.6 <3.0.0'`，Dart 3 工程在 `pub get` 阶段直接拒绝解析。
+- **复现条件**：`flutter_timezone_ohos 1.0.0`（路径依赖或 pub 依赖均可），Dart 3.x；
+  ArkTS 通道为 `flutter_timezone`，Dart 通道为 `flutter_timezone_ohos`。
+- **根因**：上游 `flutter_timezone 1.0.3–5.1.1` 全部使用 `MethodChannel('flutter_timezone')`，
+  1.0.0 只改了原生侧，包内 Dart API 没跟着改，形成「原生实现存在但包自己调不到」的半修复；
+  SDK 上界又停留在 Dart 2，两个缺陷叠加后无论走上游 API 还是包内 API 都不可用。
+- **判别**：异常里的通道名必须是 `flutter_timezone_ohos`，且同一工程上游
+  `FlutterTimezone.getLocalTimezone()` 与包内 `FlutterNativeTimezone.getLocalTimezone()`
+  至少一条失败；若两条都报 `flutter_timezone`，说明是插件未注册，不是本条。
+- **修法**：用 `assets/adapters/flutter_timezone_ohos/1.0.1`，或手工把 Dart 通道改成
+  `flutter_timezone` 并把 `sdk` 上界放宽到 `<4.0.0`；方法名与返回值契约不变。
+- **实测**：修复后 HarmonyOS 7.0.0.109 / API 26 / PC 真机 F01–F05 全 PASS：
+  上游与包内两条路径都得到 `Asia/...`，`getAvailableTimezones()` 返回非空，`status=ok`；
+  证据 `benchmarks/results/bench-20261127-plugin_tz/plugin_flutter_timezone_ohos/features.json`。
+  负向断言由 `apply_adapter_asset.mjs` A10 覆盖：只改 Dart 一侧时 `missing` 必须命中。
+- **可自动化**：是 —— A10 `通道一致性`（同一资产 Dart 通道必须被 ArkTS 实现）。
+
+### P-269 【真机】`isar_community 3.4.1` 不支持 `ohos_arm64`：`l2_rain` 在 `runApp()` 之前中断，8 条 UI 用例全灭
+
+- **现象**：HAP 构建、安装、冷启都成功，但界面一直停在 `Test starting...`；
+  8 条功能用例全部 FAIL，异常统一为：
+  ```text
+  IsarError: Unsupported processor architecture "ohos_arm64".
+  Please open an issue on GitHub to request it.
+  ```
+- **复现条件**：`l2_rain`（Isar 持久化）在 HarmonyOS 7 / API 26 / PC 真机 release 构建；
+  `isar_community 3.4.1 + isar_community_flutter_libs 3.4.1`，`main()` 中 `Isar.open()` 早于 `runApp()`。
+- **根因**：`isar_community-3.4.1/lib/src/native/isar_core.dart:218-236` 的 `Abi.localName`
+  只枚举 android/macos/linux/windows，`Abi.ohosArm64` 落到 `default` 抛错；
+  `isar_community_flutter_libs-3.4.1` 也没有 `ohos/` 目录或 `libisar.so` 的 arm64 变体。
+  这不是 UI 选择器或网络问题，而是原生库在该 ABI 上根本不存在。
+- **判别**：日志必须出现 `Unsupported processor architecture "ohos_arm64"`；
+  若只是 `MissingPluginException` 或数据库文件权限错误，不得套用本条。
+- **修法**：换用支持 OHOS 的存储实现（如关系型/键值库的鸿蒙适配包），
+  或为 `isar_community` 自建 `ohos_arm64` 的 `libisar.so` + `Abi.ohosArm64` 分支；
+  **不能**靠改 UI 用例或放宽断言让它「通过」。
+- **实测**：`benchmarks/results/bench-20261127-l2_rain/l2_rain/features.json`
+  记录 `total=8 passed=0 failed=8`，每条 `detail` 都带同一句 IsarError；
+  HAP 构建成功，证明阻塞点在运行时初始化而非编译。
+- **可自动化**：部分 —— 可静态扫描依赖树中的 `isar_community` 并直接判 BLOCKED；
+  原生实现缺失本身无法由适配脚本自动生成。
+
+### P-270 【自检/审计】oh-flutter 的 `flutter pub get --offline` 版本求解失败仍返回 0：只看退出码会把「依赖没解析」误报成「探针不可用」
+
+- **现象**：`flutter pub get --offline` 退出码 0，终端只有一行「因为依赖约束无法解析」的提示；
+  随后 `flutter test integration_test/...` 报
+  `cannot run without a dependency on "package:integration_test"`，
+  看起来像探针脚本坏了，实际是依赖从未写进 `package_config.json`。
+- **复现条件**：oh-flutter 3.50.0+ohos-1.3.2；本机 pub 缓存来自镜像
+  `pub.flutter-io.cn`，但 `PUB_HOSTED_URL` 未设置，`--offline` 在 `pub.dev` 命名空间下求解失败。
+- **根因**：该工具链版本在离线求解失败时错误地以 0 退出；`e2e_probe` 旧实现只检查
+  `pub.ok`，没有复核 `package_config.json` 是否真的包含 `integration_test`。
+- **判别**：`pub get` 退出码为 0 但 `.dart_tool/package_config.json` 缺
+  `integration_test`，且测试阶段报 `cannot run without a dependency on`；
+  若 `package_config.json` 存在该包而测试仍报错，属于别的问题。
+- **修法**：`e2e_probe` 先从既有 `package_config.json` 的 `rootUri`
+  推断镜像并仅在 `PUB_HOSTED_URL` 未设置时回填，再以 `package_config.json`
+  是否含 `integration_test` 作为唯一成功判据（见 `inferHostedUrl` / `packageConfigHasPkg`）。
+- **实测**：`node scripts/e2e_probe.mjs --self-test` 的 T24 覆盖四种输入
+  （镜像可推断、无镜像、坏 JSON、缺包），全部按预期判否；加入判据后
+  `plugin_flutter_timezone_ohos` 5/5 探针正常跑完。
+- **可自动化**：是 —— T24（`package_config` 真判据 + 镜像推断负向）。
+
+### P-271 【自检/审计】HarmonyOS 主机上 `path_provider_foundation 2.6.0` 带入 `objective_c` build hook，`flutter build hap` 卡 5 分钟锁超时
+
+- **现象**：`flutter build hap --release` 连续两次在约 5 分钟后失败：
+  ```
+  Could not acquire the lock to <proj>/.dart_tool/hooks_runner/shared/objective_c/.lock.
+  Target build_hooks failed: TimeoutException after 0:05:00.000000
+  ```
+  与音频插件本身无关，进程根本没有进入 ArkTS 编译阶段。
+- **复现条件**：HarmonyOS PC 主机（ohos-arm64）；`path_provider 2.1.6` 默认求解到
+  `path_provider_foundation 2.6.0`，后者新增 `objective_c` 依赖，其 native build hook
+  在本机需要 objective-c 工具链，转而在 `.dart_tool/hooks_runner/shared/objective_c/.lock` 上互锁超时。
+- **根因**：`path_provider_foundation 2.6.0` 引入 `objective_c` 的 build hook（`code_assets`/`hooks`），
+  该 hook 在 HarmonyOS（非 Apple）主机上无法完成，且锁文件不会被释放，导致每次构建干等 5 分钟。
+  锁目录残留会让后续构建继续命中同一把锁。
+- **判别**：构建日志出现 `hooks_runner/shared/objective_c/.lock` +
+  `TimeoutException after 0:05:00`；`flutter pub deps` 能看到 `objective_c`；
+  删掉该锁目录后重建仍复现（说明是每次新起 hook 再互锁，不是脏文件）。
+- **修法**：把 `path_provider_foundation` 钉到不依赖 `objective_c` 的 `2.4.0`，并显式标注 overrides；
+  pin 之前先清 `.dart_tool/hooks_runner/shared/objective_c` 残留锁：
+  ```yaml
+  dependency_overrides:
+    path_provider: 2.1.6
+    path_provider_foundation: 2.4.0
+  ```
+  ```python
+  import shutil; shutil.rmtree('.dart_tool/hooks_runner/shared/objective_c', ignore_errors=True)
+  ```
+  然后 `flutter pub get --offline`（此时 `objective_c`、`code_assets`、`hooks` 等被移除），构建恢复正常。
+- **实测**：`flutter pub get --offline` 后依赖树剔除 `objective_c 9.6.4`；
+  `flutter build hap --release` 由「5 分钟锁超时失败」变为 62.9s 成功出 24.0MB 签名 HAP；
+  安装启动后音频探针 `PROBE:` 序列完整（见
+  `benchmarks/results/bench-20261127-plugin_audio/audio-probe/` 的
+  `build-fail-objective_c.txt` 与 `build-success.txt`）。
+- **可自动化**：部分 —— 可由构建日志指纹命中 `objective_c .lock` + `TimeoutException after 0:05:00`
+  给出「钉 path_provider_foundation <2.6.0」的修复建议；具体版本选择仍由人确认。

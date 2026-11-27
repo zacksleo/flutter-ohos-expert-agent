@@ -1,0 +1,47 @@
+{
+  "schema": "flutter-ohos-expert/feature-manifest@1",
+  "project": "plugin_flutter_timezone_ohos",
+  "description": "flutter_timezone_ohos 1.0.1 真机功能清单（HarmonyOS PC / API 26）：同一 ArkTS 实现要被两条 Dart 路径命中——上游 flutter_timezone 5.1.1 的静态通道，以及适配包自带 FlutterNativeTimezone。1.0.0 时两条路径分别坏在不同位置（ArkTS 通道名与上游不匹配；Dart 通道名与修好后的 ArkTS 不匹配；pubspec 又把 Dart SDK 上界钉在 <3.0.0），本清单用于回归这三处。",
+  "features": [
+    {
+      "id": "F01",
+      "name": "冷启动渲染探针页（非白屏）",
+      "category": "launch",
+      "steps": [
+        { "action": "assert", "expect": { "textExists": ["Timezone Probe"], "nodeCountMin": 8 } }
+      ]
+    },
+    {
+      "id": "F02",
+      "name": "上游 flutter_timezone 5.1.1 取到本机时区",
+      "category": "plugin",
+      "steps": [
+        { "action": "assert", "expect": { "textContains": "upstream=Asia/" } }
+      ]
+    },
+    {
+      "id": "F03",
+      "name": "适配包自带 Dart API 取到同一时区（通道与 ArkTS 一致）",
+      "category": "plugin",
+      "steps": [
+        { "action": "assert", "expect": { "textContains": "own=Asia/" } }
+      ]
+    },
+    {
+      "id": "F04",
+      "name": "getAvailableTimezones 返回非空列表",
+      "category": "plugin",
+      "steps": [
+        { "action": "assert", "expect": { "textContains": "available=n=", "textNotExists": ["available=ERR"] } }
+      ]
+    },
+    {
+      "id": "F05",
+      "name": "三条调用全部成功（status=ok）",
+      "category": "plugin",
+      "steps": [
+        { "action": "assert", "expect": { "textExists": ["status=ok"] } }
+      ]
+    }
+  ]
+}

@@ -52,6 +52,44 @@ export function pluginVersionOfPubspec(text) {
   return m ? m[1].replace(/^['"]|['"]$/g, '') : null;
 }
 
+/** 从 Dart/ArkTS 源码文本提取 MethodChannel 通道名。
+ *  ArkTS 常见写法 `new MethodChannel(binding.getBinaryMessenger(), "x")`，参数里带括号，
+ *  不能用简单的 `[^)]*` 截断；这里按语句（到分号）取最后一个字符串字面量。
+ *  通道名来自常量而非字面量时返回空集 —— 视为"无法静态判定"，不误报。 */
+export function collectMethodChannels(text) {
+  const src = String(text ?? '');
+  const out = new Set();
+  const re = /MethodChannel\b/g;
+  let m;
+  while ((m = re.exec(src))) {
+    let end = src.indexOf(';', m.index);
+    if (end < 0) end = Math.min(src.length, m.index + 300);
+    const seg = src.slice(m.index, end);
+    const strs = [...seg.matchAll(/["']([^"'\n]{1,200})["']/g)].map((x) => x[1]);
+    if (strs.length) out.add(strs[strs.length - 1]);
+  }
+  return [...out];
+}
+
+/** 同一资产内 Dart 侧声明的 MethodChannel 必须能在 ArkTS 侧找到。
+ *  实测 flutter_timezone_ohos 1.0.0 只把 ArkTS 改成 flutter_timezone、Dart 仍是
+ *  flutter_timezone_ohos：安装后包自己的 API 全抛 MissingPluginException。
+ *  只检查 Dart → ArkTS 方向；ArkTS 可能额外实现宿主通道，不能反向要求。 */
+export function checkChannelConsistency(files) {
+  const dart = new Set();
+  const native = new Set();
+  for (const f of files) {
+    const chans = collectMethodChannels(f.text);
+    if (String(f.path).endsWith('.dart')) for (const c of chans) dart.add(c);
+    else if (String(f.path).endsWith('.ets')) for (const c of chans) native.add(c);
+  }
+  if (dart.size === 0 || native.size === 0) {
+    return { ok: true, skipped: true, reason: '资产未同时提供 Dart 与 ArkTS 通道字面量', dart: [...dart], native: [...native], missing: [] };
+  }
+  const missing = [...dart].filter((c) => !native.has(c));
+  return { ok: missing.length === 0, skipped: false, dart: [...dart], native: [...native], missing };
+}
+
 /**
  * 决策状态机（纯函数）：
  *   asset-corrupt   资产文件哈希不符 → 拒绝（供负向单测）
@@ -301,18 +339,50 @@ export async function runSelfTest(assetDir = DEFAULT_ASSET_DIR) {
   }
 
   // A9 资产库本身：已实测资产必须都在，且哈希自洽
+  const reg = await loadAssetRegistry(assetDir);
   {
-    const reg = await loadAssetRegistry(assetDir);
     const names = reg.assets.map((a) => `${a.manifest.package}@${a.manifest.version}`);
     const expected = ['flutter_install_referrer@2.1.1', 'speech_to_text@7.5.0', 'permission_handler_ohos@0.0.8', 'window_manager@0.5.2', 'flutter_acrylic@1.1.4', 'flutter_secure_storage_ohos@1.0.0',
-      'open_filex@4.7.0', 'open_filex_ohos@4.7.0', 'geocoding_ohos@1.0.0', 'printing_ohos@1.0.1'];
+      'open_filex@4.7.0', 'open_filex_ohos@4.7.0', 'geocoding_ohos@1.0.0', 'printing_ohos@1.0.1', 'flutter_timezone_ohos@1.0.1'];
     const missing = expected.filter((e) => !names.includes(e));
     let corrupt = [];
     for (const a of reg.assets) {
       const checks = await verifyAssetFiles(a);
       corrupt.push(...checks.filter((c) => !c.ok).map((c) => `${a.manifest.package}:${c.path}`));
     }
-    push('A9', '资产库：10 个已实测资产齐全且文件哈希自洽', missing.length === 0 && corrupt.length === 0 && reg.skipped.length === 0, `missing=${missing.join(',')} corrupt=${corrupt.join(',')} skipped=${reg.skipped.length}`);
+    push('A9', `资产库：${expected.length} 个已实测资产齐全且文件哈希自洽`, missing.length === 0 && corrupt.length === 0 && reg.skipped.length === 0, `missing=${missing.join(',')} corrupt=${corrupt.join(',')} skipped=${reg.skipped.length}`);
+  }
+
+  // A10 ★ 同一资产的 Dart/ArkTS 通道名必须一致（负向：只改一侧 → 必须判否）
+  {
+    const bad = [];
+    const tested = [];
+    for (const a of reg.assets) {
+      const files = [];
+      for (const f of a.manifest.files) {
+        const buf = await readFile(path.join(a.dir, 'files', f.path)).catch(() => null);
+        if (buf) files.push({ path: f.path, text: buf.toString('utf8') });
+      }
+      const r = checkChannelConsistency(files);
+      if (r.skipped) continue;
+      tested.push(`${a.manifest.package}@${a.manifest.version}`);
+      if (!r.ok) bad.push(`${a.manifest.package}@${a.manifest.version}: ${r.missing.join(',')}`);
+    }
+    const tz = reg.assets.find((a) => a.manifest.package === 'flutter_timezone_ohos' && a.manifest.version === '1.0.1');
+    let negativeCaught = false;
+    if (tz) {
+      const files = [];
+      for (const f of tz.manifest.files) {
+        const buf = await readFile(path.join(tz.dir, 'files', f.path));
+        let text = buf.toString('utf8');
+        if (f.path.endsWith('.dart')) text = text.replace("MethodChannel('flutter_timezone')", "MethodChannel('flutter_timezone_ohos')");
+        files.push({ path: f.path, text });
+      }
+      const r = checkChannelConsistency(files);
+      negativeCaught = !r.ok && r.missing.includes('flutter_timezone_ohos');
+    }
+    push('A10', '通道一致性：同一资产的 Dart 通道必须被 ArkTS 实现；负向只改一侧必须判否',
+      bad.length === 0 && negativeCaught, `tested=${tested.join(',')} bad=${bad.join(',')} negativeCaught=${negativeCaught}`);
   }
 
   const ok = cases.every((c) => c.pass);

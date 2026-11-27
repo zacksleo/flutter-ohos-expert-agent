@@ -31,6 +31,14 @@ evidence:
     - "$SKILL_DIR/assets/adapters/flutter_acrylic/1.1.4/files/ohos/src/main/ets/components/plugin/FlutterAcrylicPlugin.ets:72 → window.getLastWindow(uiContext)"
     - "真机（2026-11-26，HarmonyOS 7.0.0.109 / API 26）：l1_sidekick 冷启 38–39 节点 / 5 条业务文本，F01–F09 全 PASS；GeneratedPluginRegistrant.ets:25,30 含 FlutterAcrylicPlugin / WindowManagerPlugin"
     - "api-index/by-module.json: window.kit=ArkUI, syscap=[SessionManager, WindowManager.Core]；display 同两 syscap"
+  runtime:
+    device: "HarmonyOS 7.0.0.109（API 26）/ HarmonyOS PC / ohos-arm64"
+    probe: "benchmarks/results/bench-20261126-l1_sidekick/l1_sidekick/（e2e_probe --device ohos-local；证据 verification-report.json、features.json、adapter-assets.json）"
+    packages: "window_manager 0.5.2 + flutter_acrylic 1.1.4 + sidekick（上游 7d7d5cb）"
+    observed:
+      - "verification-report.json 的 treeScope 命中 com.example.sidekick 窗口 39 节点，matched=true"
+      - "冷启后 F01–F09 全 PASS（features.json: total=9 passed=9 failed=0），三栏导航与标题栏同时渲染"
+      - "adapter-assets.json 记录 WindowManagerPlugin.ets / FlutterAcrylicPlugin.ets 已安装并被 GeneratedPluginRegistrant 注册"
 confidence: high
 gaps:
   - "hide / focus / blur / 透明度与阴影未实现，显式返回 notImplemented，不伪装成功"

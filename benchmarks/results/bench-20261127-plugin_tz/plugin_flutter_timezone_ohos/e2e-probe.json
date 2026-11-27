@@ -1,0 +1,148 @@
+{
+  "schema": "flutter-ohos-expert/e2e-probe@1",
+  "generatedAt": "2026-11-27T03:53:31.513Z",
+  "ok": true,
+  "command": [
+    "flutter",
+    "test",
+    "integration_test/flutter_ohos_e2e_test.dart",
+    "-d",
+    "ohos-local"
+  ],
+  "attempts": [
+    {
+      "attempt": 1,
+      "exitCode": 0,
+      "durationMs": 113989,
+      "requested": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05"
+      ],
+      "measured": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05"
+      ],
+      "abortedAt": null,
+      "stdoutTail": [
+        "00:00 +0: loading /tmp/foh-tz-harness/integration_test/flutter_ohos_e2e_test.dart",
+        "start hap build...",
+        "Running Hvigor task assembleHap...                              ",
+        "Auto-signing: removing old AGC certificate \"auto_debug_10086000824461168.cer\"...",
+        "Generating P12 keystore for auto-signing...",
+        "Generating CSR for auto-signing...",
+        "Auto-signing: requesting debug certificate from AGC...",
+        "Auto-signing: requesting debug provisioning profile from AGC...",
+        "Wrote auto-signing config \"default\" into /tmp/foh-tz-harness/ohos/build-profile.json5",
+        "Auto-signing: done. Signing material is in ../../storage/Users/currentUser/.ohos/config.",
+        "Running Hvigor task assembleHap...                                 77.9s",
+        "✓ Built build/ohos/hap/entry-default-signed.hap.",
+        "Execute attach command for bundle: com.foh.probe.tz_probe",
+        "00:00 +0: flutter_ohos_e2e_features",
+        "[E2E] F01 PASS 1810ms :: plugin=ui api=launch | assert:textExists+nodeCountMin",
+        "[E2E] F02 PASS 1824ms :: plugin=ui api=plugin | assert:textContains",
+        "[E2E] F03 PASS 1816ms :: plugin=ui api=plugin | assert:textContains",
+        "[E2E] F04 PASS 1833ms :: plugin=ui api=plugin | assert:textContains+textNotExists",
+        "[E2E] F05 PASS 1833ms :: plugin=ui api=plugin | assert:textExists",
+        "00:21 +1: (tearDownAll)",
+        "00:21 +1: All tests passed!",
+        ""
+      ],
+      "stderrTail": [
+        "Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!",
+        ""
+      ]
+    }
+  ],
+  "unmeasured": [],
+  "unknownStatus": [],
+  "preflight": {
+    "status": "applied",
+    "target": "127.0.0.1:38381",
+    "failed": [],
+    "evidence": [
+      {
+        "id": "P1",
+        "why": "跑测期间禁止息屏",
+        "command": "hdc -t 127.0.0.1:38381 shell power-shell timeout -o 3600000",
+        "code": 0,
+        "output": "Override screen off time to 3600000"
+      },
+      {
+        "id": "P2",
+        "why": "唤醒屏幕并保持可见",
+        "command": "hdc -t 127.0.0.1:38381 shell power-shell wakeup",
+        "code": 0,
+        "output": "WakeupDevice is called"
+      },
+      {
+        "id": "P3",
+        "why": "检测锁屏：锁屏下 App 起不到前台，VM Service 连不上，会被误判成“启动即崩溃”",
+        "command": "hdc -t 127.0.0.1:38381 shell hidumper -s WindowManagerService -a '-a'",
+        "code": 0,
+        "output": "-------------------------------[ability]-------------------------------\n\n\n----------------------------------WindowManagerService----------------------------------\n-------------------------------------"
+      }
+    ],
+    "steps": [
+      {
+        "id": "P1",
+        "why": "跑测期间禁止息屏"
+      },
+      {
+        "id": "P2",
+        "why": "唤醒屏幕并保持可见"
+      },
+      {
+        "id": "P3",
+        "why": "检测锁屏：锁屏下 App 起不到前台，VM Service 连不上，会被误判成“启动即崩溃”"
+      }
+    ]
+  },
+  "preflightRestore": {
+    "command": "hdc -t 127.0.0.1:38381 shell power-shell timeout -r",
+    "code": 0,
+    "output": "Restore screen off time"
+  },
+  "summarize": {
+    "total": 5,
+    "passed": 5,
+    "failed": 0,
+    "unsupported": 0,
+    "skipped": 0,
+    "ratio": 1,
+    "note": "分母=5（SKIP 0 项未计入）"
+  },
+  "stdoutTail": [
+    "00:00 +0: loading /tmp/foh-tz-harness/integration_test/flutter_ohos_e2e_test.dart",
+    "start hap build...",
+    "Running Hvigor task assembleHap...                              ",
+    "Auto-signing: removing old AGC certificate \"auto_debug_10086000824461168.cer\"...",
+    "Generating P12 keystore for auto-signing...",
+    "Generating CSR for auto-signing...",
+    "Auto-signing: requesting debug certificate from AGC...",
+    "Auto-signing: requesting debug provisioning profile from AGC...",
+    "Wrote auto-signing config \"default\" into /tmp/foh-tz-harness/ohos/build-profile.json5",
+    "Auto-signing: done. Signing material is in ../../storage/Users/currentUser/.ohos/config.",
+    "Running Hvigor task assembleHap...                                 77.9s",
+    "✓ Built build/ohos/hap/entry-default-signed.hap.",
+    "Execute attach command for bundle: com.foh.probe.tz_probe",
+    "00:00 +0: flutter_ohos_e2e_features",
+    "[E2E] F01 PASS 1810ms :: plugin=ui api=launch | assert:textExists+nodeCountMin",
+    "[E2E] F02 PASS 1824ms :: plugin=ui api=plugin | assert:textContains",
+    "[E2E] F03 PASS 1816ms :: plugin=ui api=plugin | assert:textContains",
+    "[E2E] F04 PASS 1833ms :: plugin=ui api=plugin | assert:textContains+textNotExists",
+    "[E2E] F05 PASS 1833ms :: plugin=ui api=plugin | assert:textExists",
+    "00:21 +1: (tearDownAll)",
+    "00:21 +1: All tests passed!",
+    ""
+  ],
+  "stderrTail": [
+    "Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!",
+    ""
+  ]
+}

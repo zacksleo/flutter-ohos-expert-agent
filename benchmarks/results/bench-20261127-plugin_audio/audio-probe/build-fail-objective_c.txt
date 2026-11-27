@@ -1,0 +1,38 @@
+Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!
+start hap build...
+Running Hvigor task assembleHap...                              
+Wrote auto-signing config "default" into /tmp/audio_probe_20261126/ohos/build-profile.json5
+Auto-signing: existing signing material is still valid.
+> hvigor [32mstart to execute ohpm install[39m
+ohpm INFO: remove useless folder succeed: "/tmp/audio_probe_20261126/ohos/oh_modules/.tmp"
+[32minstall completed in 0s 401ms[39m
+> hvigor [32mFinished :entry:default@PreBuild... after 290 ms [39m
+> hvigor [32mFinished :audio_session_harmonyos:default@PreBuild... after 111 ms [39m
+> hvigor [32mFinished :just_audio_harmonyos:default@PreBuild... after 28 ms [39m
+
+3 tasks in total: 3 executed, 0 up-to-date
+Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!
+Could not acquire the lock to /tmp/audio_probe_20261126/.dart_tool/hooks_runner/shared/objective_c/.lock.
+Target build_hooks failed: TimeoutException after 0:05:00.000000: Could not acquire the lock to /tmp/audio_probe_20261126/.dart_tool/hooks_runner/shared/objective_c/.lock.
+
+> hvigor [91mERROR: Failed :entry:default@FlutterTask... [39m
+> hvigor [91mERROR: [31mError Code: 00308018 Unknown Error
+Command failed: /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter --quiet assemble --no-version-check --depfile build/ohos/intermediates/flutter/defaultRelease/flutter_build.d --output build/ohos/intermediates/flutter/defaultRelease -dTargetFile=lib/main.dart -dTargetPlatform=ohos -dBuildMode=release -dTrackWidgetCreation=true -dTreeShakeIcons=true --DartDefines=RkxVVFRFUl9CVUlMRF9OQU1FPTEuMC4w,RkxVVFRFUl9CVUlMRF9OVU1CRVI9MQ==,RkxVVFRFUl9WRVJTSU9OPTMuNTAuMCtvaG9zLTEuMy4y,RkxVVFRFUl9DSEFOTkVMPVt1c2VyLWJyYW5jaF0=,RkxVVFRFUl9HSVRfVVJMPWdpdEBhdG9tZ2l0LmNvbTpvaC1mbHV0dGVyL2ZsdXR0ZXJfZmx1dHRlci5naXQ=,RkxVVFRFUl9GUkFNRVdPUktfUkVWSVNJT049ZWZhNjJkYmUzYg==,RkxVVFRFUl9FTkdJTkVfUkVWSVNJT049MzcxZjc3MjAyYQ==,RkxVVFRFUl9EQVJUX1ZFUlNJT049My4xNC4w -dOhosArchs=ohos-arm64 ohos_aot_bundle_release_ohos-arm64
+Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!
+Could not acquire the lock to /tmp/audio_probe_20261126/.dart_tool/hooks_runner/shared/objective_c/.lock.
+Target build_hooks failed: TimeoutException after 0:05:00.000000: Could not acquire the lock to /tmp/audio_probe_20261126/.dart_tool/hooks_runner/shared/objective_c/.lock.
+
+
+
+* Try the following:
+  > This error is unknown, view the detailed error logs in the '.hvigor > outputs > build-logs' directory in the project directory for analysis, or contact the developer's official website for help.
+  > More info: https://developer.huawei.com/consumer/cn/doc/harmonyos-faqs/faqs-compiling-and-building
+
+
+[31m* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --debug option to get more log output.
+[39m
+> hvigor [91mERROR: BUILD FAILED in 5 min 12 s 930 ms [39m
+Running Hvigor task assembleHap...                                317.8s
+assembleHap error! please check log.

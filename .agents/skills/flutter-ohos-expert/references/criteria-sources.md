@@ -3381,3 +3381,72 @@
   新增 `media.gallery-save`、`media.print`、`media.audio-streaming`、
   `device.appgallery-update`、`device.volume-brightness` 五个能力族；
   `printing_ohos 1.0.1` 的 API 26 补丁进入适配资产库（第 10 个资产）。
+
+## P-268 flutter_timezone_ohos 两侧通道不一致 + Dart SDK 上界 <3.0.0
+
+- **一手依据**（运行时行为 + 代码级契约）：1.0.0 的 ArkTS
+  `FlutterTimezoneOhosPlugin.ets:41` 注册 `flutter_timezone`，
+  而 `lib/flutter_timezone_ohos.dart:9` 仍向 `flutter_timezone_ohos` 发消息；
+  `pubspec.yaml` 的 `environment.sdk` 上界为 `<3.0.0`。上游 1.0.3–5.1.1
+  的共同通道是 `flutter_timezone`。修复后真机 F01–F05 全 PASS，
+  证据 `benchmarks/results/bench-20261127-plugin_tz/plugin_flutter_timezone_ohos/features.json`。
+- **第二处证据**（可执行断言）：`apply_adapter_asset.mjs` A10
+  对 1.0.1 资产做正反两跑——真实资产 `missing=[]`，把 Dart 通道改回
+  `flutter_timezone_ohos` 后 `missing=['flutter_timezone_ohos']`。
+- **复现命令**：
+  ```bash
+  node .agents/skills/flutter-ohos-expert/scripts/apply_adapter_asset.mjs --self-test
+  node .agents/skills/flutter-ohos-expert/scripts/e2e_probe.mjs \
+    --project /tmp/foh-tz-harness \
+    --features benchmarks/features/plugin_flutter_timezone_ohos.json \
+    --device ohos-local --apply
+  ```
+- **结论**：新增 P-268 与 A10；1.0.0 资产已从资产库移除，避免继续安装已知半修复版本。
+
+## P-269 isar_community 3.4.1 不支持 ohos_arm64
+
+- **一手依据**（运行时行为）：`l2_rain` 真机 release 运行，界面停在
+  `Test starting...`，8 条用例 `detail` 均为
+  `IsarError: Unsupported processor architecture "ohos_arm64"`；
+  证据 `benchmarks/results/bench-20261127-l2_rain/l2_rain/features.json`。
+- **第二处证据**（代码级契约）：`isar_community-3.4.1/lib/src/native/isar_core.dart:218-236`
+  的 `Abi.localName` 无 `ohosArm64` 分支；`isar_community_flutter_libs-3.4.1`
+  目录中只有 android/ios/linux/macos/windows 的原生库，无 `ohos/`。
+- **复现命令**：
+  ```bash
+  node .agents/skills/flutter-ohos-expert/scripts/e2e_probe.mjs \
+    --project "$HOME/.cache/foh-bench/l2_rain" \
+    --features benchmarks/features/l2_rain.json \
+    --device ohos-local --apply
+  ```
+- **结论**：新增 P-269；`l2_rain` 保持 build-only，不以 UI 放宽掩盖原生库缺失。
+
+## P-270 `flutter pub get --offline` 失败仍返回 0
+
+- **一手依据**（工具链行为）：oh-flutter 3.50.0+ohos-1.3.2，缓存来自
+  `pub.flutter-io.cn`、`PUB_HOSTED_URL` 未设置时，`pub get --offline`
+  退出码 0 但 `.dart_tool/package_config.json` 无 `integration_test`，
+  `flutter test` 报 `cannot run without a dependency on "package:integration_test"`。
+- **第二处证据**（可执行断言）：`e2e_probe.mjs` T24 对
+  `inferHostedUrl` / `packageConfigHasPkg` 的四种输入做正反断言；
+  `runProbe` 在 `pub get` 后强制复核 `package_config.json`。
+- **复现命令**：`node .agents/skills/flutter-ohos-expert/scripts/e2e_probe.mjs --self-test`
+- **结论**：新增 P-270；依赖解析成功与否以 `package_config.json` 为准，不信任退出码。
+
+## P-271 HarmonyOS 主机上 objective_c build hook 锁超时
+
+- **一手依据**（工具链行为）：HarmonyOS PC（ohos-arm64）上 `path_provider 2.1.6`
+  默认求解到 `path_provider_foundation 2.6.0`，`flutter build hap --release` 连续两次
+  在 `hooks_runner/shared/objective_c/.lock` 上
+  `TimeoutException after 0:05:00.000000` 失败；
+  证据 `benchmarks/results/bench-20261127-plugin_audio/audio-probe/build-fail-objective_c.txt`。
+- **第二处证据**（可执行对照）：把 `path_provider_foundation` 钉到 `2.4.0` 后
+  `flutter pub get --offline` 从依赖树移除 `objective_c`，同一工程
+  `flutter build hap --release` 62.9s 成功（`build-success.txt`）。
+- **复现命令**：
+  ```bash
+  flutter pub get --offline        # 先清 .dart_tool/hooks_runner/shared/objective_c
+  flutter build hap --release
+  ```
+- **结论**：新增 P-271；HarmonyOS 主机构建音频探针时必须把 `path_provider_foundation`
+  钉到 `<2.6.0`，否则卡在 objective_c build hook 锁，表面像「构建太慢」实为死锁超时。

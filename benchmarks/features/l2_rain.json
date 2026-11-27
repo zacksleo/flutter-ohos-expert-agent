@@ -1,0 +1,126 @@
+{
+  "schema": "flutter-ohos-expert/feature-manifest@1",
+  "project": "l2_rain",
+  "description": "Rain 天气应用离线功能清单：WidgetTester 在 HarmonyOS PC / API 26 真机上执行，只测不依赖天气接口的路径——首启引导三页、跳到定位设置页、空表单校验、坐标越界/非数字校验、搜索框文本回显。本机对 api.open-meteo.com 不可达（curl 超时、设备 ping 100% 丢包），所以绝不点击会触发真实天气请求的合法提交，也不把网络失败当业务失败。运行前必须 bm clean -d 清数据，否则 onboard 已持久化会跳过引导页。",
+  "features": [
+    {
+      "id": "F01",
+      "name": "冷启动落在首启引导第 1 页（标题/描述/Next/Skip 同时在场）",
+      "category": "launch",
+      "steps": [
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["Weather", "Next", "Skip"],
+            "textContains": "up-to-date forecast",
+            "nodeCountMin": 15
+          }
+        }
+      ]
+    },
+    {
+      "id": "F02",
+      "name": "点 Next 翻到引导第 2 页（Convenient Design）",
+      "category": "navigation",
+      "steps": [
+        { "action": "click", "locator": { "text": "Next" } },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["Convenient Design"],
+            "textContains": "conveniently and quickly"
+          }
+        }
+      ]
+    },
+    {
+      "id": "F03",
+      "name": "点 Next 翻到引导第 3 页（Contact Us / Get Started）",
+      "category": "navigation",
+      "steps": [
+        { "action": "click", "locator": { "text": "Next" } },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["Contact Us", "Get Started"],
+            "textContains": "contact us via email"
+          }
+        }
+      ]
+    },
+    {
+      "id": "F04",
+      "name": "点 Get Started 进入定位设置页（四个表单字段 + Done 在场）",
+      "category": "navigation",
+      "steps": [
+        { "action": "click", "locator": { "text": "Get Started" } },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["Latitude", "Longitude", "City", "District", "Done"],
+            "nodeCountMin": 30
+          }
+        }
+      ]
+    },
+    {
+      "id": "F05",
+      "name": "空表单点 Done 触发本地校验（不发起网络请求）",
+      "category": "validation",
+      "steps": [
+        { "action": "click", "locator": { "text": "Done" } },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["Please enter a value", "Please enter the name"],
+            "nodeCountMin": 30
+          }
+        }
+      ]
+    },
+    {
+      "id": "F06",
+      "name": "纬度填 999 超界后点 Done 显示 -90..90 校验文案",
+      "category": "validation",
+      "steps": [
+        { "action": "inputText", "index": 1, "text": "999" },
+        { "action": "click", "locator": { "text": "Done" } },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["Value must be between -90 and 90"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F07",
+      "name": "纬度填非数字后点 Done 显示数字校验文案",
+      "category": "validation",
+      "steps": [
+        { "action": "inputText", "index": 1, "text": "abc" },
+        { "action": "click", "locator": { "text": "Done" } },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["Please enter a valid number"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "F08",
+      "name": "城市搜索框可输入并回显（第 0 个输入框）",
+      "category": "input",
+      "steps": [
+        { "action": "inputText", "index": 0, "text": "Shanghai" },
+        {
+          "action": "assert",
+          "expect": {
+            "inputValueContains": "Shanghai"
+          }
+        }
+      ]
+    }
+  ]
+}

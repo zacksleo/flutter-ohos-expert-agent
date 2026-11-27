@@ -1,0 +1,162 @@
+{
+  "schema": "flutter-ohos-expert/features@2",
+  "generatedAt": "2026-11-27T03:47:15.092Z",
+  "source": "应用内 integration_test 探针（WidgetTester；非系统无障碍树）",
+  "total": 8,
+  "passed": 0,
+  "failed": 8,
+  "unsupported": 0,
+  "skipped": 0,
+  "ratio": 0,
+  "probe": {
+    "device": "ohos-local",
+    "ok": true,
+    "attempts": 1,
+    "unmeasured": [],
+    "manifest": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/features/l2_rain.json",
+    "generatedSourceSha256": "176639bf1a19a11203d84bd724cb27f5d1bee50f28bd45e6f373db11d6258314",
+    "applied": [
+      "integration_test/flutter_ohos_e2e_test.dart"
+    ],
+    "preflight": {
+      "status": "applied",
+      "target": "127.0.0.1:38381",
+      "failed": [],
+      "evidence": [
+        {
+          "id": "P1",
+          "why": "跑测期间禁止息屏",
+          "command": "hdc -t 127.0.0.1:38381 shell power-shell timeout -o 3600000",
+          "code": 0,
+          "output": "Override screen off time to 3600000"
+        },
+        {
+          "id": "P2",
+          "why": "唤醒屏幕并保持可见",
+          "command": "hdc -t 127.0.0.1:38381 shell power-shell wakeup",
+          "code": 0,
+          "output": "WakeupDevice is called"
+        },
+        {
+          "id": "P3",
+          "why": "检测锁屏：锁屏下 App 起不到前台，VM Service 连不上，会被误判成“启动即崩溃”",
+          "command": "hdc -t 127.0.0.1:38381 shell hidumper -s WindowManagerService -a '-a'",
+          "code": 0,
+          "output": "-------------------------------[ability]-------------------------------\n\n\n----------------------------------WindowManagerService----------------------------------\n-------------------------------------"
+        }
+      ],
+      "steps": [
+        {
+          "id": "P1",
+          "why": "跑测期间禁止息屏"
+        },
+        {
+          "id": "P2",
+          "why": "唤醒屏幕并保持可见"
+        },
+        {
+          "id": "P3",
+          "why": "检测锁屏：锁屏下 App 起不到前台，VM Service 连不上，会被误判成“启动即崩溃”"
+        }
+      ]
+    }
+  },
+  "features": [
+    {
+      "id": "F01",
+      "name": "冷启动落在首启引导第 1 页（标题/描述/Next/Skip 同时在场）",
+      "status": "FAIL",
+      "ms": 6,
+      "plugin": "ui",
+      "api": "launch",
+      "reason": "Bad_state:_:Weather_have:Test_starting...",
+      "detail": "Bad state: 缺少文本:Weather | have:Test starting... || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+      "logClean": true,
+      "category": "launch"
+    },
+    {
+      "id": "F02",
+      "name": "点 Next 翻到引导第 2 页（Convenient Design）",
+      "status": "FAIL",
+      "ms": 1,
+      "plugin": "ui",
+      "api": "navigation",
+      "reason": "Bad_state:_:_text_:_Next_have:Test_starting...",
+      "detail": "Bad state: 点击目标不存在:{\"text\":\"Next\"} | have:Test starting... || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+      "logClean": true,
+      "category": "navigation"
+    },
+    {
+      "id": "F03",
+      "name": "点 Next 翻到引导第 3 页（Contact Us / Get Started）",
+      "status": "FAIL",
+      "ms": 0,
+      "plugin": "ui",
+      "api": "navigation",
+      "reason": "Bad_state:_:_text_:_Next_have:Test_starting...",
+      "detail": "Bad state: 点击目标不存在:{\"text\":\"Next\"} | have:Test starting... || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+      "logClean": true,
+      "category": "navigation"
+    },
+    {
+      "id": "F04",
+      "name": "点 Get Started 进入定位设置页（四个表单字段 + Done 在场）",
+      "status": "FAIL",
+      "ms": 0,
+      "plugin": "ui",
+      "api": "navigation",
+      "reason": "Bad_state:_:_text_:_Get_Started_have:Test_starting...",
+      "detail": "Bad state: 点击目标不存在:{\"text\":\"Get Started\"} | have:Test starting... || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+      "logClean": true,
+      "category": "navigation"
+    },
+    {
+      "id": "F05",
+      "name": "空表单点 Done 触发本地校验（不发起网络请求）",
+      "status": "FAIL",
+      "ms": 0,
+      "plugin": "ui",
+      "api": "validation",
+      "reason": "Bad_state:_:_text_:_Done_have:Test_starting...",
+      "detail": "Bad state: 点击目标不存在:{\"text\":\"Done\"} | have:Test starting... || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+      "logClean": true,
+      "category": "validation"
+    },
+    {
+      "id": "F06",
+      "name": "纬度填 999 超界后点 Done 显示 -90..90 校验文案",
+      "status": "FAIL",
+      "ms": 3,
+      "plugin": "ui",
+      "api": "validation",
+      "reason": "RangeError_index_:_Index_out_of_range:_no_indices_are_valid:_1",
+      "detail": "RangeError (index): Index out of range: no indices are valid: 1 || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+      "logClean": true,
+      "category": "validation"
+    },
+    {
+      "id": "F07",
+      "name": "纬度填非数字后点 Done 显示数字校验文案",
+      "status": "FAIL",
+      "ms": 0,
+      "plugin": "ui",
+      "api": "validation",
+      "reason": "RangeError_index_:_Index_out_of_range:_no_indices_are_valid:_1",
+      "detail": "RangeError (index): Index out of range: no indices are valid: 1 || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+      "logClean": true,
+      "category": "validation"
+    },
+    {
+      "id": "F08",
+      "name": "城市搜索框可输入并回显（第 0 个输入框）",
+      "status": "FAIL",
+      "ms": 0,
+      "plugin": "ui",
+      "api": "input",
+      "reason": "RangeError_index_:_Index_out_of_range:_no_indices_are_valid:_0",
+      "detail": "RangeError (index): Index out of range: no indices are valid: 0 || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+      "logClean": true,
+      "category": "input"
+    }
+  ]
+}

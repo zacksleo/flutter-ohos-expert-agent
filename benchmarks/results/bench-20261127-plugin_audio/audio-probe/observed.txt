@@ -1,0 +1,16 @@
+PROBE: session-configured
+PROBE: state playing=false processing=ProcessingState.idle
+PROBE: state playing=false processing=ProcessingState.loading
+PROBE: state playing=false processing=ProcessingState.buffering
+PROBE: state playing=false processing=ProcessingState.ready
+PROBE: state playing=false processing=ProcessingState.buffering
+PROBE: state playing=false processing=ProcessingState.ready
+PROBE: duration-ms=2000
+PROBE: state playing=true processing=ProcessingState.ready
+PROBE: play-called
+PROBE: position-ms=2000
+PROBE: state playing=false processing=ProcessingState.ready
+PROBE: state playing=false processing=ProcessingState.completed
+PROBE: paused
+PROBE: state playing=false processing=ProcessingState.idle
+PROBE: done

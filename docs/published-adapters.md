@@ -20,7 +20,7 @@
 | [speech_to_text](https://atomgit.com/shaohushuo/speech_to_text) | 7.5.0 | <https://github.com/csdcorp/speech_to_text> | 真机 API 26 |
 | [flutter_install_referrer](https://atomgit.com/shaohushuo/flutter_install_referrer) | 2.1.1 | <https://github.com/all-win-solutions/flutter-install-referrer> | 真机 API 26 |
 | [flutter_secure_storage_ohos](https://atomgit.com/shaohushuo/flutter_secure_storage_ohos) | 1.0.0 | <https://gitee.com/openharmony-sig/fluttertpc_flutter_secure_storage> | 真机 API 26 |
-| [flutter_timezone_ohos](https://atomgit.com/shaohushuo/flutter_timezone_ohos) | 1.0.0 | <https://gitee.com/openharmony-sig/fluttertpc_flutter_native_timezone> | 未验证（仅静态修复通道名） |
+| [flutter_timezone_ohos](https://atomgit.com/shaohushuo/flutter_timezone_ohos) | 1.0.1 | <https://gitee.com/openharmony-sig/fluttertpc_flutter_native_timezone> | 真机 API 26（上游 + 包内双路径 5/5） |
 | [geocoding_ohos](https://atomgit.com/shaohushuo/geocoding_ohos) | 1.0.0 | <https://gitee.com/openharmony-sig/fluttertpc_geocoding> | 真机 API 26 |
 | [open_filex](https://atomgit.com/shaohushuo/open_filex) | 4.7.0 | <https://github.com/javaherisaber/open_file> | 真机 API 26 |
 | [open_filex_ohos](https://atomgit.com/shaohushuo/open_filex_ohos) | 4.7.0 | <https://gitcode.com/openharmony-sig/fluttertpc_open_filex> | 真机 API 26 |

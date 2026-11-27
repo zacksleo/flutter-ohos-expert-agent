@@ -1,0 +1,127 @@
+{
+  "schema": "flutter-ohos-expert/features@2",
+  "generatedAt": "2026-11-27T03:53:31.513Z",
+  "source": "应用内 integration_test 探针（WidgetTester；非系统无障碍树）",
+  "total": 5,
+  "passed": 5,
+  "failed": 0,
+  "unsupported": 0,
+  "skipped": 0,
+  "ratio": 1,
+  "probe": {
+    "device": "ohos-local",
+    "ok": true,
+    "attempts": 1,
+    "unmeasured": [],
+    "manifest": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/features/plugin_flutter_timezone_ohos.json",
+    "generatedSourceSha256": "0f47d9f7a5c5ab7065e6a7948a4a5b8897f15e3b6d027c5d75f389708f7d15d7",
+    "applied": [
+      "integration_test/flutter_ohos_e2e_test.dart",
+      "pubspec.yaml"
+    ],
+    "preflight": {
+      "status": "applied",
+      "target": "127.0.0.1:38381",
+      "failed": [],
+      "evidence": [
+        {
+          "id": "P1",
+          "why": "跑测期间禁止息屏",
+          "command": "hdc -t 127.0.0.1:38381 shell power-shell timeout -o 3600000",
+          "code": 0,
+          "output": "Override screen off time to 3600000"
+        },
+        {
+          "id": "P2",
+          "why": "唤醒屏幕并保持可见",
+          "command": "hdc -t 127.0.0.1:38381 shell power-shell wakeup",
+          "code": 0,
+          "output": "WakeupDevice is called"
+        },
+        {
+          "id": "P3",
+          "why": "检测锁屏：锁屏下 App 起不到前台，VM Service 连不上，会被误判成“启动即崩溃”",
+          "command": "hdc -t 127.0.0.1:38381 shell hidumper -s WindowManagerService -a '-a'",
+          "code": 0,
+          "output": "-------------------------------[ability]-------------------------------\n\n\n----------------------------------WindowManagerService----------------------------------\n-------------------------------------"
+        }
+      ],
+      "steps": [
+        {
+          "id": "P1",
+          "why": "跑测期间禁止息屏"
+        },
+        {
+          "id": "P2",
+          "why": "唤醒屏幕并保持可见"
+        },
+        {
+          "id": "P3",
+          "why": "检测锁屏：锁屏下 App 起不到前台，VM Service 连不上，会被误判成“启动即崩溃”"
+        }
+      ]
+    }
+  },
+  "features": [
+    {
+      "id": "F01",
+      "name": "冷启动渲染探针页（非白屏）",
+      "status": "PASS",
+      "ms": 1810,
+      "plugin": "ui",
+      "api": "launch",
+      "reason": "",
+      "detail": "assert:textExists+nodeCountMin",
+      "logClean": true,
+      "category": "launch"
+    },
+    {
+      "id": "F02",
+      "name": "上游 flutter_timezone 5.1.1 取到本机时区",
+      "status": "PASS",
+      "ms": 1824,
+      "plugin": "ui",
+      "api": "plugin",
+      "reason": "",
+      "detail": "assert:textContains",
+      "logClean": true,
+      "category": "plugin"
+    },
+    {
+      "id": "F03",
+      "name": "适配包自带 Dart API 取到同一时区（通道与 ArkTS 一致）",
+      "status": "PASS",
+      "ms": 1816,
+      "plugin": "ui",
+      "api": "plugin",
+      "reason": "",
+      "detail": "assert:textContains",
+      "logClean": true,
+      "category": "plugin"
+    },
+    {
+      "id": "F04",
+      "name": "getAvailableTimezones 返回非空列表",
+      "status": "PASS",
+      "ms": 1833,
+      "plugin": "ui",
+      "api": "plugin",
+      "reason": "",
+      "detail": "assert:textContains+textNotExists",
+      "logClean": true,
+      "category": "plugin"
+    },
+    {
+      "id": "F05",
+      "name": "三条调用全部成功（status=ok）",
+      "status": "PASS",
+      "ms": 1833,
+      "plugin": "ui",
+      "api": "plugin",
+      "reason": "",
+      "detail": "assert:textExists",
+      "logClean": true,
+      "category": "plugin"
+    }
+  ]
+}

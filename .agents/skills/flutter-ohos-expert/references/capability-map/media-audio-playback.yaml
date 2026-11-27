@@ -28,6 +28,14 @@ evidence:
     - "【真机】HarmonyOS 7.0.0.109 / API 26：just_audio 0.10.6 + just_audio_harmonyos 0.0.1 + audio_session_harmonyos 0.0.1 + path_provider_ohos 2.2.1，播放 assets/probe.wav（2s 440Hz PCM），hilog 依次输出 PROBE: session-configured / duration-ms=2000 / state playing=true / play-called / position-ms=2000 / ProcessingState.completed / done"
     - "【真机】API 26 的 media.MediaSource 接口新增 enableOfflineCache(boolean) 与 getID(): string，just_audio_harmonyos 0.0.1 原样编译报 `incorrectly implements interface ... MediaSource`；补齐这两个成员后同一工程构建通过（P-245）"
     - "【真机】只加 just_audio_harmonyos 不加 path_provider_ohos 时，本地 asset 播放在 getTemporaryDirectory 抛 MissingPluginException(plugins.flutter.io/path_provider)，状态停在 loading；补 path_provider_ohos 后恢复（P-246）"
+  runtime:
+    device: "HarmonyOS 7.0.0.109（API 26）/ HarmonyOS PC MNTXM-24B / ohos-arm64"
+    probe: "benchmarks/results/bench-20261127-plugin_audio/audio-probe/（meta.json 记录构建与运行命令；hilog.txt 为真机原始 PROBE 行；observed.txt 为清洗后的探针时序）"
+    packages: "just_audio 0.10.6 + just_audio_harmonyos 0.0.1 + audio_session 0.2.4 + audio_session_harmonyos 0.0.1 + path_provider_ohos 2.2.1（path_provider_foundation 钉 2.4.0）"
+    observed:
+      - "release HAP 含 P-245 补丁后 62.9s 构建成功（24.0MB），hdc install -r 后 aa start 冷启"
+      - "hilog 依次输出 PROBE: duration-ms=2000 → state playing=true processing=ProcessingState.ready → play-called"
+      - "结束阶段 PROBE: position-ms=2000 → ProcessingState.completed → done，setAsset→play→播完生命周期闭环"
 confidence: high
 gaps:
   - "seek / 倍速 / 播放列表 gapless 切换未真机验证（本轮只覆盖 setAsset → play → pause → stop 与进度上报）"

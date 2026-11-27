@@ -1,0 +1,178 @@
+{
+  "schema": "flutter-ohos-expert/e2e-probe@1",
+  "generatedAt": "2026-11-27T03:47:15.092Z",
+  "ok": true,
+  "command": [
+    "flutter",
+    "test",
+    "integration_test/flutter_ohos_e2e_test.dart",
+    "-d",
+    "ohos-local"
+  ],
+  "attempts": [
+    {
+      "attempt": 1,
+      "exitCode": 0,
+      "durationMs": 180540,
+      "requested": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "F06",
+        "F07",
+        "F08"
+      ],
+      "measured": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "F06",
+        "F07",
+        "F08"
+      ],
+      "abortedAt": null,
+      "stdoutTail": [
+        "00:00 +0: loading /storage/Users/currentUser/.cache/foh-bench/l2_rain/integration_test/flutter_ohos_e2e_test.dart",
+        "start hap build...",
+        "Running Hvigor task assembleHap...                              ",
+        "Wrote auto-signing config \"default\" into /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5",
+        "Auto-signing: existing signing material is still valid.",
+        "Running Hvigor task assembleHap...                                132.4s",
+        "✓ Built build/ohos/hap/entry-default-signed.hap.",
+        "Execute attach command for bundle: com.yoshi.rain",
+        "00:00 +0: flutter_ohos_e2e_features",
+        "╔══════════════════════════════════════════════════╗",
+        "║               ISAR CONNECT STARTED               ║",
+        "╟──────────────────────────────────────────────────╢",
+        "║       Open the link to connect to the Isar       ║",
+        "║      Inspector while this build is running.      ║",
+        "╟──────────────────────────────────────────────────╢",
+        "║ https://inspect.isar-community.dev/3.4.1/#/34973 ║",
+        "╚══════════════════════════════════════════════════╝",
+        "[E2E] startup-async-errors: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+        "[E2E] F01 FAIL 6ms :: plugin=ui api=launch reason=Bad_state:_:Weather_have:Test_starting... | Bad state: 缺少文本:Weather | have:Test starting... || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+        "[E2E] F02 FAIL 1ms :: plugin=ui api=navigation reason=Bad_state:_:_text_:_Next_have:Test_starting... | Bad state: 点击目标不存在:{\"text\":\"Next\"} | have:Test starting... || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+        "[E2E] F03 FAIL 0ms :: plugin=ui api=navigation reason=Bad_state:_:_text_:_Next_have:Test_starting... | Bad state: 点击目标不存在:{\"text\":\"Next\"} | have:Test starting... || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+        "[E2E] F04 FAIL 0ms :: plugin=ui api=navigation reason=Bad_state:_:_text_:_Get_Started_have:Test_starting... | Bad state: 点击目标不存在:{\"text\":\"Get Started\"} | have:Test starting... || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+        "[E2E] F05 FAIL 0ms :: plugin=ui api=validation reason=Bad_state:_:_text_:_Done_have:Test_starting... | Bad state: 点击目标不存在:{\"text\":\"Done\"} | have:Test starting... || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+        "[E2E] F06 FAIL 3ms :: plugin=ui api=validation reason=RangeError_index_:_Index_out_of_range:_no_indices_are_valid:_1 | RangeError (index): Index out of range: no indices are valid: 1 || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+        "[E2E] F07 FAIL 0ms :: plugin=ui api=validation reason=RangeError_index_:_Index_out_of_range:_no_indices_are_valid:_1 | RangeError (index): Index out of range: no indices are valid: 1 || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+        "[E2E] F08 FAIL 0ms :: plugin=ui api=input reason=RangeError_index_:_Index_out_of_range:_no_indices_are_valid:_0 | RangeError (index): Index out of range: no indices are valid: 0 || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+        "00:28 +1: (tearDownAll)",
+        "00:29 +1: All tests passed!",
+        ""
+      ],
+      "stderrTail": [
+        "Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!",
+        "Flavor \"gms\" not exists in file /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5, use \"default\" instead.",
+        "Flavor \"gms\" not exists in file /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5, use \"default\" instead.",
+        "Flavor \"gms\" not exists in file /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5, use \"default\" instead.",
+        "Flavor \"gms\" not exists in file /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5, use \"default\" instead.",
+        "Flavor \"gms\" not exists in file /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5, use \"default\" instead.",
+        ""
+      ]
+    }
+  ],
+  "unmeasured": [],
+  "unknownStatus": [],
+  "preflight": {
+    "status": "applied",
+    "target": "127.0.0.1:38381",
+    "failed": [],
+    "evidence": [
+      {
+        "id": "P1",
+        "why": "跑测期间禁止息屏",
+        "command": "hdc -t 127.0.0.1:38381 shell power-shell timeout -o 3600000",
+        "code": 0,
+        "output": "Override screen off time to 3600000"
+      },
+      {
+        "id": "P2",
+        "why": "唤醒屏幕并保持可见",
+        "command": "hdc -t 127.0.0.1:38381 shell power-shell wakeup",
+        "code": 0,
+        "output": "WakeupDevice is called"
+      },
+      {
+        "id": "P3",
+        "why": "检测锁屏：锁屏下 App 起不到前台，VM Service 连不上，会被误判成“启动即崩溃”",
+        "command": "hdc -t 127.0.0.1:38381 shell hidumper -s WindowManagerService -a '-a'",
+        "code": 0,
+        "output": "-------------------------------[ability]-------------------------------\n\n\n----------------------------------WindowManagerService----------------------------------\n-------------------------------------"
+      }
+    ],
+    "steps": [
+      {
+        "id": "P1",
+        "why": "跑测期间禁止息屏"
+      },
+      {
+        "id": "P2",
+        "why": "唤醒屏幕并保持可见"
+      },
+      {
+        "id": "P3",
+        "why": "检测锁屏：锁屏下 App 起不到前台，VM Service 连不上，会被误判成“启动即崩溃”"
+      }
+    ]
+  },
+  "preflightRestore": {
+    "command": "hdc -t 127.0.0.1:38381 shell power-shell timeout -r",
+    "code": 0,
+    "output": "Restore screen off time"
+  },
+  "summarize": {
+    "total": 8,
+    "passed": 0,
+    "failed": 8,
+    "unsupported": 0,
+    "skipped": 0,
+    "ratio": 0,
+    "note": "分母=8（SKIP 0 项未计入）"
+  },
+  "stdoutTail": [
+    "00:00 +0: loading /storage/Users/currentUser/.cache/foh-bench/l2_rain/integration_test/flutter_ohos_e2e_test.dart",
+    "start hap build...",
+    "Running Hvigor task assembleHap...                              ",
+    "Wrote auto-signing config \"default\" into /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5",
+    "Auto-signing: existing signing material is still valid.",
+    "Running Hvigor task assembleHap...                                132.4s",
+    "✓ Built build/ohos/hap/entry-default-signed.hap.",
+    "Execute attach command for bundle: com.yoshi.rain",
+    "00:00 +0: flutter_ohos_e2e_features",
+    "╔══════════════════════════════════════════════════╗",
+    "║               ISAR CONNECT STARTED               ║",
+    "╟──────────────────────────────────────────────────╢",
+    "║       Open the link to connect to the Isar       ║",
+    "║      Inspector while this build is running.      ║",
+    "╟──────────────────────────────────────────────────╢",
+    "║ https://inspect.isar-community.dev/3.4.1/#/34973 ║",
+    "╚══════════════════════════════════════════════════╝",
+    "[E2E] startup-async-errors: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+    "[E2E] F01 FAIL 6ms :: plugin=ui api=launch reason=Bad_state:_:Weather_have:Test_starting... | Bad state: 缺少文本:Weather | have:Test starting... || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+    "[E2E] F02 FAIL 1ms :: plugin=ui api=navigation reason=Bad_state:_:_text_:_Next_have:Test_starting... | Bad state: 点击目标不存在:{\"text\":\"Next\"} | have:Test starting... || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+    "[E2E] F03 FAIL 0ms :: plugin=ui api=navigation reason=Bad_state:_:_text_:_Next_have:Test_starting... | Bad state: 点击目标不存在:{\"text\":\"Next\"} | have:Test starting... || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+    "[E2E] F04 FAIL 0ms :: plugin=ui api=navigation reason=Bad_state:_:_text_:_Get_Started_have:Test_starting... | Bad state: 点击目标不存在:{\"text\":\"Get Started\"} | have:Test starting... || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+    "[E2E] F05 FAIL 0ms :: plugin=ui api=validation reason=Bad_state:_:_text_:_Done_have:Test_starting... | Bad state: 点击目标不存在:{\"text\":\"Done\"} | have:Test starting... || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+    "[E2E] F06 FAIL 3ms :: plugin=ui api=validation reason=RangeError_index_:_Index_out_of_range:_no_indices_are_valid:_1 | RangeError (index): Index out of range: no indices are valid: 1 || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+    "[E2E] F07 FAIL 0ms :: plugin=ui api=validation reason=RangeError_index_:_Index_out_of_range:_no_indices_are_valid:_1 | RangeError (index): Index out of range: no indices are valid: 1 || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+    "[E2E] F08 FAIL 0ms :: plugin=ui api=input reason=RangeError_index_:_Index_out_of_range:_no_indices_are_valid:_0 | RangeError (index): Index out of range: no indices are valid: 0 || 异步平台异常: IsarError:IsarError: Unsupported processor architecture \"ohos_arm64\". Please open an issue on GitHub to request it.",
+    "00:28 +1: (tearDownAll)",
+    "00:29 +1: All tests passed!",
+    ""
+  ],
+  "stderrTail": [
+    "Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!",
+    "Flavor \"gms\" not exists in file /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5, use \"default\" instead.",
+    "Flavor \"gms\" not exists in file /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5, use \"default\" instead.",
+    "Flavor \"gms\" not exists in file /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5, use \"default\" instead.",
+    "Flavor \"gms\" not exists in file /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5, use \"default\" instead.",
+    "Flavor \"gms\" not exists in file /storage/Users/currentUser/.cache/foh-bench/l2_rain/ohos/build-profile.json5, use \"default\" instead.",
+    ""
+  ]
+}

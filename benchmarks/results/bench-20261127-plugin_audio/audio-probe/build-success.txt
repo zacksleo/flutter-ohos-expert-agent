@@ -1,0 +1,7 @@
+Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!
+start hap build...
+Running Hvigor task assembleHap...                              
+Wrote auto-signing config "default" into /tmp/audio_probe_20261126/ohos/build-profile.json5
+Auto-signing: existing signing material is still valid.
+Running Hvigor task assembleHap...                                 62.9s
+✓ Built build/ohos/hap/entry-default-signed.hap (24.0MB).

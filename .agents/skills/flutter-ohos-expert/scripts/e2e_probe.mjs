@@ -746,9 +746,19 @@ Future<String> _step(WidgetTester t, Map<String, dynamic> st) async {
     return 'back';
   }
   if (a == 'inputText') {
-    await t.enterText(find.byType(EditableText).first, _s(st['text']));
+    // ★ index 指定第 n 个 EditableText（0 起）。表单页有多个输入框时，
+    //   「永远写第一个」会把坐标校验测成搜索框输入，结果看似 PASS 实则没测对字段。
+    //   越界/缺控件必须显式失败，绝不静默回退到第一个输入框。
+    final ix = st['index'];
+    final target = ix is num
+        ? find.byType(EditableText).at(ix.toInt())
+        : find.byType(EditableText).first;
+    if (target.evaluate().isEmpty) {
+      throw StateError('输入框不存在:index=' + _s(ix));
+    }
+    await t.enterText(target, _s(st['text']));
     await _settle(t);
-    return 'input:' + _s(st['text']);
+    return 'input[' + (ix is num ? ix.toString() : '0') + ']:' + _s(st['text']);
   }
   if (a == 'restart') {
     return 'SKIP:integration_test 同进程无法真正重启应用，重启持久化需独立两轮';
@@ -1075,6 +1085,39 @@ async function runSelfTest() {
       JSON.stringify(judged.failed));
   }
 
+  // T23 输入：index 指定第 n 个输入框；越界显式报错，不回退到第一个（负向）
+  {
+    const src = renderProbe({ features: [{ id: 'X', steps: [{ action: 'inputText', index: 2, text: 'abc' }] }] }, 'package:d/main.dart');
+    const noIx = renderProbe({ features: [{ id: 'X', steps: [{ action: 'inputText', text: 'abc' }] }] }, 'package:d/main.dart');
+    push('T23', '输入：index 指定第 n 个输入框；越界报错而非回退到第一个',
+      src.includes('find.byType(EditableText).at(ix.toInt())')
+      && src.includes('输入框不存在:index=')
+      && noIx.includes('find.byType(EditableText).first'),
+      'ok');
+  }
+
+  // T24 依赖解析：镜像推断 + package_config 真判据（负向：失败输出不得当成功）
+  {
+    const cfg = JSON.stringify({ packages: [
+      { name: 'flutter', rootUri: 'file:///opt/flutter/packages/flutter' },
+      { name: 'rain', rootUri: '../' },
+      { name: 'geolocator', rootUri: 'file:///home/u/.pub-cache/hosted/pub.flutter-io.cn/geolocator-11.1.0' },
+    ] });
+    const cfg2 = JSON.stringify({ packages: [
+      { name: 'flutter', rootUri: 'file:///opt/flutter/packages/flutter' },
+      { name: 'x', rootUri: 'file:///home/u/.pub-cache/hosted/pub.dev/x-1.0.0' },
+    ] });
+    const withIt = JSON.stringify({ packages: [{ name: 'integration_test', rootUri: 'file:///opt/flutter/packages/integration_test' }] });
+    push('T24', '依赖解析：从缓存 rootUri 推断镜像；integration_test 必须以 package_config 为准（负向：坏 JSON/缺包都判否）',
+      inferHostedUrl(cfg) === 'https://pub.flutter-io.cn'
+      && inferHostedUrl(cfg2) === 'https://pub.dev'
+      && inferHostedUrl('not json') === null
+      && packageConfigHasPkg(withIt, 'integration_test') === true
+      && packageConfigHasPkg(cfg, 'integration_test') === false
+      && packageConfigHasPkg('not json', 'integration_test') === false,
+      JSON.stringify({ mirror: inferHostedUrl(cfg), has: packageConfigHasPkg(cfg, 'integration_test') }));
+  }
+
   const failed = results.filter((r) => !r.pass);
   await emit({
     schema: 'flutter-ohos-expert/e2e-probe-selftest@1',
@@ -1137,6 +1180,34 @@ async function resolveHdc(args) {
   return probe.spawnError ? null : 'hdc';
 }
 
+/** 从现有 .dart_tool/package_config.json 的 rootUri 推断本机 pub 缓存所用的镜像。
+ *  ★ 实测（HarmonyOS PC + oh-flutter）：离线缓存来自 pub.flutter-io.cn，而 pub get
+ *    默认走 pub.dev —— `--offline` 找不到任何版本，却仍以退出码 0 结束。
+ *    继续跑 flutter test 只会得到「没有 dependency on package:integration_test」，
+ *    把"依赖没解析"误报成"探针不可用"。这里按已有缓存目录回填 PUB_HOSTED_URL，
+ *    只在环境变量未显式设置时生效，绝不覆盖用户配置。 */
+export function inferHostedUrl(packageConfigText) {
+  try {
+    const j = JSON.parse(String(packageConfigText));
+    for (const p of (j.packages || [])) {
+      const m = /\/hosted\/([^/\\]+)\//.exec(String(p.rootUri || ''));
+      if (m) return 'https://' + m[1];
+    }
+  } catch { /* 解析失败按"无从推断"处理 */ }
+  return null;
+}
+
+/** pub get 之后必须能在 package_config 里看到 integration_test —— 这是唯一可信的判据。
+ *  该工具链版本求解失败时退出码仍为 0（实测），只信退出码会带着无效依赖去跑测试。 */
+export function packageConfigHasPkg(packageConfigText, name) {
+  try {
+    const j = JSON.parse(String(packageConfigText));
+    return (j.packages || []).some((p) => p && p.name === name);
+  } catch {
+    return false;
+  }
+}
+
 async function runProbe(args) {
   const projectDir = path.resolve(s(args.project));
   const featPath = path.resolve(s(args.features));
@@ -1176,8 +1247,21 @@ async function runProbe(args) {
   }
 
   // 依赖解析必须离线优先：本机缓存已具备时，联网解析会卡到超时（实测 >10min）。
-  const pub = await run(s(args.flutter) || 'flutter', ['pub', 'get', '--offline'], { cwd: projectDir, timeoutMs: 300_000 });
-  if (!pub.ok) throw new Error('flutter pub get --offline 失败: ' + (pub.stderr || pub.stdout || '').slice(0, 400));
+  const pkgCfgRel = path.join('.dart_tool', 'package_config.json');
+  const pkgCfgPath = path.join(projectDir, pkgCfgRel);
+  const pkgCfgBefore = await readFile(pkgCfgPath, 'utf8').catch(() => '');
+  const pubEnv = { ...process.env };
+  const hosted = inferHostedUrl(pkgCfgBefore);
+  if (!pubEnv.PUB_HOSTED_URL && hosted) pubEnv.PUB_HOSTED_URL = hosted;
+  const pub = await run(s(args.flutter) || 'flutter', ['pub', 'get', '--offline'], { cwd: projectDir, timeoutMs: 300_000, env: pubEnv });
+  const pubOut = (pub.stderr || '') + '\n' + (pub.stdout || '');
+  const pkgCfgAfter = await readFile(pkgCfgPath, 'utf8').catch(() => '');
+  if (!pub.ok || !packageConfigHasPkg(pkgCfgAfter, 'integration_test')) {
+    throw new Error('flutter pub get --offline 未解析出 integration_test'
+      + (hosted ? '（推断镜像 ' + hosted + '）' : '')
+      + '。该工具链在版本求解失败时仍可能返回 0，故以 package_config.json 为准: '
+      + pubOut.trim().replace(/\s+/g, ' ').slice(-400));
+  }
 
   // 设备前置（★ 实测必需）：HarmonyOS PC 跑测约 14s 后窗口转后台/息屏 →
   // FlutterAbility onBackground → AppDfr THREAD_BLOCK_6S → E2E 卡死在中途，

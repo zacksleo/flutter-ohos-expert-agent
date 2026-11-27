@@ -1,0 +1,127 @@
+11-27 12:24:14.817   851  2756 W C02B8B/audio_server/DfxMsgManager: [UpdateAppState]discard unstarted audio stream app state
+11-27 12:24:14.903   851  2756 W C02B8B/audio_server/DfxMsgManager: [UpdateAppState]discard unstarted audio stream app state
+11-27 12:24:15.117   851  2756 W C02B8B/audio_server/DfxMsgManager: [UpdateAppState]discard unstarted audio stream app state
+11-27 12:24:15.338 48208 48208 W A00000/com.example.audio_probe/XComFlutterOHOS_Native: flutter settings log message: PROBE: session-configured
+11-27 12:24:15.339 48208 48208 W A00000/com.example.audio_probe/XComFlutterOHOS_Native: flutter settings log message: PROBE: state playing=false processing=ProcessingState.idle
+11-27 12:24:15.339 48208 48208 W A00000/com.example.audio_probe/XComFlutterOHOS_Native: flutter settings log message: PROBE: state playing=false processing=ProcessingState.idle
+11-27 12:24:15.350 48208 48208 W A00000/com.example.audio_probe/XComFlutterOHOS_Native: [a92ab105ef530c2 0 0]flutter settings log message: PROBE: state playing=false processing=ProcessingState.loading
+11-27 12:24:15.350 48208 48208 E C02B2B/com.example.audio_probe/AVPlayerCallback: [a92ab105ef530c2 0 0]#1244 OnErrorCb:errorCode 5400102, errorMsg Operate Not Permit: current state is not prepared/playing/paused/completed, unsupport volume operation
+11-27 12:24:15.362 48208 48208 W A00000/com.example.audio_probe/XComFlutterOHOS_Native: flutter settings log message: PROBE: state playing=false processing=ProcessingState.buffering
+11-27 12:24:15.390   851  2756 W C02B84/audio_server/AudioPipeManager: [GetAdapterNameBySessionId]cannot find sessionId: 100270
+11-27 12:24:15.402   851 63172 E C02B88/audio_server/HpaeChannelConverter: [SetDownmixNormalization]channelConverter is at upmix state, no need to set normalization for upmix
+11-27 12:24:15.404   851 63172 E C02B8B/audio_server/IdHandler: [GetRenderIdByDeviceClassSub]invalid param, deviceClass: InnerCapturerSink_1, info: 
+11-27 12:24:15.404   851 63172 E C02B8B/audio_server/AudioSinkLatencyFetcher: [EnsureFetcher]fetcher not found for renderId 4294967295
+11-27 12:24:15.404   851 63172 E C02B88/audio_server/HpaeRendererStreamImpl: [ResetSinkLatencyFetcher]sinkLatencyFetcher is null, renderId 4294967295
+11-27 12:24:15.404   851 63172 E C02B85/audio_server/HpaeLoudnessGainNode: [SetLoudnessGain]SetLoudnessGain: Same loudnessGain: 0.000000
+11-27 12:24:15.404   851  2641 E C02B88/audio_server/HpaeChannelConverter: [SetDownmixNormalization]channelConverter is at upmix state, no need to set normalization for upmix
+11-27 12:24:15.406 48208 48493 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1630 can not find video size changed callback!
+11-27 12:24:15.407 48208 48208 W A00000/com.example.audio_probe/XComFlutterOHOS_Native: flutter settings log message: PROBE: state playing=false processing=ProcessingState.ready
+11-27 12:24:15.408 48208 48208 W A00000/com.example.audio_probe/XComFlutterOHOS_Native: flutter settings log message: PROBE: state playing=false processing=ProcessingState.buffering
+11-27 12:24:15.408 48208 48208 W A00000/com.example.audio_probe/XComFlutterOHOS_Native: flutter settings log message: PROBE: state playing=false processing=ProcessingState.ready
+11-27 12:24:15.408 48208 48208 W A00000/com.example.audio_probe/XComFlutterOHOS_Native: flutter settings log message: PROBE: duration-ms=2000
+11-27 12:24:15.408 48208 48208 W A00000/com.example.audio_probe/XComFlutterOHOS_Native: flutter settings log message: PROBE: state playing=true processing=ProcessingState.ready
+11-27 12:24:15.409 48208 48429 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1407 can not find speeddone callback!
+11-27 12:24:15.410   851   851 W C02B87/audio_server/AudioSessionService: [IsAudioSessionActivated]The audio seesion of pid 48208 is not found!
+11-27 12:24:15.410   851   851 W C02B87/audio_server/AudioInterruptService: [PrintInterruptDetectionToolLogs]The audio focus strategy based on music: forceType: 0, hintType: 0, actionOn: 1. Caller info: pid [48208], uid [20020222], bundleName [com.example.audio_probe].
+11-27 12:24:15.411   851   851 W C02B87/audio_server/AudioSessionService: [IsAudioSessionActivated]The audio seesion of pid 48208 is not found!
+11-27 12:24:15.411   851   851 W C02B8B/audio_server/HdiAdapterManager: [GetCaptureSource]no available source, captureId: 4097
+11-27 12:24:15.411   851   851 W C02B8B/audio_server/HdiAdapterManager: [GetCaptureSource]no available source, captureId: 4802
+11-27 12:24:15.411   851   851 W C02B8B/audio_server/HdiAdapterManager: [GetCaptureSource]no available source, captureId: 4864
+11-27 12:24:15.411   851   851 W C02B8B/audio_server/HdiAdapterManager: [GetCaptureSource]no available source, captureId: 4099
+11-27 12:24:15.411   851   851 W C02B8B/audio_server/HdiAdapterManager: [GetCaptureSource]no available source, captureId: 4100
+11-27 12:24:15.411   851   851 W C02B8B/audio_server/HdiAdapterManager: [GetCaptureSource]no available source, captureId: 4101
+11-27 12:24:15.411   851   851 W C02B8B/audio_server/HdiAdapterManager: [GetCaptureSource]no available source, captureId: 4102
+11-27 12:24:15.411   851   851 W C02B8B/audio_server/HdiAdapterManager: [GetCaptureSource]no available source, captureId: 4103
+11-27 12:24:15.411   851   851 W C02B8B/audio_server/HdiAdapterManager: [GetCaptureSource]no available source, captureId: 4104
+11-27 12:24:15.411   851   851 W C02B8B/audio_server/HdiAdapterManager: [GetCaptureSource]no available source, captureId: 4480
+11-27 12:24:15.411   851   851 W C02B8B/audio_server/HdiAdapterManager: [GetRenderSink]no available sink, renderId: 1
+11-27 12:24:15.416   851   851 W C02B8B/audio_server/AudioCoreService: [HandleNormalInputPipes]pip role is not input, or pipe adapter is not va.
+11-27 12:24:15.416   851   964 E C02B8B/audio_server/AudioLoopbackManager: [OnCallStateChanged]Scene not changed!
+11-27 12:24:15.417   851  2756 E C02B8B/audio_server/OHAudioBufferBase: [SetIsFirstFrame]Not in static mode
+11-27 12:24:15.417   851  2756 W C02B8B/audio_server/AudioCoreServicePrivate: [HandleDeviceChangeForFetchOutputDevice]stream 100270 device not change, no need move device
+11-27 12:24:15.418   851  2756 E C02B8B/audio_server/AudioCoreService: [CheckAndSetCurrentOutputDevice]same device
+11-27 12:24:15.418   851  2641 W C02B85/audio_server/AudioEffectHdiParam: [UpdateHdiState]hdiControl is nullptr.
+11-27 12:24:15.418   851  2641 W C02B85/audio_server/AudioEffectHdiParam: [UpdateHdiState]hdiControl is nullptr.
+11-27 12:24:15.418   851  2641 W C02B87/audio_server/AudioEffectChainManager: [EffectDspVolumeUpdate]set hdi volume failed
+11-27 12:24:15.419   851  2641 W C02B85/audio_server/AudioEffectHdiParam: [UpdateHdiState]hdiControl is nullptr.
+11-27 12:24:15.419   851  2641 W C02B85/audio_server/AudioEffectHdiParam: [UpdateHdiState]hdiControl is nullptr.
+11-27 12:24:15.419   851  2641 W C02B87/audio_server/AudioEffectChainManager: [SetHdiParam]set hdi room mode failed
+11-27 12:24:15.419   851  2641 W C02B85/audio_server/AudioEffectHdiParam: [UpdateHdiState]hdiControl is nullptr.
+11-27 12:24:15.419   851  2641 W C02B85/audio_server/AudioEffectHdiParam: [UpdateHdiState]hdiControl is nullptr.
+11-27 12:24:15.419   851  2641 W C02B87/audio_server/AudioEffectChainManager: [UpdateCurrSceneTypeAndStreamUsageForDsp]set hdi streamUsage failed
+11-27 12:24:15.419   851   961 W C02B85/audio_server/AudioEffectHdiParam: [UpdateHdiState]hdiControl is nullptr.
+11-27 12:24:15.419   851   961 W C02B85/audio_server/AudioEffectHdiParam: [UpdateHdiState]hdiControl is nullptr.
+11-27 12:24:15.419   851   961 W C02B87/audio_server/AudioEffectChainManager: [EffectDspVolumeUpdate]set hdi volume failed
+11-27 12:24:15.419   851   961 W C02B85/audio_server/AudioEffectHdiParam: [UpdateHdiState]hdiControl is nullptr.
+11-27 12:24:15.419   851  2641 E C02B88/audio_server/HpaeChannelConverter: [SetDownmixNormalization]channelConverter is at upmix state, no need to set normalization for upmix
+11-27 12:24:15.419   851   961 W C02B85/audio_server/AudioEffectHdiParam: [UpdateHdiState]hdiControl is nullptr.
+11-27 12:24:15.419   851   961 W C02B87/audio_server/AudioEffectChainManager: [EffectDspVolumeUpdate]set hdi volume failed
+11-27 12:24:15.419   851  2756 E C02D66/audio_server/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+11-27 12:24:15.419   851 63172 E C02B85/audio_server/HpaeLoudnessGainNode: [SetLoudnessGain]SetLoudnessGain: Same loudnessGain: 0.000000
+11-27 12:24:15.419   851  2641 E C02B85/audio_server/HpaeLoudnessGainNode: [SetLoudnessGain]SetLoudnessGain: Same loudnessGain: 0.000000
+11-27 12:24:15.419   851 63172 W C02B88/audio_server/HpaeInnerCapturerManager: [SetSessionFade]session 100271 do not have gain node!
+11-27 12:24:15.422   851  2641 W C02B88/audio_server/HpaeGainNode: [SetFadeState]fadeInState already set
+11-27 12:24:15.424   851  2641 E C02B88/audio_server/AudioProResampler: [CheckRateAndChannelParam]resampler set to invalid state, because inRate 48000 Hz and outRate 48000 Hz should be within [8000, 384000] and be different, or channel number 2 should be within [1, 16]
+11-27 12:24:15.437 48208 48493 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1407 can not find speeddone callback!
+11-27 12:24:15.438 48208 48208 W A00000/com.example.audio_probe/XComFlutterOHOS_Native: flutter settings log message: PROBE: play-called
+11-27 12:24:15.511 48208 48493 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1407 can not find speeddone callback!
+11-27 12:24:15.610 48208 48493 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1407 can not find speeddone callback!
+11-27 12:24:15.710 48208 48493 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1407 can not find speeddone callback!
+11-27 12:24:15.810 48208 48493 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1407 can not find speeddone callback!
+11-27 12:24:15.911 48208 48493 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1407 can not find speeddone callback!
+11-27 12:24:16.011 48208 48429 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1407 can not find speeddone callback!
+11-27 12:24:16.111 48208 48493 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1407 can not find speeddone callback!
+11-27 12:24:16.211 48208 48493 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1407 can not find speeddone callback!
+11-27 12:24:16.311 48208 48429 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1407 can not find speeddone callback!
+11-27 12:24:16.411 48208 48429 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1407 can not find speeddone callback!
+11-27 12:24:16.512 48208 48429 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1407 can not find speeddone callback!
+11-27 12:24:16.612 48208 48429 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1407 can not find speeddone callback!
+11-27 12:24:16.713 48208 48429 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1407 can not find speeddone callback!
+11-27 12:24:16.813 48208 48429 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1407 can not find speeddone callback!
+11-27 12:24:16.915 48208 48429 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1407 can not find speeddone callback!
+11-27 12:24:17.015 48208 48429 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1407 can not find speeddone callback!
+11-27 12:24:17.115 48208 48429 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1407 can not find speeddone callback!
+11-27 12:24:17.215 48208 48429 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1407 can not find speeddone callback!
+11-27 12:24:17.316 48208 48429 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1407 can not find speeddone callback!
+11-27 12:24:17.415 48208 48429 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1407 can not find speeddone callback!
+11-27 12:24:17.419 48208 48429 W C02B2B/com.example.audio_probe/AVPlayerCallback: #1407 can not find speeddone callback!
+11-27 12:24:17.419   851 63172 W C02B88/audio_server/HpaeInnerCapturerManager: [SetSessionFade]session 100271 do not have gain node!
+11-27 12:24:17.420   851  2756 E C02D66/audio_server/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+11-27 12:24:17.438   851  2641 W C02B88/audio_server/HpaeGainNode: [DoFading]after drain, get invalid data, no need to do fade out
+11-27 12:24:17.439 48208 48208 W A00000/com.example.audio_probe/XComFlutterOHOS_Native: flutter settings log message: PROBE: position-ms=2000
+11-27 12:24:17.439 48208 48208 W A00000/com.example.audio_probe/XComFlutterOHOS_Native: flutter settings log message: PROBE: state playing=false processing=ProcessingState.ready
+11-27 12:24:17.464   851  2756 W C02B87/audio_server/AudioSessionService: [IsAudioSessionActivated]The audio seesion of pid 48208 is not found!
+11-27 12:24:17.465 48208 48429 W C02B2B/com.example.audio_probe/AVPlayerCallback: #2468 0x8573D8 can not find EndOfStream callback!
+11-27 12:24:17.465 48208 48208 W A00000/com.example.audio_probe/XComFlutterOHOS_Native: flutter settings log message: PROBE: state playing=false processing=ProcessingState.completed
+11-27 12:24:17.466 48208 48208 W A00000/com.example.audio_probe/XComFlutterOHOS_Native: flutter settings log message: PROBE: paused
+11-27 12:24:17.466   851   851 E C02510/audio_server/audio_adapter_proxy: AudioAdapterProxyGetExtraParams: call failed! error code is -1
+11-27 12:24:17.466   851   851 E C02B89/audio_server/LocalDeviceManager: [GetAudioParameter]get param fail, error code: -1
+11-27 12:24:17.466   851   851 E C02B89/audio_server/VACaptureSource: [GetAudioParameter]device controller is null
+11-27 12:24:17.466 48208 48208 W C02B2B/com.example.audio_probe/AVPlayerNapi: #837 0x85B400 Cancel Executing Task, ReleaseTask Report Error
+11-27 12:24:17.467 48208 48208 W A00000/com.example.audio_probe/XComFlutterOHOS_Native: flutter settings log message: PROBE: state playing=false processing=ProcessingState.idle
+11-27 12:24:17.467 48208 48208 W A00000/com.example.audio_probe/XComFlutterOHOS_Native: flutter settings log message: PROBE: done
+11-27 12:24:17.468   851 63172 W C02B88/audio_server/HpaeInnerCapturerManager: [SetSessionFade]session 100271 do not have gain node!
+11-27 12:24:17.468   851 63172 W C02B88/audio_server/HpaeDfxMapTree: [DisconnectNodes]Connect not found, parent 1631, child 1630
+11-27 12:24:17.468   851 63172 W C02B88/audio_server/HpaeDfxMapTree: [DisconnectNodes]Connect not found, parent 1630, child 1625
+11-27 12:24:17.468   851 63172 W C02B88/audio_server/HpaeDfxMapTree: [DisconnectNodes]Connect not found, parent 1635, child 1631
+11-27 12:24:17.468   851 63172 W C02B88/audio_server/HpaeDfxMapTree: [DisconnectNodes]Connect not found, parent 1628, child 1635
+11-27 12:24:17.469   851   851 E C02D66/audio_server/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+11-27 12:24:17.478   851  2641 W C02B88/audio_server/HpaeRendererManager: [SetSessionFade]session 100270 do not have gain node or sink is not running!
+11-27 12:24:17.481   851   851 W C02B87/audio_server/AudioSessionService: [IsAudioSessionActivated]The audio seesion of pid 48208 is not found!
+11-27 12:24:17.483   851  2756 E C02B83/audio_server/RendererInServer: [FlushOhAudioBuffer]readFrame: 88200 writeFrame: 88200
+11-27 12:24:17.484   851 63172 E C02B88/audio_server/HpaeInnerCapturerManager: [operator()]Flush skipped, session not running, sessionId 100271
+11-27 12:24:17.486   851  2756 W C02B87/audio_server/AudioService: [RemoveIdFromMuteControlSet]Session id 100270 not in the set
+11-27 12:24:17.487   851 63172 W C02B88/audio_server/HpaeDfxMapTree: [DisconnectNodes]Connect not found, parent 1631, child 1630
+11-27 12:24:17.487   851 63172 W C02B88/audio_server/HpaeDfxMapTree: [DisconnectNodes]Connect not found, parent 1630, child 1625
+11-27 12:24:17.487   851 63172 W C02B88/audio_server/HpaeDfxMapTree: [DisconnectNodes]Connect not found, parent 1635, child 1631
+11-27 12:24:17.487   851 63172 W C02B88/audio_server/HpaeDfxMapTree: [DisconnectNodes]Connect not found, parent 1628, child 1635
+11-27 12:24:17.487   851 63172 W C02B88/audio_server/HpaeDfxMapTree: [RemoveNode]Node 1625 not found
+11-27 12:24:17.487   851  2756 E C02D66/audio_server/XPERF_SERVICE: [CheckClientValid]: Failed to get SystemAbility[XPERF_SA_ID].
+11-27 12:24:17.488   851  2756 W C02B87/audio_server/AudioSessionService: [IsAudioSessionActivated]The audio seesion of pid 48208 is not found!
+11-27 12:24:17.489   851  2756 W C02B8B/audio_server/AsyncActionHandler: [~AsyncActionHandler]dtor should not happen
+11-27 12:24:17.499   851  2641 W C02B85/audio_server/AudioEffectHdiParam: [UpdateHdiState]hdiControl is nullptr.
+11-27 12:24:17.499   851  2641 W C02B85/audio_server/AudioEffectHdiParam: [UpdateHdiState]hdiControl is nullptr.
+11-27 12:24:17.499   851  2641 W C02B87/audio_server/AudioEffectChainManager: [SetHdiParam]set hdi room mode failed
+11-27 12:24:17.499   851  2641 E C02B88/audio_server/HpaeRendererManager: [DisConnectCoBufferFromDeleteProcessCluster]no need DisConnect CoBufferNode, sceneType: 1
+11-27 12:24:17.500   851  2641 W C02B88/audio_server/HpaeDfxMapTree: [RemoveNode]Node 1626 not found
+11-27 12:24:20.518   851  2641 W C02B89/audio_server/AudioRenderSink: [comm][Stop]halName: primary

@@ -26,6 +26,14 @@ evidence:
     - "同上 OhosAudioManager.ets:250-257 getRoutingManager().on(\"deviceChange\", ...) 转发设备增删；:333-347 setInterruptionEventListener 用 on/off('audioSessionDeactivated')；:360-371 setActive 构造 AudioSessionStrategy 调 activateAudioSession"
     - "api-index/by-module.json: multimedia.audio（kit=AudioKit，102 个符号；含 AudioSessionManager / AudioSessionStrategy / AudioSessionDeactivatedReason）"
     - "【真机】HarmonyOS 7.0.0.109 / API 26：audio_session 0.2.4 + audio_session_harmonyos 0.0.1，探针启动即完成 AudioSession.instance + configure(AudioSessionConfiguration.music())，hilog 输出 PROBE: session-configured，随后 just_audio 正常起播（duration-ms=2000 / position-ms=2000 / completed）"
+  runtime:
+    device: "HarmonyOS 7.0.0.109（API 26）/ HarmonyOS PC MNTXM-24B / ohos-arm64"
+    probe: "benchmarks/results/bench-20261127-plugin_audio/audio-probe/（同一 release HAP，meta.json + hilog.txt + observed.txt）"
+    packages: "audio_session 0.2.4 + audio_session_harmonyos 0.0.1（依赖 just_audio 0.10.6 + just_audio_harmonyos 0.0.1 + path_provider_ohos 2.2.1）"
+    observed:
+      - "hilog 首个 PROBE 行即 session-configured：AudioSession.instance + configure(AudioSessionConfiguration.music()) 成功"
+      - "audio_server AudioInterruptService 记录以 music 策略向 com.example.audio_probe 授予音频焦点（actionOn:1）"
+      - "session 配置后 just_audio 正常起播（duration-ms=2000 → position-ms=2000 → completed），未因会话激活失败卡住"
 confidence: high
 gaps:
   - "音频焦点抢占与中断恢复只核对了 SDK 协议，尚未真机验证多应用并发播放时的 activate/deactivate 时序"

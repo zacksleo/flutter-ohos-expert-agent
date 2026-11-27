@@ -1,0 +1,26 @@
+{
+  "schema": "flutter-ohos-expert/adapter-asset@1",
+  "package": "flutter_timezone_ohos",
+  "version": "1.0.1",
+  "kind": "ohos-bridge",
+  "capability": "flutter_timezone",
+  "pluginPlatforms": null,
+  "files": [
+    {
+      "path": "ohos/src/main/ets/components/plugin/FlutterTimezoneOhosPlugin.ets",
+      "sha256": "601e9b23f9dcd3cf35b5fadd5d4a24258d66a9dca97cd34059122074955d568c",
+      "bytes": 2376
+    },
+    {
+      "path": "lib/flutter_timezone_ohos.dart",
+      "sha256": "a94608c00739002e4a266451068ac78bd5795c5da87031db9b6f13fab005622f",
+      "bytes": 1007
+    }
+  ],
+  "notes": "1.0.0 只把 ArkTS 通道改成 flutter_timezone，但包内 Dart API 仍用 flutter_timezone_ohos —— 修好原生侧反而让包自己的 FlutterNativeTimezone 全部 MissingPluginException；另外 pubspec 的 Dart SDK 上界是 <3.0.0，Dart 3 工程根本无法解析依赖。1.0.1 同时修正 Dart 通道名并把 SDK 上界放到 <4.0.0，上游 flutter_timezone 5.1.1 与包内 API 两条路径命中同一个 ArkTS 实现。",
+  "verified": {
+    "device": "HarmonyOS 7.0.0.109 (API 26) ohos-arm64 / HarmonyOS PC",
+    "verifiedAt": "2026-11-27",
+    "evidence": "benchmarks/results/bench-20261127-plugin_tz/plugin_flutter_timezone_ohos/features.json：F01–F05 全 PASS（upstream=Asia/、own=Asia/、available=n=、status=ok）；设备 date=CST。修复前 Dart 通道 flutter_timezone_ohos 与 ArkTS 的 flutter_timezone 不一致。"
+  }
+}

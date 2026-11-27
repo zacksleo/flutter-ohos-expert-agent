@@ -1,0 +1,37 @@
+{
+  "schema": "flutter-ohos-expert/audio-probe@1",
+  "generatedAt": "2026-11-27T12:24:00+08:00",
+  "device": "HarmonyOS PC MNTXM-24B / OpenHarmony-7.0.0.109 / API 26",
+  "app": "com.example.audio_probe (EntryAbility)",
+  "media": "assets/probe.wav (2s 440Hz PCM)",
+  "packages": {
+    "just_audio": "0.10.6",
+    "just_audio_harmonyos": "0.0.1",
+    "audio_session": "0.2.4",
+    "audio_session_harmonyos": "0.0.1",
+    "path_provider": "2.1.6",
+    "path_provider_foundation": "2.4.0",
+    "path_provider_ohos": "2.2.1"
+  },
+  "buildNotes": [
+    "P-245：just_audio_harmonyos 0.0.1 的 MediaSource.ets 缺 enableOfflineCache/getID，补两个成员后 API 26 编译通过",
+    "P-246：path_provider_ohos 2.2.1 必须显式声明，否则 setAsset 的 getTemporaryDirectory 会 MissingPluginException",
+    "本机 rebuild workaround：path_provider_foundation 钉 2.4.0（2.6.0 引入 objective_c build hook，在 HarmonyOS 主机上卡 5 分钟锁超时）"
+  ],
+  "commands": [
+    "flutter pub get --offline  (PUB_HOSTED_URL=https://pub.flutter-io.cn)",
+    "flutter build hap --release",
+    "hdc -t 127.0.0.1:38381 install -r build/ohos/hap/entry-default-signed.hap",
+    "hdc -t 127.0.0.1:38381 shell hilog -r",
+    "hdc -t 127.0.0.1:38381 shell aa start -b com.example.audio_probe -a EntryAbility",
+    "hdc -t 127.0.0.1:38381 shell hilog -x  # 提取 PROBE 行"
+  ],
+  "result": {
+    "sessionConfigured": true,
+    "durationMs": 2000,
+    "playStarted": true,
+    "finalPositionMs": 2000,
+    "completed": true,
+    "done": true
+  }
+}

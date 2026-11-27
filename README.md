@@ -36,8 +36,8 @@
 | 测试友好度 | **9/9 上游成员 = strong**（≥9/11） | `benchmark_audit.mjs` |
 | 能力族 | 40 个，6/6 canonical，39 high / 1 medium / 0 low | `capability_map_audit.mjs` |
 | 能力映射 SDK 对照 | 70/70（module / syscap 全命中本地 `api-index`） | `capability_map_audit.mjs --api-index` |
-| 能力族真机验证 | **31/40（77.5%）**（第五批新增 gallery-save / print / audio-streaming / appgallery-update / volume-brightness；share 仍记录 PC 上 202 失败边界，未计为可用） | `capability_map_audit.mjs` |
-| 全量自检 | **1037 条 / 30 脚本，0 失败** | `selftest_all.mjs` |
+| 能力族真机验证 | **34/40（85.0%）**（第六批新增 desktop-window / audio-playback / audio-session 真机证据；share 仍记录 PC 上 202 失败边界，未计为可用） | `capability_map_audit.mjs` |
+| 全量自检 | **1040 条 / 30 脚本，0 失败** | `selftest_all.mjs` |
 
 > **两条口径必须说清：**
 > 1. **记分卡测工程准备度，不是验收达成率。** 分母固定为基准集 10 个项目，没跑、没产物一律计 0，不给「未涉及」豁免；三指标是否达成以 `acceptance` 字段为准。
@@ -136,7 +136,7 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
 
 ## 已实测适配资产
 
-`assets/adapters/` 收录 9 个在 API 26 真机跑通的插件实现（另有 1 个待实测），按「包名 + 版本」锁定并逐文件校验 sha256：
+`assets/adapters/` 收录 11 个在 API 26 真机跑通的插件实现，按「包名 + 版本」锁定并逐文件校验 sha256；同一资产内 Dart 通道必须被 ArkTS 实现（A10）：
 
 | 包 | 版本 | 作用 |
 |---|---|---|
@@ -149,6 +149,8 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
 | `open_filex` | 4.7.0 | 平台白名单补 `Platform.isOhos`，放行 OHOS 通道（P-257） |
 | `open_filex_ohos` | 4.7.0 | 本地路径与 file URI 分离：存在性检查用路径、Want 用 URI；系统编辑器实测打开（P-257） |
 | `geocoding_ohos` | 1.0.0 | 补 `dartPluginClass: GeocodingOhos`，修复联合插件不实例化 Dart 平台实现的空指针（P-261） |
+| `printing_ohos` | 1.0.1 | 移除 API 26 已删除的 `print.cancelPrintJob`，打印面板可拉起（P-265） |
+| `flutter_timezone_ohos` | 1.0.1 | 统一 Dart/ArkTS 通道名并放宽 Dart SDK 上界；上游与包内 API 双路径真机 5/5（P-268） |
 
 ```bash
 node "$SKILL_DIR"/scripts/apply_adapter_asset.mjs --project . --write
@@ -171,7 +173,7 @@ node "$SKILL_DIR"/scripts/apply_adapter_asset.mjs --project . --write
 | 映射 syscap | 48 | 全部经本地 `api-index` 核对 |
 | 高置信度 | 39（97.5%） | 有适配包源码行号，或「文档 + API 索引」两处独立证据 |
 | 中置信度 | 1 | `storage-database`（sqflite）：仅 SDK 索引，未做代码级核对 |
-| 真机运行时验证 | 31（77.5%） | `evidence.runtime` 同时含 device / probe / observed |
+| 真机运行时验证 | 34（85.0%） | `evidence.runtime` 同时含 device / probe / observed |
 | 已知缺口 | 110 | 见各文件 `gaps`，每条写明下一步核实方式 |
 | SDK 索引对照 | 70/70 | `--api-index` 逐条校验 module / syscap |
 
@@ -278,7 +280,7 @@ node scripts/acceptance_scorecard.mjs
 ## 断言分布
 
 <details>
-<summary>1037 条断言的分布（30 个脚本，0 失败）</summary>
+<summary>1040 条断言的分布（30 个脚本，0 失败）</summary>
 
 | 脚本 | 条数 |
 |---|---|
@@ -295,7 +297,7 @@ node scripts/acceptance_scorecard.mjs
 | `patch_adapter_pin` | 28 |
 | `eval_report` | 30 |
 | `acceptance_scorecard` | 24 |
-| `e2e_probe` | 24 |
+| `e2e_probe` | 26 |
 | `apply_community_override` | 20 |
 | `doctor` | 20 |
 | `parse_errors` | 33 |
@@ -308,10 +310,10 @@ node scripts/acceptance_scorecard.mjs
 | `patch_platform_gate` | 11 |
 | `patch_platform_os_alias` | 12 |
 | `build_api_index` | 10 |
-| `apply_adapter_asset` | 9 |
+| `apply_adapter_asset` | 10 |
 | `patch_desktop_window` | 9 |
 | `patch_abi_mapping` | 6 |
 | `run_evals` | 6 |
-| **合计** | **1037** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
+| **合计** | **1040** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
 
 </details>

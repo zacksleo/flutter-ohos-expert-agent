@@ -25,7 +25,7 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import {
   emit, exists, isCliEntry, main, parseArgs, parseScreenLockDump, readJson, run,
-  unlockDeviceIfLocked,
+  resolveFlutter, resolveSdkRoot, resolveTool, unlockDeviceIfLocked,
 } from './shared/utils.mjs';
 import { recordProvenance } from './patch_ohos.mjs';
 
@@ -77,6 +77,128 @@ export function parseHdcTargets(text) {
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter((l) => l && !/^\[?empty\]?$/i.test(l) && !/^(?:error|fail|unknown)/i.test(l));
+}
+
+/**
+ * 解析 `flutter devices --machine`（JSON 数组）或人类可读输出。
+ *
+ * ★ 命名空间实测差异（macOS 模拟器 vs HarmonyOS PC）：
+ *   · macOS 模拟器：flutter device id = `127.0.0.1:5555`（恰好等于 hdc target）
+ *   · HarmonyOS PC：flutter device id = `ohos-local`（不等 HDC target）
+ *   所以不能把 hdc target 直接当 flutter device，也不能只认 `ohos-local`。
+ */
+export function parseFlutterDevices(text) {
+  const raw = String(text ?? '').trim();
+  if (!raw) return [];
+  if (raw.startsWith('[')) {
+    try {
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr)
+        ? arr.filter((d) => d && d.id).map((d) => ({
+          id: String(d.id),
+          name: d.name ?? null,
+          targetPlatform: d.targetPlatform ?? d.platform ?? null,
+          emulator: d.emulator ?? null,
+          sdk: d.sdk ?? null,
+        }))
+        : [];
+    } catch { /* 不是合法 JSON 数组，按行解析 */ }
+  }
+  const out = [];
+  for (const line of raw.split(/\r?\n/)) {
+    const t = line.trim();
+    if (!t) continue;
+    if (t.startsWith('{') && t.endsWith('}')) {
+      try {
+        const d = JSON.parse(t);
+        if (d?.id) out.push({ id: String(d.id), name: d.name ?? null, targetPlatform: d.targetPlatform ?? null, emulator: d.emulator ?? null, sdk: d.sdk ?? null });
+        continue;
+      } catch { /* 普通文本行 */ }
+    }
+    // HarmonyOS (desktop) • ohos-local • ohos-arm64 • HarmonyOS 7.0.0.109 (API 26) ohos-arm64
+    const parts = t.split('•').map((x) => x.trim());
+    if (parts.length >= 2 && parts[1]) {
+      out.push({ id: parts[1], name: parts[0] || null, targetPlatform: parts[2] || null, emulator: null, sdk: parts[3] || null });
+    }
+  }
+  const seen = new Set();
+  return out.filter((d) => (seen.has(d.id) ? false : (seen.add(d.id), true)));
+}
+
+/**
+ * 选择传给 `flutter test -d` 的设备 id。
+ *
+ * 优先级：显式 --device > 唯一 OHOS 设备 > 与 hdc target 同 id 的设备 >
+ * 唯一 hdc target > `ohos-local` 兜底。多台 OHOS 设备时给出 candidates 并要求
+ * 调用方显式指定，绝不悄悄猜一台。
+ *
+ * @returns {{id:string, source:string, device?:object, candidates?:object[], needsExplicit?:boolean}}
+ */
+export function chooseFlutterDevice({ requested = null, devices = [], hdcTargets = [] } = {}) {
+  if (requested) return { id: String(requested), source: 'cli' };
+  const ohos = devices.filter((d) => /ohos|harmony/i.test(`${d.targetPlatform ?? ''} ${d.id ?? ''} ${d.name ?? ''}`));
+  if (ohos.length === 1) return { id: ohos[0].id, source: 'flutter-devices', device: ohos[0] };
+  if (ohos.length > 1) {
+    const byHdc = ohos.find((d) => hdcTargets.includes(d.id));
+    if (byHdc) return { id: byHdc.id, source: 'hdc-match', device: byHdc, candidates: ohos };
+    return { id: ohos[0].id, source: 'flutter-devices-first-of-many', device: ohos[0], candidates: ohos, needsExplicit: true };
+  }
+  const byHdc = devices.find((d) => hdcTargets.includes(d.id));
+  if (byHdc) return { id: byHdc.id, source: 'hdc-match', device: byHdc };
+  if (hdcTargets.length === 1) return { id: hdcTargets[0], source: 'hdc-only' };
+  return { id: 'ohos-local', source: 'default', candidates: devices };
+}
+
+/**
+ * hdc 候选路径（纯函数，便于跨平台负向单测）。
+ *
+ * 不直接返回“找到的路径”，只给候选清单；真正存在性判断由 resolveTool 做。
+ * macOS 的两套布局都要覆盖：DevEco 内置 `Contents/sdk` 与 SDK Manager 的
+ * `~/Library/OpenHarmony/Sdk/<api>/toolchains`（后者由 resolveTool 枚举）。
+ */
+export function hdcCandidates({ sdkRoot = null, devecoRoot = null, env = {}, home = null, platform = process.platform } = {}) {
+  const exe = platform === 'win32' ? 'hdc.exe' : 'hdc';
+  const out = [];
+  const push = (p) => { if (p && !out.includes(p)) out.push(p); };
+  if (env.HDC) push(env.HDC);
+  if (sdkRoot) {
+    push(path.join(sdkRoot, 'default', 'openharmony', 'toolchains', exe));
+    push(path.join(sdkRoot, 'default', 'hms', 'toolchains', exe));
+  }
+  if (env.DEVECO_SDK_HOME) {
+    push(path.join(env.DEVECO_SDK_HOME, 'default', 'openharmony', 'toolchains', exe));
+    push(path.join(env.DEVECO_SDK_HOME, 'default', 'hms', 'toolchains', exe));
+  }
+  const root = devecoRoot ?? (platform === 'darwin'
+    ? '/Applications/DevEco-Studio.app/Contents'
+    : platform === 'win32'
+      ? 'C:\\Program Files\\Huawei\\DevEco Studio'
+      : platform === 'linux' && home
+        ? path.join(home, 'deveco-studio')
+        : null);
+  if (root) push(path.join(root, 'sdk', 'default', 'openharmony', 'toolchains', exe));
+  if (platform === 'openharmony') push('/storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc');
+  return out;
+}
+
+/**
+ * 解析 hdc 可执行文件：显式 --hdc / $HDC → PATH+DevEco（resolveTool）→ 候选路径 → PATH 探测。
+ * 返回 {path, source, tried}，永不抛异常。
+ */
+async function resolveHdcExec({ projectDir, requested = null } = {}) {
+  if (requested) return { path: String(requested), source: 'cli', tried: [] };
+  if (process.env.HDC) return { path: process.env.HDC, source: 'env:HDC', tried: [] };
+
+  const sdk = await resolveSdkRoot({ cwd: projectDir });
+  const tool = await resolveTool('hdc', { cwd: projectDir, sdkRoot: sdk.resolved ?? undefined });
+  if (tool.path) return { path: tool.path, source: tool.source, tried: tool.tried };
+
+  for (const c of hdcCandidates({ sdkRoot: sdk.resolved })) {
+    if (await exists(c)) return { path: c, source: 'candidate', tried: [...(tool.tried ?? []), c] };
+  }
+  const probe = await run('hdc', ['list', 'targets'], { cwd: projectDir, timeoutMs: 15_000 });
+  if (!probe.spawnError) return { path: 'hdc', source: 'PATH-probe', tried: tool.tried ?? [] };
+  return { path: null, source: 'not-found', tried: tool.tried ?? [] };
 }
 
 /**
@@ -1118,6 +1240,46 @@ async function runSelfTest() {
       JSON.stringify({ mirror: inferHostedUrl(cfg), has: packageConfigHasPkg(cfg, 'integration_test') }));
   }
 
+  // T25 设备选择：显式优先、macOS 模拟器 id 与 ohos-local 两种命名都要认；
+  //     多台 OHOS 设备不得静默猜测（标记 needsExplicit）
+  {
+    const macDevices = parseFlutterDevices(JSON.stringify([
+      { id: '127.0.0.1:5555', name: 'emulator', targetPlatform: 'ohos-arm64' },
+      { id: 'macos', name: 'macOS', targetPlatform: 'darwin' },
+    ]));
+    const pcDevices = parseFlutterDevices('HarmonyOS (desktop) • ohos-local • ohos-arm64 • HarmonyOS 7.0.0 (API 26)');
+    const onlyMac = chooseFlutterDevice({ devices: macDevices, hdcTargets: ['127.0.0.1:5555'] });
+    const onlyPc = chooseFlutterDevice({ devices: pcDevices, hdcTargets: ['127.0.0.1:38381'] });
+    const explicit = chooseFlutterDevice({ requested: 'FMR123', devices: macDevices, hdcTargets: [] });
+    const multi = chooseFlutterDevice({
+      devices: [
+        { id: '127.0.0.1:5555', targetPlatform: 'ohos-arm64' },
+        { id: '127.0.0.1:5556', targetPlatform: 'ohos-arm64' },
+      ],
+      hdcTargets: [],
+    });
+    push('T25', '设备选择：显式 --device 最优先；macOS 模拟器 id 与 ohos-local 均能选中；多台 OHOS 标记 needsExplicit（负向）',
+      explicit.id === 'FMR123' && explicit.source === 'cli'
+      && onlyMac.id === '127.0.0.1:5555' && onlyPc.id === 'ohos-local'
+      && multi.needsExplicit === true && multi.candidates.length === 2,
+      JSON.stringify({ explicit: explicit.id, mac: onlyMac.id, pc: onlyPc.id, multi: multi.needsExplicit }));
+  }
+
+  // T26 hdc 候选：macOS/Windows/HarmonyOS PC 各自的默认布局都要在；
+  //     负向：未配置 sdkRoot 时不得凭空造出 macOS 路径之外的平台路径
+  {
+    const mac = hdcCandidates({ platform: 'darwin', home: '/Users/u' });
+    const win = hdcCandidates({ platform: 'win32', home: 'C:\\Users\\u' });
+    const pc = hdcCandidates({ platform: 'openharmony', home: '/home/u' });
+    const linuxNoHome = hdcCandidates({ platform: 'linux', home: null });
+    push('T26', 'hdc 候选：macOS 含 DevEco Contents/sdk，Windows 用 hdc.exe，HarmonyOS PC 含 command-line-tools；Linux 无 home 不造路径（负向）',
+      mac.some((p) => p.includes('DevEco-Studio.app/Contents/sdk')) && mac.every((p) => !p.endsWith('.exe'))
+      && win.some((p) => p.endsWith('hdc.exe'))
+      && pc.some((p) => p.includes('/command-line-tools/sdk/'))
+      && linuxNoHome.length === 0,
+      JSON.stringify({ mac: mac.length, win: win.length, pc: pc.length, linux: linuxNoHome.length }));
+  }
+
   const failed = results.filter((r) => !r.pass);
   await emit({
     schema: 'flutter-ohos-expert/e2e-probe-selftest@1',
@@ -1164,22 +1326,6 @@ export function abortHint(text) {
   return pick || '无输出';
 }
 
-/** 找 hdc：显式参数 > HDC/DEVECO_SDK_HOME > 本机工具链路径 > PATH。找不到就返回 null（前置记 skipped）。 */
-async function resolveHdc(args) {
-  const given = s(args.hdc) || process.env.HDC;
-  if (given) return given;
-  const candidates = [
-    process.env.DEVECO_SDK_HOME
-      ? path.join(process.env.DEVECO_SDK_HOME, 'default', 'openharmony', 'toolchains', 'hdc') : null,
-    '/storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc',
-  ].filter(Boolean);
-  for (const c of candidates) {
-    if (await exists(c)) return c;
-  }
-  const probe = await run('hdc', ['list', 'targets'], { timeoutMs: 15_000 });
-  return probe.spawnError ? null : 'hdc';
-}
-
 /** 从现有 .dart_tool/package_config.json 的 rootUri 推断本机 pub 缓存所用的镜像。
  *  ★ 实测（HarmonyOS PC + oh-flutter）：离线缓存来自 pub.flutter-io.cn，而 pub get
  *    默认走 pub.dev —— `--offline` 找不到任何版本，却仍以退出码 0 结束。
@@ -1212,7 +1358,7 @@ async function runProbe(args) {
   const projectDir = path.resolve(s(args.project));
   const featPath = path.resolve(s(args.features));
   const outDir = path.resolve(s(args.out));
-  let device = s(args.device) || 'ohos-local';
+  let device = s(args.device) || null;
   const requestedDevice = device;
   const manifest = (await readJson(featPath)).value;
   if (!manifest || !Array.isArray(manifest.features) || !manifest.features.length) {
@@ -1226,6 +1372,30 @@ async function runProbe(args) {
   const importUri = entrypointOf(pubspec, s(args.target) || 'lib/main.dart');
   const probePath = path.join(projectDir, PROBE_REL);
   const fullSource = renderProbe(manifest, importUri);
+
+  // ★ 工具与设备解析必须在跑 flutter 之前完成：
+  //   · macOS 用 fvm 时 `flutter` 不在 PATH；只写裸命令会 spawn ENOENT。
+  //   · macOS 模拟器的 flutter device id 是 `127.0.0.1:5555`，不是 `ohos-local`。
+  //   · hdc 在 macOS 的 DevEco 内置 SDK 里，不在 PATH。
+  const flutterRes = await resolveFlutter({ cwd: projectDir });
+  const flutterCmd = s(args.flutter) || flutterRes.path || 'flutter';
+  const hdcRes = await resolveHdcExec({ projectDir, requested: s(args.hdc) });
+  const hdcPath = hdcRes.path;
+  const listedTargets = hdcPath
+    ? await run(hdcPath, ['list', 'targets'], { cwd: projectDir, timeoutMs: 20_000 })
+    : null;
+  const hdcTargetOverride = s(args['hdc-target']);
+  const hdcTargets = hdcPath
+    ? (hdcTargetOverride ? [hdcTargetOverride] : parseHdcTargets((listedTargets?.stdout || '') + (listedTargets?.stderr || '')))
+    : [];
+  const devicesRun = await run(flutterCmd, ['devices', '--machine'], { cwd: projectDir, timeoutMs: 60_000 });
+  const devices = parseFlutterDevices(devicesRun.stdout || '');
+  const deviceDecision = chooseFlutterDevice({ requested: requestedDevice, devices, hdcTargets });
+  device = deviceDecision.id;
+  if (deviceDecision.needsExplicit && !requestedDevice) {
+    throw new Error(`检测到多台 OHOS 设备，拒绝自动猜一台：${deviceDecision.candidates.map((d) => d.id).join(', ')}。`
+      + '请用 --device <id> 显式指定。');
+  }
 
   const applied = [];
   if (args.apply) {
@@ -1253,7 +1423,7 @@ async function runProbe(args) {
   const pubEnv = { ...process.env };
   const hosted = inferHostedUrl(pkgCfgBefore);
   if (!pubEnv.PUB_HOSTED_URL && hosted) pubEnv.PUB_HOSTED_URL = hosted;
-  const pub = await run(s(args.flutter) || 'flutter', ['pub', 'get', '--offline'], { cwd: projectDir, timeoutMs: 300_000, env: pubEnv });
+  const pub = await run(flutterCmd, ['pub', 'get', '--offline'], { cwd: projectDir, timeoutMs: 300_000, env: pubEnv });
   const pubOut = (pub.stderr || '') + '\n' + (pub.stdout || '');
   const pkgCfgAfter = await readFile(pkgCfgPath, 'utf8').catch(() => '');
   if (!pub.ok || !packageConfigHasPkg(pkgCfgAfter, 'integration_test')) {
@@ -1266,14 +1436,7 @@ async function runProbe(args) {
   // 设备前置（★ 实测必需）：HarmonyOS PC 跑测约 14s 后窗口转后台/息屏 →
   // FlutterAbility onBackground → AppDfr THREAD_BLOCK_6S → E2E 卡死在中途，
   // 进程仍存活所以不会报崩溃。先覆盖息屏时间 + 唤醒，跑完再还原。
-  const hdcPath = await resolveHdc(args);
-  const listedTargets = hdcPath
-    ? await run(hdcPath, ['list', 'targets'], { timeoutMs: 20_000 })
-    : null;
-  const hdcTarget = s(args['hdc-target']);
-  const targets = hdcPath
-    ? (hdcTarget ? [hdcTarget] : parseHdcTargets((listedTargets?.stdout || '') + (listedTargets?.stderr || '')))
-    : [];
+  const targets = hdcTargets;
   const preflightPlan = planPreflight({ hdc: hdcPath, targets });
   const preflight = await runPreflight(hdcPath, preflightPlan);
   // 锁屏是"设备状态"不是"应用缺陷"：必须在跑 feature 之前拦下，否则
@@ -1301,7 +1464,7 @@ async function runProbe(args) {
     lastSrc = renderProbe(subset, importUri);
     if (args.apply) await writeFile(probePath, lastSrc, 'utf8');
     const t0 = Date.now();
-    const r = await run(s(args.flutter) || 'flutter', ['test', PROBE_REL, '-d', device], {
+    const r = await run(flutterCmd, ['test', PROBE_REL, '-d', device], {
       cwd: projectDir, timeoutMs: Number(args['timeout-ms'] ?? 1_500_000), env: process.env,
     });
     const ms = Date.now() - t0;
@@ -1391,6 +1554,11 @@ async function runProbe(args) {
     probe: {
       device,
       ...(device !== requestedDevice ? { requestedDevice } : {}),
+      deviceResolution: deviceDecision,
+      tools: {
+        flutter: { path: flutterCmd, source: s(args.flutter) ? 'cli' : (flutterRes.source ?? 'default') },
+        hdc: { path: hdcPath, source: hdcRes.source, tried: hdcRes.tried },
+      },
       ok,
       attempts: attempts.length,
       unmeasured,
@@ -1407,7 +1575,13 @@ async function runProbe(args) {
     schema: 'flutter-ohos-expert/e2e-probe@1',
     generatedAt,
     ok,
-    command: ['flutter', 'test', PROBE_REL, '-d', device],
+    command: [flutterCmd, 'test', PROBE_REL, '-d', device],
+    tools: {
+      flutter: { path: flutterCmd, source: s(args.flutter) ? 'cli' : (flutterRes.source ?? 'default'), candidates: flutterRes.candidates?.map((c) => c.source) ?? [] },
+      hdc: { path: hdcPath, source: hdcRes.source, tried: hdcRes.tried },
+    },
+    device,
+    deviceResolution: deviceDecision,
     attempts,
     unmeasured,
     unknownStatus,
@@ -1442,7 +1616,7 @@ async function cli() {
     await emit({
       schema: 'flutter-ohos-expert/e2e-probe@1',
       ok: false,
-      error: { message: '需要 --project <dir> --features <manifest.json> --out <results>/<id> [--device ohos-local] [--apply] [--flutter <path>]' },
+      error: { message: '需要 --project <dir> --features <manifest.json> --out <results>/<id> [--device <flutter-device-id>] [--hdc <hdc>] [--apply] [--flutter <path>]。不传 --device 时按 flutter devices --machine 自动选 OHOS 设备' },
     }, { exitCode: 2 });
     return 2;
   }
@@ -1453,4 +1627,4 @@ if (isCliEntry(import.meta.url)) {
   await main('e2e-probe', cli);
 }
 
-export default { parseE2E, summarize, renderProbe, ensureIntegrationTestDep, entrypointOf };
+export default { parseE2E, summarize, renderProbe, ensureIntegrationTestDep, entrypointOf, parseHdcTargets, parseFlutterDevices, chooseFlutterDevice, hdcCandidates };

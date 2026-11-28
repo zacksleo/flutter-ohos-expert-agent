@@ -87,6 +87,11 @@ node "$SKILL_DIR"/scripts/doctor.mjs --project <工程目录> --out <工程目�
 
 > **`Invalid SDK hash` 不要等它失败再重试**：S4 阶段默认就带 `--no-tree-shake-icons`。等失败再重试，每个项目白烧 20 秒 AOT，10 个项目就 3 分钟以上，还会污染指纹命中统计。
 
+> **macOS 上先跑一次 SDK 自愈（幂等）**：`doctor` 的 `env.flutter.ohos_artifacts` / `env.flutter.semantics_slider` 报红时，
+> 执行 `node "$SKILL_DIR"/scripts/fix_flutter_sdk.mjs --project . --apply`。它只做三件事：补
+> `SemanticsRole.slider` 分支、把 `3.50.0+ohos-*` 的 `%252B` 改成 `%2B`、`flutter precache --ohos` 补齐三档 har；
+> 改文件前备份到 `<sdk>/.flutter-ohos-backups/`。不加 `--apply` 只读检查，退出码 1 表示有红项。
+
 ---
 
 ### 阶段 2 · 形态判定 —— `scripts/scan_project.mjs` + `scripts/triage_plugins.mjs`

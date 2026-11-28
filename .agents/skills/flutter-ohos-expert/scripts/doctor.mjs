@@ -28,9 +28,10 @@ import {
   ARTIFACTS, HOME, ProbeReport, exists, isDir, isFile, readText, readJson,
   run, emit, parseArgs, main, probePlatform, classifyHost, resolveSdkRoot, readSdkPkgVersions,
   collectSdkAcrossRoots,
-  resolveTool, resolveFlutter, walk, isUsableShell,
+  resolveTool, resolveFlutter, walk, isUsableShell, ohosArtifactStatus,
   evidenceFromRun, headLines, probeFileLock,
 } from './shared/utils.mjs';
+import { patchSemanticsRoleSlider } from './fix_flutter_sdk.mjs';
 import {
   detect as detectDevecoCli, install as installDevecoCli,
   probeGlobalWritable, inferChannel, DEVECO_CLI_PKG, DEVECO_CLI_BIN,
@@ -397,6 +398,108 @@ async function checkFlutter(rep, ctx) {
         '  （用 type == "release" 判断装成功与否会误判：分支装的版本 type 显示 unknownRef，但完全可用）',
       ].join('\n'),
     };
+  });
+
+  // 4.2b OHOS 引擎工件完整性 —— `flutter test` / `build hap` 真正要用的三档 har
+  //
+  // ★ macOS 实测（2026-11-28，3.50.0+ohos-1.0.0）：
+  //   `bin/internal/dart-sdk-url.ohos` 把 tag 里的 `+` 写成 `%252B`，AtomGit 当前
+  //   路由要 `%2B`，`flutter precache --ohos` 三档工件全部 404。表现是
+  //   `flutter test` 第一步 “Failed to download ...” 而退出码只给 1，很容易被
+  //   误判成工程问题。这里在 Gate 1 就把“缺哪档、URL 是否双重编码”说清楚。
+  await rep.guarded('env.flutter.ohos_artifacts', 'flutter', 'OHOS 引擎工件完整（build/test 前置）', async () => {
+    const f = ctx.flutter ?? await resolveFlutter({ cwd: ctx.projectDir });
+    if (!f.sdkRoot) {
+      return {
+        status: 'skip',
+        detail: 'Flutter SDK 未定位，无法检查 OHOS 引擎工件',
+        evidence: 'resolveFlutter 未找到 SDK；先修 env.flutter.bin',
+      };
+    }
+    const st = await ohosArtifactStatus(f.sdkRoot);
+    const fixLines = [
+      '# 1) 仅当 URL 被双重编码时：把 dart-sdk-url.ohos 里的 %252B 改回 %2B',
+      `node -e "const f='${path.join(f.sdkRoot, 'bin', 'internal', 'dart-sdk-url.ohos').replace(/'/g, "\\'")}';const fs=require('fs');let s=fs.readFileSync(f,'utf8');fs.writeFileSync(f,s.replace(/%252B/g,'%2B'))"`,
+      `# 2) 重新下载三档 OHOS 引擎工件`,
+      `"${f.path}" precache --ohos`,
+    ].join('\n');
+
+    const problems = [];
+    if (st.missing.length) problems.push(`缺 ${st.missing.length} 档 har：${st.missing.map((m) => m.mode).join(', ')}`);
+    if (st.brokenUrls.length) problems.push(`${st.brokenUrls.length} 条下载 URL 被双重编码（%252B）`);
+    if (!problems.length) {
+      return {
+        status: 'pass',
+        detail: '三档 har 齐全，下载 URL 无双重编码',
+        evidence: [
+          `sdkRoot=${f.sdkRoot}`,
+          `version=${st.version ?? '(unknown)'}`,
+          `checked=ohos-arm64/ohos-arm64-profile/ohos-arm64-release`,
+          `config=${st.configPath}`,
+        ].join('\n'),
+      };
+    }
+    return {
+      status: 'fail',
+      critical: true,
+      detail: problems.join('；') + ' —— build/test 会在这里失败',
+      evidence: [
+        `sdkRoot=${f.sdkRoot}`,
+        `version=${st.version ?? '(unknown)'}`,
+        `missing=${st.missing.map((m) => `${m.mode}: ${m.path}`).join(' | ') || '(none)'}`,
+        `brokenUrls=${st.brokenUrls.map((b) => `${b.key} -> ${b.url}`).join(' | ') || '(none)'}`,
+        '根因（实测）：AtomGit releases/download 路由对 `+` 解码两层；tag 含 + 时 %252B 会 404，%2B 可用',
+        '修法：',
+        fixLines,
+      ].join('\n'),
+      autofix: {
+        applied: false,
+        available: false,
+        action: fixLines,
+        skipReason: '修改 Flutter SDK 内部配置并下载工件必须由用户显式执行（doctor --fix 不碰 SDK）',
+      },
+    };
+  });
+
+  // 4.2c 3.50.0+ohos-1.0.0 的 SemanticsRole.slider 穷尽匹配缺口
+  //
+  // ★ macOS 实测：新 engine 的 dart:ui 已含 SemanticsRole.slider，但 framework
+  //   仍留着 TODO(ohos) 注释、switch 少一个分支，Dart 3.14 直接判“非穷尽”编译失败。
+  //   `fix_flutter_sdk.mjs` 是显式修复入口；这里只判定，不在 doctor 里偷偷改 SDK。
+  await rep.guarded('env.flutter.semantics_slider', 'flutter', 'SemanticsRole.slider 穷尽匹配（3.50.0 已知缺口）', async () => {
+    const f = ctx.flutter ?? await resolveFlutter({ cwd: ctx.projectDir });
+    if (!f.sdkRoot) {
+      return { status: 'skip', detail: 'Flutter SDK 未定位', evidence: '先修 env.flutter.bin' };
+    }
+    const file = path.join(f.sdkRoot, 'packages', 'flutter', 'lib', 'src', 'semantics', 'semantics.dart');
+    const text = await readText(file);
+    if (text == null) {
+      return { status: 'skip', detail: 'framework 源码不存在（非源码安装）', evidence: `checked ${file}` };
+    }
+    const fix = patchSemanticsRoleSlider(text);
+    if (fix.status === 'already-patched') {
+      return { status: 'pass', detail: 'switch 已包含 SemanticsRole.slider', evidence: `file=${file}` };
+    }
+    if (fix.status === 'patched') {
+      return {
+        status: 'fail',
+        critical: true,
+        detail: 'switch(node.role) 缺 SemanticsRole.slider —— Dart 3.14 编译必报“非穷尽”',
+        evidence: [
+          `file=${file}`,
+          '实测错误：The type \'SemanticsRole\' is not exhaustively matched ... \'SemanticsRole.slider\'',
+          '修法（只加一行，不动其它分支）：',
+          `node "$SKILL_DIR"/scripts/fix_flutter_sdk.mjs --project . --apply`,
+        ].join('\n'),
+        autofix: {
+          applied: false,
+          available: false,
+          action: 'node "$SKILL_DIR"/scripts/fix_flutter_sdk.mjs --project . --apply',
+          skipReason: '修改 Flutter SDK 源码必须由用户显式执行（doctor --fix 不碰 SDK）',
+        },
+      };
+    }
+    return { status: 'skip', detail: '未找到可判定的 switch 锚点（可能已升级到修复版）', evidence: `file=${file} status=${fix.status}` };
   });
 
   // 4.3 来源可复现性 / E2 根因 —— 判据必须是 pubspec 里的 SSH 依赖，不是 remote 的显示形式

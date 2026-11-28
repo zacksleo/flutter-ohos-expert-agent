@@ -1338,13 +1338,35 @@ export async function resolveTool(name, opts = {}) {
     // SDK toolchains：hdc / restool / syscapcheck 等
     path.join(sdkRoot, 'default', 'openharmony', 'toolchains', exe),
     path.join(sdkRoot, 'default', 'hms', 'toolchains', exe),
+  ];
+
+  // ★ macOS 的 SDK Manager 把版本装在 `~/Library/OpenHarmony/Sdk/<api>/toolchains`，
+  //   没有 `default/` 这一层；不同 API 还可能各自带 hdc。只查 `default/` 会在
+  //   “DevEco 未装 / 只用 SDK Manager”的 macOS 机器上把 hdc 判成不存在。
+  //   这里枚举 sdkRoot 下的版本目录，按版本号降序（新 SDK 优先），全部纳入候选。
+  try {
+    const entries = await readdir(sdkRoot, { withFileTypes: true });
+    const dirs = entries
+      .filter((e) => e.isDirectory() && !e.name.startsWith('.'))
+      .map((e) => e.name)
+      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+    for (const d of dirs) {
+      candidates.push(
+        path.join(sdkRoot, d, 'openharmony', 'toolchains', exe),
+        path.join(sdkRoot, d, 'hms', 'toolchains', exe),
+        path.join(sdkRoot, d, 'toolchains', exe),
+      );
+    }
+  } catch { /* sdkRoot 不存在或不可读：继续走 DevEco 内置目录 */ }
+
+  candidates.push(
     // DevEco 自带工具：ohpm / hvigor / node
     path.join(devecoRoot, 'tools', 'ohpm', 'bin', exe),
     path.join(devecoRoot, 'tools', 'hvigor', 'bin', exe),
     path.join(devecoRoot, 'tools', 'node', 'bin', exe),
     path.join(devecoRoot, 'tools', 'hvigorw'),
-  ];
-  for (const c of candidates) {
+  );
+  for (const c of [...new Set(candidates)]) {
     tried.push(c);
     if (await isFile(c)) {
       try { await access(c, FS.X_OK); } catch { /* 不具可执行位也返回，交由调用方判定 */ }
@@ -1488,6 +1510,72 @@ export async function resolveFlutter(opts = {}) {
     source: chosen?.source ?? 'not-found',
     candidates,
     preferredFromFvmrc: preferred,
+  };
+}
+
+/**
+ * 检查 Flutter SDK 的 OHOS 引擎工件是否完整。
+ *
+ * ★ 为什么需要这条：`flutter test` / `flutter build hap` 会按需下载
+ *   `ohos-arm64{,-profile,-release}` 三档工件；下载失败时 Flutter 往往只给
+ *   “Failed to download ...” 或退出码 1，真正原因（URL 里的 `+` 被双重编码）
+ *   被埋在 artifact updater 的告警里。macOS 上 3.50.0+ohos-1.0.0 实测即如此：
+ *   `bin/internal/dart-sdk-url.ohos` 写的是 `%252B`，AtomGit 当前路由要 `%2B`，
+ *   于是三档 har 全部缺失，`flutter test` 第一步就 404。
+ *
+ * 本函数只读，不修；doctor 用它把“缺什么、为什么、怎么修”变成可复核证据。
+ *
+ * @param {string|null} flutterSdkRoot Flutter SDK 根（含 bin/flutter）
+ * @returns {Promise<{complete:boolean, missing:object[], brokenUrls:object[],
+ *                    configPath:string, hasConfig:boolean, version:string|null}>}
+ */
+export async function ohosArtifactStatus(flutterSdkRoot) {
+  const missing = [];
+  const brokenUrls = [];
+  if (!flutterSdkRoot) {
+    return {
+      complete: false,
+      missing: [{ mode: 'all', path: '(未解析到 Flutter SDK 根)' }],
+      brokenUrls,
+      configPath: '(unknown)',
+      hasConfig: false,
+      version: null,
+    };
+  }
+
+  const engine = path.join(flutterSdkRoot, 'bin', 'cache', 'artifacts', 'engine');
+  for (const mode of ['ohos-arm64', 'ohos-arm64-profile', 'ohos-arm64-release']) {
+    const har = path.join(engine, mode, 'flutter.har');
+    if (!(await isFile(har))) {
+      missing.push({ mode, path: har });
+    }
+  }
+
+  const versionJson = await readJson(path.join(flutterSdkRoot, 'bin', 'cache', 'flutter.version.json'));
+  const version = versionJson.value?.frameworkVersion ?? null;
+  const configPath = path.join(flutterSdkRoot, 'bin', 'internal', 'dart-sdk-url.ohos');
+  const configText = await readText(configPath);
+  if (configText != null && String(version ?? '').includes('+')) {
+    for (const line of configText.split(/\r?\n/)) {
+      const entry = line.trim();
+      if (!entry || entry.startsWith('#')) continue;
+      const i = entry.indexOf(':');
+      if (i <= 0) continue;
+      const key = entry.slice(0, i);
+      const url = entry.slice(i + 1).trim();
+      // AtomGit 对 `+` 的路径解码分两层：当前可用写法是单层 `%2B`；
+      // `%252B` 会被 CDN 再解成 `%2B` 后当成普通字符，最终 404（实测 3.50.0）。
+      if (/%252B/i.test(url)) brokenUrls.push({ key, url });
+    }
+  }
+
+  return {
+    complete: missing.length === 0,
+    missing,
+    brokenUrls,
+    configPath,
+    hasConfig: configText != null,
+    version,
   };
 }
 
@@ -1965,6 +2053,84 @@ export async function runUtilsSelfTest() {
     });
   }
 
+  // ── U25–U27：OHOS 引擎工件完整性（macOS 3.50.0 实测 404 的根因）──
+  {
+    let tmp = null;
+    try {
+      tmp = mkdtempSync(path.join(os.tmpdir(), 'ohos-artifacts-'));
+      const sdk = path.join(tmp, 'flutter');
+      for (const mode of ['ohos-arm64', 'ohos-arm64-profile', 'ohos-arm64-release']) {
+        mkdirSync(path.join(sdk, 'bin', 'cache', 'artifacts', 'engine', mode), { recursive: true });
+        writeFileSync(path.join(sdk, 'bin', 'cache', 'artifacts', 'engine', mode, 'flutter.har'), 'har');
+      }
+      mkdirSync(path.join(sdk, 'bin', 'cache'), { recursive: true });
+      mkdirSync(path.join(sdk, 'bin', 'internal'), { recursive: true });
+      writeFileSync(path.join(sdk, 'bin', 'cache', 'flutter.version.json'),
+        JSON.stringify({ frameworkVersion: '3.50.0+ohos-1.0.0' }));
+      const cfg = path.join(sdk, 'bin', 'internal', 'dart-sdk-url.ohos');
+      writeFileSync(cfg, 'ohos-arm64-release/artifacts.zip:https://example.com/3.50.0%2Bohos-1.0.0/a.zip\n');
+
+      const good = await ohosArtifactStatus(sdk);
+      cases.push({
+        id: 'U25',
+        name: 'ohosArtifactStatus：三档 har 齐全 + 单层 %2B 时判完整（macOS 正常态）',
+        pass: good.complete === true && good.missing.length === 0 && good.brokenUrls.length === 0,
+        got: `complete=${good.complete} missing=${good.missing.length} broken=${good.brokenUrls.length}`,
+      });
+
+      rmSync(path.join(sdk, 'bin', 'cache', 'artifacts', 'engine', 'ohos-arm64-release', 'flutter.har'));
+      const missing = await ohosArtifactStatus(sdk);
+      cases.push({
+        id: 'U26',
+        name: '反证：缺 release har 必须判不完整并点名缺失项（不得只看目录存在）',
+        pass: missing.complete === false && missing.missing.some((m) => m.mode === 'ohos-arm64-release'),
+        got: `complete=${missing.complete} missing=${missing.missing.map((m) => m.mode).join(',')}`,
+      });
+
+      writeFileSync(cfg, 'ohos-arm64-release/artifacts.zip:https://example.com/3.50.0%252Bohos-1.0.0/a.zip\n');
+      const broken = await ohosArtifactStatus(sdk);
+      writeFileSync(path.join(sdk, 'bin', 'cache', 'flutter.version.json'),
+        JSON.stringify({ frameworkVersion: '3.47.9-ohos-1.0.0' }));
+      const noPlus = await ohosArtifactStatus(sdk);
+      cases.push({
+        id: 'U27',
+        name: '反证：版本含 + 且 URL 用 %252B 才判双重编码；无 + 的版本不误报',
+        pass: broken.brokenUrls.length === 1 && noPlus.brokenUrls.length === 0,
+        got: `broken=${broken.brokenUrls.length} noPlus=${noPlus.brokenUrls.length}`,
+      });
+    } finally {
+      try { if (tmp) rmSync(tmp, { recursive: true, force: true }); } catch {}
+    }
+  }
+
+  // ── U28：resolveTool 必须能命中 SDK Manager 的版本目录（macOS 无 default/ 层）──
+  {
+    let tmp = null;
+    try {
+      tmp = mkdtempSync(path.join(os.tmpdir(), 'foh-tool-'));
+      const sdk = path.join(tmp, 'sdk');
+      const bin = path.join(sdk, '26', 'toolchains', 'foh-probe-tool-xyz');
+      mkdirSync(path.dirname(bin), { recursive: true });
+      writeFileSync(bin, '#!/bin/sh\n');
+      const found = await resolveTool('foh-probe-tool-xyz', {
+        sdkRoot: sdk,
+        devecoRoot: path.join(tmp, 'no-deveco'),
+      });
+      const missing = await resolveTool('foh-probe-tool-xyz', {
+        sdkRoot: path.join(tmp, 'empty'),
+        devecoRoot: path.join(tmp, 'no-deveco'),
+      });
+      cases.push({
+        id: 'U28',
+        name: 'resolveTool：枚举 sdkRoot/<api>/toolchains（macOS SDK Manager 布局）；负向：不存在时返回 not-found',
+        pass: found.path === bin && found.source === 'deveco-builtin'
+          && missing.path === null && missing.source === 'not-found',
+        got: `found=${found.path} missing=${missing.path}`,
+      });
+    } finally {
+      try { if (tmp) rmSync(tmp, { recursive: true, force: true }); } catch {}
+    }  }
+
   return cases;
 }
 
@@ -1977,7 +2143,7 @@ export default {
   sha1, normalizeMessage, fingerprint,
   ProbeReport, resolveSdkRoot, readSdkPkgVersions, formatSdkVersion,
   defaultSdkCandidates, sdkRootHasContent, collectSdkAcrossRoots,
-  resolveTool, resolveFlutter,
+  resolveTool, resolveFlutter, ohosArtifactStatus,
   emit, parseArgs, main, runUtilsSelfTest, isCliEntry,
   parsePackageConfigMap, findPubCachePackageDir, resolvePackageSourceDir,
 };

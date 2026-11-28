@@ -290,7 +290,12 @@ const STAGES = [
     //   必须在 eval 之前：eval 读的就是 e2e 写出的 features.json。
     artifacts: ['features.json', 'e2e-probe.json'],
     argv: (ctx) => ['--project', ctx.projectDir, '--features', ctx.manifest,
-      '--out', ctx.ohosStateDir, '--device', ctx.device, '--apply'],
+      '--out', ctx.ohosStateDir,
+      // 只在调用方显式指定时传 -d；否则交给 e2e 按 flutter devices 自动解析
+      // （macOS 模拟器 id 是 127.0.0.1:5555，HarmonyOS PC 是 ohos-local）。
+      ...(ctx.device ? ['--device', ctx.device] : []),
+      ...(ctx.flutter ? ['--flutter', ctx.flutter] : []),
+      '--apply'],
     // 无功能清单时跳过：E2E 的输入就是功能清单，没有清单就无法执行（不是失败）。
     // probeBackend=uitest 的清单把功能测量交给 verify 的外部探针，e2e 不跑：
     // 两条探针对同一功能点重复测量会互相覆盖 features.json，后跑的赢。
@@ -529,6 +534,7 @@ async function mainFn() {
         '--flutter-bin': 'flutter 可执行文件所在目录，会前置进 PATH',
         '--sdk-home': 'DevEco sdk 根（$TOOL_HOME/sdk），会设 DEVECO_SDK_HOME 并派生 tools PATH',
         '--dart-entrypoint': 'Dart 入口（flutter -t 的值，相对工程根）；用于 main.dart 只是入口选择器的工程',
+    '--device': '显式 flutter device id（默认按 flutter devices --machine 自动选；macOS 模拟器常为 127.0.0.1:5555）',
         '--only': '只跑指定阶段（逗号分隔）',
         '--keep-going': '阶段失败不中断（默认遇错即停）',
         '--offline': '社区适配检索跳过网络（三源标 degraded，仍产出结构化结果）',
@@ -581,7 +587,7 @@ async function mainFn() {
   const manifestDoc = manifest ? await readJson(manifest) : { value: null };
   const probeBackend = manifestDoc?.value?.probeBackend ?? null;
   const hapArg = args.hap ? path.resolve(args.hap) : null;
-  const device = args.device ? String(args.device) : 'ohos-local';
+  const requestedDevice = args.device ? String(args.device) : null;
   const keepGoing = args['keep-going'] === true;
   const only = args.only ? String(args.only).split(',').map((s) => s.trim().toLowerCase()) : null;
   // 社区适配检索默认联网；--offline 用于无网/受限环境（结果仍结构化，只是三源标 degraded）
@@ -594,7 +600,17 @@ async function mainFn() {
   // 真正的 SDK 路径判定仍由 doctor 做，这里不做第二套判据。
   const envPatch = {};
   const pathParts = [];
-  if (args['flutter-bin']) pathParts.push(path.resolve(args['flutter-bin']));
+
+  // ★ 先解析 Flutter/ SDK，再把 flutter bin 放回 PATH：
+  //   macOS 用 fvm 时 `flutter` 通常不在 PATH；只给子进程传 envPatch 而不注入
+  //   bin 目录，e2e 里任何裸 `flutter` 调用都会 ENOENT。显式 --flutter-bin 优先。
+  const flutterResolved = await resolveFlutter({ cwd: projectDir });
+  const sdkResolved = await resolveSdkRoot({ cwd: projectDir });
+  const flutterBinDir = args['flutter-bin']
+    ? path.resolve(args['flutter-bin'])
+    : (flutterResolved?.path ? path.dirname(flutterResolved.path) : null);
+  if (flutterBinDir) pathParts.push(flutterBinDir);
+
   if (args['sdk-home']) {
     const sdkHome = path.resolve(args['sdk-home']);
     envPatch.DEVECO_SDK_HOME = sdkHome;
@@ -610,7 +626,26 @@ async function mainFn() {
       if (await isDir(p)) pathParts.push(p);
     }
   }
-  if (pathParts.length) envPatch.PATH = [...pathParts, process.env.PATH ?? ''].join(path.delimiter);
+  if (pathParts.length) {
+    envPatch.PATH = [...new Set(pathParts), process.env.PATH ?? ''].join(path.delimiter);
+  }
+
+  // hdc 是「找设备」用的，不是 flutter 的 device id：
+  // HarmonyOS PC 上 hdc target 是 127.0.0.1:38381，而 flutter -d 要 ohos-local。
+  // 这里只给防锁屏/解锁用；e2e 的 -d 由它自己按 flutter devices 再解析。
+  const hdcPath = (await resolveTool('hdc', {
+    cwd: projectDir, ...toolLookupOpts({ sdkRoot: sdkResolved?.resolved }),
+  }))?.path ?? null;
+  const hdcTargetsRun = hdcPath
+    ? await run(hdcPath, ['list', 'targets'], { cwd: projectDir, timeoutMs: 20_000 })
+    : null;
+  const hdcTargets = hdcTargetsRun
+    ? String(hdcTargetsRun.stdout ?? '')
+      .split(/\r?\n/)
+      .map((x) => x.trim())
+      .filter((x) => x && !/^\[?empty\]?$/i.test(x) && !/^(?:error|fail|unknown)/i.test(x))
+    : [];
+  const device = requestedDevice ?? hdcTargets[0] ?? null;
 
   // ★ 真机事故（2026-11-27，l2_vernet / l3_gallery）：
   //   HarmonyOS PC 上 $SHELL 指向 App 沙箱内 bash 的绝对路径，普通进程不可执行。
@@ -620,18 +655,24 @@ async function mainFn() {
   //   在这里统一归一，命令子进程继承 process.env 即可生效。
   const shellFix = normalizeShellEnv(process.env);
 
-  const flutterResolved = await resolveFlutter({ cwd: projectDir });
-  const sdkResolved = await resolveSdkRoot({ cwd: projectDir });
   const envFacts = {
     node: process.version,
     flutter: flutterResolved?.path ?? null,
+    flutterBinInPath: flutterBinDir,
     // 工具链版本：accept 结果必须能回答"哪一版 fork / 哪一版 Dart"。
     toolchain: await readToolchainFacts(flutterResolved?.path),
     sdkRoot: sdkResolved?.resolved ?? null,
     sdkHitLayer: sdkResolved?.hitLayer ?? null,
     // ★ 必须把解出的 SDK 根透传给 resolveTool：不透传会回落到 ~/deveco-studio/sdk，
     //   非默认安装的机器上 hdc 直接解析成 null，防锁屏静默失效（实测 keepAwake=[]）。
-    hdc: (await resolveTool('hdc', { cwd: projectDir, ...toolLookupOpts({ sdkRoot: sdkResolved?.resolved }) }))?.path ?? null,
+    hdc: hdcPath,
+    device: {
+      requested: requestedDevice,
+      hdcTarget: hdcTargets[0] ?? null,
+      hdcTargets,
+      effectiveForHdc: device,
+      source: requestedDevice ? 'cli' : (hdcTargets[0] ? 'hdc' : 'default'),
+    },
     DEVECO_SDK_HOME: envPatch.DEVECO_SDK_HOME ?? process.env.DEVECO_SDK_HOME ?? null,
     // $SHELL 归一是 hvigor 能派生出 ohpm 的前提；留下改前/改后值供复核
     shell: { value: shellFix.shell, changed: shellFix.changed, previous: shellFix.previous ?? null, reason: shellFix.reason },
@@ -651,7 +692,9 @@ async function mainFn() {
     e2eScheduled: !only || only.includes('e2e') || only.includes('app-probe'),
     offline,
     hap: hapArg ?? (await guessHap(projectDir)),
-    device,
+    // e2e 的 -d 不传 hdc target；为空时由 e2e_probe 按 flutter devices 自动解析。
+    device: requestedDevice,
+    flutter: flutterResolved?.path ?? null,
     triagePath: path.join(ohosStateDir, 'triage.json'),
     dartEntrypoint,
     sdkHome: sdkResolved?.resolved ?? null,
@@ -668,7 +711,7 @@ async function mainFn() {
   envFacts.deviceKeepAwake = deviceKeepAwake;
   const devicePlan = keepAwakePlan({
     hdc: envFacts.hdc,
-    device: args.device ? String(args.device) : null,
+    device,
     ms: 3_600_000,
   });
   if ((scheduledIds.has('build') || scheduledIds.has('e2e')) && devicePlan.setup.length) {
@@ -681,7 +724,7 @@ async function mainFn() {
     //   未锁屏则一个按键都不发（避免误触用户前台应用）。证据进 deviceKeepAwake。
     const unlock = await unlockDeviceIfLocked({
       hdc: envFacts.hdc,
-      device: args.device ? String(args.device) : null,
+      device,
       run,
       timeoutMs: 20_000,
     });

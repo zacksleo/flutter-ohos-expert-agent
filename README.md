@@ -10,7 +10,7 @@
 
 - **原仓库**：<https://atomgit.com/zacksleo/flutter-ohos-expert-agent>（本 Skill 的唯一源码仓库）
 - **发布包**：Releases 页的 `flutter-ohos-export-v<版本>.zip`，内容等于 `.agents/skills/flutter-ohos-expert/`，同页附 `.sha256`。
-- **已发布适配仓库**：**29 个**，全部托管在 `shaohushuo` 组织——18 个三方库/插件 + 11 个完整项目，逐个登记原仓库 URL、上游 commit 与验证级别，见 [`docs/published-adapters.md`](docs/published-adapters.md)。
+- **已发布适配仓库**：**31 个**，全部托管在 `shaohushuo` 组织——18 个三方库/插件 + 13 个完整项目，逐个登记原仓库 URL、上游 commit 与验证级别，见 [`docs/published-adapters.md`](docs/published-adapters.md)。
 
 ---
 

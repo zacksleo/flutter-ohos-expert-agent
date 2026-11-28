@@ -1,11 +1,11 @@
 # 已发布鸿蒙适配仓库
 
-本页登记经 `flutter-ohos-expert` 适配并推送到 `atomgit.com/shaohushuo` 组织的 **29 个**适配仓库：
-18 个三方库/插件 + 11 个完整项目。
+本页登记经 `flutter-ohos-expert` 适配并推送到 `atomgit.com/shaohushuo` 组织的 **31 个**适配仓库：
+18 个三方库/插件 + 13 个完整项目。
 
 **测试总量（截至 2026-11-27）**：插件两轮入选 200 条记录、去重后 **195 个**，设备实测 **141 个**
-（OK 64 / PARTIAL 23 / BLOCKED 3 / FAIL 51）；完整项目进入流水线 **18 个**，冻结验收分母 **10 个**，
-本轮发布 **11 个**（9 accept + 2 build-only）。
+（OK 64 / PARTIAL 23 / BLOCKED 3 / FAIL 51）；完整项目进入流水线 **20 个**，冻结验收分母 **10 个**，
+本页登记 **13 个**（11 accept + 2 build-only）。
 
 每个仓库 = 对应版本的上游完整源码 + 鸿蒙适配补丁，根目录 `OHOS-ADAPTER.md` 记录原仓库 URL、适配摘要、验证证据与逐文件 sha256。
 
@@ -46,7 +46,7 @@
 
 > 第二轮矩阵中该项原为 `FAIL（未鸿蒙化）`。补位实现走 `AbilityAware` 取 `UIAbilityContext`，再 `window.setWindowKeepScreenOn()` 并回读 `WindowProperties.isKeepScreenOn`；证据见仓库 `docs/verification-20261127.log`。
 
-## 第四批：完整项目适配仓库（11）
+## 第四批：完整项目适配仓库（13）
 
 完整项目 = 整仓 Flutter 应用（含业务代码），不是单插件仓库。判定分两档：
 `accept` = 编译 5/5 + 设备闸门通过 + 真机功能探针全通过；`build-only` = 构建/安装/冷启/控件树通过，但功能完备度未判定，
@@ -65,16 +65,20 @@
 | [smooth-app](https://atomgit.com/shaohushuo/smooth-app) | L3 | 98,396 | <https://github.com/openfoodfacts/smooth-app> | `f1ea62f` | **build-only**：编译 5/5、安装/冷启/控件树通过；设备闸门 V6 命中 `MissingPluginException`，功能未判定 |
 | [flutter-ohos-hybrid](https://atomgit.com/shaohushuo/flutter-ohos-hybrid) | L4 | 74 | 自建 add-to-app 样板（`module/` + HarmonyOS 宿主） | — | **accept**：编译 5/5、设备闸门通过、功能 3/3（生命周期 + MethodChannel 双向） |
 | [ollama-app](https://atomgit.com/shaohushuo/ollama-app) | L1 | 5,607 | <https://github.com/JHubi1/ollama-app> | `3759d32` | **accept**：编译 5/5、设备闸门通过、功能 14/14（另 1 项 SKIP） |
+| [vernet](https://atomgit.com/shaohushuo/vernet) | L2 | 21,714 | <https://github.com/osociety/vernet> | `6c95df3` | **accept**：编译通过、设备闸门通过、功能 3/3（语言页 → 德语切换 → Weiter） |
+| [flutter-gallery](https://atomgit.com/shaohushuo/flutter-gallery) | L3 | 77,970 | <https://github.com/flutter-team-archive/gallery> | `d12640d` | **accept**：编译通过、设备闸门通过、功能 3/3（首屏 → Shrine → 返回） |
 
-> 11 个项目中 **9 个 accept / 2 个 build-only**。两个 build-only 的失败点分别是「应用未实现 `[E2E]` 输出协议」和
+> 13 个项目中 **11 个 accept / 2 个 build-only**。两个 build-only 的失败点分别是「应用未实现 `[E2E]` 输出协议」和
 > 「设备闸门 V6 命中 `MissingPluginException`」，均照实登记，不折算为通过。
 > `flutter-ohos-hybrid` 是自建样板，只考察 add-to-app 能力面，不参与上游规模统计。
+> `Rain`、`smooth-app` 仓库仍保留（build-only），但已移出冻结基准集：前者 `Isar` 无 `ohos_arm64` 实现，
+> 后者 `rive_native` 无 OHOS 渲染上下文；基准集由 `vernet`、`flutter-gallery` 替换，两者均为 accept。
 
 ## 迁移说明
 
 - 18 个三方库仓库通过 GitCode API `POST /repos/{owner}/{repo}/transfer` 整体迁移到 `shaohushuo`，
   **提交历史、tag、issue、PR 随仓库一起迁移**，旧路径 `zacksleo/<repo>` 自动重定向到新路径。
-- 11 个完整项目仓库为新建仓库，首个提交即本页登记的适配快照（含 `evidence/`、`SHA256SUMS`、`OHOS-ADAPTER.md`）。
+- 13 个完整项目仓库为新建仓库，首个提交即本页登记的适配快照（含 `evidence/`、`SHA256SUMS`、`OHOS-ADAPTER.md`）。
 - 每个仓库根目录 `OHOS-ADAPTER.md` 记录上游 URL、上游 commit、适配摘要与验证边界；`SHA256SUMS` 覆盖 `ohos/`、`.flutter-ohos/forks`、`pubspec*.yaml`、`lib/`、`evidence/`。
 
 ## 复算

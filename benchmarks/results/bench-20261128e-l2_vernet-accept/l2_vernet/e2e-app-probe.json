@@ -1,0 +1,38 @@
+{
+  "schema": "flutter-ohos-expert/e2e-app-probe@1",
+  "ok": true,
+  "bundle": "org.fsociety.vernet",
+  "installMode": "hdc-install",
+  "stalled": false,
+  "started": true,
+  "done": true,
+  "total": 3,
+  "passed": 3,
+  "failed": 0,
+  "evidence": [
+    "flutter build hap -t lib/e2e_main.dart rc=0",
+    "产物=/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_vernet_v2/build/ohos/hap/entry-default-signed.hap",
+    "tail=Auto-signing: existing signing material is still valid. | Running Hvigor task assembleHap...                                 23.4s | ✓ Built build/ohos/hap/entry-default-signed.hap (33.9MB).",
+    "hdc install rc=0 out=t/benchmarks/_cache/l2_vernet_v2/build/ohos/hap/entry-default-signed.hap msg:install bundle successfully. \nAppMod finish",
+    "bm clean -n org.fsociety.vernet -d rc=0 out=clean bundle data files successfully.",
+    "aa start rc=0 out=start ability successfully.",
+    "日志轮询 2 次，单次最大 3KB，末次模式=filtered",
+    "force-stop 后 pid=[]"
+  ],
+  "logTail": [
+    "11-29 00:42:26.187 58885 58885 W A00000/org.fsociety.vernet/XComFlutterOHOS_Native: flutter settings log message: [E2E] FILELOG /data/storage/el2/base/haps/entry/cache//foh_e2e.log",
+    "11-29 00:42:26.608 58885 58885 W A00000/org.fsociety.vernet/XComFlutterOHOS_Native: flutter settings log message: [E2E] DIAG texts=13 hasTuku=false findTuku=false first20=/Which language should Vernet use?/Which language should Vernet use?/Vernet follows your system language by default. You can change this later in Settings./Vernet follows your system language by default. You can change this later in Settings./System default (English)",
+    "11-29 00:42:26.610 58885 58885 W A00000/org.fsociety.vernet/XComFlutterOHOS_Native: flutter settings log message: [E2E] START features=3 nodes=525",
+    "11-29 00:42:26.616 58885 58885 W A00000/org.fsociety.vernet/XComFlutterOHOS_Native: flutter settings log message: [E2E] F01 PASS 5ms :: plugin=ui api=launch | assert;",
+    "11-29 00:42:26.618 58885 58885 W A00000/org.fsociety.vernet/XComFlutterOHOS_Native: flutter settings log message: [E2E] DBG click target=Deutsch semantics=16",
+    "11-29 00:42:26.619 58885 58885 W A00000/org.fsociety.vernet/XComFlutterOHOS_Native: flutter settings log message: [E2E] DBG performAction sent",
+    "11-29 00:42:27.437 58885 58885 W A00000/org.fsociety.vernet/XComFlutterOHOS_Native: flutter settings log message: [E2E] DBG pump after action done",
+    "11-29 00:42:27.441 58885 58885 W A00000/org.fsociety.vernet/XComFlutterOHOS_Native: flutter settings log message: [E2E] F02 PASS 824ms :: plugin=ui api=interaction | semclick:Deutsch;assert;",
+    "11-29 00:42:27.443 58885 58885 W A00000/org.fsociety.vernet/XComFlutterOHOS_Native: flutter settings log message: [E2E] DBG click target=Weiter semantics=22",
+    "11-29 00:42:27.444 58885 58885 W A00000/org.fsociety.vernet/XComFlutterOHOS_Native: flutter settings log message: [E2E] DBG performAction sent",
+    "11-29 00:42:28.254 58885 58885 W A00000/org.fsociety.vernet/XComFlutterOHOS_Native: flutter settings log message: [E2E] DBG pump after action done",
+    "11-29 00:42:28.258 58885 58885 W A00000/org.fsociety.vernet/XComFlutterOHOS_Native: flutter settings log message: [E2E] F03 PASS 816ms :: plugin=ui api=navigation | semclick:Weiter;assert;",
+    "11-29 00:42:28.259 58885 58885 W A00000/org.fsociety.vernet/XComFlutterOHOS_Native: flutter settings log message: [E2E] DONE",
+    "11-29 00:42:29.188 58885 58885 W A00000/org.fsociety.vernet/XComFlutterOHOS_Native: flutter settings log message: [E2E] HB 1"
+  ]
+}

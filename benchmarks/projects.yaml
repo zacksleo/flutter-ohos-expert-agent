@@ -24,13 +24,14 @@
 #
 # 当前状态：已冻结（frozen=true），3×L1 + 4×L2 + 2×L3 上游成员 + 1×L4 自建样板 = 分母 10；
 #           9 上游成员通过 G1–G7 且测试友好度 strong，L4 自建样板单列（能力面覆盖，不以规模分层）。
+#           2026-11-28 换员：l2_rain（Isar 无 ohos_arm64）→ l2_vernet；l3_smoothapp（rive_native 无渲染上下文）→ l3_gallery。
 # ─────────────────────────────────────────────────────────────
 
 schema: flutter-ohos-benchmarks@1
 
 frozen: true
-freezeStatus: "已冻结（分母=10：3×L1 + 4×L2 + 2×L3 上游成员 + 1×L4 自建；9 上游成员 G1–G7 全过且测试友好度 strong；L4 以能力面覆盖计入，loc 口径见 locNote）"
-frozenAt: "2026-11-26"
+freezeStatus: "已冻结（分母=10：3×L1 + 4×L2 + 2×L3 上游成员 + 1×L4 自建；9 上游成员 G1–G7 全过且测试友好度 strong；L4 以能力面覆盖计入，loc 口径见 locNote）。2026-11-28 换员：l2_rain→l2_vernet、l3_smoothapp→l3_gallery，原因见 excluded"
+frozenAt: "2026-11-28"
 
 runtime:
   frameworkVersion: "3.50.0+ohos-1.3.2"
@@ -381,65 +382,54 @@ projects:
       - "home_widget / flutter_displaymode / flutter_native_splash 是 Android/构建期专属，属 T-PLAT 或构建配置"
       - "直接插件仅 5 个（L2 参考区间下限以下），插件面窄；价值在代码量与 UI 复杂度，不在插件数"
 
-  - id: l2_rain
+  - id: l2_vernet
     tier: L2
     source: upstream
-    repo: darkmoonight/Rain
+    repo: osociety/vernet
     branch: main
-    commit: "9afa1fd0c4682697fc27193e185a8968249b6699"
-    commitDate: "2026-11-20"
-    license: MIT
-    loc: 18056
+    commit: "6c95df3d9d1fe5bbc89e455fe6d0d69df37b47fc"
+    commitDate: "2026-11-25"
+    license: Apache-2.0
+    loc: 21714
     locSource: measured
-    locNote: "2026-11-26 benchmark_audit --project 实测 lib 口径：codeLines=18056（totalLines=21662；test codeLines=9517；生成代码 50038 行已排除）"
-    locEvidence: "audit.dart={files:184,totalLines:21662,codeLines:18056}；audit.dartTest.codeLines=9517；audit.generated.codeLines=50038"
-    dartFiles: 184
-    depCount: 54
-    pluginCount: 15
+    locNote: "2026-11-28 benchmark_audit --project 实测上游 lib 口径：codeLines=21714（totalLines=24751；Dart 文件 140 个）；生成文件已随上游提交，未额外排除"
+    locEvidence: "audit.dart={files:140,totalLines:24751,codeLines:21714}；commit 6c95df3 由 lib/l10n/app_en.arb 的 sha1 与 GitHub contents API 逐字节比对确认（本地 4a72ba6e… = 远端 6c95df3）"
+    dartFiles: 140
+    depCount: 49
+    pluginCount: 13
     plugins:
-      - connectivity_plus
-      - device_info_plus
-      - dynamic_color
-      - flutter_displaymode
+      - android_intent_plus
+      - external_app_launcher
       - flutter_local_notifications
+      - flutter_native_splash
       - flutter_timezone
-      - geocoding
-      - geolocator
-      - home_widget
-      - isar_community_flutter_libs
+      - network_info_plus
       - package_info_plus
       - path_provider
-      - restart_app
+      - permission_handler
+      - shared_preferences
+      - shared_preferences_android
       - url_launcher
-      - workmanager
+      - wifi_plus
     env:
-      sdk: ">=3.14.0 <4.0.0"
-      flutter: "^3.50.0"
-    envEvidence: "2026-11-26 benchmark_audit --project 读 pubspec.yaml environment：sdk=>=3.14.0 <4.0.0 / flutter=^3.50.0"
+      sdk: ">=3.2.0 <4.0.0"
+    envEvidence: "2026-11-28 benchmark_audit --project 读 pubspec.yaml environment：sdk=>=3.2.0 <4.0.0（未声明 flutter 下限）"
     upstreamHasOhos: false
-    upstreamEvidence: "2026-11-26 本地 clone 顶层无 ohos/；benchmark_audit --project hasOhos=false"
+    upstreamEvidence: "2026-11-28 上游 tarball（vernet-main）顶层无 ohos/；benchmark_audit --project hasOhos=false"
     pubGet: passed
-    pubGetEvidence: "2026-11-26 本机 Flutter 3.50.0+ohos-1.3.2 / Dart 3.14.0 执行 flutter pub get 退出码 0（PUB_HOSTED_URL 指向国内镜像）"
-    resolved:
-      material_ui: "1.11.1"
-      cupertino_ui: "1.1.7"
-    blockerKeys:
-      - material-ui-target-platform-switch
-    blockerFix:
-      material-ui-target-platform-switch:
-        operator: enum-dep
-        evidence: "2026-11-26 patch_enum_dep --apply @ /tmp/cand/darkmoonight_Rain：material_ui@1.11.1 67处/37文件、cupertino_ui@1.1.7 17处/11文件；产物 .flutter-ohos/forks/ + pubspec_overrides.yaml"
+    pubGetEvidence: "2026-11-28 本机 Flutter 3.50.0+ohos-1.3.2 / Dart 3.14.0 执行 flutter pub get 退出码 0（PUB_HOSTED_URL 指向国内镜像）"
+    blockerKeys: []
     upstreamAnalyze:
       status: clean
       libErrors: 0
-      evidence: "2026-11-26 dart analyze lib：No issues found!（/tmp/an_Rain.txt）"
+      evidence: "2026-11-28 对 pristine 克隆 dart analyze lib：No issues found!（/tmp/an_vernet.txt）"
     countedInDenominator: true
     precheck: passed
-    selectionNote: "与本机验收运行时同代（flutter ^3.50.0 / sdk >=3.14.0），analyze 零问题。定位、通知、后台任务、本地库(isar)、动态取色五类原生面齐全，是「未来一代依赖基线」样本。"
+    selectionNote: "L2 真实应用（21.7K 行、13 个直接插件）：Wi-Fi/网络信息、权限、通知、本地存储、应用外跳五类原生面同时在场。确定性首启链路已在 API 26 真机跑通 3/3：语言页渲染 → 选 Deutsch 即时切德语 → Weiter 离开该页。flutter_timezone_ohos 资产锁定 1.0.1，而本工程解析到 1.0.0：资产按版本不符跳过（不阻塞），App 实测时区功能正常。"
     risks:
-      - "isar_community_flutter_libs 是原生数据库二进制，鸿蒙侧无等价实现，预计 T3 或需换 sqlite"
-      - "workmanager / flutter_local_notifications 的后台与通知模型在鸿蒙侧语义差异大"
-      - "生成代码 5 万行已排除在 loc 外，审计时必须沿用同一口径，否则规模会虚高到 68K"
+      - "flutter_local_notifications 无 OHOS 实现，只能验证 runApp 前降级（P-282）"
+      - "Wi-Fi 扫描结果依赖真实网络环境，benchmark 只测不依赖扫描结果的确定性路径"
+      - "直接声明了 Android 专用实现 shared_preferences_android，鸿蒙侧不会注册，属上游原样声明"
 
   # ── L3：>50K 行，真实工程压测 ──
   - id: l3_proxypin
@@ -496,71 +486,44 @@ projects:
       - "桌面多窗口 / 托盘在 HarmonyOS PC 上语义成立，但实现与 macOS/Windows 不同"
       - "代码量大（69K），单轮构建与验证耗时长，适合作为「规模压测」而非日常回归"
 
-  - id: l3_smoothapp
+  - id: l3_gallery
     tier: L3
     source: upstream
-    repo: openfoodfacts/smooth-app
-    branch: develop
-    commit: "f1ea62f460b8337f91dba0798b3b5d9b94a95d67"
-    commitDate: "2026-11-21"
-    license: Apache-2.0
-    subdir: packages/smooth_app
-    loc: 98396
+    repo: flutter-team-archive/gallery
+    branch: main
+    commit: "d12640d4b08ee6e706fd8c64a83fba0620c9aa8d"
+    commitDate: "2026-06-08"
+    license: BSD-3-Clause
+    loc: 77970
     locSource: measured
-    locNote: "2026-11-26 benchmark_audit --project 实测 lib 口径：codeLines=98396（totalLines=113376；test codeLines=9377；生成代码 658848 行已排除）"
-    locEvidence: "audit.dart={files:692,totalLines:113376,codeLines:98396}；audit.dartTest.codeLines=9377；audit.generated.codeLines=658848"
-    dartFiles: 692
-    depCount: 93
-    pluginCount: 20
+    locNote: "2026-11-28 benchmark_audit --project 实测上游 lib 口径：codeLines=77970（totalLines=82377；Dart 文件 159 个）；已提交的 l10n 生成文件按上游原样计入"
+    locEvidence: "audit.dart={files:159,totalLines:82377,codeLines:77970}；commit d12640d 由 pubspec.yaml 的 sha1 与 GitHub contents API 逐字节比对确认（本地 b7579317… = 远端 d12640d）"
+    dartFiles: 159
+    depCount: 30
+    pluginCount: 2
     plugins:
-      - app_settings
-      - audioplayers
-      - connectivity_plus
-      - device_info_plus
-      - file_picker
-      - flutter_custom_tabs
-      - flutter_email_sender
-      - flutter_image_compress
-      - flutter_native_splash
-      - flutter_secure_storage
-      - image_picker
-      - package_info_plus
-      - path_provider
-      - permission_handler
-      - sentry_flutter
-      - share_plus
-      - shared_preferences
-      - sqflite
+      - dual_screen
       - url_launcher
-      - webview_flutter
     env:
-      sdk: "^3.14.0"
-      flutter: "^3.50.0"
-    envEvidence: "2026-11-26 benchmark_audit --project 读 pubspec.yaml environment：sdk=^3.14.0 / flutter=^3.50.0"
+      sdk: "^3.1.0"
+      flutter: "^3.13.0"
+    envEvidence: "2026-11-28 benchmark_audit --project 读 pubspec.yaml environment：sdk=^3.1.0 / flutter=^3.13.0"
     upstreamHasOhos: false
-    upstreamEvidence: "2026-11-26 上游 packages/smooth_app 顶层无 ohos/（本地 clone 与 benchmarks/_cache 均无上游 ohos/）；benchmark_audit 对 pristine clone hasOhos=false"
+    upstreamEvidence: "2026-11-28 上游 tarball（gallery-main）顶层无 ohos/；benchmark_audit --project hasOhos=false"
     pubGet: passed
-    pubGetEvidence: "2026-11-26 本机 Flutter 3.50.0+ohos-1.3.2 / Dart 3.14.0 在 packages/smooth_app 执行 flutter pub get 退出码 0（PUB_HOSTED_URL 指向国内镜像）。上游 pubspec.yaml 原样未改（git show HEAD:packages/smooth_app/pubspec.yaml 无任何 *_ohos/*_harmonyos 依赖，git status 对 pubspec.yaml 无 diff）；OHOS 适配包由阶段 2′ 注入，material_ui/cupertino_ui 走 fork override"
-    resolved:
-      material_ui: "1.11.1"
-      cupertino_ui: "1.1.7"
-    blockerKeys:
-      - material-ui-target-platform-switch
-    blockerFix:
-      material-ui-target-platform-switch:
-        operator: enum-dep
-        evidence: "2026-11-26 patch_enum_dep --apply @ benchmarks/_cache/l3_smoothapp/packages/smooth_app：material_ui@1.11.1 67处/37文件、cupertino_ui@1.1.7 17处/11文件；产物 .flutter-ohos/forks/ + pubspec_overrides.yaml"
+    pubGetEvidence: "2026-11-28 本机 Flutter 3.50.0+ohos-1.3.2 / Dart 3.14.0 执行 flutter pub get 退出码 0（PUB_HOSTED_URL 指向国内镜像）"
+    blockerKeys: []
     upstreamAnalyze:
       status: clean
       libErrors: 0
-      evidence: "2026-11-26 dart analyze lib：No issues found!（/tmp/an_smoothapp.txt）"
+      evidence: "2026-11-28 对 pristine 克隆 dart analyze lib：No issues found!（316 warning/info，0 error；/tmp/an_gallery.txt）"
     countedInDenominator: true
     precheck: passed
-    selectionNote: "与本机验收运行时同代（flutter ^3.50.0），98K 行的 monorepo 子目录工程；相机、文件、音频、安全存储、WebView、数据库六类原生面同时在场，是 L3 的能力面主力。上游依赖保持原样：13 个 *_ohos / *_harmonyos 适配包由阶段 2′ 注入，不是裁剪或改写上游得到的「能编过」状态。"
+    selectionNote: "L3 桌面形态大工程（78K 行、3054 个首屏 Element）。API 26 真机 3/3：首屏图库/类别区渲染 → 语义点击 Shrine 卡片进入登录页 → 返回首页。桌面布局下点 MATERIAL 会一次性构建全部组件缩略图、主 isolate 被图片解码压死，故不进功能清单。"
     risks:
-      - "仓库是 monorepo，应用在 packages/smooth_app；整仓扫描会混入 app_store 与 scanner 子包"
-      - "sentry_flutter 等可观测性 SDK 在鸿蒙无对应实现，预计 T3"
-      - "sqflite 与 sqflite_common_ffi 同时声明，桌面 FFI 路径在鸿蒙不可用，需换 sqflite_ohos"
+      - "桌面布局与移动布局代码路径不同；本条目只覆盖桌面路径"
+      - "MATERIAL 分类展开会卡死主 isolate（图片解码），已在清单里显式排除并记录现象"
+      - "合成 PointerEvent 点桌面 InkWell 会死锁，探针改用 SemanticsAction.tap（P-285）；断言不能依赖 textNotExists 判断路由离开（P-287）"
 
   # ── L4：混合开发（自建样板，单列） ──
   - id: l4_hybrid
@@ -614,6 +577,12 @@ reserve:
 
 # 已排除候选：记录「为什么不用」，避免下一轮重复调研
 excluded:
+  - repo: darkmoonight/Rain
+    license: MIT
+    reason: "G1：isar_community_flutter_libs 无 ohos_arm64 实现，运行期 IsarError: Unsupported processor architecture \"ohos_arm64\"；构建通过但功能不可用，按 build-only 也不足以进入分母（2026-11-27 真机实测）"
+  - repo: openfoodfacts/smooth-app
+    license: Apache-2.0
+    reason: "G1：rive_native 无 OHOS 渲染上下文，首屏停在 splash（V6 MissingPluginException）；98K 行规模仍可作为后续候选，但当前版本无法完成功能验收（2026-11-27 真机实测）"
   - repo: yang991178/fluent-reader-lite
     license: BSD-3-Clause
     reason: "G6：dart analyze lib 343 error（非平台增量，多为旧 API），迁移前就编不过，失败无法归因到鸿蒙适配"

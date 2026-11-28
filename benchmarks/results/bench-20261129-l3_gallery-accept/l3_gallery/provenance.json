@@ -1,0 +1,40 @@
+{
+  "schema": "flutter-ohos-expert/provenance@1",
+  "updatedAt": "2026-11-28T16:44:18.937Z",
+  "written": [
+    {
+      "path": "pubspec.yaml",
+      "by": "patch_ohos/t0-ohos-deps",
+      "reason": "注入 2 个 T0 ohos 依赖",
+      "allowedAdds": [
+        "  url_launcher_ohos: 6.3.0",
+        "  path_provider_ohos: 2.2.1"
+      ],
+      "at": "2026-11-28T16:44:13.372Z"
+    },
+    {
+      "phase": "patch-enum-dep-project",
+      "path": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_gallery_v2/.flutter-ohos/enum-project-patch.json",
+      "firstSeenAt": "2026-11-28T16:44:18.937Z",
+      "lastSeenAt": "2026-11-28T16:44:18.937Z"
+    },
+    {
+      "phase": "patch-enum-dep-project",
+      "path": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_gallery_v2/lib/studies/reply/mail_card_preview.dart",
+      "firstSeenAt": "2026-11-28T16:44:18.937Z",
+      "lastSeenAt": "2026-11-28T16:44:18.937Z"
+    },
+    {
+      "phase": "patch-enum-dep-project",
+      "path": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_gallery_v2/lib/studies/reply/mail_view_page.dart",
+      "firstSeenAt": "2026-11-28T16:44:18.937Z",
+      "lastSeenAt": "2026-11-28T16:44:18.937Z"
+    },
+    {
+      "path": "lib/e2e_main.dart",
+      "by": "e2e-app-probe",
+      "sha256": "20d6975818f39d5838c81a26f7292b6eb001ef98d5384aca7c7a64322be1e49a",
+      "at": "2026-11-28T16:48:15.617Z"
+    }
+  ]
+}

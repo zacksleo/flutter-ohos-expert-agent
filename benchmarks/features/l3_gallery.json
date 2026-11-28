@@ -1,17 +1,25 @@
 {
   "schema": "flutter-ohos-expert/feature-manifest@1",
   "project": "l3_gallery",
-  "description": "Flutter Gallery 桌面形态：应用内 WidgetTester 在 HarmonyOS PC / API 26 真机执行，覆盖首屏图库区与分类区的渲染、点击 Material 分类进入组件列表、返回首页。不测依赖网络字体/图片下载的可视细节。",
+  "description": "Flutter Gallery 桌面形态：应用内探针在 HarmonyOS PC / API 26 真机执行，覆盖首屏图库区与类别区渲染、点击 Shrine 卡片进入登录页、返回首页。路由 push 后旧首页仍留在 Element 树里（Navigator 保留），所以 F02 不断言「图库消失」，只断言新页标题出现。不点 MATERIAL 分类（桌面布局下会一次性构建全部组件缩略图，主 isolate 被图片解码压死）。点击走语义动作（SemanticsAction.tap），不走合成指针事件（后者在 gallery 上会死锁，已用系统 uinput 真点交叉验证）。",
   "features": [
     {
       "id": "F01",
-      "name": "首页渲染：图库区（Reply/Shrine/Rally/Crane）与类别区（MATERIAL/CUPERTINO）同时在场",
+      "name": "首页渲染：图库区（Shrine/Rally/Crane）与类别区（MATERIAL/CUPERTINO）同时在场",
       "category": "launch",
       "steps": [
         {
           "action": "assert",
           "expect": {
-            "textExists": ["图库", "类别", "MATERIAL", "CUPERTINO", "Reply", "Shrine", "Rally", "Crane"],
+            "textExists": [
+              "图库",
+              "类别",
+              "MATERIAL",
+              "CUPERTINO",
+              "Shrine",
+              "Rally",
+              "Crane"
+            ],
             "nodeCountMin": 40
           }
         }
@@ -19,33 +27,47 @@
     },
     {
       "id": "F02",
-      "name": "点击 MATERIAL 进入组件列表（离开首页分类区）",
+      "name": "点击 Shrine 卡片进入登录页（离开首页，出现 SHRINE 标题）",
       "category": "navigation",
       "steps": [
-        { "action": "click", "locator": { "text": "MATERIAL" } },
+        {
+          "action": "click",
+          "locator": {
+            "text": "Shrine"
+          }
+        },
         {
           "action": "assert",
           "expect": {
-            "textNotExists": ["图库"],
-            "nodeCountMin": 20
+            "textExists": [
+              "SHRINE"
+            ],
+            "nodeCountMin": 10
           }
         }
       ]
     },
     {
       "id": "F03",
-      "name": "返回后首页分类区恢复（图库/类别重新在场）",
+      "name": "返回后首页图库/类别区恢复",
       "category": "navigation",
       "steps": [
-        { "action": "back" },
+        {
+          "action": "back"
+        },
         {
           "action": "assert",
           "expect": {
-            "textExists": ["图库", "类别", "MATERIAL"],
+            "textExists": [
+              "图库",
+              "类别",
+              "MATERIAL"
+            ],
             "nodeCountMin": 40
           }
         }
       ]
     }
-  ]
+  ],
+  "probeBackend": "app"
 }

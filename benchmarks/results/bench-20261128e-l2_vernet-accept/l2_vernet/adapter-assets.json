@@ -1,0 +1,133 @@
+{
+  "schema": "flutter-ohos-expert/adapter-asset@1",
+  "ok": true,
+  "generatedAt": "2026-11-28T16:39:49.106Z",
+  "assetDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters",
+  "projectDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_vernet_v2",
+  "write": true,
+  "summary": {
+    "assets": 15,
+    "matched": 0,
+    "applied": 0,
+    "unchanged": 0,
+    "wouldApply": 0,
+    "skipped": 15
+  },
+  "packages": [
+    {
+      "package": "camerawesome_ohos",
+      "version": "1.0.0",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "file_selector_ohos",
+      "version": "0.5.0+2",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "flutter_acrylic",
+      "version": "1.1.4",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "flutter_barcode_scanner_ohos",
+      "version": "1.0.0",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "flutter_install_referrer",
+      "version": "2.1.1",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "flutter_secure_storage_ohos",
+      "version": "1.0.0",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "flutter_timezone_ohos",
+      "version": "1.0.1",
+      "installedVersion": "1.0.0",
+      "status": "version-mismatch",
+      "reason": "插件实际版本 1.0.0 ≠ 资产锁定版本 1.0.1",
+      "pluginDir": "/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/flutter_timezone_ohos-1.0.0",
+      "resolvedBy": "package-config",
+      "evidence": [
+        "package_config: /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_vernet_v2/.dart_tool/package_config.json → flutter_timezone_ohos=/storage/Users/currentUser/.pub-cache/hosted/pub.flutter-io.cn/flutter_timezone_ohos-1.0.0",
+        "plugin pubspec version=1.0.0",
+        "asset flutter_timezone_ohos/1.0.1/manifest.json files=2 sha256 校验=2/2"
+      ],
+      "fileChecks": [
+        {
+          "path": "ohos/src/main/ets/components/plugin/FlutterTimezoneOhosPlugin.ets",
+          "ok": true,
+          "expected": "601e9b23f9dcd3cf35b5fadd5d4a24258d66a9dca97cd34059122074955d568c",
+          "actual": "601e9b23f9dcd3cf35b5fadd5d4a24258d66a9dca97cd34059122074955d568c",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/flutter_timezone_ohos/1.0.1/files/ohos/src/main/ets/components/plugin/FlutterTimezoneOhosPlugin.ets"
+        },
+        {
+          "path": "lib/flutter_timezone_ohos.dart",
+          "ok": true,
+          "expected": "a94608c00739002e4a266451068ac78bd5795c5da87031db9b6f13fab005622f",
+          "actual": "a94608c00739002e4a266451068ac78bd5795c5da87031db9b6f13fab005622f",
+          "full": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/.agents/skills/flutter-ohos-expert/assets/adapters/flutter_timezone_ohos/1.0.1/files/lib/flutter_timezone_ohos.dart"
+        }
+      ]
+    },
+    {
+      "package": "geocoding_ohos",
+      "version": "1.0.0",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "open_filex",
+      "version": "4.7.0",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "open_filex_ohos",
+      "version": "4.7.0",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "permission_handler_ohos",
+      "version": "0.0.8",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "printing_ohos",
+      "version": "1.0.1",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "qr_code_scanner_ohos",
+      "version": "1.0.0",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "speech_to_text",
+      "version": "7.5.0",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    },
+    {
+      "package": "window_manager",
+      "version": "0.5.2",
+      "status": "not-installed",
+      "reason": "工程依赖里没有这个包（或 package_config 指向的目录不存在）"
+    }
+  ],
+  "skippedManifests": []
+}

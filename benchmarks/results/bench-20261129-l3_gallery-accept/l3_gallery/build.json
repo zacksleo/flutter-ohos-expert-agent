@@ -1,0 +1,231 @@
+{
+  "schema": "flutter-ohos-expert/build@1",
+  "generatedAt": "2026-11-28T16:44:22.908Z",
+  "platform": {
+    "platform": "openharmony",
+    "arch": "arm64",
+    "isMac": false,
+    "isWin": false,
+    "isLinux": false,
+    "isOhosHost": true,
+    "nativeDeviceHost": true,
+    "emulatorSupported": false,
+    "emulatorNote": null
+  },
+  "project": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_gallery_v2",
+  "mode": "release",
+  "targetPlatform": null,
+  "dartEntrypoint": null,
+  "dryRun": false,
+  "tools": {
+    "flutter": {
+      "command": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter",
+      "resolved": true,
+      "source": "PATH"
+    },
+    "ohpm": {
+      "command": "/storage/Users/currentUser/command-line-tools/ohpm/bin/ohpm",
+      "resolved": true
+    }
+  },
+  "buildSdkHome": {
+    "path": "/storage/Users/currentUser/command-line-tools/sdk",
+    "source": "env:DEVECO_SDK_HOME"
+  },
+  "flutterVersion": "Flutter 3.50.0+ohos-1.3.2 • channel [user-branch] • git@atomgit.com:oh-flutter/flutter_flutter.git\nFramework • revision efa62dbe3b (10 days ago) • 2026-11-19 08:01:58 +0800\nEngine • hash bf601093ad255aaf5c6d0fc5c4f9acfa60943b2a (revision 371f77202a) (19 days ago) • 2026-11-09 15:57:36.000Z\nTools • Dart 3.14.0 • DevTools 2.61.0",
+  "sdk": {
+    "root": "/storage/Users/currentUser/command-line-tools/sdk",
+    "hitLayer": "PATH 反推（hvigorw 上溯）"
+  },
+  "fileLockProbe": {
+    "ok": true,
+    "detail": "目录支持 flock",
+    "probedDir": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_gallery_v2/.flutter-ohos",
+    "dart": "/storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/cache/dart-sdk/bin/dart"
+  },
+  "summary": {
+    "total": 8,
+    "pass": 8,
+    "warn": 0,
+    "fail": 0,
+    "skip": 0,
+    "criticalFailed": [],
+    "criticalSkipped": [],
+    "substitutedSkips": [],
+    "gateOpen": true
+  },
+  "checks": [
+    {
+      "id": "S1",
+      "cls": "build",
+      "title": "flutter pub get",
+      "status": "pass",
+      "critical": true,
+      "detail": "exit=0，耗时 8.4s",
+      "evidence": "$ /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter pub get\nexit=0\nstdout: Resolving dependencies...\nDownloading packages...\n  adaptive_breakpoints 0.1.7 (discontinued)\n  animations 2.2.0 (3.0.0 available)\n  cli_util 0.4.2 (0.6.1 available)\n  coverage 1.15.1 (1.16.2 available)\n  cupertino_icons 1.0.9 (2.0.0 available)\n  flutter_lints 3.0.2 (6.0.0 available)\n  get 4.6.6 (4.7.3 available)\n  google_fonts 6.3.3 (9.0.0 available)\n  grinder 0.9.5 (0.10.2 available)\n  http 1.2.0 (1.6.0 available)\n  lints 3.0.0 (6.1.0 available)\n  material_color_utilities 0.13.0 (0.13.1 available)\n+ path_provider_ohos 2.2.1\n  test 1.32.0 (1.33.0 available)\n  test_api 0.7.14 (0.7.15 available)\n  test_core 0.6.20 (0.6.21 available)\n+ url_launcher_ohos 6.3.0\n  url_launcher_web 2.2.3 (2.4.3 available)\n  web 0.4.2 (1.1.2 available)\n  web_benchmarks 0.1.0+11 (4.1.3 available)\n  web_socket_channel 2.4.3 (3.0.3 available)\n  webdriver 3.1.0 (3.2.0 available)\nChanged 2 dependencies!\n1 package is discontinued.\n19 packages have newer versions incompatible with dependency constraints.\nTry `flutter pub outdated` for more information.\nstderr: Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_gallery_v2/l10n.yaml: The argument \"synthetic-package\" no longer has any effect and should be removed. See http://flutter.dev/to/flutter-gen-deprecation\n--- 完整输出尾部 ---\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_gallery_v2/l10n.yaml: The argument \"synthetic-package\" no longer has any effect and should be removed. See http://flutter.dev/to/flutter-gen-deprecation\n",
+      "autofix": null,
+      "durationMs": 8434,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S2",
+      "cls": "build",
+      "title": "har 归集确认（flutter.har / flutter_embedding.har 可解析）",
+      "status": "pass",
+      "critical": true,
+      "detail": "1 个 har：flutter.har(188 项)",
+      "evidence": "",
+      "autofix": null,
+      "durationMs": 146,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S2b",
+      "cls": "build",
+      "title": "依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）",
+      "status": "pass",
+      "critical": true,
+      "detail": "预检通过：⚠ path_provider_ohos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ url_launcher_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；根 har 已就位但 ohpm 尚未本地装入（首次构建的正常时序）：2 个插件的 har 依赖待 S3 ohpm install 证实；检查了 2 个插件 har 依赖：path_provider_ohos(缺失)、url_launcher_ohos(缺失)；声明上限 4.0 ≥ 实际 Dart 3.14",
+      "evidence": "⚠ path_provider_ohos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）\n⚠ url_launcher_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）\n根 har 已就位但 ohpm 尚未本地装入（首次构建的正常时序）：2 个插件的 har 依赖待 S3 ohpm install 证实\n检查了 2 个插件 har 依赖：path_provider_ohos(缺失)、url_launcher_ohos(缺失)\n声明上限 4.0 ≥ 实际 Dart 3.14",
+      "autofix": null,
+      "durationMs": 201,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S3",
+      "cls": "build",
+      "title": "ohpm install",
+      "status": "pass",
+      "critical": false,
+      "detail": "exit=0，耗时 2.0s",
+      "evidence": "$ /storage/Users/currentUser/command-line-tools/ohpm/bin/ohpm install --all\nexit=0\nstdout: ohpm INFO: MetaDataFetcher fetching meta info of package '@ohos/hypium' from https://ohpm.openharmony.cn/ohpm/\nohpm INFO: fetch meta info of package '@ohos/hypium' success https://ohpm.openharmony.cn/ohpm/@ohos/hypium\n\u001b[32minstall completed in 0s 447ms\u001b[39m\n--- 完整输出尾部 ---\nohpm INFO: MetaDataFetcher fetching meta info of package '@ohos/hypium' from https://ohpm.openharmony.cn/ohpm/\nohpm INFO: fetch meta info of package '@ohos/hypium' success https://ohpm.openharmony.cn/ohpm/@ohos/hypium\n\u001b[32minstall completed in 0s 447ms\u001b[39m\n",
+      "autofix": null,
+      "durationMs": 1957,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S4",
+      "cls": "build",
+      "title": "flutter build hap（含 --no-tree-shake-icons）",
+      "status": "pass",
+      "critical": true,
+      "detail": "exit=0，耗时 135.6s",
+      "evidence": "$ /storage/Users/currentUser/projects/atomgit/oh-flutter/flutter_flutter/bin/flutter build hap --release --no-tree-shake-icons\nexit=0\nstdout: start hap build...\nRunning Hvigor task assembleHap...                              \nAuto-signing: removing old AGC certificate \"auto_debug_10086000824461168.cer\"...\nGenerating P12 keystore for auto-signing...\nGenerating CSR for auto-signing...\nAuto-signing: requesting debug certificate from AGC...\nAuto-signing: requesting debug provisioning profile from AGC...\nWrote auto-signing config \"default\" into /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_gallery_v2/ohos/build-profile.json5\nAuto-signing: done. Signing material is in ../../../../../../../.ohos/config.\nRunning Hvigor task assembleHap...                                131.3s\n✓ Built build/ohos/hap/entry-default-signed.hap (137.5MB).\nstderr: Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n--- 完整输出尾部 ---\nFlutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!\n",
+      "autofix": null,
+      "durationMs": 135579,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S5",
+      "cls": "build",
+      "title": "hap 产物存在性",
+      "status": "pass",
+      "critical": true,
+      "detail": "1 个产物（1 个已签）：build/ohos/hap/entry-default-signed.hap(134264KB,已签)",
+      "evidence": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_gallery_v2/build/ohos/hap/entry-default-signed.hap",
+      "autofix": null,
+      "durationMs": 60,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S6",
+      "cls": "build",
+      "title": "产物可解析（未签名的 hap 也是合法 zip）",
+      "status": "pass",
+      "critical": false,
+      "detail": "可解析，1047 个条目",
+      "evidence": "$ unzip -l /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_gallery_v2/build/ohos/hap/entry-default-signed.hap\nexit=0\nstdout: Archive:  /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_gallery_v2/build/ohos/hap/entry-default-signed.hap\n  Length      Date    Time    Name\n---------  ---------- -----   ----\n   831564  01-00-1980 00:00   ets/modules.abc\n 21185496  01-00-1980 00:00   libs/arm64-v8a/libapp.so\n 18422296  01-00-1980 00:00   libs/arm64-v8a/libflutter.so\n     1423  01-00-1980 00:00   module.json\n      575  01-00-1980 00:00   pack.info",
+      "autofix": null,
+      "durationMs": 68,
+      "substitutes": [],
+      "nextActions": []
+    },
+    {
+      "id": "S7",
+      "cls": "build",
+      "title": "构建产物清单落盘（供 parse_errors / verify_device 复用）",
+      "status": "pass",
+      "critical": false,
+      "detail": "产物清单写入 .flutter-ohos/build-artifacts.json",
+      "evidence": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_gallery_v2/.flutter-ohos/build-artifacts.json",
+      "autofix": null,
+      "durationMs": 2,
+      "substitutes": [],
+      "nextActions": []
+    }
+  ],
+  "steps": [
+    {
+      "id": "S1",
+      "name": "flutter pub get",
+      "status": "pass",
+      "detail": "exit=0，耗时 8.4s"
+    },
+    {
+      "id": "S2",
+      "name": "har 归集确认（flutter.har / flutter_embedding.har 可解析）",
+      "status": "pass",
+      "detail": "1 个 har：flutter.har(188 项)"
+    },
+    {
+      "id": "S2b",
+      "name": "依赖与 SDK 兼容性预检（har 版本冲突 / 插件 har 存在性）",
+      "status": "pass",
+      "detail": "预检通过：⚠ path_provider_ohos 的 oh-package 声明 file:libs/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；⚠ url_launcher_ohos 的 oh-package 声明 file:./har/flutter.har 但包内无 har —— 工程根 har/flutter.har 已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）；根 har 已就位但 ohpm 尚未本地装入（首次构建的正常时序）：2 个插件的 har 依赖待 S3 ohpm install 证实；检查了 2 个插件 har 依赖：path_provider_ohos(缺失)、url_launcher_ohos(缺失)；声明上限 4.0 ≥ 实际 Dart 3.14"
+    },
+    {
+      "id": "S3",
+      "name": "ohpm install",
+      "status": "pass",
+      "detail": "exit=0，耗时 2.0s"
+    },
+    {
+      "id": "S4",
+      "name": "flutter build hap（含 --no-tree-shake-icons）",
+      "status": "pass",
+      "detail": "exit=0，耗时 135.6s"
+    },
+    {
+      "id": "S5",
+      "name": "hap 产物存在性",
+      "status": "pass",
+      "detail": "1 个产物（1 个已签）：build/ohos/hap/entry-default-signed.hap(134264KB,已签)"
+    },
+    {
+      "id": "S6",
+      "name": "产物可解析（未签名的 hap 也是合法 zip）",
+      "status": "pass",
+      "detail": "可解析，1047 个条目"
+    },
+    {
+      "id": "S7",
+      "name": "构建产物清单落盘（供 parse_errors / verify_device 复用）",
+      "status": "pass",
+      "detail": "产物清单写入 .flutter-ohos/build-artifacts.json"
+    }
+  ],
+  "hapArtifacts": [
+    {
+      "path": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_gallery_v2/build/ohos/hap/entry-default-signed.hap",
+      "rel": "build/ohos/hap/entry-default-signed.hap",
+      "bytes": 137486095,
+      "signed": true
+    }
+  ],
+  "adapterDrops": [],
+  "gate": {
+    "id": "Gate4(build)",
+    "name": "构建",
+    "open": true,
+    "reason": "关键步骤全部通过且产物已签名",
+    "nextAction": "node scripts/verify_device.mjs --project /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_gallery_v2",
+    "signedArtifacts": 1,
+    "unsignedArtifacts": 0
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "schema": "flutter-ohos-expert/features@2",
+  "generatedAt": "2026-11-28T16:50:25.043Z",
+  "source": "应用内自检入口（编译为 App 入口，遍历真实 Element 树；非系统无障碍树、不依赖 VM Service）",
+  "total": 3,
+  "passed": 3,
+  "failed": 0,
+  "unsupported": 0,
+  "skipped": 0,
+  "ratio": 1,
+  "probe": {
+    "backend": "app",
+    "device": "ohos-local",
+    "ok": true,
+    "bundle": "io.flutter.demo.gallery",
+    "installMode": "hdc-install",
+    "stalled": false,
+    "applied": [
+      "lib/e2e_main.dart"
+    ]
+  },
+  "features": [
+    {
+      "id": "F01",
+      "name": "首页渲染：图库区（Shrine/Rally/Crane）与类别区（MATERIAL/CUPERTINO）同时在场",
+      "category": "launch",
+      "status": "PASS",
+      "durationMs": 45,
+      "detail": "plugin=ui api=launch | assert;",
+      "reason": ""
+    },
+    {
+      "id": "F02",
+      "name": "点击 Shrine 卡片进入登录页（离开首页，出现 SHRINE 标题）",
+      "category": "navigation",
+      "status": "PASS",
+      "durationMs": 840,
+      "detail": "plugin=ui api=navigation | semclick:Shrine;assert;",
+      "reason": ""
+    },
+    {
+      "id": "F03",
+      "name": "返回后首页图库/类别区恢复",
+      "category": "navigation",
+      "status": "PASS",
+      "durationMs": 648,
+      "detail": "plugin=ui api=navigation | back;assert;",
+      "reason": ""
+    }
+  ]
+}

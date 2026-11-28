@@ -1,0 +1,35 @@
+{
+  "schema": "flutter-ohos-expert/e2e-app-probe@1",
+  "ok": true,
+  "bundle": "io.flutter.demo.gallery",
+  "installMode": "hdc-install",
+  "stalled": false,
+  "started": true,
+  "done": true,
+  "total": 3,
+  "passed": 3,
+  "failed": 0,
+  "evidence": [
+    "flutter build hap -t lib/e2e_main.dart rc=0",
+    "产物=/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l3_gallery_v2/build/ohos/hap/entry-default-signed.hap",
+    "tail=Auto-signing: existing signing material is still valid. | Running Hvigor task assembleHap...                                118.3s | ✓ Built build/ohos/hap/entry-default-signed.hap (137.5MB).",
+    "hdc install rc=0 out=/benchmarks/_cache/l3_gallery_v2/build/ohos/hap/entry-default-signed.hap msg:install bundle successfully. \nAppMod finish",
+    "bm clean -n io.flutter.demo.gallery -d rc=0 out=clean bundle data files successfully.",
+    "aa start rc=0 out=start ability successfully.",
+    "日志轮询 2 次，单次最大 2KB，末次模式=filtered",
+    "force-stop 后 pid=[]"
+  ],
+  "logTail": [
+    "11-29 00:50:20.786 26930 26930 W A00000/io.flutter.demo.gallery/XComFlutterOHOS_Native: flutter settings log message: [E2E] FILELOG /data/storage/el2/base/haps/entry/cache//foh_e2e.log",
+    "11-29 00:50:21.216 26930 26930 W A00000/io.flutter.demo.gallery/XComFlutterOHOS_Native: flutter settings log message: [E2E] DIAG texts=171 hasTuku=true findTuku=true first20=图库/Reply/Reply/高效并且重点突出的电子邮件应用/高效并且重点突出的电子邮件应用/Shrine",
+    "11-29 00:50:21.224 26930 26930 W A00000/io.flutter.demo.gallery/XComFlutterOHOS_Native: flutter settings log message: [E2E] START features=3 nodes=3054",
+    "11-29 00:50:21.272 26930 26930 W A00000/io.flutter.demo.gallery/XComFlutterOHOS_Native: flutter settings log message: [E2E] F01 PASS 45ms :: plugin=ui api=launch | assert;",
+    "11-29 00:50:21.277 26930 26930 W A00000/io.flutter.demo.gallery/XComFlutterOHOS_Native: flutter settings log message: [E2E] DBG click target=Shrine semantics=10",
+    "11-29 00:50:21.278 26930 26930 W A00000/io.flutter.demo.gallery/XComFlutterOHOS_Native: flutter settings log message: [E2E] DBG performAction sent",
+    "11-29 00:50:22.095 26930 26930 W A00000/io.flutter.demo.gallery/XComFlutterOHOS_Native: flutter settings log message: [E2E] DBG pump after action done",
+    "11-29 00:50:22.113 26930 26930 W A00000/io.flutter.demo.gallery/XComFlutterOHOS_Native: flutter settings log message: [E2E] F02 PASS 840ms :: plugin=ui api=navigation | semclick:Shrine;assert;",
+    "11-29 00:50:22.763 26930 26930 W A00000/io.flutter.demo.gallery/XComFlutterOHOS_Native: flutter settings log message: [E2E] F03 PASS 648ms :: plugin=ui api=navigation | back;assert;",
+    "11-29 00:50:22.765 26930 26930 W A00000/io.flutter.demo.gallery/XComFlutterOHOS_Native: flutter settings log message: [E2E] DONE",
+    "11-29 00:50:23.786 26930 26930 W A00000/io.flutter.demo.gallery/XComFlutterOHOS_Native: flutter settings log message: [E2E] HB 1"
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "schema": "flutter-ohos-expert/provenance@1",
+  "updatedAt": "2026-11-28T14:50:25.845Z",
+  "written": [
+    {
+      "path": "pubspec.yaml",
+      "by": "patch_ohos/t0-ohos-deps",
+      "reason": "注入 9 个 T0 ohos 依赖",
+      "allowedAdds": [
+        "  flutter_isolate_ohos: 1.0.0",
+        "  url_launcher_ohos: 6.3.0",
+        "  permission_handler_harmonyos: 13.0.2",
+        "  package_info_plus_harmonyos: 10.2.2",
+        "  network_info_plus_ohos: 0.0.4",
+        "  flutter_timezone_ohos: 1.0.0",
+        "  flutter_native_splash_ohos: 1.0.0"
+      ],
+      "at": "2026-11-28T14:50:11.072Z"
+    },
+    {
+      "path": "pubspec.yaml",
+      "by": "patch_ohos/dependency-fixes",
+      "reason": "应用 4 条依赖兼容修正",
+      "allowedAdds": [
+        "  shared_preferences_harmonyos: 2.5.6",
+        "  path_provider_harmonyos: 2.1.6"
+      ],
+      "allowedReplacements": [
+        {
+          "from": "  shared_preferences_ohos: 2.2.0",
+          "to": ""
+        },
+        {
+          "from": "  path_provider_ohos: 2.2.1",
+          "to": ""
+        }
+      ],
+      "at": "2026-11-28T14:50:11.088Z"
+    },
+    {
+      "path": "test/widget_test.dart",
+      "by": "patch_ohos/flutter-create",
+      "reason": "flutter create 补默认脚手架文件",
+      "sha256": "e591410a6ec836a067c3eb400caa8cdaf6460839422bd212907f98224ddccd14",
+      "at": "2026-11-28T14:50:25.112Z"
+    },
+    {
+      "phase": "patch-enum-dep-project",
+      "path": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_vernet_v2/.flutter-ohos/enum-project-patch.json",
+      "firstSeenAt": "2026-11-28T14:50:25.845Z",
+      "lastSeenAt": "2026-11-28T14:50:25.845Z"
+    },
+    {
+      "phase": "patch-enum-dep-project",
+      "path": "/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_vernet_v2/lib/helper/app_settings.dart",
+      "firstSeenAt": "2026-11-28T14:50:25.845Z",
+      "lastSeenAt": "2026-11-28T14:50:25.845Z"
+    },
+    {
+      "path": "lib/main.dart",
+      "by": "optional-init",
+      "sha256": "6aae8423abbc5bba5423bbf870d6ec6e8ec2b907ff43bee8d1f8b14210df4780",
+      "at": "2026-11-28T16:39:52.017Z"
+    },
+    {
+      "path": ".flutter-ohos/optional-init-guard.json",
+      "by": "optional-init",
+      "at": "2026-11-28T16:39:52.017Z"
+    },
+    {
+      "path": "lib/e2e_main.dart",
+      "by": "e2e-app-probe",
+      "sha256": "5972a3a96ecc5e318910353129da3e84fb9120c5f1c40afd04d94b3d41f6c438",
+      "at": "2026-11-28T16:41:56.111Z"
+    }
+  ]
+}

@@ -434,6 +434,23 @@ S1 pub get → S2 hvigor sync → S3 hvigor assemble → S4 build hap
 
 **指纹 = sha1(stage | error_code | normalized_message | file_pattern)**，归一化要去绝对路径、行号、随机 hash、时间戳。命中指纹优先走声明式修复算子，只有语义问题才升级到模型诊断。
 
+#### UI 可观测性：先判断“看哪棵树”（P-283 实测）
+
+Flutter 在鸿蒙上有三棵树，可见条件完全不同，选错后端会得到“0 字节/无设备”这类误导性结论：
+
+| 树 | 看到的前提 | 取法 |
+|---|---|---|
+| Widget/Element | 进程内随时可读 | 应用内探针遍历 `WidgetsBinding.instance.rootElement` |
+| Render | 进程内可读；可视化需 VM Service | `debugDumpRenderTree()` / `flutter run` |
+| Semantics（无障碍） | **必须有人请求语义**：系统无障碍服务，或代码 `SemanticsBinding.instance.ensureSemantics()` | `pipelineOwner.semanticsOwner.rootSemanticsNode` / `debugDumpSemanticsTree()` |
+
+因此：`uitest dumpLayout` 对 Flutter 窗口返回 0 字节时，先确认语义是否被启用——日志里
+`ohos_semantics_bridge FillNodes` 后跟 `FindAccessibilityNodeInfosByIdFromProvider failed: -10002`
+就是“桥在、语义树是空的”。这也是 `flutter test -d` 在本机拿不到 VM Service 之外的另一条硬限制。
+
+后端选择顺序：`probeBackend: uitest`（语义可用时最省事）→ 应用内探针（Element 树，release 可跑）→
+截图基线（只验证“非白屏 + 页面切换”，不验证文字）。切后端必须换功能清单的断言语义，不能混用。
+
 **两条必背的高频指纹**：
 
 | 现象 | 真相 | 做法 |

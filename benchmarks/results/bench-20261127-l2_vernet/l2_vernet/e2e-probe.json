@@ -1,0 +1,124 @@
+{
+  "schema": "flutter-ohos-expert/e2e-probe@1",
+  "generatedAt": "2026-11-28T00:59:47.217Z",
+  "ok": false,
+  "command": [
+    "flutter",
+    "test",
+    "integration_test/flutter_ohos_e2e_test.dart",
+    "-d",
+    "ohos-local"
+  ],
+  "attempts": [
+    {
+      "attempt": 1,
+      "exitCode": 1,
+      "durationMs": 832493,
+      "requested": [
+        "F01",
+        "F02",
+        "F03"
+      ],
+      "measured": [],
+      "abortedAt": null,
+      "stdoutTail": [
+        "00:00 +0: loading /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_vernet/integration_test/flutter_ohos_e2e_test.dart",
+        "start hap build...",
+        "Running Hvigor task assembleHap...                              ",
+        "Wrote auto-signing config \"default\" into /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_vernet/ohos/build-profile.json5",
+        "Auto-signing: existing signing material is still valid.",
+        "Running Hvigor task assembleHap...                                 67.9s",
+        "✓ Built build/ohos/hap/entry-default-signed.hap.",
+        "[HarmonyOS] 未发现可用的 hdc 目标，改为在本机直接调用 bm install。",
+        "[HarmonyOS] 终端不是 hdc shell 时该调用会被拒绝；若安装失败，请打开",
+        "[HarmonyOS] 设置 > 系统 > 开发者选项 > 无线调试 后重新执行本命令",
+        "[HarmonyOS] （flutter 会自动发现本地 hdc 端口）。只有首次安装/更新 HAP 需要开启。",
+        "installing hap. bundleName: org.fsociety.vernet ",
+        "Still waiting for the Dart VM Service (61s elapsed, giving up after 10 min)...",
+        "Still waiting for the Dart VM Service (122s elapsed, giving up after 10 min)...",
+        "Still waiting for the Dart VM Service (184s elapsed, giving up after 10 min)...",
+        "Still waiting for the Dart VM Service (245s elapsed, giving up after 10 min)...",
+        "Still waiting for the Dart VM Service (306s elapsed, giving up after 10 min)...",
+        "Still waiting for the Dart VM Service (368s elapsed, giving up after 10 min)...",
+        "Still waiting for the Dart VM Service (429s elapsed, giving up after 10 min)...",
+        "Still waiting for the Dart VM Service (491s elapsed, giving up after 10 min)...",
+        "Still waiting for the Dart VM Service (552s elapsed, giving up after 10 min)...",
+        "00:00 +0 -1: loading /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_vernet/integration_test/flutter_ohos_e2e_test.dart [E]",
+        "  Failed to load \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_vernet/integration_test/flutter_ohos_e2e_test.dart\": Unable to start the app on the device.",
+        "00:00 +0 -1: Some tests failed.",
+        "",
+        "Failing tests:",
+        "  /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_vernet/integration_test/flutter_ohos_e2e_test.dart: loading /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_vernet/integration_test/flutter_ohos_e2e_test.dart",
+        ""
+      ],
+      "stderrTail": [
+        "Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!",
+        "The bundle manager rejected \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_vernet/ohos/entry/build/default/outputs/default/entry-default-signed.hap\" because this terminal is not an hdc shell, and it also refused to confirm whether the app is installed. Continuing and letting `aa start` report the real error; if the app is not installed, enable 设置 > 系统 > 开发者选项 > 无线调试 and run again.",
+        "Error waiting for a debug connection: no VM Service URI within 10 minutes, but the app process is still running.",
+        "  The engine may be stuck before `runApp`, or the observatory failed to start.",
+        "  hdc shell hilog | grep org.fsociety.vernet",
+        ""
+      ]
+    }
+  ],
+  "unmeasured": [
+    "F01",
+    "F02",
+    "F03"
+  ],
+  "unknownStatus": [],
+  "preflight": {
+    "status": "skipped",
+    "reason": "no-device",
+    "steps": [],
+    "note": "hdc list targets 为空，跳过设备前置；不冒充已保持前台"
+  },
+  "preflightRestore": null,
+  "summarize": {
+    "total": 0,
+    "passed": 0,
+    "failed": 0,
+    "unsupported": 0,
+    "skipped": 0,
+    "ratio": null,
+    "note": "全部 SKIP 或没有探针结果：功能完备度不可计算（不是 0%，也不是 100%）"
+  },
+  "stdoutTail": [
+    "00:00 +0: loading /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_vernet/integration_test/flutter_ohos_e2e_test.dart",
+    "start hap build...",
+    "Running Hvigor task assembleHap...                              ",
+    "Wrote auto-signing config \"default\" into /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_vernet/ohos/build-profile.json5",
+    "Auto-signing: existing signing material is still valid.",
+    "Running Hvigor task assembleHap...                                 67.9s",
+    "✓ Built build/ohos/hap/entry-default-signed.hap.",
+    "[HarmonyOS] 未发现可用的 hdc 目标，改为在本机直接调用 bm install。",
+    "[HarmonyOS] 终端不是 hdc shell 时该调用会被拒绝；若安装失败，请打开",
+    "[HarmonyOS] 设置 > 系统 > 开发者选项 > 无线调试 后重新执行本命令",
+    "[HarmonyOS] （flutter 会自动发现本地 hdc 端口）。只有首次安装/更新 HAP 需要开启。",
+    "installing hap. bundleName: org.fsociety.vernet ",
+    "Still waiting for the Dart VM Service (61s elapsed, giving up after 10 min)...",
+    "Still waiting for the Dart VM Service (122s elapsed, giving up after 10 min)...",
+    "Still waiting for the Dart VM Service (184s elapsed, giving up after 10 min)...",
+    "Still waiting for the Dart VM Service (245s elapsed, giving up after 10 min)...",
+    "Still waiting for the Dart VM Service (306s elapsed, giving up after 10 min)...",
+    "Still waiting for the Dart VM Service (368s elapsed, giving up after 10 min)...",
+    "Still waiting for the Dart VM Service (429s elapsed, giving up after 10 min)...",
+    "Still waiting for the Dart VM Service (491s elapsed, giving up after 10 min)...",
+    "Still waiting for the Dart VM Service (552s elapsed, giving up after 10 min)...",
+    "00:00 +0 -1: loading /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_vernet/integration_test/flutter_ohos_e2e_test.dart [E]",
+    "  Failed to load \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_vernet/integration_test/flutter_ohos_e2e_test.dart\": Unable to start the app on the device.",
+    "00:00 +0 -1: Some tests failed.",
+    "",
+    "Failing tests:",
+    "  /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_vernet/integration_test/flutter_ohos_e2e_test.dart: loading /storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_vernet/integration_test/flutter_ohos_e2e_test.dart",
+    ""
+  ],
+  "stderrTail": [
+    "Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!",
+    "The bundle manager rejected \"/storage/Users/currentUser/projects/atomgit/zacksleo/flutter-ohos-expert-agent/benchmarks/_cache/l2_vernet/ohos/entry/build/default/outputs/default/entry-default-signed.hap\" because this terminal is not an hdc shell, and it also refused to confirm whether the app is installed. Continuing and letting `aa start` report the real error; if the app is not installed, enable 设置 > 系统 > 开发者选项 > 无线调试 and run again.",
+    "Error waiting for a debug connection: no VM Service URI within 10 minutes, but the app process is still running.",
+    "  The engine may be stuck before `runApp`, or the observatory failed to start.",
+    "  hdc shell hilog | grep org.fsociety.vernet",
+    ""
+  ]
+}

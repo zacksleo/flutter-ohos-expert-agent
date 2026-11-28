@@ -1,0 +1,51 @@
+{
+  "schema": "flutter-ohos-expert/features@2",
+  "generatedAt": "2026-11-28T08:41:39.056724Z",
+  "source": "应用内自检入口（编译为 App 入口，遍历真实 Element 树；非系统无障碍树、不依赖 VM Service）",
+  "total": 3,
+  "passed": 3,
+  "failed": 0,
+  "unsupported": 0,
+  "skipped": 0,
+  "ratio": 1.0,
+  "probe": {
+    "device": "ohos-local",
+    "ok": true,
+    "attempts": 1,
+    "unmeasured": [],
+    "manifest": "benchmarks/features/l2_vernet.json",
+    "generatedSourceSha256": null,
+    "applied": [
+      "lib/e2e_main.dart"
+    ]
+  },
+  "features": [
+    {
+      "id": "F01",
+      "name": "冷启动落在语言选择页（标题含 Vernet、英文/德文选项与继续按钮同时在场）",
+      "category": "launch",
+      "status": "PASS",
+      "durationMs": 2,
+      "detail": "assert;",
+      "reason": ""
+    },
+    {
+      "id": "F02",
+      "name": "选择 Deutsch 后界面即时切换为德语（标题与按钮变为德语）",
+      "category": "interaction",
+      "status": "PASS",
+      "durationMs": 713,
+      "detail": "click:Deutsch;assert;",
+      "reason": ""
+    },
+    {
+      "id": "F03",
+      "name": "点 Weiter 离开语言选择页（进入引导/权限流程）",
+      "category": "navigation",
+      "status": "PASS",
+      "durationMs": 716,
+      "detail": "click:Weiter;assert;",
+      "reason": ""
+    }
+  ]
+}

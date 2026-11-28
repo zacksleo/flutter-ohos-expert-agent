@@ -6719,3 +6719,21 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
 - **实测**：修补后重装启动，首屏正常渲染（语言选择页）；`uitest dumpLayout` 对 Flutter 窗口
   仍返回 0 字节（语义树未暴露），改用 `snapshot_display` 截图核对。
 - **可自动化**：是 —— `patch_optional_init.mjs` 自检 G1–G4。
+
+### P-283 【真机】`uitest dumpLayout` 看不到 Flutter 语义树、`flutter test` 又连不上 VM Service：改用「编译成 App 入口的应用内自检」
+
+- **现象**：① `uitest dumpLayout -p x.json` 恒产出 0 字节（`-i/-m/-b` 都试过），
+  日志是 `ohos_semantics_bridge FillNodes` 报错；② `flutter test -d ohos-local` 报
+  `no VM Service URI within 10 minutes, but the app process is still running`。
+- **复现条件**：HarmonyOS PC + Flutter XComponent 窗口；hdc 只能经请求/响应式代理转发
+  （沙箱内无法自建 UDS，`/data/hdc` 不可见）。
+- **根因**：Flutter 的语义树不进系统控件树（外部探针看不到）；
+  而 `flutter test` 需要 flutter_tools 与 App 的 Dart VM 建立调试连接（fport + 解析 Observatory URI），
+  代理是短连接，长连接读不到 URI。
+- **修法**：`e2e_app_probe.mjs` 把功能清单编译成 **App 入口**（`lib/e2e_main.dart`），
+  在应用进程内遍历自己的 Element 树做断言、用 PointerEvent 做点击，
+  结果 `print('[E2E] …')` 到 hilog，外部 `hdc shell hilog -x | grep '[E2E]'` 取回。
+  release 可用、不依赖 VM Service、不改业务代码。
+- **实测**：`l2_vernet` 3/3 PASS（语言页 → 选 Deutsch 即时切德语 → Weiter 离开该页）。
+  断言必须带重试（首屏渐进渲染）；`_pump` 不能裸 `await endOfFrame`（页面静止时无新帧会挂死）。
+- **可自动化**：是 —— `e2e_app_probe.mjs` 自检 E1–E4。

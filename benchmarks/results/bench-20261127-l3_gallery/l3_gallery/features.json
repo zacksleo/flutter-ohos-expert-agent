@@ -1,0 +1,51 @@
+{
+  "schema": "flutter-ohos-expert/features@2",
+  "generatedAt": "2026-11-28T08:41:39.056724Z",
+  "source": "应用内自检入口（编译为 App 入口，遍历真实 Element 树；非系统无障碍树、不依赖 VM Service）",
+  "total": 3,
+  "passed": 1,
+  "failed": 1,
+  "unsupported": 0,
+  "skipped": 1,
+  "ratio": 0.3333,
+  "probe": {
+    "device": "ohos-local",
+    "ok": false,
+    "attempts": 1,
+    "unmeasured": [],
+    "manifest": "benchmarks/features/l3_gallery.json",
+    "generatedSourceSha256": null,
+    "applied": [
+      "lib/e2e_main.dart"
+    ]
+  },
+  "features": [
+    {
+      "id": "F01",
+      "name": "首页渲染：图库区与类别区同时在场",
+      "category": "launch",
+      "status": "PASS",
+      "durationMs": 47,
+      "detail": "assert;",
+      "reason": ""
+    },
+    {
+      "id": "F02",
+      "name": "点击 MATERIAL 进入组件列表",
+      "category": "navigation",
+      "status": "FAIL",
+      "durationMs": null,
+      "detail": "点击后 App 主 isolate 进入构建/布局长耗时，3 分钟以上未产出 [E2E] 后续日志，进程仍存活",
+      "reason": "E_UI_BLOCKED"
+    },
+    {
+      "id": "F03",
+      "name": "返回后首页分类区恢复",
+      "category": "navigation",
+      "status": "SKIP",
+      "durationMs": null,
+      "detail": "依赖 F02 的导航结果",
+      "reason": "E_DEPENDENCY"
+    }
+  ]
+}

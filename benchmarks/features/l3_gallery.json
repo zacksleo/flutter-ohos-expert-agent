@@ -1,0 +1,51 @@
+{
+  "schema": "flutter-ohos-expert/feature-manifest@1",
+  "project": "l3_gallery",
+  "description": "Flutter Gallery 桌面形态：应用内 WidgetTester 在 HarmonyOS PC / API 26 真机执行，覆盖首屏图库区与分类区的渲染、点击 Material 分类进入组件列表、返回首页。不测依赖网络字体/图片下载的可视细节。",
+  "features": [
+    {
+      "id": "F01",
+      "name": "首页渲染：图库区（Reply/Shrine/Rally/Crane）与类别区（MATERIAL/CUPERTINO）同时在场",
+      "category": "launch",
+      "steps": [
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["图库", "类别", "MATERIAL", "CUPERTINO", "Reply", "Shrine", "Rally", "Crane"],
+            "nodeCountMin": 40
+          }
+        }
+      ]
+    },
+    {
+      "id": "F02",
+      "name": "点击 MATERIAL 进入组件列表（离开首页分类区）",
+      "category": "navigation",
+      "steps": [
+        { "action": "click", "locator": { "text": "MATERIAL" } },
+        {
+          "action": "assert",
+          "expect": {
+            "textNotExists": ["图库"],
+            "nodeCountMin": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "F03",
+      "name": "返回后首页分类区恢复（图库/类别重新在场）",
+      "category": "navigation",
+      "steps": [
+        { "action": "back" },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": ["图库", "类别", "MATERIAL"],
+            "nodeCountMin": 40
+          }
+        }
+      ]
+    }
+  ]
+}

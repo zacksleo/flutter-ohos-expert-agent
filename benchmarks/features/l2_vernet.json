@@ -1,0 +1,70 @@
+{
+  "schema": "flutter-ohos-expert/feature-manifest@1",
+  "project": "l2_vernet",
+  "description": "Vernet 网络扫描器首启链路：应用内 WidgetTester 在 HarmonyOS PC / API 26 真机执行，只测不依赖局域网扫描结果的确定性路径——语言选择页渲染、单选切换、Continue 进入下一步。不点会触发真实网络扫描或权限弹窗的入口。",
+  "features": [
+    {
+      "id": "F01",
+      "name": "冷启动落在语言选择页（标题含 Vernet、英文/德文选项与继续按钮同时在场）",
+      "category": "launch",
+      "steps": [
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "English",
+              "Deutsch"
+            ],
+            "textContains": "Vernet",
+            "nodeCountMin": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "F02",
+      "name": "选择 Deutsch 后界面即时切换为德语（标题与按钮变为德语）",
+      "category": "interaction",
+      "steps": [
+        {
+          "action": "click",
+          "locator": {
+            "text": "Deutsch"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textExists": [
+              "Welche Sprache soll Vernet verwenden?",
+              "Weiter"
+            ],
+            "nodeCountMin": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "F03",
+      "name": "点 Weiter 离开语言选择页（进入引导/权限流程）",
+      "category": "navigation",
+      "steps": [
+        {
+          "action": "click",
+          "locator": {
+            "text": "Weiter"
+          }
+        },
+        {
+          "action": "assert",
+          "expect": {
+            "textNotExists": [
+              "Welche Sprache soll Vernet verwenden?"
+            ],
+            "nodeCountMin": 10
+          }
+        }
+      ]
+    }
+  ]
+}

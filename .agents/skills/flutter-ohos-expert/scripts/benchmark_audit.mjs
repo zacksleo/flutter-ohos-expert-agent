@@ -93,6 +93,58 @@ export const TESTABILITY_MAX = TESTABILITY_FACTORS.reduce((n, f) => n + f.weight
 export const TESTABILITY_GRADE = { strong: 9, ok: 6 };
 
 /**
+ * analyzeWaiver 的合法性判定（唯一实现：审计与测试友好度共用，避免两处口径漂移）。
+ *
+ * 允许两种原因，且都必须可复核到「每一条 error」：
+ *   platform-delta：全部 error 都是 TargetPlatform.ohos 缺口，数量必须等于 libErrors。
+ *   toolchain-drift：上游 SDK 漂移（如 flutter_gen 合成包移除）导致的 error，
+ *     必须逐条给出 pattern + count + why + rerun，且 Σcount === libErrors。
+ *     只有一条"整体豁免"不算证据，一律拒绝。
+ */
+export function analyzeWaiverState(p = {}) {
+  const libErrors = Number(p.upstreamAnalyze?.libErrors ?? NaN);
+  const w = p.analyzeWaiver;
+  if (w == null) return { ok: false, reason: '缺 analyzeWaiver' };
+  if (typeof w !== 'object') return { ok: false, reason: 'analyzeWaiver 必须是对象，不允许一句话豁免' };
+  if (typeof w.evidence !== 'string' || w.evidence.trim().length < 8) {
+    return { ok: false, reason: 'analyzeWaiver 缺 evidence' };
+  }
+  if (w.cause === 'platform-delta') {
+    if (Number(w.platformDeltaErrors) !== libErrors) {
+      return { ok: false, reason: `platformDeltaErrors=${w.platformDeltaErrors ?? '(缺)'} 与实测 libErrors=${libErrors} 不等 —— 还有非平台原因的 error` };
+    }
+    return { ok: true, cause: 'platform-delta', total: libErrors };
+  }
+  if (w.cause === 'toolchain-drift') {
+    const patterns = Array.isArray(w.patterns) ? w.patterns : [];
+    if (!patterns.length) return { ok: false, reason: 'toolchain-drift 必须逐条列出 patterns（pattern/count/why/rerun）' };
+    let sum = 0;
+    for (let i = 0; i < patterns.length; i += 1) {
+      const it = patterns[i] ?? {};
+      if (typeof it.pattern !== 'string' || it.pattern.trim().length < 4) {
+        return { ok: false, reason: `patterns[${i}].pattern 缺失（至少 4 字符）` };
+      }
+      const count = Number(it.count);
+      if (!Number.isInteger(count) || count <= 0) {
+        return { ok: false, reason: `patterns[${i}].count 必须是正整数` };
+      }
+      if (typeof it.why !== 'string' || it.why.trim().length < 8) {
+        return { ok: false, reason: `patterns[${i}].why 缺失（说明与鸿蒙无关的原因）` };
+      }
+      if (typeof it.rerun !== 'string' || it.rerun.trim().length < 8) {
+        return { ok: false, reason: `patterns[${i}].rerun 缺失（可复跑命令）` };
+      }
+      sum += count;
+    }
+    if (sum !== libErrors) {
+      return { ok: false, reason: `patterns count 合计=${sum} 与实测 libErrors=${libErrors} 不等 —— 还有未归因的 error` };
+    }
+    return { ok: true, cause: 'toolchain-drift', total: sum, patterns: patterns.length };
+  }
+  return { ok: false, reason: `cause=${w.cause ?? '(缺)'} 不在允许值内（只允许 platform-delta / toolchain-drift）` };
+}
+
+/**
  * 计算单个成员的测试友好度。
  * @param p 清单里的项目对象
  * @param ctx.admitted 是否在 API 26 已验证运行时有解；可以是布尔或 null（未知）
@@ -107,10 +159,7 @@ export function testabilityOf(p = {}, ctx = {}) {
   const a = p.upstreamAnalyze;
   const libErrors = Number(a?.libErrors ?? NaN);
   const cleanAnalyze = a?.status === 'clean' && libErrors === 0;
-  const waivedAnalyze = a?.status === 'errors'
-    && p.analyzeWaiver?.cause === 'platform-delta'
-    && Number(p.analyzeWaiver?.platformDeltaErrors) === libErrors
-    && typeof p.analyzeWaiver?.evidence === 'string' && p.analyzeWaiver.evidence.trim().length >= 8;
+  const waivedAnalyze = a?.status === 'errors' && analyzeWaiverState(p).ok;
   const analyzeOk = cleanAnalyze || waivedAnalyze;
 
   const keys = Array.isArray(p.blockerKeys) ? p.blockerKeys : [];
@@ -406,10 +455,8 @@ export function validateManifest(manifest, opts = {}) {
       const w = p.analyzeWaiver;
       let waiverProblem = null;
       if (w != null) {
-        if (typeof w !== 'object') waiverProblem = 'analyzeWaiver 必须是对象 {cause, platformDeltaErrors, evidence}，不允许一句话豁免';
-        else if (w.cause !== 'platform-delta') waiverProblem = `analyzeWaiver.cause=${w.cause ?? '(缺)'} 不在允许值内（只允许 platform-delta）`;
-        else if (Number(w.platformDeltaErrors) !== libErrors) waiverProblem = `analyzeWaiver.platformDeltaErrors=${w.platformDeltaErrors ?? '(缺)'} 与实测 libErrors=${libErrors} 不等 —— 还有非平台原因的 error`;
-        else if (typeof w.evidence !== 'string' || w.evidence.trim().length < 8) waiverProblem = 'analyzeWaiver 缺 evidence';
+        const st = analyzeWaiverState(p);
+        if (!st.ok) waiverProblem = st.reason;
       }
       const msg = `projects[${p.id}] 上游 lib/ 在当前运行时 ${a?.libErrors ?? '?'} 个 analyze error（${a?.evidence ?? '无证据'}）—— 迁移前就编不过，失败无法归因到鸿蒙适配，先换成员`;
       if (p.countedInDenominator === true) {
@@ -1665,6 +1712,49 @@ flutter:
       && strWaiver.problems.some((x) => x.includes('不允许一句话豁免'))
       && lie.problems.some((x) => x.includes('矛盾')),
       JSON.stringify({ waived: waived.problems, partial: partial.problems.filter((x) => x.includes('平台')), setup: setup.problems.filter((x) => x.includes('允许值')), strWaiver: strWaiver.problems.filter((x) => x.includes('一句话')), lie: lie.problems.filter((x) => x.includes('矛盾')) }));
+  }
+
+  {
+    // toolchain-drift 豁免：flutter_gen 这类上游 SDK 漂移必须逐条归因，
+    // 每条带 pattern/count/why/rerun，且 Σcount === libErrors；少一条都算"还有未归因 error"。
+    const base = {
+      schema: 's@1',
+      frozen: false,
+      runtime: { frameworkVersion: '3.50.0+ohos-1.3.2', apiVersion: '26.0.0' },
+      projects: [{
+        id: 'g', tier: 'L3', source: 'upstream', repo: 'a/b', commit: 'a'.repeat(40), license: 'MIT',
+        loc: 60000, locSource: 'measured', plugins: [], countedInDenominator: true,
+        env: { sdk: '>=3.11.0 <4.0.0' }, envEvidence: 'x', pubGet: 'passed', upstreamHasOhos: false,
+        blockerKeys: [], upstreamAnalyze: { status: 'clean', libErrors: 0, evidence: 'dart analyze lib/ error=0' },
+      }],
+    };
+    const td = (waiver, libErrors = 10) => validateManifest({
+      ...base,
+      projects: [{
+        ...base.projects[0],
+        upstreamAnalyze: { status: 'errors', libErrors, evidence: `dart analyze lib：${libErrors} 条` },
+        analyzeWaiver: waiver,
+      }],
+    });
+    const goodPatterns = [
+      { pattern: 'uri_does_not_exist: package:flutter_gen', count: 7, why: 'Flutter 3.29+ 移除 flutter_gen 合成包，与鸿蒙无关', rerun: 'dart analyze lib 2>&1 | grep -c flutter_gen' },
+      { pattern: 'undefined_identifier: AppLocalizations', count: 3, why: '合成包移除后的级联未定义', rerun: 'dart analyze lib 2>&1 | grep -c AppLocalizations' },
+    ];
+    const good = td({ cause: 'toolchain-drift', patterns: goodPatterns, evidence: '10 条全部来自 flutter_gen 移除，patch_l10n_synthetic 后 0 error' });
+    const sumBad = td({ cause: 'toolchain-drift', patterns: [{ ...goodPatterns[0], count: 7 }, { ...goodPatterns[1], count: 2 }], evidence: 'x'.repeat(20) });
+    const noRerun = td({ cause: 'toolchain-drift', patterns: [{ ...goodPatterns[0], rerun: '' }, goodPatterns[1]], evidence: 'x'.repeat(20) });
+    const emptyPatterns = td({ cause: 'toolchain-drift', patterns: [], evidence: 'x'.repeat(20) });
+    push('F24b', 'toolchain-drift 豁免：逐条 pattern/count/why/rerun 且 Σcount===libErrors；合计不符/缺复跑命令/空 patterns 都拦（负向）',
+      !good.problems.some((x) => x.includes('analyze'))
+      && sumBad.problems.some((x) => x.includes('未归因'))
+      && noRerun.problems.some((x) => x.includes('rerun'))
+      && emptyPatterns.problems.some((x) => x.includes('逐条列出 patterns')),
+      JSON.stringify({
+        good: good.problems.filter((x) => x.includes('analyze')),
+        sumBad: sumBad.problems.filter((x) => x.includes('未归因')),
+        noRerun: noRerun.problems.filter((x) => x.includes('rerun')),
+        empty: emptyPatterns.problems.filter((x) => x.includes('patterns')),
+      }));
   }
 
   {

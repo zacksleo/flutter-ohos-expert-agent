@@ -242,6 +242,18 @@ const STAGES = [
     gateOf: (j) => (j && typeof j.ok === 'boolean' ? { id: 'material-api-rename', open: j.ok } : null),
   },
   {
+    id: 'optional-init',
+    label: '阶段 4 修复算子 可选插件启动期降级',
+    script: 'patch_optional_init.mjs',
+    timeoutMs: 120_000,
+    // ★ 必须在 build 之前：main() 在 runApp() 前 await 一个没有 OHOS 实现的插件，
+    //   会让 runApp 永不执行、整窗白屏（l2_vernet 实测）。
+    //   ★ 必须在 patch 之后：要读 package_config 判断该插件是否真有 ohos 平台声明。
+    artifacts: ['optional-init.json'],
+    argv: (ctx) => ['--project', ctx.projectDir, '--apply'],
+    gateOf: (j) => (j && typeof j.ok === 'boolean' ? { id: 'optional-init', open: j.ok } : null),
+  },
+  {
     id: 'build',
     label: '阶段 4 构建 S1–S8',
     script: 'build.mjs',
@@ -282,10 +294,30 @@ const STAGES = [
     // 无功能清单时跳过：E2E 的输入就是功能清单，没有清单就无法执行（不是失败）。
     // probeBackend=uitest 的清单把功能测量交给 verify 的外部探针，e2e 不跑：
     // 两条探针对同一功能点重复测量会互相覆盖 features.json，后跑的赢。
-    enabled: (ctx) => Boolean(ctx.manifest) && ctx.probeBackend !== 'uitest',
-    skipReason: '未提供 --manifest，或清单声明 probeBackend=uitest（由外部探针负责测量）',
+    enabled: (ctx) => Boolean(ctx.manifest) && ctx.probeBackend !== 'uitest' && ctx.probeBackend !== 'app',
+    skipReason: '未提供 --manifest，或清单声明 probeBackend=uitest/app（由对应探针负责测量）',
     // ok=false 表示有功能点没测到/状态未知；FAIL 仍是有效测量，由 eval 的完备度判定。
     gateOf: (j) => (j && typeof j.ok === 'boolean' ? { id: 'e2e-probe', open: j.ok } : null),
+  },
+  {
+    id: 'app-probe',
+    label: '阶段 4 应用内自检入口（release，不依赖 VM Service）',
+    script: 'e2e_app_probe.mjs',
+    timeoutMs: 1_800_000,
+    // ★ 背景（P-283）：uitest 看不到 Flutter 语义树；flutter test 需要 VM Service，
+    //   受限沙箱里拿不到。probeBackend=app 的清单走这条路：把清单编译成 App 入口，
+    //   进程内遍历 Element 树断言 → [E2E] 行 → features.json。
+    artifacts: ['features.json', 'e2e-app-probe.json'],
+    // ★ 必须 --build：build 阶段构建的是生产入口 lib/main.dart，装上去不会有 [E2E]。
+    //   探针会自己用 `-t lib/e2e_main.dart` 重新构建 HAP（2026-11-28 实测）。
+    argv: (ctx) => ['--project', ctx.projectDir, '--features', ctx.manifest,
+      '--out', ctx.ohosStateDir, '--device', ctx.device,
+      ...(ctx.flutterBin ? ['--build', '--flutter', ctx.flutterBin] : []),
+      ...(ctx.sdkHome ? ['--sdk-home', ctx.sdkHome] : []),
+      ...(!ctx.flutterBin && ctx.hap ? ['--hap', ctx.hap] : []), '--apply', '--run'],
+    enabled: (ctx) => Boolean(ctx.manifest) && ctx.probeBackend === 'app',
+    skipReason: '清单未声明 probeBackend=app',
+    gateOf: (j) => (j && typeof j.ok === 'boolean' ? { id: 'app-probe', open: j.ok } : null),
   },
   {
     id: 'eval',
@@ -616,13 +648,15 @@ async function mainFn() {
     probeBackend,
     // 只有本轮真的会跑 e2e 时才允许 verify 降级 V10；--only verify 不含 e2e 时
     // 仍按 critical 处理，避免"没测=放行"。
-    e2eScheduled: !only || only.includes('e2e'),
+    e2eScheduled: !only || only.includes('e2e') || only.includes('app-probe'),
     offline,
     hap: hapArg ?? (await guessHap(projectDir)),
     device,
     triagePath: path.join(ohosStateDir, 'triage.json'),
     dartEntrypoint,
     sdkHome: sdkResolved?.resolved ?? null,
+    // 探针 HAP 必须用同一套工具链重建；解析失败时 app-probe 会退回 --hap。
+    flutterBin: flutterResolved?.path ?? null,
     artifactPath: (name) => path.join(ohosStateDir, name),
   };
 
@@ -859,7 +893,7 @@ export function decideExitCode({ evalRan, accept, failed }) {
  *   流水线账本会显示全绿而产物里没有适配 —— 只能靠结构断言拦住。
  */
 export const REQUIRED_STAGE_ORDER = ['patch', 'adapters', 'arkts-api', 'adapter-pin', 'sdk-drift-l10n', 'sdk-drift-material', 'build'];
-export const REQUIRED_E2E_ORDER = ['verify', 'e2e', 'eval'];
+export const REQUIRED_E2E_ORDER = ['verify', 'e2e', 'app-probe', 'eval'];
 
 function requiredOrderOk(ids, required) {
   if (!Array.isArray(ids)) return false;
@@ -883,6 +917,9 @@ export function shouldDeferFeatures({ manifest, e2eScheduled, probeBackend } = {
   //   等于"两个人都不测"—— V10 非关键 + e2e 跳过 = 功能完备度无人负责。
   //   因此 uitest 后端必须让 V10 保持 critical，全 SKIP 照常关门。
   if (probeBackend === 'uitest') return false;
+  // probeBackend=app：功能测量由 app-probe 阶段（应用内自检入口）完成，
+  // verify 必须降级，否则两套测量互相覆盖。
+  if (probeBackend !== 'app') return Boolean(manifest) && e2eScheduled === true;
   return Boolean(manifest) && e2eScheduled === true;
 }
 

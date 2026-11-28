@@ -218,7 +218,7 @@ async function mainFn() {
       fileChecks,
     };
     if (decision.status !== 'ready') {
-      if (decision.status === 'asset-corrupt' || decision.status === 'version-mismatch') failed = true;
+      if (isPipelineBlocker(decision.status)) failed = true;
       packages.push(entry);
       continue;
     }
@@ -271,6 +271,19 @@ async function mainFn() {
   if (outDir) await writeJson(path.join(outDir, 'adapter-assets.json'), payload);
   await emit(payload, { exitCode: failed ? 2 : 0 });
   return failed ? 2 : 0;
+}
+
+/**
+ * 哪些"不应用"的状态应当关门（纯函数）。
+ *
+ * ★ version-mismatch 只是"这份资产不适用于该版本"，与 not-installed 同级：
+ *   跳过并留证据，由 build/verify 判定该版本插件本身是否可用。
+ *   把它当失败会让一个可选资产的版本漂移卡死整条流水线
+ *   （l2_vernet 实测：flutter_timezone_ohos 1.0.0 vs 资产 1.0.1，App 本身运行正常）。
+ *   asset-corrupt 才是真的问题：资产自身校验不过，必须停下来修资产。
+ */
+export function isPipelineBlocker(status) {
+  return status === 'asset-corrupt';
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -384,6 +397,15 @@ export async function runSelfTest(assetDir = DEFAULT_ASSET_DIR) {
     push('A10', '通道一致性：同一资产的 Dart 通道必须被 ArkTS 实现；负向只改一侧必须判否',
       bad.length === 0 && negativeCaught, `tested=${tested.join(',')} bad=${bad.join(',')} negativeCaught=${negativeCaught}`);
   }
+
+  push('A8', '流水线闸门：version-mismatch 只跳过不关门；asset-corrupt 必须关门（负向）',
+    isPipelineBlocker('version-mismatch') === false
+    && isPipelineBlocker('asset-corrupt') === true
+    && isPipelineBlocker('not-installed') === false,
+    JSON.stringify({
+      vm: isPipelineBlocker('version-mismatch'),
+      corrupt: isPipelineBlocker('asset-corrupt'),
+    }));
 
   const ok = cases.every((c) => c.pass);
   await emit({ schema: `${SCHEMA}-selftest@1`, ok, pass: cases.filter((c) => c.pass).length, total: cases.length, failures: cases.filter((c) => !c.pass), cases }, { exitCode: ok ? 0 : 2 });

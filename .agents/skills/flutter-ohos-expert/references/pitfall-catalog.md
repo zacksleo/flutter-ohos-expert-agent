@@ -6732,8 +6732,55 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   代理是短连接，长连接读不到 URI。
 - **修法**：`e2e_app_probe.mjs` 把功能清单编译成 **App 入口**（`lib/e2e_main.dart`），
   在应用进程内遍历自己的 Element 树做断言、用 PointerEvent 做点击，
-  结果 `print('[E2E] …')` 到 hilog，外部 `hdc shell hilog -x | grep '[E2E]'` 取回。
+  结果 `print('[E2E] …')` 到 hilog，外部 `hdc shell hilog -x -e E2E` 设备侧过滤取回
+  （`hdc shell` 不执行管道，见 P-284）。
   release 可用、不依赖 VM Service、不改业务代码。
 - **实测**：`l2_vernet` 3/3 PASS（语言页 → 选 Deutsch 即时切德语 → Weiter 离开该页）。
   断言必须带重试（首屏渐进渲染）；`_pump` 不能裸 `await endOfFrame`（页面静止时无新帧会挂死）。
 - **可自动化**：是 —— `e2e_app_probe.mjs` 自检 E1–E4。
+
+
+### P-284 【真机】`hdc shell` 不执行管道/重定向：`hilog -x | grep` 恒为空
+
+- **现象**：探针 8 秒内已打印 `[E2E]`，外部轮询 210 秒却一条没读到，三条功能全被判
+  `E_PROBE_TIMEOUT`；`hilog -x` 整包回传每次 1.2~1.3MB，经 hdc 代理又慢又可能被截断。
+- **复现条件**：`hdc shell "hilog -x | grep -a 'E2E'"` 返回空；同一时刻
+  `hdc shell hilog -x` 的输出里能 grep 到 3 行。`hilog -x | head` 同样为空。
+- **根因**：`hdc shell` 直接 exec 命令，不经过 sh；管道/重定向参数被当成目标命令的参数。
+- **修法**：用 hilog 自带的设备侧过滤 `hilog -x -e E2E`，只回传命中行；轮询间隔 2s。
+- **实测**：l3_gallery 改用 `-e` 后单次回传从 1.3MB 降到 2KB，F01–F03 全部取回并通过。
+- **可自动化**：是 —— `e2e_app_probe.mjs` 的 `pollProbeLog` 固定使用 `-e E2E`。
+
+### P-285 【真机】合成 PointerDown/Up 点桌面 InkWell 会死锁主 isolate：改用 SemanticsAction.tap
+
+- **现象**：F02 点卡片后 90s 无任何输出，进程存活但 `top` 显示 0% CPU、状态 S；
+  同一坐标用系统 `uinput -T -c` 真点可正常进入 Shrine 登录页。
+- **复现条件**：在 App 进程内直接调用 `GestureBinding.instance.handlePointerEvent` 注入
+  down→up；touch 与 mouse 两种 `PointerDeviceKind` 都能复现。目标是无障碍节点存在 tap 动作的 `InkWell`。
+- **根因**：桌面窗口下合成指针事件会卡住引擎/平台的同步路径；App 本身的导航与渲染正常，
+  属于探针注入方式不可用，不是被测应用的缺陷。
+- **修法**：先 `SemanticsBinding.instance.ensureSemantics()`，遍历语义树找 label 命中且带
+  `SemanticsAction.tap` 的节点，`performAction(id, SemanticsAction.tap)`；找不到节点才回退指针。
+- **实测**：gallery「Shrine」卡片语义点击 → SHRINE 页 839ms PASS，返回首页 638ms PASS。
+- **可自动化**：是 —— 自检 E11 断言生成代码包含语义点击且保留指针回退。
+
+### P-286 【自检/审计】探针 catch 内 `substring(0,120)` 对短消息抛 RangeError，整个探针静默中止
+
+- **现象**：某条断言失败后没有 FAIL 行，只剩心跳；hilog 出现
+  `[E2E] FATAL RangeError (end): Invalid value: Not in inclusive range 0..20: 120`。
+- **根因**：`reason = e.toString().substring(0, 120)` 在错误信息短于 120 字符时抛 RangeError，
+  异常发生在 catch 内且未被捕获，`main` 直接结束（心跳 Timer 仍存活，造成"没死"的假象）。
+- **修法**：先判 `reason.length > 120` 再截断；`main` 外层加 FATAL 兜底并落日志。
+- **实测**：修复后 F02 正常输出 `FAIL` 行；gallery 随后 3/3 PASS。
+- **可自动化**：是 —— 自检 E13/E14 断言 FATAL 兜底与长度保护存在。
+
+### P-287 【真机】路由 push 后旧页面仍在 Element 树里：不能用 textNotExists 断言「离开首页」
+
+- **现象**：F02 点 Shrine 后 `textExists: SHRINE` 已满足，但 `textNotExists: 图库`
+  重试 6 秒仍命中，F02 被判 FAIL（实际导航成功）。
+- **根因**：Navigator push 后保留上一路由的 Element（offstage），探针遍历的是整棵 Element 树，
+  不是可见区域；全树文本断言会把「仍在树上」误判成「仍在屏幕上」。
+- **修法**：路由类断言只断言新页面特征（标题/控件数）；需要可见性时用语义树可见节点或命中测试，
+  不要用全树 `textNotExists`。
+- **实测**：去掉该断言后 gallery F02 839ms PASS、F03 638ms PASS。
+- **可自动化**：部分 —— 清单约定 + 探针提供 `textExists`；`textNotExists` 仅在页面内状态切换时使用。

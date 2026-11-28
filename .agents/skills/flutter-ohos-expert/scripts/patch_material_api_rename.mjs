@@ -24,9 +24,11 @@
 
 import path from 'node:path';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import {
   emit, isDir, main, parseArgs, readText, walk, writeJson, isCliEntry,
 } from './shared/utils.mjs';
+import { recordProvenance } from './patch_ohos.mjs';
 
 export const SCHEMA = 'flutter-ohos-expert/material-api-rename@1';
 
@@ -144,7 +146,15 @@ if (isCliEntry(import.meta.url)) {
         return 2;
       }
       if (apply && plan.totalReplacements > 0) {
-        for (const f of plan.files) await writeFile(path.join(projectDir, f.file), f.text, 'utf8');
+        const written = [];
+        for (const f of plan.files) {
+          await writeFile(path.join(projectDir, f.file), f.text, 'utf8');
+          written.push({
+            path: f.file.split(path.sep).join('/'),
+            by: 'material-api-rename',
+            sha256: createHash('sha256').update(f.text, 'utf8').digest('hex'),
+          });
+        }
         const outPath = path.join(projectDir, '.flutter-ohos', 'material-api-rename.json');
         await mkdir(path.dirname(outPath), { recursive: true });
         await writeJson(outPath, {
@@ -154,6 +164,13 @@ if (isCliEntry(import.meta.url)) {
           rules: RENAME_RULES.map((r) => ({ id: r.id, since: r.since })),
           patchedAt: new Date().toISOString(),
         });
+        // ★ 不登记 provenance 会被 eval 记成人工修复（l3_gallery 实测）。
+        if (written.length) {
+          await recordProvenance(projectDir, '.flutter-ohos', [
+            ...written,
+            { path: '.flutter-ohos/material-api-rename.json', by: 'material-api-rename' },
+          ]);
+        }
       }
       await emit({
         schema: SCHEMA,

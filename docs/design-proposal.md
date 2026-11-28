@@ -1219,6 +1219,16 @@ doctor → scan → plan → scaffold → triage → bridge
 
 **自建样板是必要的**：开源工程未必覆盖某些关键能力（如来电状态、蓝牙、NFC）。建议允许自建 2~3 个专门工程的定位是"补能力覆盖"，其行数明确小于 10K，且在报告中单列，**不计入 80% 统计分母**，避免指标虚高质疑。此点需评审确认（决策点 D3）。
 
+**G6 豁免只开放两类原因，且都必须逐条归因。** `upstreamAnalyze.status=errors` 的成员不得进分母，除非 `analyzeWaiver` 能证明每条 error 都与鸿蒙适配无关：
+
+| cause | 必填字段 | 判定 |
+|---|---|---|
+| `platform-delta` | `platformDeltaErrors` | 等于 `libErrors`（全部是 `TargetPlatform.ohos` 缺口） |
+| `toolchain-drift` | `patterns[]`，每条含 `pattern / count / why / rerun` | `Σcount === libErrors`；每条给出可复跑命令 |
+
+只有一句「整体豁免」、合计对不上、缺复跑命令，`benchmark_audit.mjs` 一律判 problem。
+审计与测试友好度的 analyze 因子共用同一个 `analyzeWaiverState()`，避免「审计放行、打分不认」的两套口径。
+
 ### 7.2 评测自动化
 
 `eval_report.mjs` 输入所有 `results/<run-id>/`，输出：

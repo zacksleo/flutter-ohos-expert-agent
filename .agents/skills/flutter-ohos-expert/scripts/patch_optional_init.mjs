@@ -25,11 +25,13 @@
  */
 
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import {
   emit, isFile, main, parseArgs, readText, writeJson, isCliEntry,
 } from './shared/utils.mjs';
+import { recordProvenance } from './patch_ohos.mjs';
 
 export const SCHEMA = 'flutter-ohos-expert/optional-init-guard@1';
 
@@ -173,10 +175,18 @@ if (isCliEntry(import.meta.url)) {
       const plan = await planPatch(projectDir);
       const hits = plan.rules.filter((r) => r.ok);
       if (apply && hits.length) {
+        const written = [];
         for (const r of hits) {
           const abs = path.join(projectDir, r.file);
           const g = guardStatement(await readText(abs), r.find);
-          if (g.changed) await writeFile(abs, g.text, 'utf8');
+          if (g.changed) {
+            await writeFile(abs, g.text, 'utf8');
+            written.push({
+              path: r.file.split(path.sep).join('/'),
+              by: 'optional-init',
+              sha256: createHash('sha256').update(g.text, 'utf8').digest('hex'),
+            });
+          }
         }
         const outPath = path.join(projectDir, '.flutter-ohos', 'optional-init-guard.json');
         await mkdir(path.dirname(outPath), { recursive: true });
@@ -185,6 +195,14 @@ if (isCliEntry(import.meta.url)) {
           rules: hits.map((r) => ({ id: r.id, file: r.file, line: r.line, plugin: r.plugin, dep: r.dep })),
           patchedAt: new Date().toISOString(),
         });
+        // ★ 必须登记 provenance：否则 eval 把算子改的 lib/main.dart 记成"人工修复"
+        //   （l2_vernet 实测 manualEdits=1，整条 accept 被拒）。
+        if (written.length) {
+          await recordProvenance(projectDir, '.flutter-ohos', [
+            ...written,
+            { path: '.flutter-ohos/optional-init-guard.json', by: 'optional-init' },
+          ]);
+        }
       }
       await emit({
         schema: SCHEMA,

@@ -28,9 +28,11 @@
 import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import {
   emit, isDir, isFile, main, parseArgs, readText, run, walk, writeJson, isCliEntry,
 } from './shared/utils.mjs';
+import { recordProvenance } from './patch_ohos.mjs';
 
 export const SCHEMA = 'flutter-ohos-expert/l10n-synthetic-patch@1';
 
@@ -196,8 +198,14 @@ if (isCliEntry(import.meta.url)) {
         evidence.push(`生成目录 ${plan.generatedDir}: ${plan.generatedFiles.length} 个 dart 文件`);
       }
       if (apply && plan.gate.open) {
+        const written = [];
         for (const f of plan.files) {
           await writeFile(path.join(projectDir, f.file), f.text, 'utf8');
+          written.push({
+            path: f.file.split(path.sep).join('/'),
+            by: 'l10n-synthetic',
+            sha256: createHash('sha256').update(f.text, 'utf8').digest('hex'),
+          });
         }
         const outPath = path.join(projectDir, '.flutter-ohos', 'l10n-synthetic.json');
         await mkdir(path.dirname(outPath), { recursive: true });
@@ -209,6 +217,13 @@ if (isCliEntry(import.meta.url)) {
           totalReplacements: plan.totalReplacements,
           patchedAt: new Date().toISOString(),
         });
+        // ★ 不登记 provenance 会被 eval 记成人工修复（l3_gallery 实测）。
+        if (written.length) {
+          await recordProvenance(projectDir, '.flutter-ohos', [
+            ...written,
+            { path: '.flutter-ohos/l10n-synthetic.json', by: 'l10n-synthetic' },
+          ]);
+        }
         evidence.push(`已写 ${outPath}`);
       } else if (apply) {
         evidence.push('闸门关闭或无需修补，未写任何文件');

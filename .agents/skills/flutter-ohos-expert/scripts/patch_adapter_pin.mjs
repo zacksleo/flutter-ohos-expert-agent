@@ -46,7 +46,7 @@
 
 import path from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import {
   emit, main, parseArgs, readJson, recordProvenance, sha1, isCliEntry, parsePackageConfigMap,
@@ -575,6 +575,10 @@ async function runSelfTest() {
     && geoBlockYaml.includes('../my-geolocator-fork')
     && !geoBlockYaml.includes('geolocator_platform_interface'),
     geoBlockYaml.replace(/\n/g, '\\n'));
+
+  // 清掉本次自检的临时工程：HarmonyOS 上 tmpdir() 就是 $HOME，
+  // 不清理会每跑一次 selftest_all 就在家目录留一个 adapter-pin-*（实测积到 100+ 个）。
+  try { await rm(root, { recursive: true, force: true }); } catch { /* 清理失败不影响判定 */ }
 
   return {
     schema: 'flutter-ohos-expert/patch-adapter-pin-selftest@1',

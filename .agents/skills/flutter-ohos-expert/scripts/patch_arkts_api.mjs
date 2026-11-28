@@ -495,6 +495,9 @@ async function runSelfTest() {
   check('负向：适配包版本未登记 → refused，不猜签名',
     refused.results[0].action === 'refused', JSON.stringify(refused.results[0]));
 
+  // 同 patch_adapter_pin：临时工程必须清，否则每次 selftest 在 $HOME 留一个 arkts-api-*。
+  try { await rm(root, { recursive: true, force: true }); } catch { /* 清理失败不影响判定 */ }
+
   return {
     schema: 'flutter-ohos-expert/patch-arkts-api-selftest@1',
     ok: cases.every((c) => c.ok),

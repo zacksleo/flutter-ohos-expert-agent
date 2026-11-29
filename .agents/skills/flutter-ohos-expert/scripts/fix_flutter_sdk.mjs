@@ -29,19 +29,33 @@ const URL_CONFIG_REL = 'bin/internal/dart-sdk-url.ohos';
  * 3.50.0+ohos-1.0.0 的 framework 里留了 `TODO(ohos): [SemanticsRole.slider]`，
  * 但新 engine 的 `dart:ui` 已包含 slider，Dart 3.14 的穷尽 switch 直接报
  * `The type 'SemanticsRole' is not exhaustively matched ... 'SemanticsRole.slider'`。
- * 修法就是补一行 `_unimplemented`（与新版本上游一致），不动其它分支。
+ * 修法是补一行 `_noCheckRequired`（与 3.50.0+ohos-1.1.0…1.3.2 一致），不动其它分支。
+ *
+ * ★ 不能用 `_unimplemented`：它返回 FlutterError，而 `_checkSemanticsData` 在
+ *   assert 里直接 `throw error` —— debug / `flutter test -d` 下任何 slider 语义
+ *   节点都会抛异常（release 不触发）。旧版本脚本曾补 `_unimplemented`，这里一并
+ *   改回 `_noCheckRequired`，避免已修过的机器继续带着这个雷。
  *
  * @returns {{changed:boolean,text:string,status:string}}
  */
 export function patchSemanticsRoleSlider(text) {
   const src = String(text ?? '');
+  // 旧版脚本留下的 `_unimplemented` 必须重写成 `_noCheckRequired`（即使 slider 行已存在）。
+  const legacy = /^([ \t]*)SemanticsRole\.slider\s*=>\s*_unimplemented,[ \t]*$/m.exec(src);
+  if (legacy) {
+    return {
+      changed: true,
+      text: src.replace(legacy[0], `${legacy[1]}SemanticsRole.slider => _noCheckRequired,`),
+      status: 'replaced-unimplemented',
+    };
+  }
   if (/SemanticsRole\.slider\s*=>/.test(src)) return { changed: false, text: src, status: 'already-patched' };
   const m = /^([ \t]*)SemanticsRole\.dragHandle => _unimplemented,[ \t]*$/m.exec(src);
   if (!m) return { changed: false, text: src, status: 'anchor-not-found' };
   const indent = m[1];
   return {
     changed: true,
-    text: src.replace(m[0], `${indent}SemanticsRole.slider => _unimplemented,\n${m[0]}`),
+    text: src.replace(m[0], `${indent}SemanticsRole.slider => _noCheckRequired,\n${m[0]}`),
     status: 'patched',
   };
 }
@@ -142,14 +156,20 @@ async function inspect({ flutterPath, sdkRoot, doApply }) {
     });
     artifacts = await ohosArtifactStatus(sdkRoot);
   }
+  // ★ 按用途分级：debug（flutter test）与 release（build hap）缺了才 critical；
+  //   profile 流水线从不使用，缺了只 warn，不把能 build+test 的 SDK 判成不可用。
+  //   ARM64 / x64 任一族齐全即算该档存在（HarmonyOS x64 PC 下载的是 ohos-x64-*）。
+  const criticalMissing = artifacts.missingCritical ?? [];
+  const optionalMissing = artifacts.missingOptional ?? [];
   checks.push({
     id: 'F3',
-    title: 'OHOS 三档 har 完整',
-    status: artifacts.complete ? 'pass' : 'fail',
-    critical: !artifacts.complete,
+    title: 'OHOS 引擎 har 完整（debug/release 必需，profile 可选）',
+    status: criticalMissing.length ? 'fail' : (optionalMissing.length ? 'warn' : 'pass'),
+    critical: criticalMissing.length > 0,
     evidence: [
       `sdkRoot=${sdkRoot}`,
-      `missing=${artifacts.missing.map((m) => m.path).join(' | ') || '(none)'}`,
+      `missingCritical=${criticalMissing.map((m) => m.mode).join(' | ') || '(none)'}`,
+      `missingOptional=${optionalMissing.map((m) => m.mode).join(' | ') || '(none)'}`,
       `brokenUrls=${artifacts.brokenUrls.length}`,
     ].join('\n'),
   });
@@ -171,11 +191,17 @@ export async function runFixSelfTest() {
     const once = patchSemanticsRoleSlider(src);
     const twice = patchSemanticsRoleSlider(once.text);
     const missing = patchSemanticsRoleSlider('const x = 1;\n');
-    push('S1', 'SemanticsRole.slider：旧形状补一行；二次幂等；无锚点不臆造（负向）',
-      once.changed && once.text.includes('SemanticsRole.slider => _unimplemented,')
+    // 旧版脚本补过 `_unimplemented` 的机器必须能自愈；这条是负向回归锁。
+    const legacySrc = '      SemanticsRole.slider => _unimplemented,\n';
+    const legacy = patchSemanticsRoleSlider(legacySrc);
+    push('S1', 'SemanticsRole.slider：补 `_noCheckRequired`（不得是 `_unimplemented`）；旧补丁可自愈；二次幂等；无锚点不臆造（负向）',
+      once.changed && once.text.includes('SemanticsRole.slider => _noCheckRequired,')
+      && !once.text.includes('SemanticsRole.slider => _unimplemented')
+      && legacy.changed && legacy.status === 'replaced-unimplemented'
+      && legacy.text.includes('SemanticsRole.slider => _noCheckRequired,')
       && !twice.changed && twice.status === 'already-patched'
       && !missing.changed && missing.status === 'anchor-not-found',
-      `once=${once.status} twice=${twice.status} missing=${missing.status}`);
+      `once=${once.status} legacy=${legacy.status} twice=${twice.status} missing=${missing.status}`);
   }
 
   {

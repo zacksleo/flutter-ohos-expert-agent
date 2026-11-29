@@ -1526,16 +1526,38 @@ export async function resolveFlutter(opts = {}) {
  * 本函数只读，不修；doctor 用它把“缺什么、为什么、怎么修”变成可复核证据。
  *
  * @param {string|null} flutterSdkRoot Flutter SDK 根（含 bin/flutter）
- * @returns {Promise<{complete:boolean, missing:object[], brokenUrls:object[],
- *                    configPath:string, hasConfig:boolean, version:string|null}>}
+ * @returns {Promise<{complete:boolean, criticalComplete:boolean, missing:object[],
+ *                    missingCritical:object[], missingOptional:object[],
+ *                    brokenUrls:object[], configPath:string, hasConfig:boolean,
+ *                    version:string|null}>}
  */
+/**
+ * OHOS 引擎工件的用途分级。
+ *
+ * ★ 不是三档一律必需（本轮评审纠正）：
+ *   - debug：`flutter test -d` 用；
+ *   - release：`build hap` 默认模式用；
+ *   - profile：本流水线从不产生 profile 包，缺了不该把 Gate 1 拦死。
+ *   同时 HarmonyOS x64 PC 下载的是 `ohos-x64-*`，只查 arm64 会把"已经齐全"
+ *   误判成缺失，所以每个用途给 arm64/x64 两个候选目录，任一有 har 即算存在。
+ */
+export const OHOS_ARTIFACT_TIERS = [
+  { tier: 'debug', modes: ['ohos-arm64', 'ohos-x64'], critical: true },
+  { tier: 'profile', modes: ['ohos-arm64-profile', 'ohos-x64-profile'], critical: false },
+  { tier: 'release', modes: ['ohos-arm64-release', 'ohos-x64-release'], critical: true },
+];
+
 export async function ohosArtifactStatus(flutterSdkRoot) {
   const missing = [];
   const brokenUrls = [];
   if (!flutterSdkRoot) {
+    const unknown = { tier: 'all', mode: 'all', modes: ['all'], path: '(未解析到 Flutter SDK 根)' };
     return {
       complete: false,
-      missing: [{ mode: 'all', path: '(未解析到 Flutter SDK 根)' }],
+      criticalComplete: false,
+      missing: [unknown],
+      missingCritical: [unknown],
+      missingOptional: [],
       brokenUrls,
       configPath: '(unknown)',
       hasConfig: false,
@@ -1544,12 +1566,18 @@ export async function ohosArtifactStatus(flutterSdkRoot) {
   }
 
   const engine = path.join(flutterSdkRoot, 'bin', 'cache', 'artifacts', 'engine');
-  for (const mode of ['ohos-arm64', 'ohos-arm64-profile', 'ohos-arm64-release']) {
-    const har = path.join(engine, mode, 'flutter.har');
-    if (!(await isFile(har))) {
-      missing.push({ mode, path: har });
+  for (const { tier, modes, critical } of OHOS_ARTIFACT_TIERS) {
+    let present = false;
+    for (const mode of modes) {
+      if (await isFile(path.join(engine, mode, 'flutter.har'))) { present = true; break; }
+    }
+    if (!present) {
+      // 主候选保留 arm64 名字（旧消费方按 mode 精确匹配），候选全量放 modes。
+      missing.push({ tier, critical, mode: modes[0], modes, path: path.join(engine, modes[0], 'flutter.har') });
     }
   }
+  const missingCritical = missing.filter((m) => m.critical);
+  const missingOptional = missing.filter((m) => !m.critical);
 
   const versionJson = await readJson(path.join(flutterSdkRoot, 'bin', 'cache', 'flutter.version.json'));
   const version = versionJson.value?.frameworkVersion ?? null;
@@ -1571,7 +1599,11 @@ export async function ohosArtifactStatus(flutterSdkRoot) {
 
   return {
     complete: missing.length === 0,
+    // 流水线真正需要的两档；profile 缺失只降级为可选告警。
+    criticalComplete: missingCritical.length === 0,
     missing,
+    missingCritical,
+    missingOptional,
     brokenUrls,
     configPath,
     hasConfig: configText != null,
@@ -2097,6 +2129,43 @@ export async function runUtilsSelfTest() {
         name: '反证：版本含 + 且 URL 用 %252B 才判双重编码；无 + 的版本不误报',
         pass: broken.brokenUrls.length === 1 && noPlus.brokenUrls.length === 0,
         got: `broken=${broken.brokenUrls.length} noPlus=${noPlus.brokenUrls.length}`,
+      });
+    } finally {
+      try { if (tmp) rmSync(tmp, { recursive: true, force: true }); } catch {}
+    }
+  }
+
+  // ── U29：har 缺失按用途分级 + 接受 ohos-x64（评审 P3）──
+  {
+    let tmp = null;
+    try {
+      tmp = mkdtempSync(path.join(os.tmpdir(), 'ohos-artifacts-x64-'));
+      const sdk = path.join(tmp, 'flutter');
+      const engine = path.join(sdk, 'bin', 'cache', 'artifacts', 'engine');
+      // x64 PC：debug/release 下载的是 ohos-x64-*，profile 完全没下载
+      for (const mode of ['ohos-x64', 'ohos-x64-release']) {
+        mkdirSync(path.join(engine, mode), { recursive: true });
+        writeFileSync(path.join(engine, mode, 'flutter.har'), 'har');
+      }
+      mkdirSync(path.join(sdk, 'bin', 'cache'), { recursive: true });
+      mkdirSync(path.join(sdk, 'bin', 'internal'), { recursive: true });
+      writeFileSync(path.join(sdk, 'bin', 'cache', 'flutter.version.json'),
+        JSON.stringify({ frameworkVersion: '3.50.0+ohos-1.3.2' }));
+      writeFileSync(path.join(sdk, 'bin', 'internal', 'dart-sdk-url.ohos'),
+        'ohos-x64-release/artifacts.zip:https://example.com/3.50.0%2Bohos-1.3.2/a.zip\n');
+
+      const x64Only = await ohosArtifactStatus(sdk);
+      rmSync(path.join(engine, 'ohos-x64', 'flutter.har'));
+      const noDebug = await ohosArtifactStatus(sdk);
+      cases.push({
+        id: 'U29',
+        name: 'har 分级：ohos-x64 算已下载；缺 profile 只进 missingOptional（不阻塞），缺 debug 才进 missingCritical（负向）',
+        pass: x64Only.criticalComplete === true && x64Only.complete === false
+          && x64Only.missingCritical.length === 0
+          && x64Only.missingOptional.length === 1 && x64Only.missingOptional[0].tier === 'profile'
+          && noDebug.criticalComplete === false
+          && noDebug.missingCritical.some((m) => m.tier === 'debug'),
+        got: `x64Only=critical:${x64Only.criticalComplete}/complete:${x64Only.complete}/opt:${x64Only.missingOptional.map((m) => m.tier).join(',')} noDebug=critical:${noDebug.criticalComplete}/missing:${noDebug.missingCritical.map((m) => m.mode).join(',')}`,
       });
     } finally {
       try { if (tmp) rmSync(tmp, { recursive: true, force: true }); } catch {}

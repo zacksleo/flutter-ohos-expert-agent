@@ -6784,3 +6784,51 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   不要用全树 `textNotExists`。
 - **实测**：去掉该断言后 gallery F02 839ms PASS、F03 638ms PASS。
 - **可自动化**：部分 —— 清单约定 + 探针提供 `textExists`；`textNotExists` 仅在页面内状态切换时使用。
+
+### P-288 【自检/审计】`dart-sdk-url.ohos` 把 tag 的 `+` 写成 `%252B`：AtomGit 三档 har 全部 404
+
+- **现象**：macOS 上 `3.50.0+ohos-1.0.0` 跑 `flutter precache --ohos` 时三档引擎工件都下载失败，
+  Flutter 只回 `Failed to download ...` 或退出码 1，`flutter test` 第一步就断，看起来像工程问题。
+- **复现条件**：SDK 的 `bin/internal/dart-sdk-url.ohos` 里出现 `3.50.0%252Bohos-1.0.0`；
+  `ohosArtifactStatus()` 在版本含 `+` 时会报 `brokenUrls=1`。
+- **根因**：AtomGit 的 releases/download 路由对路径里的 `+` 解码两层：URL 里写 `%252B` 会被再解成
+  `%2B` 当普通字符，最终 404；当前可用写法是单层 `%2B`。
+- **判别**：`grep %252B bin/internal/dart-sdk-url.ohos` 有命中；把 `%252B` 改成 `%2B` 后
+  同一个 URL 能 200。
+- **修法**：`node "$SKILL_DIR"/scripts/fix_flutter_sdk.mjs --apply`（改前备份到 `.flutter-ohos-backups/`，
+  随后自动 `flutter precache --ohos`）；或手工替换后重跑 precache。
+- **实测**：自检命令 `node scripts/shared/utils.mjs --self-test` → U27 `broken=1 noPlus=0`；
+  `node scripts/fix_flutter_sdk.mjs --self-test` → S2 `fixed=2 noPlus=no-plus already=already-single-encoded`。
+- **可自动化**：是 —— U25–U29（状态检测）+ S2（改写幂等与负向）+ doctor D21（缺 har → critical）。
+
+### P-289 【自检/审计】补 `SemanticsRole.slider => _unimplemented` 编译能过，debug 下语义节点直接抛错
+
+- **现象**：给 3.50.0+ohos-1.0.0 的穷尽 switch 补 `_unimplemented` 后 `flutter build hap --release` 正常，
+  但 `flutter test -d` / debug 包只要出现 `SemanticsRole.slider` 节点就抛
+  `FlutterError('Missing checks for role …')`。
+- **复现条件**：framework 的 `switch (node.role)` 缺 slider 分支（Dart 3.14 报非穷尽编译失败）；
+  用 `_unimplemented` 补齐后，debug 下触发 `_checkSemanticsData` 的 assert。
+- **根因**：`_unimplemented` 返回 FlutterError，`_checkSemanticsData` 在 assert 中直接 `throw error`；
+  release 不跑 assert，所以问题被藏到 debug/test。
+- **判别**：搜 `SemanticsRole.slider => _unimplemented`；正确写法是 `_noCheckRequired`
+  （3.50.0+ohos-1.1.0…1.3.2 同款；上游后续改为 `_semanticsSlider`）。
+- **修法**：`fix_flutter_sdk.mjs --apply` 会把旧 `_unimplemented` 重写成 `_noCheckRequired`，二次运行幂等。
+- **实测**：`node scripts/fix_flutter_sdk.mjs --self-test` → S1
+  `once=patched legacy=replaced-unimplemented twice=already-patched missing=anchor-not-found`；
+  `node scripts/doctor.mjs --self-test` → D22 区分缺分支/旧补丁/已修三态。
+- **可自动化**：是 —— S1 + doctor D22（旧补丁必须 fail+critical，`_noCheckRequired` 才 pass）。
+
+### P-290 【真机】工程内 3.47 遗留的 `flutter.har` 被 3.50 插件使用：`has no exported member 'MessageHandler'`
+
+- **现象**：l1_ollama 在 3.50 SDK 下 `flutter build hap` 失败，ArkTS 编译报
+  `has no exported member 'MessageHandler'`；同一工程在 3.47 下曾构建成功。
+- **复现条件**：`ohos/har/flutter.har` 是上一版 SDK 归集的；SDK 升级到 3.50 后没有重新归集。
+- **根因**：embedding har 与 engine 必须同版本；旧 har 导出的 ArkTS 类型与新插件不匹配，
+  但 build.mjs 只检查文件存在（S2 硬前置），不检查内容。
+- **判别**：对比工程 har 与当前 SDK `bin/cache/artifacts/engine/ohos-*-release/flutter.har` 的 sha256；
+  不一致即本条。同时读 har 的 required API 判断 `compatibleSdkVersion` 下限。
+- **修法**：`patch_ohos.mjs --write` 在归集阶段用 SDK har 替换工程旧 har，旧文件备份到
+  `.flutter-ohos/backups/`；下限只按 SDK har 计算（旧 har 随后会被替换，不参与）。
+- **实测**：`node scripts/patch_ohos.mjs --self-test` → P65 断言内容不同才替换；
+  P66 断言 SDK har 可读时下限不被工程旧 har 抬高（`sdkWins=20 fallback=24 noSdk=24`）。
+- **可自动化**：是 —— P65（替换/幂等负向）+ P66（下限来源负向）。

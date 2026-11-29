@@ -1960,23 +1960,26 @@ async function mainFn() {
   //   先定位 har 源并读出它要求的 API。
   const flutterForVersion = await resolveFlutter({ cwd: projectDir }).catch(() => null);
   const harCandidatesForApi = flutterHarCandidates(flutterForVersion?.path ?? null, 'release');
-  // ★ 工程里已有的 har 也是实际构建输入，必须参与下限计算：
-  //   macOS 上 3.50.0+ohos-1.0.0 的 SDK 工件未下载时，SDK 侧读不到 har，
-  //   旧逻辑取最低 API 20，而工程里上一轮留下的 har 要求 24 —— S2b 必然拦下。
-  //   只读 SDK 不读工程，等于把“实际要编译的那份 har”当空气。
+  // ★ 下限优先只看「将被采用的」SDK har（评审 P3）：
+  //   步骤 5 会把工程内旧 har 换成 SDK har；若旧 har 要求 API 24、SDK har 只要 20，
+  //   先按 max(SDK, 旧工程 har) 会把本可用的 SDK 24 以下版本拦掉。
+  //   → SDK 侧能读到 API 时只按 SDK har 取下限；工程 har 仅在 SDK 侧读不到时兜底
+  //     （macOS 上 3.50.0+ohos-1.0.0 的 SDK 工件未下载时就是这条兜底路径）。
   const projectHarCandidates = [
     path.join(projectDir, 'ohos', 'har', 'flutter.har'),
     path.join(projectDir, '.ohos', 'har', 'flutter.har'),
   ];
-  const harProbes = [];
+  const sdkHarProbes = [];
   for (const hp of harCandidatesForApi) {
     if (!(await isFile(hp))) continue;
-    harProbes.push({ path: hp, source: 'sdk', api: await readHarRequiredApi(hp) });
+    sdkHarProbes.push({ path: hp, source: 'sdk', api: await readHarRequiredApi(hp) });
   }
+  const projectHarProbes = [];
   for (const hp of projectHarCandidates) {
     if (!(await isFile(hp))) continue;
-    harProbes.push({ path: hp, source: 'project', api: await readHarRequiredApi(hp) });
+    projectHarProbes.push({ path: hp, source: 'project', api: await readHarRequiredApi(hp) });
   }
+  const harProbes = selectHarProbesForLimit(sdkHarProbes, projectHarProbes);
   const harRequiredApi = maxRequiredApi(harProbes);
   const harSourceInfo = harProbes.find((p) => p.api != null && p.api === harRequiredApi) ?? null;
 
@@ -2000,7 +2003,7 @@ async function mainFn() {
       harSources: harProbes,
       selectionRule: harRequiredApi == null
         ? '跨全部候选根取最低 API'
-        : `max(候选 SDK 最低 API, embedding har 要求 API ${harRequiredApi})，在满足硬下限的候选里取最低`,
+        : `max(候选 SDK 最低 API, embedding har 要求 API ${harRequiredApi})；har 下限取自 ${harSourceInfo?.source === 'project' ? '工程旧 har（SDK 侧读不到，兜底）' : 'SDK har（工程旧 har 随后会被替换，不参与）'}，在满足硬下限的候选里取最低`,
       compatibleSdkVersion,
       displayName: picked.displayName,
       candidates: allUsable.map((r) => ({
@@ -2594,6 +2597,19 @@ export function harTargetPath(ohosDir) {
  * 从多份 har 探针里取最高要求 API（纯函数，便于负向单测）。
  * null / 非数字一律忽略；空集合返回 null（不猜）。
  */
+/**
+ * 选出参与 `compatibleSdkVersion` 下限计算的 har 探针（纯函数）。
+ *
+ * ★ 评审 P3：工程内旧 har 稍后会被 SDK har 替换（步骤 5），先把它算进下限会出现
+ *   "替换后明明可用，却在选 SDK 时被旧 har 的 API 24 拦下"。
+ *   规则：SDK 侧能读到 API → 只用 SDK 探针；SDK 侧一份都读不到 → 用工程 har 兜底。
+ */
+export function selectHarProbesForLimit(sdkProbes = [], projectProbes = []) {
+  const usable = (list) => (Array.isArray(list) ? list.filter((p) => p?.api != null) : []);
+  const sdk = usable(sdkProbes);
+  return sdk.length ? sdk : usable(projectProbes);
+}
+
 export function maxRequiredApi(probes = []) {
   const apis = probes
     .map((p) => (typeof p === 'number' ? p : p?.api))
@@ -3634,6 +3650,24 @@ export async function runPatchSelfTest() {
       name: 'maxRequiredApi：SDK 20 + 工程 24 取 24；null/缺字段忽略；空集合返回 null（负向）',
       pass: mixed === 24 && onlyNull === null && empty === null,
       got: `mixed=${mixed} onlyNull=${onlyNull} empty=${empty}`,
+    });
+  }
+
+  // P66 ★ har 下限来源：SDK 可读时不得被工程旧 har 抬高（评审 P3 的负向锁）
+  {
+    const sdk20 = [{ path: '/sdk/ohos-arm64-release/flutter.har', source: 'sdk', api: 20 }];
+    const proj24 = [{ path: '/proj/ohos/har/flutter.har', source: 'project', api: 24 }];
+    const sdkUnreadable = [{ path: '/sdk/broken.har', source: 'sdk', api: null }];
+    const sdkWins = selectHarProbesForLimit(sdk20, proj24);
+    const fallback = selectHarProbesForLimit(sdkUnreadable, proj24);
+    const noSdk = selectHarProbesForLimit([], proj24);
+    cases.push({
+      id: 'P66',
+      name: 'selectHarProbesForLimit：SDK har 可读时只按 SDK 取下限（不被工程旧 har 抬高）；SDK 读不到才用工程 har 兜底（负向）',
+      pass: maxRequiredApi(sdkWins) === 20 && sdkWins.every((p) => p.source === 'sdk')
+        && maxRequiredApi(fallback) === 24 && fallback.every((p) => p.source === 'project')
+        && maxRequiredApi(noSdk) === 24,
+      got: `sdkWins=${maxRequiredApi(sdkWins)} fallback=${maxRequiredApi(fallback)} noSdk=${maxRequiredApi(noSdk)}`,
     });
   }
 

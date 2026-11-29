@@ -28,8 +28,10 @@ fvm Flutter `3.50.0+ohos-1.0.0`、官方模拟器 `127.0.0.1:5555`（API 26）�
 
 - `doctor.mjs` 29 项检查可跑完，Gate 1 打开；Flutter 走 fvm、hdc 走 DevEco 内置 SDK 均可自动解析。
 - `verify_device.mjs` 完成安装 / 冷启 / hilog 免疫 / uitest 控件树 / 截图（V1–V8），不依赖 `ohos-local` 这个名字。
-- `run_pipeline` 不再把 hdc target 直接当 `flutter -d`：macOS 模拟器用 `127.0.0.1:5555`，
-  HarmonyOS PC 用 `ohos-local`，由 `flutter devices --machine` 自动选择；`--device` 仍可显式覆盖。
+- `run_pipeline` 把「flutter 设备 id」与「hdc target」当两套命名空间：`flutter -d` 用
+  `flutter devices --machine` 选出的 `ohos-local` / `127.0.0.1:5555`；防息屏/解锁只用
+  `hdc list targets` 报出的 target（PC 上是 `127.0.0.1:38381`）。`--device` 只给 flutter，
+  `--hdc-target` 才改 hdc；两者恰好同名（macOS 模拟器）时才复用。
 - 已知 SDK 发布问题：`3.50.0+ohos-1.0.0` 的 `bin/internal/dart-sdk-url.ohos` 把 tag 里的 `+` 写成
   `%252B`，AtomGit 当前路由要求 `%2B`，导致 `flutter precache --ohos` 三档工件 404。
   `doctor` 的 `env.flutter.ohos_artifacts` 会点名缺失项并打印修复命令；修好 URL 后重跑
@@ -56,7 +58,7 @@ fvm Flutter `3.50.0+ohos-1.0.0`、官方模拟器 `127.0.0.1:5555`（API 26）�
 | 能力族 | 40 个，6/6 canonical，40 high / 0 medium / 0 low | `capability_map_audit.mjs` |
 | 能力映射 SDK 对照 | 70/70（module / syscap 全命中本地 `api-index`） | `capability_map_audit.mjs --api-index` |
 | 能力族真机验证 | **40/40（100%）**（media.barcode-scan：QRView 生命周期 9/9 PASS、单次扫码取消回传 -1、预览帧按 NV21 被 ScanKit 接受） | `capability_map_audit.mjs` |
-| 全量自检 | **1081 条 / 35 脚本，0 失败** | `selftest_all.mjs` |
+| 全量自检 | **1087 条 / 35 脚本，0 失败** | `selftest_all.mjs` |
 
 > **两条口径必须说清：**
 > 1. **记分卡测工程准备度，不是验收达成率。** 分母固定为基准集 10 个项目，没跑、没产物一律计 0，不给「未涉及」豁免；三指标是否达成以 `acceptance` 字段为准。
@@ -306,16 +308,16 @@ node scripts/acceptance_scorecard.mjs
 ## 断言分布
 
 <details>
-<summary>1081 条断言的分布（35 个脚本，0 失败）</summary>
+<summary>1087 条断言的分布（35 个脚本，0 失败）</summary>
 
 | 脚本 | 条数 |
 |---|---|
 | `triage_plugins` | 117 |
 | `gen_bridge` | 108 |
 | `audit_adapter_surface` | 89 |
-| `shared/utils` | 92 |
+| `shared/utils` | 93 |
 | `benchmark_audit` | 69 |
-| `patch_ohos` | 67 |
+| `patch_ohos` | 68 |
 | `patch_enum_dep` | 48 |
 | `build` | 38 |
 | `verify_device` | 38 |
@@ -327,8 +329,8 @@ node scripts/acceptance_scorecard.mjs
 | `acceptance_scorecard` | 24 |
 | `capability_map_audit` | 21 |
 | `apply_community_override` | 20 |
-| `doctor` | 20 |
-| `run_pipeline` | 20 |
+| `doctor` | 22 |
+| `run_pipeline` | 22 |
 | `search_ohos_adaptation` | 20 |
 | `patch_arkts_api` | 17 |
 | `audit_ohos_plugins` | 15 |
@@ -345,6 +347,6 @@ node scripts/acceptance_scorecard.mjs
 | `patch_material_api_rename` | 4 |
 | `patch_optional_init` | 4 |
 | `fix_flutter_sdk` | 2 |
-| **合计** | **1081** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
+| **合计** | **1087** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
 
 </details>

@@ -177,7 +177,11 @@ export function hdcCandidates({ sdkRoot = null, devecoRoot = null, env = {}, hom
         ? path.join(home, 'deveco-studio')
         : null);
   if (root) push(path.join(root, 'sdk', 'default', 'openharmony', 'toolchains', exe));
-  if (platform === 'openharmony') push('/storage/Users/currentUser/command-line-tools/sdk/default/openharmony/toolchains/hdc');
+  // ★ 不写作者机器的绝对路径：其他 HarmonyOS PC 上 command-line-tools 可能装在别处，
+  //   而且 T26 曾把这个字面量锁成期望值（等于把硬编码焊死）。按 $HOME 拼布局即可。
+  if (platform === 'openharmony' && home) {
+    push(path.join(home, 'command-line-tools', 'sdk', 'default', 'openharmony', 'toolchains', exe));
+  }
   return out;
 }
 
@@ -1272,10 +1276,11 @@ async function runSelfTest() {
     const win = hdcCandidates({ platform: 'win32', home: 'C:\\Users\\u' });
     const pc = hdcCandidates({ platform: 'openharmony', home: '/home/u' });
     const linuxNoHome = hdcCandidates({ platform: 'linux', home: null });
-    push('T26', 'hdc 候选：macOS 含 DevEco Contents/sdk，Windows 用 hdc.exe，HarmonyOS PC 含 command-line-tools；Linux 无 home 不造路径（负向）',
+    push('T26', 'hdc 候选：macOS 含 DevEco Contents/sdk，Windows 用 hdc.exe，HarmonyOS PC 按 $HOME 拼 command-line-tools（不得硬编码作者路径）；Linux 无 home 不造路径（负向）',
       mac.some((p) => p.includes('DevEco-Studio.app/Contents/sdk')) && mac.every((p) => !p.endsWith('.exe'))
       && win.some((p) => p.endsWith('hdc.exe'))
-      && pc.some((p) => p.includes('/command-line-tools/sdk/'))
+      && pc.includes(path.join('/home/u', 'command-line-tools', 'sdk', 'default', 'openharmony', 'toolchains', 'hdc'))
+      && pc.every((p) => !p.startsWith('/storage/Users/'))
       && linuxNoHome.length === 0,
       JSON.stringify({ mac: mac.length, win: win.length, pc: pc.length, linux: linuxNoHome.length }));
   }

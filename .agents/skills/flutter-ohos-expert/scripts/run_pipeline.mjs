@@ -316,7 +316,10 @@ const STAGES = [
     // ★ 必须 --build：build 阶段构建的是生产入口 lib/main.dart，装上去不会有 [E2E]。
     //   探针会自己用 `-t lib/e2e_main.dart` 重新构建 HAP（2026-11-28 实测）。
     argv: (ctx) => ['--project', ctx.projectDir, '--features', ctx.manifest,
-      '--out', ctx.ohosStateDir, '--device', ctx.device,
+      '--out', ctx.ohosStateDir,
+      // ★ 不能无条件拼 `--device`：ctx.device 为 null 时 spawn 会把它变成字符串
+      //   "null"，features.json 的 probe.device 就被写成 "null"（实测）。
+      ...(ctx.device ? ['--device', ctx.device] : []),
       ...(ctx.flutterBin ? ['--build', '--flutter', ctx.flutterBin] : []),
       ...(ctx.sdkHome ? ['--sdk-home', ctx.sdkHome] : []),
       ...(!ctx.flutterBin && ctx.hap ? ['--hap', ctx.hap] : []), '--apply', '--run'],
@@ -490,6 +493,31 @@ export function toolLookupOpts({ sdkRoot } = {}) {
  * 没有 hdc（未装 / 未连设备）时返回空计划：流水线的构建与离线阶段照样能跑，
  * 不能因为"顺手想护一下设备"把没有设备的环境拦死。
  */
+/**
+ * 解析 hdc 用的目标设备（与 flutter 的 `-d` 是两套命名空间）。
+ *
+ * 真实事故：HarmonyOS PC 上 flutter device id 是 `ohos-local`，hdc target 是
+ * `127.0.0.1:38381`。把 `--device ohos-local` 原样传给 `hdc -t`，防息屏/解锁
+ * 全部静默失败 → 约 14s 后 THREAD_BLOCK_6S。macOS 模拟器上 `127.0.0.1:5555`
+ * 恰好两边同名，所以手工验证发现不了。
+ *
+ * 规则（纯函数，便于负向单测）：
+ *   1. 显式 `--hdc-target` 优先；
+ *   2. `--device` 只有当它确实出现在 `hdc list targets` 里时才沿用（多设备选对那台）；
+ *   3. 否则固定取第一个 hdc target；没有 target 则为 null（不猜、不硬塞 flutter id）。
+ */
+export function resolveHdcDevice({ requestedDevice = null, requestedHdcTarget = null, hdcTargets = [] } = {}) {
+  const targets = Array.isArray(hdcTargets) ? hdcTargets : [];
+  const device = requestedHdcTarget
+    ?? (requestedDevice && targets.includes(requestedDevice) ? requestedDevice : null)
+    ?? targets[0]
+    ?? null;
+  const source = requestedHdcTarget
+    ? 'cli:hdc-target'
+    : (device && device === requestedDevice ? 'cli:device-is-hdc-target' : (device ? 'hdc' : 'none'));
+  return { device, source };
+}
+
 export function keepAwakePlan({ hdc, device, ms = 3600000 } = {}) {
   if (!hdc) return { setup: [], restore: [], why: 'no-hdc' };
   const target = device ? ['-t', String(device)] : [];
@@ -535,6 +563,7 @@ async function mainFn() {
         '--sdk-home': 'DevEco sdk 根（$TOOL_HOME/sdk），会设 DEVECO_SDK_HOME 并派生 tools PATH',
         '--dart-entrypoint': 'Dart 入口（flutter -t 的值，相对工程根）；用于 main.dart 只是入口选择器的工程',
     '--device': '显式 flutter device id（默认按 flutter devices --machine 自动选；macOS 模拟器常为 127.0.0.1:5555）',
+        '--hdc-target': '显式 hdc target（防息屏/解锁用；默认取 hdc list targets 第一台。与 --device 是两套命名空间）',
         '--only': '只跑指定阶段（逗号分隔）',
         '--keep-going': '阶段失败不中断（默认遇错即停）',
         '--offline': '社区适配检索跳过网络（三源标 degraded，仍产出结构化结果）',
@@ -588,6 +617,7 @@ async function mainFn() {
   const probeBackend = manifestDoc?.value?.probeBackend ?? null;
   const hapArg = args.hap ? path.resolve(args.hap) : null;
   const requestedDevice = args.device ? String(args.device) : null;
+  const requestedHdcTarget = args['hdc-target'] ? String(args['hdc-target']) : null;
   const keepGoing = args['keep-going'] === true;
   const only = args.only ? String(args.only).split(',').map((s) => s.trim().toLowerCase()) : null;
   // 社区适配检索默认联网；--offline 用于无网/受限环境（结果仍结构化，只是三源标 degraded）
@@ -645,7 +675,12 @@ async function mainFn() {
       .map((x) => x.trim())
       .filter((x) => x && !/^\[?empty\]?$/i.test(x) && !/^(?:error|fail|unknown)/i.test(x))
     : [];
-  const device = requestedDevice ?? hdcTargets[0] ?? null;
+  // ★ 两套设备命名空间不能混用（评审 P2）：规则见 resolveHdcDevice。
+  const { device, source: deviceSource } = resolveHdcDevice({
+    requestedDevice,
+    requestedHdcTarget,
+    hdcTargets,
+  });
 
   // ★ 真机事故（2026-11-27，l2_vernet / l3_gallery）：
   //   HarmonyOS PC 上 $SHELL 指向 App 沙箱内 bash 的绝对路径，普通进程不可执行。
@@ -668,10 +703,12 @@ async function mainFn() {
     hdc: hdcPath,
     device: {
       requested: requestedDevice,
+      requestedHdcTarget,
       hdcTarget: hdcTargets[0] ?? null,
       hdcTargets,
       effectiveForHdc: device,
-      source: requestedDevice ? 'cli' : (hdcTargets[0] ? 'hdc' : 'default'),
+      // source 说明 effectiveForHdc 从哪来，避免"--device 给了但 hdc 没用它"看起来像 bug。
+      source: deviceSource,
     },
     DEVECO_SDK_HOME: envPatch.DEVECO_SDK_HOME ?? process.env.DEVECO_SDK_HOME ?? null,
     // $SHELL 归一是 hvigor 能派生出 ohpm 的前提；留下改前/改后值供复核
@@ -1089,6 +1126,50 @@ export async function runPipelineSelfTest() {
       && withDev.restore.length === 1 && restoreFlat.includes('timeout -r') && !restoreFlat.includes('-o'),
       `none=${none.setup.length} noDevShell=${noDev.setup.every((x) => x.args[0] === 'shell')} restore=${restoreFlat}`);
   }
+  // P20 ★ hdc 目标位不得混用 flutter 的 device id（负向：ohos-local 不得进 hdc -t）
+  {
+    const pc = resolveHdcDevice({
+      requestedDevice: 'ohos-local',
+      hdcTargets: ['127.0.0.1:38381'],
+    });
+    const both = resolveHdcDevice({
+      requestedDevice: 'ohos-local',
+      requestedHdcTarget: '127.0.0.1:38381',
+      hdcTargets: ['127.0.0.1:38381'],
+    });
+    const sameNs = resolveHdcDevice({
+      requestedDevice: '127.0.0.1:5555',
+      hdcTargets: ['127.0.0.1:5555'],
+    });
+    const multi = resolveHdcDevice({
+      requestedDevice: 'ohos-local',
+      hdcTargets: ['127.0.0.1:38381', '127.0.0.1:4444'],
+    });
+    const none = resolveHdcDevice({ requestedDevice: 'ohos-local', hdcTargets: [] });
+    push('P20', 'hdc 目标位：--device 只在确属 hdc target 时沿用；--hdc-target 优先；无 target 不硬塞 flutter id（负向）',
+      pc.device === '127.0.0.1:38381' && pc.source === 'hdc'
+      && both.device === '127.0.0.1:38381' && both.source === 'cli:hdc-target'
+      && sameNs.device === '127.0.0.1:5555' && sameNs.source === 'cli:device-is-hdc-target'
+      && multi.device === '127.0.0.1:38381'
+      && none.device === null && none.source === 'none',
+      `pc=${pc.device}/${pc.source} both=${both.device}/${both.source} sameNs=${sameNs.device}/${sameNs.source} multi=${multi.device} none=${none.device}/${none.source}`);
+  }
+
+  // P21 ★ app-probe 的参数里，device 为空时不得拼出字符串 "null"（spawn 会把 null 变成 "null"）
+  {
+    const stage = STAGES.find((s) => s.id === 'app-probe');
+    const base = {
+      projectDir: '/p', manifest: '/m/features.json', ohosStateDir: '/o',
+      flutterBin: '/f/bin/flutter', sdkHome: '/sdk', hap: null,
+    };
+    const none = stage.argv({ ...base, device: null });
+    const withDev = stage.argv({ ...base, device: 'ohos-local' });
+    push('P21', 'app-probe argv：device 为空时不出现 --device（负向：不得把 null 串给子进程）',
+      !none.includes('--device') && !none.includes('null') && !none.includes('undefined')
+      && withDev.join(' ').includes('--device ohos-local'),
+      `none=${JSON.stringify(none.filter((x) => x === '--device' || x === 'null'))} withDev=${withDev.join(' ')}`);
+  }
+
   // P19 ★ 起跑前解锁：锁屏才发回车，解锁后必须复核；未锁屏不得发按键（负向）
   {
     const header = 'WindowName DisplayId Pid WinId Type Mode Flag ZOrd Orientation';

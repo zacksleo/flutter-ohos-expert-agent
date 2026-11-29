@@ -3,7 +3,7 @@
  * macOS/全平台 Flutter OHOS SDK 自愈：
  *   1. `SemanticsRole.slider` 穷尽匹配（3.50.0+ohos-1.0.0 实测编译失败）
  *   2. `dart-sdk-url.ohos` 里 `%252B` 双重编码（AtomGit 路由要求 `%2B`）
- *   3. `flutter precache --ohos` 补齐三档 OHOS 引擎 har
+ *   3. `flutter precache --ohos` 补齐缺失的 debug/release OHOS 引擎 har（profile 可选）
  *
  * 这个脚本只改 **Flutter SDK**，不改目标工程。默认 `--check` 只读；
  * 只有显式 `--apply` 才写文件/下载工件，并先把被改文件备份到
@@ -145,9 +145,10 @@ async function inspect({ flutterPath, sdkRoot, doApply }) {
     }
   }
 
-  // F3 三档 har（应用 F2 后再 precache）
+  // F3 引擎 har（应用 F2 后再 precache）
+  // ★ 只在 debug/release 缺失时 precache；profile 可选，缺它不触发一次全量下载。
   let artifacts = await ohosArtifactStatus(sdkRoot);
-  if (doApply && (!artifacts.complete || applied.some((a) => a.id === 'F2'))) {
+  if (doApply && (!artifacts.criticalComplete || applied.some((a) => a.id === 'F2'))) {
     const pre = await run(flutterPath, ['precache', '--ohos'], { timeoutMs: 600_000 });
     applied.push({
       id: 'F3',

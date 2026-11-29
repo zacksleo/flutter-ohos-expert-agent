@@ -98,7 +98,7 @@
 
 ### 阶段 3 前置 · 社区适配优先（检索 → 询问操作人员 → 换源/编码适配）
 
-- `scripts/fix_flutter_sdk.mjs` — **Flutter SDK 自愈（只改 SDK，不改工程）**：`--check` 只读，`--apply` 才写。三件事：补 `SemanticsRole.slider` 穷尽分支（3.50.0+ohos-1.0.0 实测 Dart 3.14 编译失败）、把 tag 含 `+` 时的 `%252B` 改成 `%2B`、`flutter precache --ohos` 补齐三档 har。改文件前备份到 `<sdk>/.flutter-ohos-backups/`；含 2 条自检（幂等 + 负向）。
+- `scripts/fix_flutter_sdk.mjs` — **Flutter SDK 自愈（只改 SDK，不改工程）**：`--check` 只读，`--apply` 才写。三件事：补 `SemanticsRole.slider` 穷尽分支（3.50.0+ohos-1.0.0 实测 Dart 3.14 编译失败）、把 tag 含 `+` 时的 `%252B` 改成 `%2B`、`flutter precache --ohos` 补齐缺失的 debug/release har（profile 可选，缺失只告警）。改文件前备份到 `<sdk>/.flutter-ohos-backups/`；含 2 条自检（幂等 + 负向）。
 - `scripts/search_ohos_adaptation.mjs` — **只读检索** pub.dev / atomgit（优先 cpf-flutter、oh-flutter 组织）/ github 的鸿蒙适配版。每个候选必须核实 `platforms.ohos.pluginClass`（N1），未核实标 unverified 不冒充；任一源失败标 degraded 不伪造。输出候选清单 + **必须问操作人员的问题**。含 20 条自检断言（S18 锁定 triage 包名字段是 `package` 不是 `name`；S20 锁定 T-PLAT 平台实现包——triage 自称"不参与鸿蒙化"——不得纳入检索）。
 - `scripts/apply_community_override.mjs` — **仅在操作人员明确确认后**以 git 依赖换源（`dependency_overrides`）。无确认只出计划不落盘；选「否」用 `--decline` 记录并指回 gen_bridge 编码适配。HTTPS-only、ref 优先 commit SHA、幂等、备份可回滚、provenance 记账。含 20 条自检断言（多条负向：无确认/未核实/hosted 无 git 一律拒绝）。
 

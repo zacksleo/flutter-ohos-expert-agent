@@ -400,7 +400,7 @@ async function checkFlutter(rep, ctx) {
     };
   });
 
-  // 4.2b OHOS 引擎工件完整性 —— `flutter test` / `build hap` 真正要用的三档 har
+  // 4.2b OHOS 引擎工件完整性 —— `flutter test` / `build hap` 真正要用的 debug/release har（profile 可选）
   //
   // ★ macOS 实测（2026-11-28，3.50.0+ohos-1.0.0）：
   //   `bin/internal/dart-sdk-url.ohos` 把 tag 里的 `+` 写成 `%252B`，AtomGit 当前
@@ -420,7 +420,7 @@ async function checkFlutter(rep, ctx) {
     const fixLines = [
       '# 1) 仅当 URL 被双重编码时：把 dart-sdk-url.ohos 里的 %252B 改回 %2B',
       `node -e "const f='${path.join(f.sdkRoot, 'bin', 'internal', 'dart-sdk-url.ohos').replace(/'/g, "\\'")}';const fs=require('fs');let s=fs.readFileSync(f,'utf8');fs.writeFileSync(f,s.replace(/%252B/g,'%2B'))"`,
-      `# 2) 重新下载三档 OHOS 引擎工件`,
+      `# 2) 重新下载缺失的 OHOS 引擎工件（debug/release 必需，profile 可选）`,
       `"${f.path}" precache --ohos`,
     ].join('\n');
 
@@ -1411,7 +1411,10 @@ function isCrashedCheck(c) {
  */
 export function judgeOhosArtifacts(st) {
   const broken = st?.brokenUrls ?? [];
-  const criticalMissing = st?.missingCritical ?? [];
+  // 兼容旧形状（只有 missing、没有分级字段）：把 missing 当作 critical，
+  // 宁可误报也不放过缺 har —— 判据函数被单独调用时也要保持这个方向。
+  const criticalMissing = st?.missingCritical
+    ?? (st?.missing ?? []).filter((m) => m?.critical !== false);
   const optionalMissing = st?.missingOptional ?? [];
   const criticalProblems = [];
   if (criticalMissing.length) {
@@ -1744,12 +1747,19 @@ async function mainFn() {
         complete: true, criticalComplete: true,
         missingCritical: [], missingOptional: [], brokenUrls: [],
       });
+      // 旧形状（只有 missing、没有分级字段）也必须判 fail，不能被兼容分支悄悄放行。
+      const legacyShape = judgeOhosArtifacts({
+        complete: false,
+        missing: [{ mode: 'ohos-arm64-release' }],
+        brokenUrls: [],
+      });
       push('D21', '缺 debug/release har 或 URL 双重编码 → fail+critical 且 autofix 不可用；缺 profile 只 warn；齐全 pass',
         missingHar.status === 'fail' && missingHar.critical === true && missingHar.autofixAvailable === false
           && broken.status === 'fail' && broken.critical === true && broken.autofixAvailable === false
           && profileOnly.status === 'warn' && profileOnly.critical === false
-          && good.status === 'pass' && good.critical === false,
-        `missing=${missingHar.status}/${missingHar.critical}/autofix=${missingHar.autofixAvailable} broken=${broken.status}/${broken.critical}/autofix=${broken.autofixAvailable} profile=${profileOnly.status}/${profileOnly.critical} good=${good.status}/${good.critical}`);
+          && good.status === 'pass' && good.critical === false
+          && legacyShape.status === 'fail' && legacyShape.critical === true,
+        `missing=${missingHar.status}/${missingHar.critical}/autofix=${missingHar.autofixAvailable} broken=${broken.status}/${broken.critical}/autofix=${broken.autofixAvailable} profile=${profileOnly.status}/${profileOnly.critical} good=${good.status}/${good.critical} legacy=${legacyShape.status}/${legacyShape.critical}`);
     }
 
     // D22 ★ 新 Gate 1「SemanticsRole.slider」必须区分"缺分支 / 旧版补错 / 已修"

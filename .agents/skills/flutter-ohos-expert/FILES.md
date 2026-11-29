@@ -50,15 +50,15 @@
 | `node "$SKILL_DIR"/scripts/search_ohos_adaptation.mjs --self-test` | 20 | 候选名生成、atomgit 名字匹配（fluttertpc_ 前缀）、N1 核实负向、git 依赖 HTTPS/SHA、排序（优先组织+可 git 换源优先）、决策必须问用户、★ triage 包名字段回归（`package` 非 `name`）、T-PLAT 平台实现包不纳入检索 |
 | `node "$SKILL_DIR"/scripts/apply_community_override.mjs --self-test` | 20 | git override 幂等/原地更新/段边界、未核实候选拒绝、无确认不放行（含 decision-file 负向）、hosted 无 git 拒绝、插入顺序回归 |
 | `node "$SKILL_DIR"/scripts/apply_adapter_asset.mjs --self-test` | 11 | 适配资产：版本 + sha256 校验、幂等写入、只改工程不写 pub-cache、哈希不符必须拒绝；A9 锁 10 个已实测资产（含 open_filex 主包 + `_ohos` 双资产、geocoding_ohos 注册修复、printing_ohos API 26 打印补丁） |
-| `node "$SKILL_DIR"/scripts/run_pipeline.mjs --self-test` | 22 | ★ 退出码双向：eval 未跑时全过必须 0（分段集成测试不假红）、有失败必须 1、failed 非数组按失败处理；**P20–P21** hdc 目标位不得混用 flutter device id、app-probe 空 device 不得拼出 `"null"`（负向）；**P14–P15（P-192）**：工具链版本必须进账本，`bin/cache/flutter.version.json` 解析缺失/空白一律 null，无真 flutter 时用 fixture 覆盖同一路径（不许因本机没装 flutter 判红） |
+| `node "$SKILL_DIR"/scripts/run_pipeline.mjs --self-test` | 23 | ★ 退出码双向：eval 未跑时全过必须 0（分段集成测试不假红）、有失败必须 1、failed 非数组按失败处理；**P20–P22** hdc 目标位不得混用 flutter device id、app-probe 空 device 不得拼出 `"null"`、e2e 阶段透传 `--hdc-target`（负向）；**P14–P15（P-192）**：工具链版本必须进账本，`bin/cache/flutter.version.json` 解析缺失/空白一律 null，无真 flutter 时用 fixture 覆盖同一路径（不许因本机没装 flutter 判红） |
 | `node "$SKILL_DIR"/scripts/run_evals.mjs --self-test` | 6 | ★ 未知 expect 键必须判失败（曾静默通过）、ok/断言数/断言 id/字段/检查点各自的正负例 |
 
-**合计 1087 条断言，全绿才算可提交。**
+**合计 1088 条断言，全绿才算可提交。**
 
 > 另有 `scripts/export_templates.mjs`：无 `--self-test`，只做 `assets/templates` 的 `--write` / `--check`；
-> 不进入 `SCRIPT_LIST`，也不计入 1087 条断言。
+> 不进入 `SCRIPT_LIST`，也不计入 1088 条断言。
 
-@note **上表逐行相加正好 1087，与 runner 的 `scripts=35 / totalAssertions=1087` 一致。** `selftest_all.mjs` 自身的 8 条自检不在表内，也不计入 1087。正文一律引用 **1087**。
+@note **上表逐行相加正好 1088，与 runner 的 `scripts=35 / totalAssertions=1088` 一致。** `selftest_all.mjs` 自身的 8 条自检不在表内，也不计入 1088。正文一律引用 **1088**。
 
 > 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值，并由 `selftest_all.mjs` 统一汇总，杜绝手抄漂移。
 > 上表数字也会漂移（本轮就因新增协议断言从 320 涨到 380）。**以 `selftest_all.mjs` 输出为唯一准绳**，本表仅作参考分布。

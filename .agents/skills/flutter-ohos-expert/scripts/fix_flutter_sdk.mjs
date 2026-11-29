@@ -41,11 +41,14 @@ const URL_CONFIG_REL = 'bin/internal/dart-sdk-url.ohos';
 export function patchSemanticsRoleSlider(text) {
   const src = String(text ?? '');
   // 旧版脚本留下的 `_unimplemented` 必须重写成 `_noCheckRequired`（即使 slider 行已存在）。
-  const legacy = /^([ \t]*)SemanticsRole\.slider\s*=>\s*_unimplemented,[ \t]*$/m.exec(src);
-  if (legacy) {
+  // ★ 不能要求整行精确匹配：行尾带注释（`// old patch`）时旧正则匹配不到，
+  //   会掉进下面的 already-patched 分支 → doctor 误判 pass（评审 P3）。
+  //   只替换 `SemanticsRole.slider => _unimplemented` 这一小段，保留缩进与尾注释。
+  const legacy = /SemanticsRole\.slider\s*=>\s*_unimplemented\b/;
+  if (legacy.test(src)) {
     return {
       changed: true,
-      text: src.replace(legacy[0], `${legacy[1]}SemanticsRole.slider => _noCheckRequired,`),
+      text: src.replace(/SemanticsRole\.slider\s*=>\s*_unimplemented\b/g, 'SemanticsRole.slider => _noCheckRequired'),
       status: 'replaced-unimplemented',
     };
   }
@@ -194,11 +197,16 @@ export async function runFixSelfTest() {
     // 旧版脚本补过 `_unimplemented` 的机器必须能自愈；这条是负向回归锁。
     const legacySrc = '      SemanticsRole.slider => _unimplemented,\n';
     const legacy = patchSemanticsRoleSlider(legacySrc);
+    // 行尾带注释也必须识别（上一版整行正则的漏网形态）。
+    const legacyCommentSrc = '      SemanticsRole.slider => _unimplemented, // old patch\n';
+    const legacyComment = patchSemanticsRoleSlider(legacyCommentSrc);
     push('S1', 'SemanticsRole.slider：补 `_noCheckRequired`（不得是 `_unimplemented`）；旧补丁可自愈；二次幂等；无锚点不臆造（负向）',
       once.changed && once.text.includes('SemanticsRole.slider => _noCheckRequired,')
       && !once.text.includes('SemanticsRole.slider => _unimplemented')
       && legacy.changed && legacy.status === 'replaced-unimplemented'
       && legacy.text.includes('SemanticsRole.slider => _noCheckRequired,')
+      && legacyComment.changed && legacyComment.status === 'replaced-unimplemented'
+      && legacyComment.text.includes('SemanticsRole.slider => _noCheckRequired, // old patch')
       && !twice.changed && twice.status === 'already-patched'
       && !missing.changed && missing.status === 'anchor-not-found',
       `once=${once.status} legacy=${legacy.status} twice=${twice.status} missing=${missing.status}`);

@@ -294,6 +294,9 @@ const STAGES = [
       // 只在调用方显式指定时传 -d；否则交给 e2e 按 flutter devices 自动解析
       // （macOS 模拟器 id 是 127.0.0.1:5555，HarmonyOS PC 是 ohos-local）。
       ...(ctx.device ? ['--device', ctx.device] : []),
+      // e2e 内部 preflight 的息屏/唤醒/解锁也要打同一台 hdc 设备；
+      // 不传时它自己取 hdcTargets[0]，多设备时会和流水线层打到不同机器。
+      ...(ctx.hdcTarget ? ['--hdc-target', ctx.hdcTarget] : []),
       ...(ctx.flutter ? ['--flutter', ctx.flutter] : []),
       '--apply'],
     // 无功能清单时跳过：E2E 的输入就是功能清单，没有清单就无法执行（不是失败）。
@@ -731,6 +734,8 @@ async function mainFn() {
     hap: hapArg ?? (await guessHap(projectDir)),
     // e2e 的 -d 不传 hdc target；为空时由 e2e_probe 按 flutter devices 自动解析。
     device: requestedDevice,
+    // e2e 内部 preflight 用 hdc -t；与 device 分开，避免两套命名空间再次混用。
+    hdcTarget: device,
     flutter: flutterResolved?.path ?? null,
     triagePath: path.join(ohosStateDir, 'triage.json'),
     dartEntrypoint,
@@ -1168,6 +1173,21 @@ export async function runPipelineSelfTest() {
       !none.includes('--device') && !none.includes('null') && !none.includes('undefined')
       && withDev.join(' ').includes('--device ohos-local'),
       `none=${JSON.stringify(none.filter((x) => x === '--device' || x === 'null'))} withDev=${withDev.join(' ')}`);
+  }
+
+  // P22 ★ e2e 阶段必须继承流水线解析出的 hdc target（多设备时 preflight 不跑错机器）
+  {
+    const stage = STAGES.find((s) => s.id === 'e2e');
+    const base = {
+      projectDir: '/p', manifest: '/m/features.json', ohosStateDir: '/o',
+      flutter: '/f/bin/flutter', device: 'ohos-local', hap: null,
+    };
+    const withTarget = stage.argv({ ...base, hdcTarget: '127.0.0.1:38381' });
+    const noTarget = stage.argv({ ...base, hdcTarget: null });
+    push('P22', 'e2e argv：ctx.hdcTarget 存在时透传 --hdc-target；为空时不出现（负向）',
+      withTarget.join(' ').includes('--hdc-target 127.0.0.1:38381')
+      && !noTarget.includes('--hdc-target'),
+      `withTarget=${withTarget.join(' ')} noTarget=${noTarget.join(' ')}`);
   }
 
   // P19 ★ 起跑前解锁：锁屏才发回车，解锁后必须复核；未锁屏不得发按键（负向）

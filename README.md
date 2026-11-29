@@ -58,7 +58,7 @@ fvm Flutter `3.50.0+ohos-1.0.0`、官方模拟器 `127.0.0.1:5555`（API 26）�
 | 能力族 | 40 个，6/6 canonical，40 high / 0 medium / 0 low | `capability_map_audit.mjs` |
 | 能力映射 SDK 对照 | 70/70（module / syscap 全命中本地 `api-index`） | `capability_map_audit.mjs --api-index` |
 | 能力族真机验证 | **40/40（100%）**（media.barcode-scan：QRView 生命周期 9/9 PASS、单次扫码取消回传 -1、预览帧按 NV21 被 ScanKit 接受） | `capability_map_audit.mjs` |
-| 全量自检 | **1087 条 / 35 脚本，0 失败** | `selftest_all.mjs` |
+| 全量自检 | **1088 条 / 35 脚本，0 失败** | `selftest_all.mjs` |
 
 > **两条口径必须说清：**
 > 1. **记分卡测工程准备度，不是验收达成率。** 分母固定为基准集 10 个项目，没跑、没产物一律计 0，不给「未涉及」豁免；三指标是否达成以 `acceptance` 字段为准。
@@ -308,7 +308,7 @@ node scripts/acceptance_scorecard.mjs
 ## 断言分布
 
 <details>
-<summary>1087 条断言的分布（35 个脚本，0 失败）</summary>
+<summary>1088 条断言的分布（35 个脚本，0 失败）</summary>
 
 | 脚本 | 条数 |
 |---|---|
@@ -330,7 +330,7 @@ node scripts/acceptance_scorecard.mjs
 | `capability_map_audit` | 21 |
 | `apply_community_override` | 20 |
 | `doctor` | 22 |
-| `run_pipeline` | 22 |
+| `run_pipeline` | 23 |
 | `search_ohos_adaptation` | 20 |
 | `patch_arkts_api` | 17 |
 | `audit_ohos_plugins` | 15 |
@@ -347,6 +347,6 @@ node scripts/acceptance_scorecard.mjs
 | `patch_material_api_rename` | 4 |
 | `patch_optional_init` | 4 |
 | `fix_flutter_sdk` | 2 |
-| **合计** | **1087** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
+| **合计** | **1088** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
 
 </details>

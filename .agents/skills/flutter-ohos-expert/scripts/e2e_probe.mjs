@@ -24,7 +24,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import {
-  emit, exists, isCliEntry, main, parseArgs, parseScreenLockDump, readJson, run,
+  HOME, emit, exists, isCliEntry, main, parseArgs, parseScreenLockDump, readJson, run,
   resolveFlutter, resolveSdkRoot, resolveTool, unlockDeviceIfLocked,
 } from './shared/utils.mjs';
 import { recordProvenance } from './patch_ohos.mjs';
@@ -156,7 +156,10 @@ export function chooseFlutterDevice({ requested = null, devices = [], hdcTargets
  * macOS 的两套布局都要覆盖：DevEco 内置 `Contents/sdk` 与 SDK Manager 的
  * `~/Library/OpenHarmony/Sdk/<api>/toolchains`（后者由 resolveTool 枚举）。
  */
-export function hdcCandidates({ sdkRoot = null, devecoRoot = null, env = {}, home = null, platform = process.platform } = {}) {
+// ★ home 默认取 $HOME：生产调用 resolveHdcExec() 只传 sdkRoot，
+//   若默认 null，HarmonyOS PC 的 command-line-tools 候选会恒为空 ——
+//   T26 只测“显式传 home”的形状，发现不了这个断档（评审 P3）。
+export function hdcCandidates({ sdkRoot = null, devecoRoot = null, env = {}, home = HOME, platform = process.platform } = {}) {
   const exe = platform === 'win32' ? 'hdc.exe' : 'hdc';
   const out = [];
   const push = (p) => { if (p && !out.includes(p)) out.push(p); };
@@ -1275,12 +1278,15 @@ async function runSelfTest() {
     const mac = hdcCandidates({ platform: 'darwin', home: '/Users/u' });
     const win = hdcCandidates({ platform: 'win32', home: 'C:\\Users\\u' });
     const pc = hdcCandidates({ platform: 'openharmony', home: '/home/u' });
+    // 生产调用不传 home 也必须命中 $HOME 下的 command-line-tools（评审 P3 的负向锁）。
+    const pcDefaultHome = hdcCandidates({ platform: 'openharmony' });
     const linuxNoHome = hdcCandidates({ platform: 'linux', home: null });
-    push('T26', 'hdc 候选：macOS 含 DevEco Contents/sdk，Windows 用 hdc.exe，HarmonyOS PC 按 $HOME 拼 command-line-tools（不得硬编码作者路径）；Linux 无 home 不造路径（负向）',
+    push('T26', 'hdc 候选：macOS 含 DevEco Contents/sdk，Windows 用 hdc.exe，HarmonyOS PC 按 $HOME 拼 command-line-tools（默认 home 也要命中、不得硬编码作者路径）；Linux 显式 home=null 不造路径（负向）',
       mac.some((p) => p.includes('DevEco-Studio.app/Contents/sdk')) && mac.every((p) => !p.endsWith('.exe'))
       && win.some((p) => p.endsWith('hdc.exe'))
       && pc.includes(path.join('/home/u', 'command-line-tools', 'sdk', 'default', 'openharmony', 'toolchains', 'hdc'))
       && pc.every((p) => !p.startsWith('/storage/Users/'))
+      && pcDefaultHome.includes(path.join(HOME, 'command-line-tools', 'sdk', 'default', 'openharmony', 'toolchains', 'hdc'))
       && linuxNoHome.length === 0,
       JSON.stringify({ mac: mac.length, win: win.length, pc: pc.length, linux: linuxNoHome.length }));
   }

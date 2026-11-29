@@ -2135,6 +2135,34 @@ export async function runUtilsSelfTest() {
     }
   }
 
+  // ── U28：resolveTool 必须能命中 SDK Manager 的版本目录（macOS 无 default/ 层）──
+  {
+    let tmp = null;
+    try {
+      tmp = mkdtempSync(path.join(os.tmpdir(), 'foh-tool-'));
+      const sdk = path.join(tmp, 'sdk');
+      const bin = path.join(sdk, '26', 'toolchains', 'foh-probe-tool-xyz');
+      mkdirSync(path.dirname(bin), { recursive: true });
+      writeFileSync(bin, '#!/bin/sh\n');
+      const found = await resolveTool('foh-probe-tool-xyz', {
+        sdkRoot: sdk,
+        devecoRoot: path.join(tmp, 'no-deveco'),
+      });
+      const missing = await resolveTool('foh-probe-tool-xyz', {
+        sdkRoot: path.join(tmp, 'empty'),
+        devecoRoot: path.join(tmp, 'no-deveco'),
+      });
+      cases.push({
+        id: 'U28',
+        name: 'resolveTool：枚举 sdkRoot/<api>/toolchains（macOS SDK Manager 布局）；负向：不存在时返回 not-found',
+        pass: found.path === bin && found.source === 'deveco-builtin'
+          && missing.path === null && missing.source === 'not-found',
+        got: `found=${found.path} missing=${missing.path}`,
+      });
+    } finally {
+      try { if (tmp) rmSync(tmp, { recursive: true, force: true }); } catch {}
+    }  }
+
   // ── U29：har 缺失按用途分级 + 接受 ohos-x64（评审 P3）──
   {
     let tmp = null;
@@ -2171,34 +2199,6 @@ export async function runUtilsSelfTest() {
       try { if (tmp) rmSync(tmp, { recursive: true, force: true }); } catch {}
     }
   }
-
-  // ── U28：resolveTool 必须能命中 SDK Manager 的版本目录（macOS 无 default/ 层）──
-  {
-    let tmp = null;
-    try {
-      tmp = mkdtempSync(path.join(os.tmpdir(), 'foh-tool-'));
-      const sdk = path.join(tmp, 'sdk');
-      const bin = path.join(sdk, '26', 'toolchains', 'foh-probe-tool-xyz');
-      mkdirSync(path.dirname(bin), { recursive: true });
-      writeFileSync(bin, '#!/bin/sh\n');
-      const found = await resolveTool('foh-probe-tool-xyz', {
-        sdkRoot: sdk,
-        devecoRoot: path.join(tmp, 'no-deveco'),
-      });
-      const missing = await resolveTool('foh-probe-tool-xyz', {
-        sdkRoot: path.join(tmp, 'empty'),
-        devecoRoot: path.join(tmp, 'no-deveco'),
-      });
-      cases.push({
-        id: 'U28',
-        name: 'resolveTool：枚举 sdkRoot/<api>/toolchains（macOS SDK Manager 布局）；负向：不存在时返回 not-found',
-        pass: found.path === bin && found.source === 'deveco-builtin'
-          && missing.path === null && missing.source === 'not-found',
-        got: `found=${found.path} missing=${missing.path}`,
-      });
-    } finally {
-      try { if (tmp) rmSync(tmp, { recursive: true, force: true }); } catch {}
-    }  }
 
   return cases;
 }

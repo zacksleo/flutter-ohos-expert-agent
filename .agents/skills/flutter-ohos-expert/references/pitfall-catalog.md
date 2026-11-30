@@ -6832,3 +6832,31 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
 - **实测**：`node scripts/patch_ohos.mjs --self-test` → P65 断言内容不同才替换；
   P66 断言 SDK har 可读时下限不被工程旧 har 抬高（`sdkWins=20 fallback=24 noSdk=24`）。
 - **可自动化**：是 —— P65（替换/幂等负向）+ P66（下限来源负向）。
+
+### P-291 【自检/审计】干净 clone 首次构建被三道 preflight 误杀：codegen 产物缺失 + har「尚未生成」被判失败
+
+- **现象**：把发布仓库重新 clone 后直接构建 `vernet`：
+  ① `flutter build hap` 报 `Error when reading 'lib/database/drift/drift_database.g.dart': No such file`
+  与 5 条 `*.freezed.dart` 同类错误；② 补跑 codegen 后走 `build.mjs`，S2 报
+  `既没有 ohos/har/*.har，也没有 ohpm 解析出的 @ohos/flutter_ohos 模块目录`；
+  ③ S2b 再把 10 个插件 har 依赖列为 fatal，流水线在 S4 之前就关闭。
+- **复现条件**：只 clone 已发布仓库（codegen 产物按上游 `.gitignore` 不入库），
+  `flutter pub get` 后直接构建；或对任何“从未构建过”的工程跑 `build.mjs`。
+- **根因**：三道检查都隐含「工程至少构建过一次」的假设：
+  1. 没有 codegen 步骤 —— `flutter pub get` 不会生成 `part` 文件；
+  2. S2 要求 `ohos/har` 或 ohpm 模块已存在 —— 它们由 **S4 的 `flutter build hap`** 在构建期归集；
+  3. S2b 把「根 har 不存在」判 fatal —— 首次构建前它必然不存在，旧结论把正常时序当成缺陷。
+- **判别**：`lib/` 下存在 `part 'x';` 且 `x` 不存在（`findMissingGeneratedParts` 非空）；
+  S2 evidence 显示 har 目录**完全不存在**（而不是存在但不可解析）；S2b 的 fatal 列表全部是
+  `file:./har/flutter.har` 且工程从未构建。
+- **修法**：
+  1. 新增 S1b：缺 `part` 文件且依赖里有 `build_runner` 时，先跑
+     `dart run build_runner build --delete-conflicting-outputs`；无缺失则 pass（幂等），
+     缺文件且无 `build_runner` 则 critical fail 并给修法；
+  2. S2：har/模块都不存在 → skip（首建），由 S4 成功替代（`substitutes: ['S2']`）；
+     har 存在但不可解析仍然 fail；
+  3. S2b：根 har 缺失由 fatal 降为 pending，是否真装得上交给 S3/S4 的退出码证实。
+- **实测**：全新 clone `vernet` 跑 `build.mjs`：S1b `codegen 完成：补齐 6 个 part 文件`，
+  S2 `skip`（替代关系 `S2←S4`），S4 95.5s 通过，产出 33,060 KB 已签名 HAP，`gate.open=true`。
+- **可自动化**：是 —— `utils --self-test` U25–U28（part 扫描与三态判定）、
+  `build --self-test` B11（har 三态）、B39（S1b 顺序）、B40（首建 har 判定）。

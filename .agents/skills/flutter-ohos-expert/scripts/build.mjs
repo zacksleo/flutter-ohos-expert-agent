@@ -44,6 +44,9 @@ import {
   run,
   walk,
   writeJson,
+  findMissingGeneratedParts,
+  decideCodegen,
+  parsePackageConfigMap,
 } from './shared/utils.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -63,6 +66,9 @@ const BUILD_TIMEOUT_MS = 15 * 60 * 1000;
 const PUB_GET_TIMEOUT_MS = 4 * 60 * 1000;
 /** S1 回退 `--offline` 的上限：纯本地解析，正常几秒，给足 3 分钟防大工程。 */
 const PUB_GET_OFFLINE_TIMEOUT_MS = 3 * 60 * 1000;
+
+/** S1b codegen 上限：build_runner 在大工程上要扫全量源码，给足 15 分钟。 */
+const CODEGEN_TIMEOUT_MS = 15 * 60 * 1000;
 
 /** ★ P-234：S1 撤注入后重解的上限。一次求解冲突通常只点名 1–2 个注入包，
  *  设上限是为了防止"撤了又冲突、冲突又撤"把构建预算烧光。 */
@@ -111,6 +117,12 @@ const STEPS = [
     build: (ctx) => ({ args: ['pub', 'get'] }),
     critical: true,
     skipIf: null,
+  },
+  {
+    id: 'S1b',
+    name: 'Dart codegen 补全（缺 part 文件时跑 build_runner）',
+    stage: 'internal',
+    critical: true,
   },
   {
     id: 'S2',
@@ -183,6 +195,20 @@ const STEPS = [
  *   "ohos/ 下没有任何 .hap 产物"，把人引向"是不是 hvigor 输出路径变了"的死胡同。
  *   rel 统一相对 relBase 计算，报告里给的是人能直接 cd 过去的路径。
  */
+/**
+ * 纯判定：S2 的 har 归集状态。
+ * 首次构建（har/模块都没有）= skip，已有 har 不可解析 = fail，正常 = pass。
+ * 抽成纯函数是为了让"干净 clone 不该红"这条判据有负向单测（B40）。
+ */
+export function judgeHarPresence({ found = [], moduleHits = [] } = {}) {
+  if (found.length === 0 && moduleHits.length === 0) {
+    return { status: 'skip', reason: 'first-build', bad: [] };
+  }
+  const bad = found.filter((f) => !f.ok);
+  if (bad.length > 0) return { status: 'fail', reason: 'unreadable', bad };
+  return { status: 'pass', reason: 'present', bad: [] };
+}
+
 async function findHapArtifacts(dirs, relBase) {
   const { walk } = await import('./shared/utils.mjs');
   const seen = new Set();
@@ -557,7 +583,11 @@ export function judgePluginHarDeps(entries, { rootProvider = false, rootHarPrese
       // ★ 三态（P-197）：首次构建前 ohpm 缓存**必然**不存在，不能把
       //   "还没装" 判成 "装不上"。根 har 已就位 → pending，交给 S3/S4 证实。
       //   只有根 har 也不在时，才是真正的 fatal（ohpm 会回落 registry）。
-      const severity = rootProvider ? 'note' : (rootHarPresent ? 'pending' : 'fatal');
+      // ★ 2026-11-30 干净 clone 实测：工程根 har 由 `flutter build hap` 在 S4 归集，
+      //   首次构建前它**一定**不存在。旧逻辑把"根 har 还没生成"判成 fatal，
+      //   于是干净工程在 S2b 就被拦下（vernet 实测 10 条 fatal），永远到不了 S4。
+      //   根 har 缺失只能算 pending；真正装不上由 S3/S4 的退出码证实。
+      const severity = rootProvider ? 'note' : 'pending';
       let detail;
       if (rootProvider) {
         detail = `${e.plugin} 的 oh-package 声明 ${e.spec} 但包内无 har —— 工程根 har/flutter.har `
@@ -567,9 +597,9 @@ export function judgePluginHarDeps(entries, { rootProvider = false, rootHarPrese
           + '已就位；ohpm install 在 S3 会把它装入并 hoist。S2b 发生在安装前，'
           + '无法据此判定失败，交由 S3/S4 证实（旧版在此误报致命，导致首次构建无法起跑）';
       } else {
-        detail = `${e.plugin} 的 oh-package 声明 ${e.spec} 但文件不存在 —— ohpm 会静默回落 `
-          + 'registry 拉一个未知版本，构建结果取决于那个版本声明了什么。'
-          + '修法：放入本地 SDK 的 flutter.har（gzip tar 格式即可），或改为显式版本号';
+        detail = `${e.plugin} 的 oh-package 声明 ${e.spec} 但包内无 har —— 干净 clone 首次构建时，`
+          + '工程根 har 尚未由 flutter build 归集（S4 生成后再装）；S3 若先失败属时序问题，'
+          + '不据此判死，交由 S4 证实';
       }
       return { plugin: e.plugin, spec: e.spec, severity, detail };
     });
@@ -909,10 +939,10 @@ async function mainFn() {
       const pending = judgePluginHarDeps([{ plugin: 'a_ohos', spec: 'file:./har/flutter.har', harExists: false }], { rootHarPresent: true });
       const existing = judgePluginHarDeps([{ plugin: 'a_ohos', spec: 'file:./har/flutter.har', harExists: true }]);
       const nonFile = judgePluginHarDeps([{ plugin: 'a_ohos', spec: '^1.0.0', harExists: false }]);
-      push('B11', '插件 har 缺失：无根 har 判致命（含修法），已装入→提示，根 har 已就位但未装→pending（不判失败），存在/非 har 不报',
-        missing.length === 1 && missing[0].severity === 'fatal' && missing[0].detail.includes('回落')
-        && exempt.length === 1 && exempt[0].severity === 'note' && !exempt[0].detail.includes('回落')
-        && pending.length === 1 && pending[0].severity === 'pending' && !pending[0].detail.includes('回落')
+      push('B11', '插件 har 缺失三态：无根 har=待构建（不得判死，干净 clone 必经）、已装入=提示、根 har 就位=待安装；存在/非 har 不报',
+        missing.length === 1 && missing[0].severity === 'pending' && missing[0].detail.includes('S4 生成后再装')
+        && exempt.length === 1 && exempt[0].severity === 'note' && !exempt[0].detail.includes('S4 生成后再装')
+        && pending.length === 1 && pending[0].severity === 'pending' && !pending[0].detail.includes('S4 生成后再装')
         && existing.length === 0 && nonFile.length === 0,
         JSON.stringify({ missing: missing[0]?.severity, exempt: exempt[0]?.severity, pending: pending[0]?.severity }));
     }
@@ -1242,6 +1272,28 @@ async function mainFn() {
         JSON.stringify({ without, withT }));
     }
 
+    // B39 ★ S1b 必须存在且排在 S1 之后、S4 之前：codegen 要在构建前补齐 part 文件。
+    {
+      const ids = STEPS.map((x) => x.id);
+      const i1 = ids.indexOf('S1');
+      const ib = ids.indexOf('S1b');
+      const i4 = ids.indexOf('S4');
+      const step = STEPS.find((x) => x.id === 'S1b');
+      push('B39', 'S1b（codegen）必须位于 S1 与 S4 之间且 critical=true —— 顺序错了等于没补',
+        i1 >= 0 && ib > i1 && i4 > ib && step?.critical === true,
+        `order=${ids.join('>')}`);
+    }
+
+    // B40 ★ 干净 clone 首次构建：har 尚不存在必须 skip 而非 fail；已有但不可解析仍 fail
+    {
+      const none = judgeHarPresence({ found: [], moduleHits: [] });
+      const bad = judgeHarPresence({ found: [{ name: 'flutter.har', ok: false }], moduleHits: [] });
+      const good = judgeHarPresence({ found: [{ name: 'flutter.har', ok: true, entries: 188 }], moduleHits: [] });
+      push('B40', 'S2 har 判定三态：首建无 har=skip、har 不可解析=fail、正常=pass（干净 clone 不许红）',
+        none.status === 'skip' && bad.status === 'fail' && good.status === 'pass',
+        `none=${none.status} bad=${bad.status} good=${good.status}`);
+    }
+
     // B20 负向：没有 Contents 段的路径不许猜，返回 null
     {
       const got = deriveStudioSdkHome('/usr/local/bin/ohpm');
@@ -1463,6 +1515,87 @@ async function mainFn() {
       }
 
       const r = await report.guarded(step.id, 'build', step.name, async () => {
+        if (step.id === 'S1b') {
+          // 干净 clone 的工程里，*.g.dart / *.freezed.dart 等 codegen 产物通常不入库；
+          // `flutter pub get` 不会生成它们，S4 会报 part 文件缺失。
+          // 判据：lib/ 下 `part 'x';` 指向的文件是否存在 —— 缺了就必须先跑 build_runner。
+          const scan = await findMissingGeneratedParts(projectDir);
+          let hasBuildRunner = false;
+          const cfgPath = path.join(projectDir, '.dart_tool', 'package_config.json');
+          if (await isFile(cfgPath)) {
+            try {
+              const map = parsePackageConfigMap(await readText(cfgPath), path.dirname(cfgPath));
+              hasBuildRunner = map.has('build_runner');
+            } catch { hasBuildRunner = false; }
+          }
+          if (!hasBuildRunner) {
+            const pubText = await readText(path.join(projectDir, 'pubspec.yaml'));
+            hasBuildRunner = /^\s*build_runner\s*:/m.test(pubText);
+          }
+          const decided = decideCodegen({ hasBuildRunner, missing: scan.missing });
+          report.meta.codegen = {
+            scanned: scan.scanned,
+            parts: scan.parts,
+            missing: scan.missing.slice(0, 20),
+            missingCount: scan.missing.length,
+            hasBuildRunner,
+            action: decided.action,
+          };
+          if (decided.action === 'skip') {
+            // 扫过了、确认没有缺失 —— 这是"检查通过"，不是"没检查"。
+            // 返回 skip 会被 gate 当成 criticalSkipped 关闸（干净工程反而过不了）。
+            return { status: 'pass', detail: decided.detail, evidence: scan.evidence };
+          }
+          if (decided.action === 'fail') {
+            return {
+              status: 'fail',
+              critical: true,
+              detail: decided.detail,
+              evidence: [
+                scan.evidence,
+                ...scan.missing.slice(0, 10).map((m) => `${m.owner} -> ${m.part}`),
+                '修法：在 pubspec.yaml 的 dev_dependencies 加 build_runner（并保留对应 generator），或提交生成文件',
+              ].join('\n'),
+            };
+          }
+          if (!dartBin || !(await isFile(dartBin))) {
+            return {
+              status: 'fail',
+              critical: true,
+              detail: '缺 part 文件且找不到 dart 可执行文件，无法跑 build_runner',
+              evidence: `dartBin=${dartBin ?? '(null)'}`,
+            };
+          }
+          const started = Date.now();
+          const cr = await run(dartBin, ['run', 'build_runner', 'build', '--delete-conflicting-outputs'], {
+            cwd: projectDir,
+            timeoutMs: CODEGEN_TIMEOUT_MS,
+            env: buildSdkHome ? { DEVECO_SDK_HOME: buildSdkHome } : {},
+          });
+          const after = await findMissingGeneratedParts(projectDir);
+          const tail = String(cr.stdout || cr.stderr || '').trim().split(/\r?\n/).slice(-5).join('\n');
+          const evidence = [
+            '$ dart run build_runner build --delete-conflicting-outputs',
+            `exit=${cr.code ?? '?'}${cr.timedOut ? ' (timeout)' : ''} 耗时=${Date.now() - started}ms`,
+            `before: ${scan.evidence}`,
+            `after:  ${after.evidence}`,
+            tail,
+          ].join('\n');
+          if (!cr.ok || after.missing.length > 0) {
+            return {
+              status: 'fail',
+              critical: true,
+              detail: `codegen 未完成：仍缺 ${after.missing.length} 个 part 文件（exit=${cr.code ?? '?'}）`,
+              evidence,
+            };
+          }
+          return {
+            status: 'pass',
+            detail: `codegen 完成：补齐 ${scan.missing.length} 个 part 文件`,
+            evidence,
+          };
+        }
+
         if (step.id === 'S2') {
           const harDir = path.join(ohosDir, 'har');
           const candidates = ['flutter.har', 'flutter_embedding.har', 'arm64_v8a_debug.har', 'arm64_v8a_release.har'];
@@ -1502,15 +1635,21 @@ async function mainFn() {
             }
           }
 
-          if (found.length === 0 && moduleHits.length === 0) {
+          const harJudged = judgeHarPresence({ found, moduleHits });
+          if (harJudged.status === 'skip') {
+            // ★ 2026-11-30 干净 clone 实测：首次构建前 har 由 `flutter build hap` 在 S4
+            //   的构建期归集，pub get 不会产出；此时 S2 必然什么都找不到。
+            //   旧逻辑直接判 fail，会让"从没构建过的干净工程"永远过不了 S2 ——
+            //   而它本来的职责是"已有 har 时必须可解析"，不是"必须已经构建过"。
+            //   缺 har 不阻断；har 存在但不可解析、或 ohpm 模块残缺仍然判 fail（见下）。
             return {
-              status: 'fail',
+              status: 'skip',
               critical: true,
-              detail: `既没有 ohos/har/*.har，也没有 ohpm 解析出的 @ohos/flutter_ohos 模块目录。检查 pub get 是否成功、以及 ohos/entry/oh-package.json5 的 dependencies 是否声明了 @ohos/flutter_ohos`,
+              detail: '首次构建：ohos/har 与 ohpm 模块均未生成（由 S4 构建期归集），preflight 顺延；已有 har 但不可解析时仍会 fail',
               evidence: `已查目录：${harDir}；${scanRoots.join('；')}`,
             };
           }
-          const bad = found.filter((f) => !f.ok);
+          const bad = harJudged.bad;
           const parts = [];
           if (found.length) parts.push(`${found.length} 个 har：${found.map((f) => `${f.name}(${f.entries} 项)`).join('、')}`);
           if (moduleHits.length) parts.push(`ohpm 模块：${moduleHits.map((m) => path.relative(ohosDir, m)).join('、')}`);
@@ -1968,7 +2107,11 @@ async function mainFn() {
             : ''),
         durationMs: dur,
       };
-    }, { critical: step.critical });
+    }, {
+      critical: step.critical,
+      // 首次构建时 S2 必然 skip（har 由本次构建生成）；S4 成功即证明 har 归集可用。
+      substitutes: step.id === 'S4' ? ['S2'] : [],
+    });
 
     stepResults.push({ id: step.id, name: step.name, status: r.status, detail: r.detail });
 

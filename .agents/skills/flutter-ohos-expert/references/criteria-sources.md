@@ -3787,3 +3787,25 @@
   node scripts/doctor.mjs --self-test         # D21
   ```
 - **自动化**：U29、D21、doctor `env.flutter.ohos_artifacts`。
+
+## P-291 干净 clone 首次构建：codegen 与 har 归集时序
+
+- **一手依据**（工具链行为）：对发布仓库 `vernet` 的 clean clone 直接执行
+  `flutter build hap --release --no-tree-shake-icons`，stderr 明确报
+  `lib/database/drift/drift_database.g.dart: No such file or directory` 与
+  `Can't use '...' as a part, because it has no 'part of' declaration`；
+  `flutter pub get` 退出码 0 但未生成这些文件。
+- **第二处证据**（构建时序）：同一 clone 补齐 codegen 后，`build.mjs` 的 S2 在 S4 之前报
+  `既没有 ohos/har/*.har，也没有 ohpm 解析出的 @ohos/flutter_ohos 模块目录`，
+  而 S4 成功后的产物目录里存在 `ohos/har/flutter.har` —— 证明 har 是 S4 构建期归集，
+  首建前不存在属正常时序。
+- **复现命令**：
+  ```bash
+  git clone <发布仓库> <$HOME 下的目录>   # 不要放 /tmp：hmfs 不支持 flock
+  flutter pub get
+  flutter build hap --release --no-tree-shake-icons   # 期望：part 文件缺失
+  dart run build_runner build --delete-conflicting-outputs
+  node scripts/build.mjs --project <clone>           # 期望：S1b pass，S2 skip，S4 pass，gate 开
+  ```
+- **结论**：干净工程的 codegen 产物与 har 都必须在构建期补/生成；
+  preflight 不得把“尚未生成”判成“生成失败”。

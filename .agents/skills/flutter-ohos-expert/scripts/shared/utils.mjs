@@ -682,6 +682,96 @@ export async function walk(root, opts = {}) {
   return out;
 }
 
+/**
+ * 从 Dart 源码里提取 `part 'x.dart';` 指令（**不**匹配 `part of`、也不匹配注释行）。
+ *
+ * 为什么要单独抽出来：`part` 指向的文件是 codegen（build_runner）产物，
+ * 干净 clone 里不存在；而 `flutter pub get` 不会生成它们，构建会直接报
+ * "Can't use 'x.g.dart' as a part, because it has no 'part of' declaration"。
+ * 这就是「需要先跑 codegen」的确定性信号。
+ */
+export function extractPartDirectives(src) {
+  if (typeof src !== 'string') return [];
+  const out = [];
+  const re = /^\s*part\s+(['"])([^'"]+)\1\s*;/gm;
+  let m;
+  while ((m = re.exec(src)) !== null) out.push(m[2]);
+  return out;
+}
+
+/**
+ * 扫描工程 `lib/` 下 `part` 指向但磁盘上不存在的文件（只读，不写）。
+ *
+ * 返回 `{ scanned, parts, missing:[{owner,part}], evidence }`；
+ * `missing` 非空 = 该工程必须先跑 build_runner 才能编译。
+ */
+export async function findMissingGeneratedParts(projectDir) {
+  const lib = path.join(projectDir, 'lib');
+  if (!(await isDir(lib))) return { scanned: 0, parts: 0, missing: [], evidence: '没有 lib/ 目录' };
+  const files = await walk(lib, { filter: (f) => f.endsWith('.dart') });
+  // smooth_app 实测有 `part 'package:smooth_app/...'` 写法：包内 URI 要映射到 lib/，
+  // 否则会被误判成"缺失的生成文件"（把一个正常的 part 判成需要 codegen）。
+  let selfName = null;
+  try {
+    const pub = await readText(path.join(projectDir, 'pubspec.yaml'));
+    selfName = /^name:\s*([A-Za-z0-9_]+)/m.exec(pub)?.[1] ?? null;
+  } catch { /* 没有 pubspec 就不解析 package: URI */ }
+  const missing = [];
+  let parts = 0;
+  for (const f of files) {
+    let src = '';
+    try { src = await readText(f); } catch { continue; }
+    for (const rel of extractPartDirectives(src)) {
+      parts += 1;
+      let target;
+      if (rel.startsWith('package:')) {
+        const rest = rel.slice('package:'.length);
+        const slash = rest.indexOf('/');
+        const pkg = slash > 0 ? rest.slice(0, slash) : rest;
+        const sub = slash > 0 ? rest.slice(slash + 1) : '';
+        // 外部包的 part 不归本工程生成；包内自引用映射到 lib/
+        if (!selfName || pkg !== selfName || !sub) continue;
+        target = path.join(lib, sub);
+      } else {
+        target = path.resolve(path.dirname(f), rel);
+      }
+      if (!(await isFile(target))) {
+        const part = path.relative(projectDir, target);
+        if (!missing.some((x) => x.part === part)) {
+          missing.push({ owner: path.relative(projectDir, f), part });
+        }
+      }
+    }
+  }
+  missing.sort((a, b) => (a.part < b.part ? -1 : a.part > b.part ? 1 : 0));
+  return {
+    scanned: files.length,
+    parts,
+    missing,
+    evidence: `扫描 ${files.length} 个 lib/**/*.dart，part 指令 ${parts} 条，缺失 ${missing.length} 个`,
+  };
+}
+
+/**
+ * 纯判定：缺 part 文件时该不该跑 build_runner。
+ *
+ * action：
+ *   skip —— 没有缺失，什么都不用做（幂等，重跑不会反复跑 codegen）
+ *   run  —— 缺 part 且有 build_runner，可以自动补
+ *   fail —— 缺 part 但没有 build_runner，工具链无法自动修，必须显式失败
+ */
+export function decideCodegen({ hasBuildRunner, missing }) {
+  const n = Array.isArray(missing) ? missing.length : 0;
+  if (n === 0) return { action: 'skip', detail: '所有 part 文件已就位，无需 codegen' };
+  if (!hasBuildRunner) {
+    return {
+      action: 'fail',
+      detail: `缺 ${n} 个 part 文件，但工程没有 build_runner 依赖 —— 无法自动生成`,
+    };
+  }
+  return { action: 'run', detail: `缺 ${n} 个 part 文件，运行 build_runner 生成` };
+}
+
 export async function ensureDir(p) {
   await mkdir(p, { recursive: true });
   return p;
@@ -2200,6 +2290,105 @@ export async function runUtilsSelfTest() {
     }
   }
 
+  // ── U30–U33：codegen 缺失检测（干净 clone 上 build_runner 产物不存在）──
+  // 真实事故（2026-11-30 发布仓库回环）：vernet 的 drift/freezed/injectable 生成文件
+  // 被 .gitignore 排除，clone 后 flutter build hap 报 part 文件缺失；pub get 不生成它们。
+  {
+    const src = [
+      "part 'a.g.dart';",
+      'part "b.freezed.dart";',
+      "  part 'c.g.dart'; ",
+      "part of 'owner.dart';",
+      "// part 'commented.g.dart';",
+      "import 'dart:async';",
+    ].join('\n');
+    const got = extractPartDirectives(src);
+    cases.push({
+      id: 'U30',
+      name: 'extractPartDirectives 只取 part 指令：单/双引号、缩进都认；part of 与注释行不误报',
+      pass: got.length === 3 && got.includes('a.g.dart') && got.includes('b.freezed.dart')
+        && got.includes('c.g.dart') && !got.some((x) => x.includes('owner') || x.includes('commented')),
+      got: JSON.stringify(got),
+    });
+  }
+
+  // U31 合成工程：缺失 part 必须被点名，已存在的、非 part 的文件不计
+  {
+    const tmp = mkdtempSync(path.join(os.tmpdir(), 'foh-codegen-'));
+    try {
+      await mkdir(path.join(tmp, 'lib', 'model'), { recursive: true });
+      await writeFile(path.join(tmp, 'lib', 'model', 'a.dart'),
+        "part 'a.g.dart';\npart 'a.freezed.dart';\npart 'present.g.dart';\npart of 'x.dart';\n// part 'ignored.g.dart';\n");
+      await writeFile(path.join(tmp, 'lib', 'model', 'present.g.dart'), '// generated\n');
+      await mkdir(path.join(tmp, 'lib', 'sub'), { recursive: true });
+      await writeFile(path.join(tmp, 'lib', 'sub', 'b.dart'), "part '../model/a.g.dart';\n");
+      const r = await findMissingGeneratedParts(tmp);
+      const parts = r.missing.map((x) => x.part).sort();
+      cases.push({
+        id: 'U31',
+        name: 'findMissingGeneratedParts：缺失的 part 全被点名（含 ../ 相对路径），已存在/part of/注释不误报',
+        pass: r.scanned === 3 && r.parts === 4 && parts.length === 2
+          && parts.includes(path.join('lib', 'model', 'a.g.dart'))
+          && parts.includes(path.join('lib', 'model', 'a.freezed.dart'))
+          && !parts.some((x) => x.includes('present.g.dart') || x.includes('ignored')),
+        got: `scanned=${r.scanned} parts=${r.parts} missing=${JSON.stringify(parts)}`,
+      });
+    } finally {
+      try { rmSync(tmp, { recursive: true, force: true }); } catch {}
+    }
+  }
+
+  // U32 判定三态：无需跑 / 可自动跑 / 无 build_runner 必须失败
+  {
+    const skip = decideCodegen({ hasBuildRunner: true, missing: [] });
+    const run = decideCodegen({ hasBuildRunner: true, missing: [{ part: 'a.g.dart' }] });
+    const fail = decideCodegen({ hasBuildRunner: false, missing: [{ part: 'a.g.dart' }] });
+    cases.push({
+      id: 'U32',
+      name: 'decideCodegen 三态：无缺失=skip、缺失且有 build_runner=run、缺失且无 build_runner=fail（不许静默跳过）',
+      pass: skip.action === 'skip' && run.action === 'run' && fail.action === 'fail',
+      got: `skip=${skip.action} run=${run.action} fail=${fail.action}`,
+    });
+  }
+
+  // U33 反证：没有 lib/ 的工程（纯插件壳/metadata 包）不得误判为"需要 codegen"
+  {
+    const tmp = mkdtempSync(path.join(os.tmpdir(), 'foh-codegen-empty-'));
+    try {
+      const r = await findMissingGeneratedParts(tmp);
+      const d = decideCodegen({ hasBuildRunner: true, missing: r.missing });
+      cases.push({
+        id: 'U33',
+        name: '反证：没有 lib/ 的工程扫描 0 个文件、0 缺失，判定 skip（不误伤非 Dart 工程）',
+        pass: r.scanned === 0 && r.parts === 0 && r.missing.length === 0 && d.action === 'skip',
+        got: `scanned=${r.scanned} parts=${r.parts} action=${d.action}`,
+      });
+    } finally {
+      try { rmSync(tmp, { recursive: true, force: true }); } catch {}
+    }
+  }
+
+  // U34 smooth_app 实测：`part 'package:<self>/...'` 必须映射到 lib/；外部包不误报
+  {
+    const tmp = mkdtempSync(path.join(os.tmpdir(), 'foh-codegen-pkg-'));
+    try {
+      await mkdir(path.join(tmp, 'lib', 'model'), { recursive: true });
+      await writeFile(path.join(tmp, 'pubspec.yaml'), 'name: my_app\nversion: 1.0.0\n');
+      await writeFile(path.join(tmp, 'lib', 'model', 'a.dart'),
+        "part 'package:my_app/model/gen.dart';\npart 'package:other_pkg/x.dart';\n");
+      await writeFile(path.join(tmp, 'lib', 'model', 'gen.dart'), '// generated\n');
+      const r = await findMissingGeneratedParts(tmp);
+      cases.push({
+        id: 'U34',
+        name: 'part 的 package: 自引用映射到 lib/（存在则不报），外部包 part 不当成本工程缺失',
+        pass: r.parts === 2 && r.missing.length === 0,
+        got: `parts=${r.parts} missing=${JSON.stringify(r.missing)}`,
+      });
+    } finally {
+      try { rmSync(tmp, { recursive: true, force: true }); } catch {}
+    }
+  }
+
   return cases;
 }
 
@@ -2215,6 +2404,7 @@ export default {
   resolveTool, resolveFlutter, ohosArtifactStatus,
   emit, parseArgs, main, runUtilsSelfTest, isCliEntry,
   parsePackageConfigMap, findPubCachePackageDir, resolvePackageSourceDir,
+  extractPartDirectives, findMissingGeneratedParts, decideCodegen,
 };
 
 // 允许直接 `node scripts/shared/utils.mjs --self-test`

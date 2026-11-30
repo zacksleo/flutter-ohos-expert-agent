@@ -28,7 +28,7 @@
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { mkdir, stat, writeFile } from 'node:fs/promises';
-import { emit, isFile, main, normalizeShellEnv, parseArgs, readJson, readText, run, isCliEntry } from './shared/utils.mjs';
+import { emit, isFile, main, normalizeShellEnv, parseArgs, readJson, readText, run, isCliEntry, findMissingGeneratedParts, decideCodegen, parsePackageConfigMap } from './shared/utils.mjs';
 import { recordProvenance } from './patch_ohos.mjs';
 
 export const SCHEMA = 'flutter-ohos-expert/e2e-app-probe@1';
@@ -434,6 +434,40 @@ async function buildProbeHap({ projectDir, flutter, sdkHome, timeoutMs = 900_000
   const env = {};
   if (shellFix.shell) env.SHELL = shellFix.shell;
   if (sdkHome) env.DEVECO_SDK_HOME = sdkHome;
+
+  // 干净 clone 里 codegen 产物（*.g.dart / *.freezed.dart）通常不入库；
+  // 直接 build 会报 part 文件缺失。缺了就先用 SDK 自带 dart 跑 build_runner。
+  const evidence = [];
+  const cfgPath = path.join(projectDir, '.dart_tool', 'package_config.json');
+  if (!(await isFile(cfgPath))) {
+    const pg = await run(flutter, ['pub', 'get'], { cwd: projectDir, timeoutMs, env });
+    evidence.push(`flutter pub get rc=${pg.code ?? '?'}`);
+    if (!pg.ok) return { ok: false, error: 'flutter pub get 失败（干净 clone 首次构建）', evidence };
+  }
+  const scan = await findMissingGeneratedParts(projectDir);
+  if (scan.missing.length > 0) {
+    let hasBuildRunner = false;
+    if (await isFile(cfgPath)) {
+      try {
+        const map = parsePackageConfigMap(await readText(cfgPath), path.dirname(cfgPath));
+        hasBuildRunner = map.has('build_runner');
+      } catch { hasBuildRunner = false; }
+    }
+    const decided = decideCodegen({ hasBuildRunner, missing: scan.missing });
+    evidence.push(`codegen: ${scan.evidence}`);
+    if (decided.action === 'fail') return { ok: false, error: decided.detail, evidence };
+    const dartBin = path.join(path.dirname(path.resolve(flutter)), 'cache', 'dart-sdk', 'bin', 'dart');
+    if (!(await isFile(dartBin))) return { ok: false, error: `找不到 dart：${dartBin}`, evidence };
+    const cr = await run(dartBin, ['run', 'build_runner', 'build', '--delete-conflicting-outputs'], {
+      cwd: projectDir, timeoutMs, env,
+    });
+    const after = await findMissingGeneratedParts(projectDir);
+    evidence.push(`codegen rc=${cr.code ?? '?'}${cr.timedOut ? ' timeout' : ''}；after: ${after.evidence}`);
+    if (!cr.ok || after.missing.length > 0) {
+      return { ok: false, error: `codegen 未完成：仍缺 ${after.missing.length} 个 part 文件`, evidence };
+    }
+  }
+
   const b = await run(flutter, probeBuildArgs(), { cwd: projectDir, timeoutMs, env });
   const hap = await guessHap(projectDir);
   const tail = String(b.stdout || b.stderr || '').trim().split(/\r?\n/).slice(-3).join(' | ');
@@ -442,6 +476,7 @@ async function buildProbeHap({ projectDir, flutter, sdkHome, timeoutMs = 900_000
     hap,
     mode: 'probe-build',
     evidence: [
+      ...evidence,
       `flutter build hap -t ${PROBE_REL} rc=${b.code ?? '?'}${b.timedOut ? ' timeout' : ''}`,
       `产物=${hap ?? 'null'}`,
       tail ? `tail=${tail.slice(-200)}` : '',

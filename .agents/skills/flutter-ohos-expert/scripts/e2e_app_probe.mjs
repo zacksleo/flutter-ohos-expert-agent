@@ -33,6 +33,8 @@ import { recordProvenance } from './patch_ohos.mjs';
 
 export const SCHEMA = 'flutter-ohos-expert/e2e-app-probe@1';
 export const PROBE_REL = 'lib/e2e_main.dart';
+/** 文本等待轮数（×250ms）。debug/JIT + 模拟器首帧可能 >6s，原 24 轮会误报缺文本。 */
+export const WAIT_TRIES = 48;
 
 /** 生成 Dart 源码（确定性：同一清单 → 逐字节相同）。 */
 export function renderAppProbe(manifest) {
@@ -137,7 +139,7 @@ Future<void> _pump([int ms = 400]) async {
 
 /// 断言要带重试：首屏是渐进的（先出标题区、后出列表），
 /// 单次立即断言会把「还没渲染完」误判成「缺文本」（l3_gallery 实测）。
-Future<bool> _waitUntil(bool Function() cond, {int tries = 24, int ms = 250}) async {
+Future<bool> _waitUntil(bool Function() cond, {int tries = ${WAIT_TRIES}, int ms = 250}) async {
   for (var i = 0; i < tries; i++) {
     if (cond()) return true;
     await _pump(ms);
@@ -406,17 +408,28 @@ export function readBundleName(appJson5) {
  *   --release（release 才验证得了真实产物）+ --no-tree-shake-icons（缺失会报不支持）。
  *   -t 指向生成的探针入口，而不是 App 的 lib/main.dart。
  */
-export function probeBuildArgs(entry = PROBE_REL) {
-  return ['build', 'hap', '--release', '--no-tree-shake-icons', '-t', entry];
+export function probeBuildArgs(entry = PROBE_REL, { noCodesign = false, mode = 'release' } = {}) {
+  const args = ['build', 'hap', mode === 'debug' ? '--debug' : '--release', '--no-tree-shake-icons', '-t', entry];
+  // macOS 无签名材料时避免 AGC 浏览器登录；OHOS 模拟器实测接受 unsigned HAP。
+  if (noCodesign) args.push('--no-codesign');
+  return args;
 }
 
 /** 构建后找 signed HAP：与 run_pipeline/verify_device 同源路径规则。 */
-async function guessHap(projectDir) {
-  const candidates = [
+async function guessHap(projectDir, { noCodesign = false } = {}) {
+  const signed = [
     path.join(projectDir, 'build/ohos/hap/entry-default-signed.hap'),
     path.join(projectDir, 'ohos/entry/build/default/outputs/default/entry-default-signed.hap'),
     path.join(projectDir, '.ohos/entry/build/default/outputs/default/entry-default-signed.hap'),
   ];
+  const unsigned = [
+    path.join(projectDir, 'build/ohos/hap/entry-default-unsigned.hap'),
+    path.join(projectDir, 'ohos/entry/build/default/outputs/default/entry-default-unsigned.hap'),
+    path.join(projectDir, '.ohos/entry/build/default/outputs/default/entry-default-unsigned.hap'),
+  ];
+  // --no-codesign 时必须先取 unsigned：否则会拿到上一轮的旧 signed HAP，
+  // 装上去测的是旧代码，而 evidence 却显示本轮构建成功。
+  const candidates = noCodesign ? [...unsigned, ...signed] : [...signed, ...unsigned];
   for (const c of candidates) if (await isFile(c)) return c;
   return null;
 }
@@ -428,12 +441,13 @@ async function guessHap(projectDir) {
  *   装上去只会输出业务日志，永远拿不到 `[E2E]`（2026-11-28 实测，
  *   --only app-probe,eval 全部 E_PROBE_TIMEOUT 的根因）。
  */
-async function buildProbeHap({ projectDir, flutter, sdkHome, timeoutMs = 900_000 }) {
+async function buildProbeHap({ projectDir, flutter, sdkHome, noCodesign = false, mode = 'release', timeoutMs = 900_000 }) {
   if (!flutter) return { ok: false, error: '需要 --flutter <flutter 可执行文件>' };
   const shellFix = normalizeShellEnv(process.env);
   const env = {};
   if (shellFix.shell) env.SHELL = shellFix.shell;
   if (sdkHome) env.DEVECO_SDK_HOME = sdkHome;
+
 
   // 干净 clone 里 codegen 产物（*.g.dart / *.freezed.dart）通常不入库；
   // 直接 build 会报 part 文件缺失。缺了就先用 SDK 自带 dart 跑 build_runner。
@@ -468,8 +482,12 @@ async function buildProbeHap({ projectDir, flutter, sdkHome, timeoutMs = 900_000
     }
   }
 
-  const b = await run(flutter, probeBuildArgs(), { cwd: projectDir, timeoutMs, env });
-  const hap = await guessHap(projectDir);
+  const b = await run(flutter, probeBuildArgs(PROBE_REL, { noCodesign, mode }), {
+    cwd: projectDir, timeoutMs, env,
+    // 签名材料不完整时 flutter 会开浏览器等 AGC 登录；探针构建同样必须快速失败。
+    abortOn: /Auto-signing: AGC login required|Opening browser for AGC login/i,
+  });
+  const hap = await guessHap(projectDir, { noCodesign });
   const tail = String(b.stdout || b.stderr || '').trim().split(/\r?\n/).slice(-3).join(' | ');
   return {
     ok: b.ok && Boolean(hap),
@@ -477,7 +495,7 @@ async function buildProbeHap({ projectDir, flutter, sdkHome, timeoutMs = 900_000
     mode: 'probe-build',
     evidence: [
       ...evidence,
-      `flutter build hap -t ${PROBE_REL} rc=${b.code ?? '?'}${b.timedOut ? ' timeout' : ''}`,
+      `flutter build hap -t ${PROBE_REL} --${mode}${noCodesign ? ' --no-codesign' : ''} rc=${b.code ?? '?'}${b.timedOut ? ' timeout' : ''}${b.aborted ? ` aborted=${b.abortReason}` : ''}`,
       `产物=${hap ?? 'null'}`,
       tail ? `tail=${tail.slice(-200)}` : '',
     ].filter(Boolean),
@@ -503,13 +521,36 @@ export function probeStallState({ parsed, now, startedAt, lastProgressAt, stallM
 }
 
 /** 安装 HAP：先试 hdc install；失败或装不上再走分片 file send + bm install（受限沙箱实测必需）。 */
+/**
+ * `hdc install` 的退出码不可信：磁盘不足时 rc 仍是 0，错误只写在输出里。
+ * 且 `bm dump` 会被**旧版本**同名 bundle 骗过（2026-11-30 模拟器实测：
+ * install 失败、bm dump 成功、探针继续跑旧 App，产出 2/3 假结果）。
+ * 所以必须先解析安装输出，失败时绝不能因 bm dump 命中就判成功。
+ */
+export function judgeHdcInstall({ code = null, output = '' } = {}) {
+  const text = String(output || '');
+  const explicitFail = /(?:^|\n)\s*(?:msg:)?error:\s*(?:failed to install bundle|install failed)|install failed due to|error code:\s*\d+/i.test(text);
+  const success = /install bundle successfully|install successfully/i.test(text);
+  return {
+    ok: code === 0 && success && !explicitFail,
+    explicitFail,
+    success,
+  };
+}
+
 async function installHap({ hdc, hap, bundle, projectDir, size }) {
   const ev = [];
   const inst = await run(hdc, ['install', '-r', hap], { timeoutMs: 300_000 });
-  ev.push(`hdc install rc=${inst.code ?? '?'} out=${String(inst.stdout || inst.stderr || '').trim().slice(-120)}`);
-  const dump = await run(hdc, ['shell', `bm dump -n ${bundle}`], { timeoutMs: 60_000 });
-  if ((dump.stdout || '').includes(bundle)) return { ok: true, mode: 'hdc-install', evidence: ev };
-  ev.push('hdc install 后 bm dump 未确认安装，改用分片传输');
+  const instText = `${inst.stdout || ''}\n${inst.stderr || ''}`;
+  const judged = judgeHdcInstall({ code: inst.code, output: instText });
+  ev.push(`hdc install rc=${inst.code ?? '?'} ok=${judged.ok} out=${instText.trim().slice(-160)}`);
+  if (!judged.ok) {
+    ev.push('hdc install 输出明确失败：不回看 bm dump（旧同名 bundle 会伪装成安装成功），转分片传输');
+  } else {
+    const dump = await run(hdc, ['shell', `bm dump -n ${bundle}`], { timeoutMs: 60_000 });
+    if ((dump.stdout || '').includes(bundle)) return { ok: true, mode: 'hdc-install', evidence: ev };
+    ev.push('hdc install 输出成功但 bm dump 未确认安装，改用分片传输');
+  }
 
   // 分片上传（每片 24MB，逐片校验尺寸），最后 cat 拼接并 bm install
   const chunk = 24 * 1024 * 1024;
@@ -566,6 +607,7 @@ async function pollProbeLog(hdc, wantDiagnostic = false) {
 export async function runProbe({
   projectDir, manifest, outDir, device, hap,
   hdc = 'hdc', timeoutMs = 240_000, build = false, flutter = null, sdkHome = null,
+  noCodesign = false, mode = 'release',
   stallMs = 90_000, startupMs = 180_000,
 }) {
   const bundle = readBundleName(await readText(path.join(projectDir, 'ohos/AppScope/app.json5')));
@@ -575,14 +617,14 @@ export async function runProbe({
   let hapPath = hap ?? null;
 
   if (build) {
-    const b = await buildProbeHap({ projectDir, flutter, sdkHome });
+    const b = await buildProbeHap({ projectDir, flutter, sdkHome, noCodesign, mode });
     evidence.push(...(b.evidence ?? []));
     if (!b.ok) return { ok: false, error: b.error ?? '探针 HAP 构建失败', evidence };
     hapPath = b.hap;
     installMode = b.mode;
   }
   if (!hapPath || !(await isFile(hapPath))) {
-    return { ok: false, error: '需要 --hap <signed.hap> 或 --build --flutter <flutter-bin>', evidence };
+    return { ok: false, error: '需要 --hap <.hap> 或 --build --flutter <flutter-bin>', evidence };
   }
   const { size } = await stat(hapPath);
 
@@ -714,6 +756,24 @@ export async function runSelfTest() {
     ba.join(' ') === 'build hap --release --no-tree-shake-icons -t lib/e2e_main.dart'
     && !ba.includes('main.dart'),
     ba.join(' '));
+  const baNo = probeBuildArgs(PROBE_REL, { noCodesign: true });
+  push('E9', '--no-codesign 只在显式开启时追加，默认保持 signed 构建（负向：不得静默降级）',
+    baNo.includes('--no-codesign') && !ba.includes('--no-codesign')
+    && baNo.includes('-t') && baNo.includes(PROBE_REL),
+    baNo.join(' '));
+  const baDebug = probeBuildArgs(PROBE_REL, { mode: 'debug' });
+  push('E10', 'mode=debug 时必须是 --debug 且不得残留 --release（负向）',
+    baDebug.includes('--debug') && !baDebug.includes('--release')
+    && ba.includes('--release') && !ba.includes('--debug'),
+    baDebug.join(' '));
+  push('E11', 'debug/模拟器首帧慢：文本等待必须 ≥12s（WAIT_TRIES=48×250ms），且模板真的用了该常量',
+    WAIT_TRIES >= 48 && renderAppProbe({ features: [] }).includes('int tries = ' + WAIT_TRIES),
+    `WAIT_TRIES=${WAIT_TRIES}`);
+  push('E12', 'hdc install 必须解析输出：rc=0 + "install failed" 判失败（负向：不能靠 bm dump 的旧同名 bundle 放行）',
+    judgeHdcInstall({ code: 0, output: 'msg:error: failed to install bundle. code:9568288 error: install failed due to insufficient disk memory.' }).ok === false
+    && judgeHdcInstall({ code: 0, output: 'msg:install bundle successfully.\nAppMod finish' }).ok === true
+    && judgeHdcInstall({ code: 1, output: 'msg:install bundle successfully.' }).ok === false,
+    JSON.stringify(judgeHdcInstall({ code: 0, output: 'msg:error: failed to install bundle. code:9568288 error: install failed due to insufficient disk memory.' })));
 
   const now = 1_000_000;
   const st1 = probeStallState({
@@ -804,7 +864,7 @@ if (isCliEntry(import.meta.url)) {
         const build = args.build === true;
         const hap = args.hap ? path.resolve(args.hap) : null;
         if (!build && (!hap || !isFile(hap))) {
-          await emit({ schema: SCHEMA, ok: false, error: '--run 需要 --hap <signed.hap>，或 --build --flutter <flutter-bin>' }, { exitCode: 2 });
+          await emit({ schema: SCHEMA, ok: false, error: '--run 需要 --hap <.hap>，或 --build --flutter <flutter-bin>' }, { exitCode: 2 });
           return 2;
         }
         if (build && !args.flutter) {
@@ -823,6 +883,8 @@ if (isCliEntry(import.meta.url)) {
           build,
           flutter: args.flutter ? path.resolve(args.flutter) : null,
           sdkHome: args['sdk-home'] ? path.resolve(args['sdk-home']) : null,
+          noCodesign: args['no-codesign'] === true,
+          mode: args.debug === true ? 'debug' : 'release',
           stallMs: args['stall-ms'] ? Number(args['stall-ms']) : 90_000,
           startupMs: args['startup-ms'] ? Number(args['startup-ms']) : 180_000,
         });

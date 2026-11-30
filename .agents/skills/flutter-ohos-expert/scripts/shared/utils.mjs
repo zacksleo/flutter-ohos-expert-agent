@@ -187,6 +187,9 @@ export async function run(command, args = [], opts = {}) {
     timeoutMs = DEFAULT_TIMEOUT_MS,
     env = {},
     stdin = null,
+    // abortOn：命中即杀进程组。给「会打开浏览器等人工登录」的交互式命令用，
+    // 否则它们既没有输出也不会退出，只能等满 15 分钟构建预算。
+    abortOn = null,
   } = opts;
 
   const argv = [...args];
@@ -196,6 +199,7 @@ export async function run(command, args = [], opts = {}) {
     let stdout = '';
     let stderr = '';
     let timedOut = false;
+    let abortedBy = null;
     let settled = false;
 
     // ★ detached 是必需的，不是可选项（这是被一次真实挂起推翻的）：
@@ -231,7 +235,7 @@ export async function run(command, args = [], opts = {}) {
       settled = true;
       clearTimeout(timer);
       resolve({
-        ok: !spawnError && !timedOut && code === 0,
+        ok: !spawnError && !timedOut && !abortedBy && code === 0,
         command,
         argv,
         code: code ?? null,
@@ -240,6 +244,8 @@ export async function run(command, args = [], opts = {}) {
         stderr,
         durationMs: Date.now() - started,
         timedOut,
+        aborted: Boolean(abortedBy),
+        abortReason: abortedBy,
         spawnError: spawnError ?? null,
       });
     };
@@ -254,8 +260,16 @@ export async function run(command, args = [], opts = {}) {
       }, 2000).unref?.();
     }, timeoutMs);
 
-    child.stdout?.on('data', (d) => { stdout += d.toString(); });
-    child.stderr?.on('data', (d) => { stderr += d.toString(); });
+    const checkAbort = () => {
+      if (!abortOn || abortedBy) return;
+      const m = `${stdout}\n${stderr}`.match(abortOn);
+      if (m) {
+        abortedBy = m[0];
+        killTree('SIGKILL');
+      }
+    };
+    child.stdout?.on('data', (d) => { stdout += d.toString(); checkAbort(); });
+    child.stderr?.on('data', (d) => { stderr += d.toString(); checkAbort(); });
 
     if (stdin != null) {
       try { child.stdin?.end(stdin); } catch { /* 管道已关闭 */ }
@@ -2290,6 +2304,7 @@ export async function runUtilsSelfTest() {
     }
   }
 
+
   // ── U30–U33：codegen 缺失检测（干净 clone 上 build_runner 产物不存在）──
   // 真实事故（2026-11-30 发布仓库回环）：vernet 的 drift/freezed/injectable 生成文件
   // 被 .gitignore 排除，clone 后 flutter build hap 报 part 文件缺失；pub get 不生成它们。
@@ -2387,6 +2402,29 @@ export async function runUtilsSelfTest() {
     } finally {
       try { rmSync(tmp, { recursive: true, force: true }); } catch {}
     }
+  }
+
+// ── U35：abortOn 命中即杀进程组（AGC 登录类交互命令不再挂满超时）──
+  {
+    const probe = 'process.stdout.write("READY\\n"); setTimeout(() => {}, 60000);';
+    const aborted = await run(process.execPath, ['-e', probe], {
+      timeoutMs: 8000,
+      abortOn: /READY/,
+    });
+    const normal = await run(process.execPath, ['-e', 'console.log("DONE")'], {
+      timeoutMs: 8000,
+      abortOn: /READY/,
+    });
+    cases.push({
+      id: 'U35',
+      name: 'abortOn 命中输出即杀进程组并返回 aborted；未命中时不影响正常退出（负向）',
+      pass: aborted.aborted === true && aborted.ok === false
+        && /READY/.test(aborted.abortReason || '')
+        && aborted.durationMs < 5000
+        && normal.ok === true && normal.aborted === false && normal.timedOut === false
+        && /DONE/.test(normal.stdout),
+      got: `aborted=${aborted.aborted}/ok:${aborted.ok}/ms:${aborted.durationMs}/reason:${aborted.abortReason} normal=${normal.ok}/aborted:${normal.aborted}`,
+    });
   }
 
   return cases;

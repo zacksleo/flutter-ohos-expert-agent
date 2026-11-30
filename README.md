@@ -21,12 +21,12 @@
 - 验收基线：**HarmonyOS 7.0.0.115(SP11C00E103R12P2)（API 26）/ ohos-arm64**（`hdc shell param get const.product.software.version` 实测），Flutter `3.50.0+ohos-1.3.2` / Dart `3.14.0`。
 - **HarmonyOS 6.0 尚未验证**：先冻结 API 26 结论，再做 6.0 专项。
 
-### macOS 兼容性（2026-11-28 实测）
+### macOS 兼容性（2026-11-28 / 11-30 实测）
 
 在 macOS 15.4.1 / arm64、DevEco Studio（`/Applications/DevEco-Studio.app`）、
-fvm Flutter `3.50.0+ohos-1.0.0`、官方模拟器 `127.0.0.1:5555`（API 26）上验证：
+fvm Flutter `3.50.0+ohos-1.0.0` / `3.50.0+ohos-1.3.2`、官方模拟器 `127.0.0.1:5555`（API 26）上验证：
 
-- `doctor.mjs` 29 项检查可跑完，Gate 1 打开；Flutter 走 fvm、hdc 走 DevEco 内置 SDK 均可自动解析。
+- `doctor.mjs` 31 项检查可跑完，Gate 1 打开；Flutter 走 fvm、hdc 走 DevEco 内置 SDK 均可自动解析。
 - `verify_device.mjs` 完成安装 / 冷启 / hilog 免疫 / uitest 控件树 / 截图（V1–V8），不依赖 `ohos-local` 这个名字。
 - `run_pipeline` 把「flutter 设备 id」与「hdc target」当两套命名空间：`flutter -d` 用
   `flutter devices --machine` 选出的 `ohos-local` / `127.0.0.1:5555`；防息屏/解锁只用
@@ -39,6 +39,29 @@ fvm Flutter `3.50.0+ohos-1.0.0`、官方模拟器 `127.0.0.1:5555`（API 26）�
 - 干净工程冒烟（2026-11-28 实测）：`flutter create --platforms ohos` 后执行
   `flutter build hap --release --no-tree-shake-icons --no-codesign` 成功产出 24.9MB 未签名 hap；
   `--codesign` 需要 AGC 登录或 DevEco Studio 里保存 Signing Configs，非编译问题。
+- **AGC 授权后签名可用（11-30 实测）**：`signingConfigs: []` 时 `flutter build hap` 会打开浏览器等
+  AGC 授权；完成“允许 DevEco CLI 访问华为账号”后，auto-sign 会把 `signingConfigs` 写进
+  `ohos/build-profile.json5`，随后 `entry-default-signed.hap` 构建成功。
+  `build.mjs` / `e2e_probe` 仍保留快速中止（命中提示后 **3–6 秒**返回），用于未授权/换机器场景，
+  不再白等 15/25 分钟。
+- **signed debug 链路已通过（11-30 实测）**：signed debug HAP 安装/冷启成功；
+  `verify_device` 9 pass / 0 fail / 2 skip，V2b 通过并等价替代 V2，**Gate4(device) 打开**；
+  signed debug 探针跑移动端 smoke **3/3 PASS**。
+- **release AOT 仍受上游工件限制（11-30 实测）**：`3.50.0+ohos-1.0.0 / 1.3.2 / 1.3.3` 的
+  `ohos-arm64-release/darwin-x64/gen_snapshot` 是 x86_64，构建出的 `libapp.so` 也是 x86-64，
+  arm64 模拟器启动报 `Snapshot not compatible ... x64 macos vs arm64 ohos`。
+  `build.mjs` 已新增 S4 后置检查，把这种「能装但必崩」的包在构建期判红（B43/B46）；
+  检查覆盖**所有** `arm64-v8a/app.so`，不能只按本轮 mtime 过滤——增量构建会复用旧 x86-64
+  app.so 并重新打包（本轮实测曾漏检一次）。release 验收请用 arm64 OHOS 主机或已修复的
+  arm64 引擎工件。
+- **debug 可跑通（11-30 实测）**：`flutter build hap --debug` 在 arm64 模拟器正常启动；
+  signed debug HAP 的 `verify_device` V1/V3–V8 + V2b 全部通过（V2 由 V2b 等价替代），
+  Gate4 打开；signed debug 探针移动端 smoke **3/3 PASS**（双行标题 + 分类卡片 + 非白屏）。
+  若临时用 `--no-codesign`，模拟器也能安装 unsigned HAP，但 V2b 会如实失败，不能据此
+  宣称 Gate4 打开。
+- **清单与形态绑定（11-30 实测）**：桌面版 l1_patterns 8 条清单在手机屏上只有 2/8
+  （标题是两行、模式名在二级页）；换形态要换清单，见 P-295。
+- 完整命令与证据：`docs/macos-test-report-20261130.md`。
 - Intel macOS 不支持官方 OHOS 模拟器（`probePlatform().emulatorSupported=false`），
   需要真机或 arm64 Mac。
 
@@ -58,7 +81,9 @@ fvm Flutter `3.50.0+ohos-1.0.0`、官方模拟器 `127.0.0.1:5555`（API 26）�
 | 能力族 | 40 个，6/6 canonical，40 high / 0 medium / 0 low | `capability_map_audit.mjs` |
 | 能力映射 SDK 对照 | 70/70（module / syscap 全命中本地 `api-index`） | `capability_map_audit.mjs --api-index` |
 | 能力族真机验证 | **40/40（100%）**（media.barcode-scan：QRView 生命周期 9/9 PASS、单次扫码取消回传 -1、预览帧按 NV21 被 ScanKit 接受） | `capability_map_audit.mjs` |
-| 全量自检 | **1095 条 / 35 脚本，0 失败** | `selftest_all.mjs` |
+
+| 全量自检 | **1106 条 / 35 脚本，0 失败** | `selftest_all.mjs` |
+
 
 > **两条口径必须说清：**
 > 1. **记分卡测工程准备度，不是验收达成率。** 分母固定为基准集 10 个项目，没跑、没产物一律计 0，不给「未涉及」豁免；三指标是否达成以 `acceptance` 字段为准。
@@ -308,18 +333,22 @@ node scripts/acceptance_scorecard.mjs
 ## 断言分布
 
 <details>
-<summary>1095 条断言的分布（35 个脚本，0 失败）</summary>
+
+<summary>1106 条断言的分布（35 个脚本，0 失败）</summary>
+
 
 | 脚本 | 条数 |
 |---|---|
 | `triage_plugins` | 117 |
 | `gen_bridge` | 108 |
-| `shared/utils` | 98 |
+| `shared/utils` | 99 |
 | `audit_adapter_surface` | 89 |
+
 | `benchmark_audit` | 69 |
 | `patch_ohos` | 68 |
 | `patch_enum_dep` | 48 |
-| `build` | 40 |
+| `build` | 46 |
+
 | `verify_device` | 38 |
 | `parse_errors` | 33 |
 | `scan_project` | 31 |
@@ -334,7 +363,7 @@ node scripts/acceptance_scorecard.mjs
 | `search_ohos_adaptation` | 20 |
 | `patch_arkts_api` | 17 |
 | `audit_ohos_plugins` | 15 |
-| `e2e_app_probe` | 14 |
+| `e2e_app_probe` | 18 |
 | `runtime_matrix` | 13 |
 | `patch_platform_os_alias` | 12 |
 | `apply_adapter_asset` | 11 |
@@ -347,6 +376,8 @@ node scripts/acceptance_scorecard.mjs
 | `patch_material_api_rename` | 4 |
 | `patch_optional_init` | 4 |
 | `fix_flutter_sdk` | 2 |
-| **合计** | **1095** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
+
+| **合计** | **1106** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
+
 
 </details>

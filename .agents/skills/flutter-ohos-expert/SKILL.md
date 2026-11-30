@@ -440,6 +440,14 @@ S1 pub get → S2 hvigor sync → S3 hvigor assemble → S4 build hap
 
 **指纹 = sha1(stage | error_code | normalized_message | file_pattern)**，归一化要去绝对路径、行号、随机 hash、时间戳。命中指纹优先走声明式修复算子，只有语义问题才升级到模型诊断。
 
+> **macOS 两个硬边界（2026-11-30 实测）**：
+> ① `signingConfigs` 为空时 S4 会打开浏览器等 AGC 登录，进程不退出。`build.mjs` / `e2e_probe`
+> 命中 `Auto-signing: AGC login required` 后在 3–6 秒内中止；只验证编译用
+> `--no-codesign`（unsigned HAP 在模拟器可安装，但 `verify_device` V2b 会如实失败）。
+> ② `3.50.0+ohos-1.0.0 / 1.3.2 / 1.3.3` 的 arm64 宿主 `gen_snapshot` 实际是 x86_64，
+> release 会产出 x86-64 `libapp.so`，arm64 设备启动即崩。S4 后置检查 `arm64-v8a/app.so`
+> 必须是 aarch64（B43/B46）；要跑功能断言改用 **debug**（JIT 不受此影响）。
+
 #### UI 可观测性：先判断“看哪棵树”（P-283 实测）
 
 Flutter 在鸿蒙上有三棵树，可见条件完全不同，选错后端会得到“0 字节/无设备”这类误导性结论：

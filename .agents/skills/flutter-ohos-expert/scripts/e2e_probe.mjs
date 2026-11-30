@@ -1477,7 +1477,13 @@ async function runProbe(args) {
     const t0 = Date.now();
     const r = await run(flutterCmd, ['test', PROBE_REL, '-d', device], {
       cwd: projectDir, timeoutMs: Number(args['timeout-ms'] ?? 1_500_000), env: process.env,
+      // 签名材料不完整时 flutter test 会转去 AGC 登录并打开浏览器；不拦会挂满 25 分钟。
+      abortOn: /Auto-signing: AGC login required|Opening browser for AGC login/i,
     });
+    if (r.aborted) {
+      throw new Error(`flutter test 被 AGC 登录交互中止（${r.abortReason}）：先配好 signingConfigs，`
+        + '或在 macOS 模拟器上改用 probeBackend=app + --no-codesign（unsigned HAP 实测可安装）');
+    }
     const ms = Date.now() - t0;
     last = r;
     const fullText = (r.stdout || '') + '\n' + (r.stderr || '');

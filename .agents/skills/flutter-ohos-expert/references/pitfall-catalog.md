@@ -6833,6 +6833,7 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   P66 断言 SDK har 可读时下限不被工程旧 har 抬高（`sdkWins=20 fallback=24 noSdk=24`）。
 - **可自动化**：是 —— P65（替换/幂等负向）+ P66（下限来源负向）。
 
+
 ### P-291 【自检/审计】干净 clone 首次构建被三道 preflight 误杀：codegen 产物缺失 + har「尚未生成」被判失败
 
 - **现象**：把发布仓库重新 clone 后直接构建 `vernet`：
@@ -6858,5 +6859,106 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   3. S2b：根 har 缺失由 fatal 降为 pending，是否真装得上交给 S3/S4 的退出码证实。
 - **实测**：全新 clone `vernet` 跑 `build.mjs`：S1b `codegen 完成：补齐 6 个 part 文件`，
   S2 `skip`（替代关系 `S2←S4`），S4 95.5s 通过，产出 33,060 KB 已签名 HAP，`gate.open=true`。
-- **可自动化**：是 —— `utils --self-test` U25–U28（part 扫描与三态判定）、
-  `build --self-test` B11（har 三态）、B39（S1b 顺序）、B40（首建 har 判定）。
+- **可自动化**：是 —— `utils --self-test` U30–U34（part 扫描、三态判定、无 lib/ 负向、package: 自引用）、
+  `build --self-test` B39（S1b 顺序）、B40（首建 har 三态）。
+
+
+### P-292 【真机】macOS 上 `signingConfigs: []` 时 `flutter build hap` 打开浏览器等 AGC 登录，进程无限挂起
+
+- **现象**：macOS arm64 模拟器上执行 `flutter build hap --release --no-tree-shake-icons`，
+  hvigor 已跑完，随后输出 `Auto-signing: AGC login required for HarmonyOS apps.` 和
+  `Opening browser for AGC login ...`，进程 0% CPU、无子进程、不再退出；`build.mjs` 只能等满
+  15 分钟构建预算才报一个假「超时」。`e2e_probe` 的 `flutter test` 同样会挂 25 分钟。
+- **复现条件**：工程 `ohos/build-profile.json5` 的 `signingConfigs` 为空（新脚手架/换机器常见），
+  macOS 上又没有保存过完整签名口令；`devecocli signature generate --type debug` 在本机返回
+  `CLI online services are not available in your region (detected: US)`，无法补签名。
+- **根因**：flutter_tools 的 auto-sign 分支把「需要 AGC 登录」实现成打开浏览器并等待回跳，
+  既没有 stdin 提示也没有超时；在非交互式 spawn 里就是永久挂起。
+- **判别**：输出出现 `Auto-signing: AGC login required` 或 `Opening browser for AGC login`；
+  `ps` 显示 `flutter_tools.snapshot build hap` 存活但 CPU≈0、无 hvigor/dart 子进程。
+- **修法**：`run(..., { abortOn })` 命中提示即杀整个进程组；`build.mjs` 的 S4 与 `e2e_probe` 的
+  `flutter test` 都接入。只验证编译时显式加 `--no-codesign`；正式包仍需 DevEco Studio 保存
+  signingConfigs 或完成 AGC 登录。Gate 的 nextAction 必须指向签名配置/`--no-codesign`，不能指向
+  `parse_errors`（这不是编译错误）。
+- **实测**：`build.mjs --project benchmarks/_cache/l1_ollama --only S4` 从「挂 15 分钟」变为
+  **3.1s 返回**，detail 为 `已中止（命中 Auto-signing: AGC login required）`；
+  `run_pipeline --only e2e` 在 **5.5s** 返回同类错误。
+- **可自动化**：是 —— `utils` U35（abortOn 正负例）、`build` B41–B42/B45、`e2e_app_probe` E9。
+- **补测（2026-11-30 下午）**：浏览器完成“允许 DevEco CLI 访问华为账号”后，auto-sign
+  成功写入 `signingConfigs`，signed debug HAP 构建、安装、V2b 与 3/3 探针均通过；
+  未授权时仍应快速中止，不能等满超时。
+
+### P-293 【真机】macOS arm64 的 OHOS `gen_snapshot` 是 x86_64：release HAP 的 `libapp.so` 为 x86-64，arm64 模拟器启动即崩
+
+- **现象**：`flutter build hap --release --no-codesign` 成功出包（33.7MB），`hdc install` 成功，
+  `aa start` 成功，但 hilog 报
+  `CreateRootIsolate failed: Snapshot not compatible ... requires 'x64 macos' but VM has 'arm64 ohos'`。
+  解包 HAP 后 `libs/arm64-v8a/libflutter.so` 是 AArch64，而 `libs/arm64-v8a/libapp.so` 是 **x86-64**。
+- **复现条件**：macOS 15.4.1 / arm64；`3.50.0+ohos-1.0.0`、`1.3.2`、`1.3.3` 均复现。
+  `bin/cache/artifacts/engine/ohos-arm64-release/darwin-x64/gen_snapshot` 是 x86_64 Mach-O，
+  且 `--target_arch=arm64` 返回 `Unrecognized flags: target_arch`。
+- **根因**：OHOS 引擎工件只提供了 x86_64 宿主的 ARM 目标 `gen_snapshot`，但该二进制实际默认目标
+  也是 x86-64，Flutter 的 `OhosAot` 调用又没传目标架构；结果生成 x86-64 ELF。
+  用通用 `engine/darwin-x64/gen_snapshot`（本机实际是 arm64）可生成 AArch64 ELF，
+  但其 snapshot 版本哈希与 OHOS `libflutter.so` 不一致（`expected b754… found 6b95…`），
+  所以「换一个 gen_snapshot」不是合法修法，必须由引擎工件提供同 revision 的 arm64 宿主工具。
+- **判别**：`file libs/arm64-v8a/libapp.so`；`flutter build hap -v` 里 `gen_snapshot` 命令没有
+  目标架构参数；hilog 出现 `Wrong full snapshot version` 或 `Snapshot not compatible`。
+- **修法**：release 验收改在 arm64 OHOS 主机或使用已修复的 arm64 引擎工件；macOS 上要跑功能断言
+  可用 **debug/JIT**（`flutter build hap --debug --no-codesign`，本机实测可正常启动）。
+  `build.mjs` 新增 S4 后置 AOT 架构检查：`arm64-v8a/app.so` 必须是 `e_machine=0xB7`，
+  x86-64 直接判 S4 失败，避免把「能装但必崩」的包交给设备验证。
+  **检查必须覆盖所有 `arm64-v8a/app.so`，不能按 mtime 过滤**：增量构建会复用上一轮
+  x86-64 app.so 并重新打进 HAP，本轮实测曾因此漏检一次（Gate 误判 green）。
+- **实测**：l1_patterns release HAP `libapp.so` = x86-64；debug HAP 启动无 snapshot 错误；
+  `build.mjs` 对 x64 产物返回
+  `AOT 架构不匹配：arm64-v8a/app.so=x86-64，期望 aarch64`，Gate4(build) 关闭。
+- **可自动化**：是 —— `build` B43（ELF 架构正负例）+ B44（陈旧 app.so 不得漏检）+ B46（nextAction 不得指向 parse_errors）。
+
+### P-294 【真机】OHOS 模拟器接受 unsigned HAP，但 `verify_device` 的 V2b 仍会失败
+
+- **现象**：`--no-codesign` 产物用 `hdc install -r` 能安装、冷启、出控件树；但 `verify_device`
+  的 V2b（`verify-app` + profile bundleName）失败，V2（SPKI）skip，Gate4(device) 关闭。
+- **复现条件**：macOS + OHOS 模拟器；`flutter build hap --no-codesign`；工程没有 signingConfigs。
+- **根因**：模拟器放宽了安装签名校验；V2b 校验的是「签名产物自洽」，unsigned 必然不满足。
+  这是两条不同判据，不能因为能装就当成已签名。
+- **判别**：V3–V8 全 pass、V2b fail、`build.json.gate.signedArtifacts=0`。
+- **修法**：unsigned 仅用于 macOS 开发期功能验证（app-probe/debug）；验收报告必须保持
+  `signedOk=false`、不得宣称 Gate4 打开。正式验收仍需签名。
+- **实测**：l1_patterns unsigned：V1/V3/V4/V5/V5b/V6/V7/V8 pass，V2 skip，V2b fail（8 pass / 1 fail / 2 skip）；
+  同一 HAP 上 app-probe 移动端 smoke 3/3。
+- **可自动化**：部分 —— `verify_device` 已按 V2b 如实判红，无需额外断言。
+
+### P-295 【真机】基准清单是形态相关的：桌面 8/8 的 l1_patterns 在手机模拟器上只有 2/8
+
+- **现象**：同一份 `benchmarks/features/l1_patterns.json` 在手机模拟器上 F01 报
+  `缺少文本:Flutter Design Patterns`，但 `have:` 里明明列着该字符串；F04–F08 报
+  `点击目标不存在:Abstract Factory / Builder`。
+- **复现条件**：macOS OHOS 手机模拟器（窄屏）；对比 HarmonyOS PC（桌面宽屏）。
+- **根因**：① 移动布局标题是 `'Flutter\nDesign Patterns'`（换行），桌面才是单行；
+  探针日志把 `\n` 替换成空格，看起来像「有却没有」。② 桌面主菜单是三列分类卡片 + 模式入口，
+  手机主菜单只有 Creational/Structural/Behavioral 三张分类卡，模式名要进二级页才出现。
+- **判别**：看 `lib/modules/main_menu/widgets/main_menu_header.dart` 的 `isDesktop` 分支；
+  或对比 `[E2E] DIAG first20=` 与清单期望文本。
+- **修法**：按形态准备清单；移动端 smoke 用 `textContains: "Design Patterns"` + 分类卡断言，
+  不把桌面 8/8 直接套到手机。换形态重跑时必须在报告里写明形态。
+- **实测**：桌面清单 2/8；移动 smoke（3 条）在 macOS 模拟器上 **3/3 PASS**（debug）。
+- **可自动化**：部分 —— 清单格式暂无 `formFactor` 字段；靠清单描述与实测形态记录。
+
+### P-296 【真机】`hdc install` 磁盘不足仍返回 0，`bm dump` 又命中旧同名 bundle：探针跑旧 App 产出假结果
+
+- **现象**：`hdc install -r` 输出
+  `msg:error: failed to install bundle. code:9568288 error: install failed due to insufficient disk memory.`，
+  但退出码是 0；`bm dump -n <bundle>` 仍能找到上一版应用，app-probe 于是继续 `aa start`，
+  用旧探针跑出 2/3，看起来像功能回归。
+- **复现条件**：模拟器剩余空间不足（本机 5.7G 卷、剩 749MB，debug HAP 143MB）；对同名 bundle
+  执行 `hdc install -r`。
+- **根因**：hdc 把设备侧安装失败当普通输出、退出码仍为 0；`bm dump` 只能证明「有这个 bundle」，
+  不能证明「装的是本轮 HAP」。
+- **判别**：安装输出含 `error: install failed` / `failed to install bundle`；同时 `bm dump` 成功。
+- **修法**：`judgeHdcInstall()` 必须同时要求「rc=0 + 输出含 install successfully + 无显式 error」；
+  失败时绝不因 `bm dump` 命中而放行，转分片传输；分片仍失败则整体失败。安装前先
+  `bm uninstall` 旧同名 bundle，避免 `install -r` 额外占空间。
+- **实测**：修复前同一轮 app-probe 输出 `hdc install rc=0` 但 evidence 里带 `install failed`，
+  仍继续启动旧 App；修复后 E12 负向用例锁定该形态。
+- **可自动化**：是 —— `e2e_app_probe` E12（rc=0 + install failed 必须判 false）。

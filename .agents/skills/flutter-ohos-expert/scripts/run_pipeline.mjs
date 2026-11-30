@@ -262,7 +262,9 @@ const STAGES = [
     argv: (ctx) => ['--project', ctx.projectDir,
       // ★ P-238：main.dart 可能只是入口选择器（smooth_app 非 Android 直接 exit(2)），
       //   入口必须由调用方显式给出并原样透传，否则表现为装机后秒退。
-      ...(ctx.dartEntrypoint ? ['--dart-entrypoint', ctx.dartEntrypoint] : [])],
+      ...(ctx.dartEntrypoint ? ['--dart-entrypoint', ctx.dartEntrypoint] : []),
+      // macOS 无签名材料时避免 AGC 浏览器登录；产物 unsigned，不能进设备验证。
+      ...(ctx.noCodesign ? ['--no-codesign'] : [])],
     gateOf: (j) => j?.gate ?? null,
   },
   {
@@ -325,6 +327,7 @@ const STAGES = [
       ...(ctx.device ? ['--device', ctx.device] : []),
       ...(ctx.flutterBin ? ['--build', '--flutter', ctx.flutterBin] : []),
       ...(ctx.sdkHome ? ['--sdk-home', ctx.sdkHome] : []),
+      ...(ctx.noCodesign ? ['--no-codesign'] : []),
       ...(!ctx.flutterBin && ctx.hap ? ['--hap', ctx.hap] : []), '--apply', '--run'],
     enabled: (ctx) => Boolean(ctx.manifest) && ctx.probeBackend === 'app',
     skipReason: '清单未声明 probeBackend=app',
@@ -565,6 +568,7 @@ async function mainFn() {
         '--flutter-bin': 'flutter 可执行文件所在目录，会前置进 PATH',
         '--sdk-home': 'DevEco sdk 根（$TOOL_HOME/sdk），会设 DEVECO_SDK_HOME 并派生 tools PATH',
         '--dart-entrypoint': 'Dart 入口（flutter -t 的值，相对工程根）；用于 main.dart 只是入口选择器的工程',
+        '--no-codesign': '仅验证编译：给 build 阶段加 --no-codesign，避免 macOS 无签名时等 AGC 登录（产物 unsigned，不能进设备验证）',
     '--device': '显式 flutter device id（默认按 flutter devices --machine 自动选；macOS 模拟器常为 127.0.0.1:5555）',
         '--hdc-target': '显式 hdc target（防息屏/解锁用；默认取 hdc list targets 第一台。与 --device 是两套命名空间）',
         '--only': '只跑指定阶段（逗号分隔）',
@@ -627,6 +631,7 @@ async function mainFn() {
   const offline = args.offline === true;
   // ★ P-238：显式 Dart 入口，相对路径按工程根解析后透传给 build.mjs
   const dartEntrypoint = args['dart-entrypoint'] ? String(args['dart-entrypoint']) : null;
+  const noCodesign = args['no-codesign'] === true;
 
   // ── 环境：把"必须先配好"的东西集中到一处 ──
   // PATH 里只加了 flutter bin 与 DevEco 的 ohpm/hvigor；
@@ -739,6 +744,7 @@ async function mainFn() {
     flutter: flutterResolved?.path ?? null,
     triagePath: path.join(ohosStateDir, 'triage.json'),
     dartEntrypoint,
+    noCodesign,
     sdkHome: sdkResolved?.resolved ?? null,
     // 探针 HAP 必须用同一套工具链重建；解析失败时 app-probe 会退回 --hap。
     flutterBin: flutterResolved?.path ?? null,

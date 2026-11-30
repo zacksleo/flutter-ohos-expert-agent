@@ -3788,6 +3788,7 @@
   ```
 - **自动化**：U29、D21、doctor `env.flutter.ohos_artifacts`。
 
+
 ## P-291 干净 clone 首次构建：codegen 与 har 归集时序
 
 - **一手依据**（工具链行为）：对发布仓库 `vernet` 的 clean clone 直接执行
@@ -3809,3 +3810,100 @@
   ```
 - **结论**：干净工程的 codegen 产物与 har 都必须在构建期补/生成；
   preflight 不得把“尚未生成”判成“生成失败”。
+
+
+## P-292 macOS `signingConfigs` 为空时 AGC 登录交互挂起
+
+- **一手依据**（运行时行为）：2026-11-30 macOS arm64 + 官方模拟器，
+  `flutter build hap --release --no-tree-shake-icons` 输出
+  `Auto-signing: AGC login required for HarmonyOS apps.` 后打开浏览器，进程 0% CPU、无子进程、
+  15 分钟不退出；同一工程 `signingConfigs: []`。
+- **第二处证据**（工具链行为）：`devecocli signature generate --type debug` 在本机返回
+  `CLI online services are not available in your region (detected: US)`，无法用 CLI 补签名，
+  证明这是环境/签名材料问题而非工程代码。
+- **复现**：
+  ```bash
+  node scripts/build.mjs --project benchmarks/_cache/l1_ollama --only S4
+  # 期望 ~3s 返回：S4 fail，detail 含 "已中止（命中 Auto-signing: AGC login required）"
+  node scripts/run_pipeline.mjs --project benchmarks/_cache/l1_patterns --id l1_patterns \
+    --results /tmp/e2e-ags --manifest benchmarks/features/l1_patterns.json --only e2e
+  ```
+- **自动化**：utils U35（abortOn 正负例）、build B41–B42/B45、e2e_app_probe E9。
+- **补测（2026-11-30 下午）**：完成“允许 DevEco CLI 访问华为账号”后，auto-sign 写入
+  `signingConfigs`，signed debug HAP 构建/安装/V2b/3-3 探针全部通过；未授权时仍快速中止。
+
+## P-293 macOS arm64 release AOT 生成 x86-64 `libapp.so`
+
+- **一手依据**（运行时行为）：2026-11-30 macOS arm64 + OHOS 模拟器，
+  `flutter build hap --release --no-codesign` 成功，但 HAP 内
+  `libs/arm64-v8a/libapp.so` 的 `file` 结果是 `ELF 64-bit LSB shared object, x86-64`；
+  hilog 报 `CreateRootIsolate failed: Snapshot not compatible ... requires 'x64 macos' but VM has 'arm64 ohos'`。
+- **第二处证据**（工具链行为）：`3.50.0+ohos-1.0.0 / 1.3.2 / 1.3.3` 的
+  `bin/cache/artifacts/engine/ohos-arm64-release/darwin-x64/gen_snapshot` 都是 x86_64 Mach-O；
+  `flutter build hap -v` 的 gen_snapshot 命令没有目标架构参数；
+  直接给它 `--target_arch=arm64` 返回 `Unrecognized flags: target_arch`。
+  通用 `engine/darwin-x64/gen_snapshot` 虽是 arm64，但产出的快照哈希与 OHOS `libflutter.so` 不匹配
+  （`expected b75442… found 6b959e…`），不能作为修法。
+- **复现**：
+  ```bash
+  cd benchmarks/_cache/l1_patterns
+  flutter build hap --release --no-tree-shake-icons --no-codesign
+  TMP=$(mktemp -d); unzip -q build/ohos/hap/entry-default-unsigned.hap -d "$TMP"
+  file "$TMP/libs/arm64-v8a/libapp.so"   # 期望失败形态：x86-64
+  node scripts/build.mjs --project . --no-codesign
+  # 期望 S4 fail：AOT 架构不匹配：arm64-v8a/app.so=x86-64，期望 aarch64
+  ```
+- **自动化**：build B43（ELF 架构正负例）+ B44（陈旧 app.so 不得漏检）+ B46（nextAction 不指向 parse_errors）；
+  debug 构建可继续做功能验证（本机 signed app-probe 3/3）。
+- **补测**：2026-11-30 下午 AGC 授权后 signed release HAP 也能成功产出（33.9MB），
+  但 `libapp.so` 仍是 x86-64；`build.mjs` 必须检查所有 `arm64-v8a/app.so`，
+  不能按 mtime 过滤——增量构建会复用旧 app.so 并重新打包，曾导致一次 Gate 假绿。
+
+## P-294 OHOS 模拟器接受 unsigned HAP，但签名自洽判据仍应失败
+
+- **一手依据**（运行时行为）：2026-11-30 macOS 模拟器，
+  `hdc install -r entry-default-unsigned.hap` 返回 `install bundle successfully`；
+  `verify_device` V3–V8 通过，V2b 失败（`verify-app` 非零）、V2 skip。
+- **第二处证据**（工具链行为）：`build.json.gate.signedArtifacts=0`，
+  与 `signedOk=false` 一致；说明「能安装」不等于「已签名」。
+- **复现**：
+  ```bash
+  node scripts/verify_device.mjs --project benchmarks/_cache/l1_patterns \
+    --hap benchmarks/_cache/l1_patterns/build/ohos/hap/entry-default-unsigned.hap \
+    --bundle com.mangirdaskazlauskas.flutter_design_patterns
+  # 期望 V2b fail，Gate4(device) 关闭；不得因 V3 成功而放行
+  ```
+- **自动化**：verify_device 既有 V2b；app-probe 的 `--no-codesign` 仅用于开发期功能验证。
+
+## P-295 基准清单与设备形态绑定
+
+- **一手依据**（运行时行为）：2026-11-30 手机模拟器上 l1_patterns 原清单 2/8；
+  F01 报缺 `Flutter Design Patterns`，但 `have:` 显示该串（实际是 `Flutter\nDesign Patterns`）；
+  F04–F08 找不到 `Abstract Factory`/`Builder`（手机主菜单只有分类卡）。
+- **第二处证据**（代码级契约）：`lib/modules/main_menu/widgets/main_menu_header.dart`
+  的 `isDesktop ? 'Flutter Design Patterns' : 'Flutter\nDesign Patterns'`；
+  主菜单在窄屏只渲染分类卡。
+- **复现**：
+  ```bash
+  # 移动 smoke（3 条）应 3/3；桌面 8 条清单在手机屏上应 2/8，不得混报
+  node scripts/e2e_app_probe.mjs --project benchmarks/_cache/l1_patterns \
+    --features /tmp/l1_patterns-macos-smoke.json --apply --run --build --debug \
+    --flutter "$HOME/fvm/versions/nutpi/3.50.0+ohos-1.3.2/bin/flutter" \
+    --device 127.0.0.1:5555 --hdc /Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc \
+    --no-codesign
+  ```
+- **自动化**：部分（清单暂无 formFactor 字段，靠描述与实测形态记录）。
+
+## P-296 `hdc install` 失败仍返回 0，且 `bm dump` 会命中旧同名 bundle
+
+- **一手依据**（运行时行为）：2026-11-30 模拟器磁盘不足时，`hdc install -r` 输出
+  `msg:error: failed to install bundle. code:9568288 error: install failed due to insufficient disk memory.`，
+  退出码 0；`bm dump -n <bundle>` 仍成功（旧版本还在），app-probe 继续 `aa start` 旧 App。
+- **第二处证据**（工具链行为）：同一轮 app-probe evidence 同时出现
+  `hdc install rc=0` 与 `install failed due to insufficient disk memory`，
+  最终 features 结果 2/3，与本轮构建无关。
+- **复现**：
+  ```bash
+  node scripts/e2e_app_probe.mjs --self-test   # E12：rc=0 + install failed => ok=false
+  ```
+- **自动化**：e2e_app_probe E12；安装前先 `bm uninstall` 旧同名 bundle 可避免磁盘叠加。

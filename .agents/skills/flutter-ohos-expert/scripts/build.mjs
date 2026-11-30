@@ -21,7 +21,8 @@
  */
 
 import path from 'node:path';
-import { readdir, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import { mkdir, mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import {
   ARTIFACTS,
@@ -94,7 +95,14 @@ const MAX_ADAPTER_DROPS = 3;
  *   "启动即崩溃"，根因却在构建入口。必须允许把 `-t <target>` 透传给
  *   `flutter build hap`，否则这类工程永远过不了 V5。
  */
-function hapBuildArgs({ mode = 'release', targetPlatform = null, dartEntrypoint = null } = {}) {
+/**
+ * macOS 上 signingConfigs 为空时，flutter 会打开浏览器等待 AGC 登录。
+ * 这个提示出现后进程不再输出、也不会退出；必须立刻杀进程组，否则要白等
+ * BUILD_TIMEOUT_MS（15 分钟）才拿到一个假的「超时」结论。
+ */
+const AGC_LOGIN_RE = /Auto-signing: AGC login required|Opening browser for AGC login/i;
+
+function hapBuildArgs({ mode = 'release', targetPlatform = null, dartEntrypoint = null, noCodesign = false } = {}) {
   const args = ['build', 'hap'];
   if (mode === 'debug') args.push('--debug');
   else if (mode === 'profile') args.push('--profile');
@@ -105,6 +113,9 @@ function hapBuildArgs({ mode = 'release', targetPlatform = null, dartEntrypoint 
   if (targetPlatform) args.push('--target-platform', String(targetPlatform));
   // 显式入口：参数值必须原样透传（绝对/相对路径都由 flutter 自己解析）
   if (dartEntrypoint) args.push('-t', String(dartEntrypoint));
+  // 仅编译验证：macOS 无签名材料时用 --no-codesign 避免触发 AGC 浏览器登录。
+  // 产物是 unsigned，不能进设备验证，必须在报告里如实标出 signedOk=false。
+  if (noCodesign) args.push('--no-codesign');
   return args;
 }
 
@@ -152,7 +163,7 @@ const STEPS = [
     name: 'flutter build hap（含 --no-tree-shake-icons）',
     stage: 'flutter',
     cwd: (p) => p.project,
-    build: (ctx) => ({ args: hapBuildArgs(ctx) }),
+    build: (ctx) => ({ args: hapBuildArgs(ctx), abortOn: AGC_LOGIN_RE }),
     critical: true,
     skipIf: null,
   },
@@ -834,7 +845,81 @@ function judgeHapArtifacts(found) {
  *   去跑设备验证，而安装必然失败，于是人会在错误的方向上排查半天。
  *   指引必须与证据一致。
  */
-function planNextAction({ gateOpen, signedOk, criticalFailed, projectDir, buildJsonPath }) {
+/**
+ * AOT 产物架构判定（纯函数，便于负向单测）。
+ *
+ * 2026-11-30 macOS arm64 实测：3.50.0+ohos-1.0.0 / 1.3.2 / 1.3.3 的
+ * `ohos-arm64-release/darwin-x64/gen_snapshot` 都是 x86_64 Mach-O，
+ * 且不接受 `--target_arch`；构建能成功，但 HAP 里的 libapp.so 是 x86-64，
+ * 装到 arm64 模拟器后 CreateRootIsolate 报 snapshot 架构不匹配。
+ * 这类错误必须在构建期拦下，不能等到设备启动才暴露。
+ */
+export function judgeAotElfArch({ dirName, machine }) {
+  const expected = dirName === 'arm64-v8a' ? 0xb7 : dirName === 'x86_64' ? 0x3e : null;
+  if (expected == null) return { ok: true, skip: true, detail: `未知 ABI 目录 ${dirName}` };
+  const name = machine === 0xb7 ? 'aarch64' : machine === 0x3e ? 'x86-64' : `e_machine=0x${Number(machine).toString(16)}`;
+  const want = expected === 0xb7 ? 'aarch64' : 'x86-64';
+  return {
+    ok: machine === expected,
+    skip: false,
+    expected: want,
+    actual: name,
+    detail: machine === expected
+      ? `${dirName}/app.so=${name}（匹配）`
+      : `${dirName}/app.so=${name}，期望 ${want} —— AOT 快照目标架构错误`,
+  };
+}
+
+async function checkAotArtifactArch(projectDir) {
+  const root = path.join(projectDir, '.dart_tool', 'flutter_build');
+  const files = await walk(root, {
+    skip: new Set(),
+    filter: (f) => /[\\/](arm64-v8a|x86_64)[\\/]app\.so$/.test(f),
+  }).catch(() => []);
+  if (!files.length) return { ok: true, skip: true, evidence: '未找到 app.so（debug 构建或未走 AOT）' };
+  const rows = [];
+  for (const f of files) {
+    // 必须检查所有 arm64-v8a/x86_64 目录下的 app.so，不能只看本轮 mtime：
+    // `flutter build hap` 增量构建可能复用旧 app.so 并把它重新打进 HAP
+    // （2026-11-30 实测：mtime 过滤让 x86-64 产物被漏检，Gate 误判通过）。
+    let machine = null;
+    try {
+      const fd = await (await import('node:fs/promises')).open(f, 'r');
+      const buf = Buffer.alloc(20);
+      await fd.read(buf, 0, 20, 0);
+      await fd.close();
+      // ELF e_ident[0..3]=0x7fELF，e_machine 在 18..19（小端）
+      machine = buf[0] === 0x7f && buf[1] === 0x45 && buf[2] === 0x4c && buf[3] === 0x46
+        ? buf.readUInt16LE(18) : null;
+    } catch { /* 读不到就不猜 */ }
+    const dirName = path.basename(path.dirname(f));
+    const judged = machine == null
+      ? { ok: false, skip: false, detail: `${f} 不是可读 ELF` }
+      : judgeAotElfArch({ dirName, machine });
+    rows.push({ file: f, ...judged });
+  }
+  const bad = rows.filter((r) => !r.ok && !r.skip);
+  return {
+    ok: bad.length === 0,
+    skip: false,
+    evidence: rows.map((r) => r.detail).join('\n'),
+    bad,
+  };
+}
+
+function planNextAction({ gateOpen, signedOk, criticalFailed, projectDir, buildJsonPath, signingBlocked = false, aotArchBlocked = false }) {
+  if (!gateOpen && aotArchBlocked) {
+    return {
+      hint: '更换与目标架构一致的 Flutter 引擎工件（macOS arm64 需要 arm64 的 gen_snapshot/libapp 链路）；不要跑 parse_errors，构建本身没有编译错误',
+      reason: `S4 AOT 产物架构不匹配（${(criticalFailed ?? []).join('、')}）—— 这是工具链工件问题，不是工程代码问题`,
+    };
+  }
+  if (!gateOpen && signingBlocked) {
+    return {
+      hint: '在 DevEco Studio 配好 signingConfigs 后重跑；只验证编译可加 --no-codesign（产物 unsigned，不能进设备验证）',
+      reason: `S4 被 AGC 登录交互中止（${(criticalFailed ?? []).join('、')}）—— 这是签名材料缺失，不是编译错误，不要跑 parse_errors`,
+    };
+  }
   if (!gateOpen) {
     return {
       hint: `node scripts/parse_errors.mjs --build ${buildJsonPath}`,
@@ -1294,6 +1379,76 @@ async function mainFn() {
         `none=${none.status} bad=${bad.status} good=${good.status}`);
     }
 
+
+    // B41–B46：macOS 签名/AOT 边界（2026-11-30 模拟器实测）
+    {
+      const withNo = hapBuildArgs({ mode: 'release', noCodesign: true });
+      const withoutNo = hapBuildArgs({ mode: 'release' });
+      push('B41', '--no-codesign 只在显式开启时追加，且保留 --release/--no-tree-shake-icons（负向：默认不得静默降级）',
+        withNo.includes('--no-codesign')
+        && withNo.includes('--release')
+        && withNo.includes('--no-tree-shake-icons')
+        && !withoutNo.includes('--no-codesign'),
+        JSON.stringify({ withNo, withoutNo }));
+      push('B42', 'AGC 登录提示必须能被识别（正例含 Auto-signing/Opening browser，负向格式串不误杀）',
+        AGC_LOGIN_RE.test('Auto-signing: AGC login required for HarmonyOS apps.')
+        && AGC_LOGIN_RE.test('Opening browser for AGC login (HarmonyOS auto-signing)...')
+        && !AGC_LOGIN_RE.test('Auto-signing failed: FormatException'),
+        String(AGC_LOGIN_RE));
+      const agcNext = planNextAction({
+        gateOpen: false, signedOk: false, criticalFailed: ['S4'],
+        projectDir: '/p', buildJsonPath: '/p/build.json', signingBlocked: true,
+      });
+      const compileNext = planNextAction({
+        gateOpen: false, signedOk: false, criticalFailed: ['S4'],
+        projectDir: '/p', buildJsonPath: '/p/build.json', signingBlocked: false,
+      });
+      const aotNext = planNextAction({
+        gateOpen: false, signedOk: false, criticalFailed: ['S4'],
+        projectDir: '/p', buildJsonPath: '/p/build.json', aotArchBlocked: true,
+      });
+      push('B46', 'AOT 架构失败时 nextAction 不得指向 parse_errors（负向：这是工具链工件问题）',
+        !/^node scripts\/parse_errors/.test(aotNext.hint) && /gen_snapshot|引擎工件/.test(aotNext.hint),
+        aotNext.hint);
+      push('B43', 'AOT 架构判定：arm64-v8a 必须是 aarch64；x86-64 快照必须红（负向），x86_64 目录接受 x86-64',
+        judgeAotElfArch({ dirName: 'arm64-v8a', machine: 0xb7 }).ok === true
+        && judgeAotElfArch({ dirName: 'arm64-v8a', machine: 0x3e }).ok === false
+        && judgeAotElfArch({ dirName: 'x86_64', machine: 0x3e }).ok === true
+        && judgeAotElfArch({ dirName: 'arm64-v8a', machine: 0x3e }).actual === 'x86-64',
+        JSON.stringify(judgeAotElfArch({ dirName: 'arm64-v8a', machine: 0x3e })));
+
+      // B44：增量构建会复用旧 app.so 并重新打包；mtime 过滤曾导致 Gate 假绿。
+      {
+        const tmp = await mkdtemp(path.join(os.tmpdir(), 'foh-aot-arch-'));
+        try {
+          const dir = path.join(tmp, '.dart_tool', 'flutter_build', 'hash', 'arm64-v8a');
+          await mkdir(dir, { recursive: true });
+          const f = path.join(dir, 'app.so');
+          const buf = Buffer.alloc(20);
+          buf[0] = 0x7f; buf[1] = 0x45; buf[2] = 0x4c; buf[3] = 0x46;
+          buf.writeUInt16LE(0x3e, 18); // x86-64
+          await writeFile(f, buf);
+          const old = new Date(Date.now() - 3600_000);
+          await utimes(f, old, old);
+          const bad = await checkAotArtifactArch(tmp);
+          buf.writeUInt16LE(0xb7, 18); // aarch64
+          await writeFile(f, buf);
+          const good = await checkAotArtifactArch(tmp);
+          push('B44', 'AOT 架构检查必须覆盖陈旧的 x86-64 app.so（增量构建复用旧产物也要红）；aarch64 才放行',
+            bad.ok === false && bad.bad?.length === 1 && /x86-64/.test(bad.bad[0].detail)
+            && good.ok === true,
+            JSON.stringify({ bad: bad.bad?.map((b) => b.detail), good: good.ok }));
+        } finally {
+          await rm(tmp, { recursive: true, force: true }).catch(() => {});
+        }
+      }
+      push('B45', 'AGC 登录中止时 nextAction 不得指向 parse_errors，必须指向签名配置/--no-codesign（负向：真实编译失败仍走 parse_errors）',
+        /--no-codesign/.test(agcNext.hint)
+        && !/parse_errors/.test(agcNext.hint)
+        && /parse_errors/.test(compileNext.hint),
+        JSON.stringify({ agcNext: agcNext.hint, compileNext: compileNext.hint }));
+    }
+
     // B20 负向：没有 Contents 段的路径不许猜，返回 null
     {
       const got = deriveStudioSdkHome('/usr/local/bin/ohpm');
@@ -1324,6 +1479,7 @@ async function mainFn() {
     ? (path.isAbsolute(dartEntrypointArg) ? dartEntrypointArg : path.join(projectDir, dartEntrypointArg))
     : null;
   const dryRun = args['dry-run'] === true;
+  const noCodesign = args['no-codesign'] === true;
   const only = args.only ? String(args.only).split(',').map((s) => s.trim().toUpperCase()) : null;
 
   // P-242：Flutter module 的平台目录是 `.ohos/`，不能硬编码 `ohos/`
@@ -1337,6 +1493,7 @@ async function mainFn() {
     mode,
     targetPlatform,
     dartEntrypoint,
+    noCodesign,
     dryRun,
   });
 
@@ -1377,6 +1534,7 @@ async function mainFn() {
     mode,
     targetPlatform,
     dartEntrypoint,
+    noCodesign,
     project: projectDir,
     ohos: ohosDir,
     buildSdkHome,
@@ -1905,7 +2063,7 @@ async function mainFn() {
     }
 
     const cwd = step.cwd(paths);
-    const { args: cmdArgs } = step.build(ctx);
+    const { args: cmdArgs, abortOn } = step.build(ctx);
 
     if (dryRun) {
       const r = report.add({
@@ -1946,6 +2104,7 @@ async function mainFn() {
           cwd,
           timeoutMs: warmCache ? PUB_GET_TIMEOUT_MS : BUILD_TIMEOUT_MS,
           env: runEnv,
+          abortOn,
         });
         if (step.id !== 'S1') return { rr: online, pubFallback: null };
         const decision = decidePubGetFallback({ result: online, hasPackageConfig: warmCache });
@@ -1964,7 +2123,7 @@ async function mainFn() {
         const decision = decideHapSigningRetry({ result: rr });
         if (decision.retry) {
           const first = rr;
-          rr = await run(bin, cmdArgs, { cwd, timeoutMs: BUILD_TIMEOUT_MS, env: runEnv });
+          rr = await run(bin, cmdArgs, { cwd, timeoutMs: BUILD_TIMEOUT_MS, env: runEnv, abortOn });
           signRetry = { reason: decision.reason, first, second: rr };
         }
       }
@@ -2076,16 +2235,23 @@ async function mainFn() {
         return [...ls.slice(0, 40), `... (省略 ${ls.length - 60} 行) ...`, ...ls.slice(-20)].join('\n');
       };
 
+      const aotArch = step.id === 'S4' && rr.ok
+    ? await checkAotArtifactArch(projectDir) : null;
+      const aotBad = aotArch && aotArch.ok === false;
       const fallbackTrail = pubFallback
         ? `\n--- S1 在线失败 → 回退 --offline（${pubFallback.reason}）---\n`
           + `${evidenceFromRun(pubFallback.online, { maxLines: 6 })}\n${evidenceFromRun(pubFallback.offline, { maxLines: 6 })}`
         : '';
       return {
-        status: rr.ok ? 'pass' : 'fail',
+        status: rr.ok && !aotBad ? 'pass' : 'fail',
         critical: step.critical,
-        detail: (rr.ok
+        detail: (aotBad
+          ? `AOT 架构不匹配：${aotArch.bad.map((b) => b.detail).join('；')}。构建本身 exit=0，但产物不能在该 ABI 设备上启动；换用与目标架构一致的 gen_snapshot/引擎工件`
+          : rr.ok
           ? `exit=0，耗时 ${(dur / 1000).toFixed(1)}s`
-          : `exit=${rr.code}${rr.timedOut ? '（超时）' : ''}，耗时 ${(dur / 1000).toFixed(1)}s；后续用 parse_errors.mjs 解析`)
+          : rr.aborted
+            ? `已中止（命中 ${rr.abortReason}）：签名材料不完整时会打开浏览器等 AGC 登录，进程不会自行退出；改用 --no-codesign 仅验证编译，或在 DevEco Studio 配好 signingConfigs`
+            : `exit=${rr.code}${rr.timedOut ? '（超时）' : ''}，耗时 ${(dur / 1000).toFixed(1)}s；后续用 parse_errors.mjs 解析`)
           + (pubFallback ? `（在线失败后回退 --offline：${pubFallback.reason}）` : '')
           + (adapterDrops.length
             ? `（撤注入 ${adapterDrops.length} 处：${adapterDrops.map((d) => d.package).join('、')}，`
@@ -2095,6 +2261,8 @@ async function mainFn() {
             ? `（${signRetry.reason}，原样重跑 1 次后 ${signRetry.second.ok ? '成功' : '仍失败'}）`
             : ''),
         evidence: `${evidenceFromRun(rr, { maxLines: 40 })}\n--- 完整输出尾部 ---\n${keep(rr.stderr || rr.stdout)}${fallbackTrail}`
+          + (rr.aborted ? `\n--- 已中止的交互式签名提示 ---\n${rr.abortReason}` : '')
+          + (aotArch && !aotArch.skip ? `\n--- AOT 产物架构 ---\n${aotArch.evidence}` : '')
           + (adapterDrops.length
             ? `\n--- P-234 已撤注入（重解后通过）---\n`
               + adapterDrops.map((d) => `- ${d.package}（第 ${d.round} 轮）：${d.reason}\n`
@@ -2127,12 +2295,18 @@ async function mainFn() {
 
   const summary = report.summary();
   const signedOk = hapArtifacts.some((h) => h.signed);
+  const signingBlocked = stepResults.some((s) => s.id === 'S4'
+    && /AGC 登录|Auto-signing: AGC login/.test(String(s.detail ?? '')));
+  const aotArchBlocked = stepResults.some((s) => s.id === 'S4'
+    && /^AOT 架构不匹配/.test(String(s.detail ?? '')));
   const next = planNextAction({
     gateOpen: summary.gateOpen,
     signedOk,
     criticalFailed: summary.criticalFailed,
     projectDir,
     buildJsonPath: path.join(outDir, 'build.json'),
+    signingBlocked,
+    aotArchBlocked,
   });
   const payload = {
     ...report.toJSON(),

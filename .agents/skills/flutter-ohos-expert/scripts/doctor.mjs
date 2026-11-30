@@ -28,9 +28,10 @@ import {
   ARTIFACTS, HOME, ProbeReport, exists, isDir, isFile, readText, readJson,
   run, emit, parseArgs, main, probePlatform, classifyHost, resolveSdkRoot, readSdkPkgVersions,
   collectSdkAcrossRoots,
-  resolveTool, resolveFlutter, walk, isUsableShell,
+  resolveTool, resolveFlutter, walk, isUsableShell, ohosArtifactStatus,
   evidenceFromRun, headLines, probeFileLock,
 } from './shared/utils.mjs';
+import { patchSemanticsRoleSlider } from './fix_flutter_sdk.mjs';
 import {
   detect as detectDevecoCli, install as installDevecoCli,
   probeGlobalWritable, inferChannel, DEVECO_CLI_PKG, DEVECO_CLI_BIN,
@@ -397,6 +398,112 @@ async function checkFlutter(rep, ctx) {
         '  （用 type == "release" 判断装成功与否会误判：分支装的版本 type 显示 unknownRef，但完全可用）',
       ].join('\n'),
     };
+  });
+
+  // 4.2b OHOS 引擎工件完整性 —— `flutter test` / `build hap` 真正要用的 debug/release har（profile 可选）
+  //
+  // ★ macOS 实测（2026-11-28，3.50.0+ohos-1.0.0）：
+  //   `bin/internal/dart-sdk-url.ohos` 把 tag 里的 `+` 写成 `%252B`，AtomGit 当前
+  //   路由要 `%2B`，`flutter precache --ohos` 三档工件全部 404。表现是
+  //   `flutter test` 第一步 “Failed to download ...” 而退出码只给 1，很容易被
+  //   误判成工程问题。这里在 Gate 1 就把“缺哪档、URL 是否双重编码”说清楚。
+  await rep.guarded('env.flutter.ohos_artifacts', 'flutter', 'OHOS 引擎工件完整（build/test 前置）', async () => {
+    const f = ctx.flutter ?? await resolveFlutter({ cwd: ctx.projectDir });
+    if (!f.sdkRoot) {
+      return {
+        status: 'skip',
+        detail: 'Flutter SDK 未定位，无法检查 OHOS 引擎工件',
+        evidence: 'resolveFlutter 未找到 SDK；先修 env.flutter.bin',
+      };
+    }
+    const st = await ohosArtifactStatus(f.sdkRoot);
+    const fixLines = [
+      '# 1) 仅当 URL 被双重编码时：把 dart-sdk-url.ohos 里的 %252B 改回 %2B',
+      `node -e "const f='${path.join(f.sdkRoot, 'bin', 'internal', 'dart-sdk-url.ohos').replace(/'/g, "\\'")}';const fs=require('fs');let s=fs.readFileSync(f,'utf8');fs.writeFileSync(f,s.replace(/%252B/g,'%2B'))"`,
+      `# 2) 重新下载缺失的 OHOS 引擎工件（debug/release 必需，profile 可选）`,
+      `"${f.path}" precache --ohos`,
+    ].join('\n');
+
+    const verdict = judgeOhosArtifacts(st);
+    const evidence = [
+      `sdkRoot=${f.sdkRoot}`,
+      `version=${st.version ?? '(unknown)'}`,
+      `missingCritical=${(st.missingCritical ?? []).map((m) => `${m.mode}: ${m.path}`).join(' | ') || '(none)'}`,
+      `missingOptional=${(st.missingOptional ?? []).map((m) => m.mode).join(' | ') || '(none)'}`,
+      `brokenUrls=${st.brokenUrls.map((b) => `${b.key} -> ${b.url}`).join(' | ') || '(none)'}`,
+      `checked=debug[ohos-arm64|ohos-x64] release[ohos-arm64|ohos-x64] profile[ohos-arm64|ohos-x64]`,
+      `config=${st.configPath}`,
+    ];
+    if (verdict.status === 'pass' || verdict.status === 'warn') {
+      return {
+        status: verdict.status,
+        critical: verdict.critical,
+        detail: verdict.detail,
+        evidence: evidence.join('\n'),
+      };
+    }
+    return {
+      status: verdict.status,
+      critical: verdict.critical,
+      detail: `${verdict.detail} —— build/test 会在这里失败`,
+      evidence: [
+        ...evidence,
+        '根因（实测）：AtomGit releases/download 路由对 `+` 解码两层；tag 含 + 时 %252B 会 404，%2B 可用',
+        '修法：',
+        fixLines,
+      ].join('\n'),
+      autofix: {
+        applied: false,
+        available: verdict.autofixAvailable === true,
+        action: fixLines,
+        skipReason: '修改 Flutter SDK 内部配置并下载工件必须由用户显式执行（doctor --fix 不碰 SDK）',
+      },
+    };
+  });
+
+  // 4.2c 3.50.0+ohos-1.0.0 的 SemanticsRole.slider 穷尽匹配缺口
+  //
+  // ★ macOS 实测：新 engine 的 dart:ui 已含 SemanticsRole.slider，但 framework
+  //   仍留着 TODO(ohos) 注释、switch 少一个分支，Dart 3.14 直接判“非穷尽”编译失败。
+  //   `fix_flutter_sdk.mjs` 是显式修复入口；这里只判定，不在 doctor 里偷偷改 SDK。
+  await rep.guarded('env.flutter.semantics_slider', 'flutter', 'SemanticsRole.slider 穷尽匹配（3.50.0 已知缺口）', async () => {
+    const f = ctx.flutter ?? await resolveFlutter({ cwd: ctx.projectDir });
+    if (!f.sdkRoot) {
+      return { status: 'skip', detail: 'Flutter SDK 未定位', evidence: '先修 env.flutter.bin' };
+    }
+    const file = path.join(f.sdkRoot, 'packages', 'flutter', 'lib', 'src', 'semantics', 'semantics.dart');
+    const text = await readText(file);
+    if (text == null) {
+      return { status: 'skip', detail: 'framework 源码不存在（非源码安装）', evidence: `checked ${file}` };
+    }
+    const fix = patchSemanticsRoleSlider(text);
+    const verdict = judgeSemanticsSlider(fix);
+    if (verdict.status === 'pass') {
+      return { status: 'pass', critical: false, detail: verdict.detail, evidence: `file=${file} status=${fix.status}` };
+    }
+    if (verdict.status === 'fail') {
+      const action = 'node "$SKILL_DIR"/scripts/fix_flutter_sdk.mjs --project . --apply';
+      return {
+        status: 'fail',
+        critical: true,
+        detail: verdict.detail,
+        evidence: [
+          `file=${file}`,
+          `status=${fix.status}`,
+          '实测错误：The type \'SemanticsRole\' is not exhaustively matched ... \'SemanticsRole.slider\'',
+          'DEBUG 风险：补 `_unimplemented` 会在 assert 中抛 FlutterError；必须补 `_noCheckRequired`',
+          '修法（只加一行，不动其它分支）：',
+          action,
+        ].join('\n'),
+        autofix: {
+          applied: false,
+          available: verdict.autofixAvailable === true,
+          action,
+          skipReason: '修改 Flutter SDK 源码必须由用户显式执行（doctor --fix 不碰 SDK）',
+        },
+      };
+    }
+    return { status: 'skip', critical: false, detail: verdict.detail, evidence: `file=${file} status=${fix.status}` };
   });
 
   // 4.3 来源可复现性 / E2 根因 —— 判据必须是 pubspec 里的 SSH 依赖，不是 remote 的显示形式
@@ -1293,6 +1400,55 @@ function isCrashedCheck(c) {
   return CRASH.test(`${c?.evidence ?? ''}${c?.detail ?? ''}`);
 }
 
+/**
+ * `ohosArtifactStatus` → 检查项结论的纯映射。
+ *
+ * ★ 为什么单独抽出来：这两条新 Gate 1 判定原先只写在 `rep.guarded()` 的闭包里，
+ *   `doctor --self-test` 只能看到"检查项存在"，看不到"缺 har / 缺 slider 分支时
+ *   真的会 fail 且 critical"。评审指出：判据没有负向断言 = 没有判据。
+ *   抽成纯函数后可用合成 st/fix 直接钉死 fail/pass 两侧，且锁住
+ *   `autofix.available=false`（doctor --fix 刻意不碰 SDK，这条是设计约束）。
+ */
+export function judgeOhosArtifacts(st) {
+  const broken = st?.brokenUrls ?? [];
+  // 兼容旧形状（只有 missing、没有分级字段）：把 missing 当作 critical，
+  // 宁可误报也不放过缺 har —— 判据函数被单独调用时也要保持这个方向。
+  const criticalMissing = st?.missingCritical
+    ?? (st?.missing ?? []).filter((m) => m?.critical !== false);
+  const optionalMissing = st?.missingOptional ?? [];
+  const criticalProblems = [];
+  if (criticalMissing.length) {
+    criticalProblems.push(`缺 ${criticalMissing.length} 档必需 har：${criticalMissing.map((m) => m.mode).join(', ')}`);
+  }
+  if (broken.length) criticalProblems.push(`${broken.length} 条下载 URL 被双重编码（%252B）`);
+  if (criticalProblems.length) {
+    // autofixAvailable 是设计约束：doctor --fix 只装 devecocli，绝不改 Flutter SDK。
+    return { status: 'fail', critical: true, autofixAvailable: false, detail: criticalProblems.join('；') };
+  }
+  if (optionalMissing.length) {
+    return {
+      status: 'warn',
+      critical: false,
+      detail: `profile har 缺失（${optionalMissing.map((m) => m.mode).join(', ')}）—— 本流水线只用 debug/release，不阻塞 Gate 1`,
+    };
+  }
+  return { status: 'pass', critical: false, detail: 'debug/release har 齐全，下载 URL 无双重编码' };
+}
+
+/** `patchSemanticsRoleSlider` 的结果 → 检查项结论（纯函数，供 doctor 自检做负向断言）。 */
+export function judgeSemanticsSlider(fix) {
+  if (fix?.status === 'patched') {
+    return { status: 'fail', critical: true, autofixAvailable: false, detail: 'switch(node.role) 缺 SemanticsRole.slider —— Dart 3.14 编译必报“非穷尽”' };
+  }
+  if (fix?.status === 'replaced-unimplemented') {
+    return { status: 'fail', critical: true, autofixAvailable: false, detail: 'switch 里是旧脚本补的 `_unimplemented` —— debug/test 下 slider 语义节点会抛 FlutterError，需改为 `_noCheckRequired`' };
+  }
+  if (fix?.status === 'already-patched') {
+    return { status: 'pass', critical: false, detail: 'switch 已包含 SemanticsRole.slider' };
+  }
+  return { status: 'skip', critical: false, detail: '未找到可判定的 switch 锚点（可能已升级到修复版）' };
+}
+
 async function mainFn() {
   if (process.argv.includes('--self-test')) {
     const results = [];
@@ -1563,6 +1719,65 @@ async function mainFn() {
           && c.status === 'pass' && c.critical === false
           && d.status === 'warn' && d.critical === false,
         `ssh+clean=${a.status}/${a.critical} ssh+dirty=${b.status}/${b.critical} https+clean=${c.status}/${c.critical} ssh+unreadable=${d.status}/${d.critical}`);
+    }
+
+    // D21 ★ 新 Gate 1「OHOS 引擎工件」的判定映射必须有可执行断言
+    //
+    //   `utils --self-test` 的 U25–U29 只锁住 ohosArtifactStatus 返回什么；
+    //   "缺 har → doctor 判 fail+critical""缺 profile 只 warn""fail 项不得被
+    //   --fix 自动改 SDK"是 doctor 自己的映射，必须单独钉死。
+    {
+      const missingHar = judgeOhosArtifacts({
+        complete: false, criticalComplete: false,
+        missingCritical: [{ tier: 'release', critical: true, mode: 'ohos-arm64-release' }],
+        missingOptional: [], brokenUrls: [],
+      });
+      const broken = judgeOhosArtifacts({
+        complete: false, criticalComplete: false,
+        missingCritical: [], missingOptional: [],
+        brokenUrls: [{ key: 'k', url: 'https://x/3.50.0%252Bohos/a.zip' }],
+      });
+      const profileOnly = judgeOhosArtifacts({
+        complete: false, criticalComplete: true,
+        missingCritical: [],
+        missingOptional: [{ tier: 'profile', critical: false, mode: 'ohos-arm64-profile' }],
+        brokenUrls: [],
+      });
+      const good = judgeOhosArtifacts({
+        complete: true, criticalComplete: true,
+        missingCritical: [], missingOptional: [], brokenUrls: [],
+      });
+      // 旧形状（只有 missing、没有分级字段）也必须判 fail，不能被兼容分支悄悄放行。
+      const legacyShape = judgeOhosArtifacts({
+        complete: false,
+        missing: [{ mode: 'ohos-arm64-release' }],
+        brokenUrls: [],
+      });
+      push('D21', '缺 debug/release har 或 URL 双重编码 → fail+critical 且 autofix 不可用；缺 profile 只 warn；齐全 pass',
+        missingHar.status === 'fail' && missingHar.critical === true && missingHar.autofixAvailable === false
+          && broken.status === 'fail' && broken.critical === true && broken.autofixAvailable === false
+          && profileOnly.status === 'warn' && profileOnly.critical === false
+          && good.status === 'pass' && good.critical === false
+          && legacyShape.status === 'fail' && legacyShape.critical === true,
+        `missing=${missingHar.status}/${missingHar.critical}/autofix=${missingHar.autofixAvailable} broken=${broken.status}/${broken.critical}/autofix=${broken.autofixAvailable} profile=${profileOnly.status}/${profileOnly.critical} good=${good.status}/${good.critical} legacy=${legacyShape.status}/${legacyShape.critical}`);
+    }
+
+    // D22 ★ 新 Gate 1「SemanticsRole.slider」必须区分"缺分支 / 旧版补错 / 已修"
+    //
+    //   旧脚本补的是 `_unimplemented`，编译能过但 debug 下必抛 —— 这种"看起来已修"
+    //   的状态最容易骗过只看"slider 行存在不存在"的检查，必须有专门负例。
+    {
+      const src = '      SemanticsRole.dragHandle => _unimplemented,\n';
+      const legacy = '      SemanticsRole.slider => _unimplemented,\n';
+      const fixed = '      SemanticsRole.slider => _noCheckRequired,\n';
+      const a = judgeSemanticsSlider(patchSemanticsRoleSlider(src));
+      const b = judgeSemanticsSlider(patchSemanticsRoleSlider(legacy));
+      const c = judgeSemanticsSlider(patchSemanticsRoleSlider(fixed));
+      push('D22', 'slider：缺分支与旧版 `_unimplemented` 均 fail+critical 且 autofix 不可用；`_noCheckRequired` 才 pass（负向）',
+        a.status === 'fail' && a.critical === true && a.autofixAvailable === false
+          && b.status === 'fail' && b.critical === true && b.autofixAvailable === false
+          && c.status === 'pass' && c.critical === false,
+        `missing=${a.status}/${a.critical}/autofix=${a.autofixAvailable} legacy=${b.status}/${b.critical}/autofix=${b.autofixAvailable} fixed=${c.status}/${c.critical}`);
     }
 
     const failed = results.filter((r) => !r.pass);

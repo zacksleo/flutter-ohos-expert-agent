@@ -26,6 +26,7 @@ export const SCRIPT_LIST = [
   'triage_plugins.mjs',
   'gen_bridge.mjs',
   'patch_ohos.mjs',
+  'fix_flutter_sdk.mjs',
   'parse_errors.mjs',
   'patch_enum_dep.mjs',
   'patch_abi_mapping.mjs',

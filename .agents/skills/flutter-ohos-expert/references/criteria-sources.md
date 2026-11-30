@@ -3722,3 +3722,68 @@
   仍调用同一个 `hdc list targets` / `hdc tconn` —— **devecocli 不绕过 hdc**。
 - **修法**：沙箱外 `hdc start` 一次；或由宿主应用提供 device bridge。
 - **自动化**：`doctor.mjs` 的 `env.sandbox.af_unix`（`probeUnixSocket()`）。
+
+## P-288 `dart-sdk-url.ohos` 的 `%252B` 双重编码
+
+- **一手依据**（工具链行为）：macOS 3.50.0+ohos-1.0.0 上 `flutter precache --ohos` 三档工件全部
+  下载失败（`Failed to download ...` / 退出码 1）；把 `%252B` 改成 `%2B` 后同一 URL 可下载。
+- **第二处证据**（代码级契约）：SDK 的 `bin/internal/dart-sdk-url.ohos` 中 tag 含 `+` 时写成
+  `%252B`；`ohosArtifactStatus()` 在版本含 `+` 时对该写法报 `brokenUrls`。
+- **复现**：
+  ```bash
+  node scripts/shared/utils.mjs --self-test        # U27: broken=1 noPlus=0
+  node scripts/fix_flutter_sdk.mjs --self-test     # S2: fixed=2 noPlus=no-plus already=already-single-encoded
+  ```
+- **自动化**：U25–U29、S2、doctor `env.flutter.ohos_artifacts` + D21。
+
+## P-289 `SemanticsRole.slider` 只能用 `_noCheckRequired`，不能用 `_unimplemented`
+
+- **一手依据**（代码级契约）：`packages/flutter/lib/src/semantics/semantics.dart` 的
+  `_checkSemanticsData` 在 assert 中 `throw` `_unimplemented` 返回的 FlutterError；
+  `3.50.0+ohos-1.1.0…1.3.2` 的同一 switch 写的是 `SemanticsRole.slider => _noCheckRequired,`。
+- **第二处证据**（上游代码）：`e71a5b5d8ba` 改为 `SemanticsRole.slider => _semanticsSlider,` ——
+  两个后续实现都不是 `_unimplemented`，说明它只是占位而非正确修法。
+- **复现**：
+  ```bash
+  node scripts/fix_flutter_sdk.mjs --self-test   # S1 含旧补丁自愈与"不得出现 _unimplemented"
+  node scripts/doctor.mjs --self-test            # D22 三态断言
+  ```
+- **自动化**：S1、doctor `env.flutter.semantics_slider` + D22。
+
+## P-290 工程内旧 `flutter.har` 与 SDK 版本不一致
+
+- **一手依据**（工具链行为）：l1_ollama 在 3.50 SDK 下报
+  `has no exported member 'MessageHandler'`；工程 `ohos/har/flutter.har` 来自 3.47 归集。
+- **第二处证据**（代码级契约）：`build.mjs` 的 S2 只校验 `ohos/har/flutter.har` 存在，
+  不校验内容；`patch_ohos` 的 `harReconcileAction()` 以 sha256 判断是否需要替换。
+- **复现**：
+  ```bash
+  node scripts/patch_ohos.mjs --self-test   # P65 替换/幂等；P66 下限来源
+  ```
+- **自动化**：P65、P66。
+
+## 判据：hdc target 与 flutter device id 是两套命名空间
+
+- **一手依据**（运行时行为）：HarmonyOS PC 上 flutter device id 是 `ohos-local`，
+  `hdc list targets` 是 `127.0.0.1:38381`；把 `--device ohos-local` 传给 `hdc -t` 时
+  power-shell / unlock 静默失败 → 约 14s 后 THREAD_BLOCK_6S。
+- **第二处证据**（工具链行为）：macOS 模拟器上两者恰好都是 `127.0.0.1:5555`，
+  所以只在该平台手测无法暴露混用问题。
+- **复现**：
+  ```bash
+  node scripts/run_pipeline.mjs --self-test   # P20 命名空间、P21 app-probe 空 device
+  ```
+- **自动化**：P20、P21；`envFacts.device.effectiveForHdc` / `.source` 留痕。
+
+## 判据：引擎 har 按用途分级，且接受 x64 目录
+
+- **一手依据**（代码级契约）：流水线只用 release（`build.mjs` 默认）与 debug
+  （`flutter test -d`），profile 不产生；缺 profile har 不应阻塞 Gate 1。
+- **第二处证据**（工具链行为）：HarmonyOS x64 PC 下载的是 `ohos-x64-*`；
+  `patch_ohos.flutterHarCandidates()` 已同时列 arm64/x64，`ohosArtifactStatus()` 必须一致。
+- **复现**：
+  ```bash
+  node scripts/shared/utils.mjs --self-test   # U29
+  node scripts/doctor.mjs --self-test         # D21
+  ```
+- **自动化**：U29、D21、doctor `env.flutter.ohos_artifacts`。

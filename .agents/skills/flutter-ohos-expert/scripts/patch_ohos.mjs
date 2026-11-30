@@ -1733,7 +1733,8 @@ export async function checkSigningPrereq({ projectDir, hdc }) {
       name: '签名材料完整性（无材料时由 SDK 自动生成，不阻断）',
       pass: true,
       detail: signingConfigsEmpty
-        ? 'signingConfigs 为空，将由 ensureOhosSignedInfo 自动补齐（首次构建正常）'
+        ? 'signingConfigs 为空：首次 build 会进入 AutoSigner（macOS 上可能要求 AGC 登录）。'
+          + '仅验证编译可用 `flutter build hap --no-codesign`；正式装机需在 DevEco Studio 保存 Signing Configs 或完成 AGC 登录'
         : `材料：cer=${hasCert} p12=${hasP12} p7b=${hasProfile}`,
       info: true,
     });
@@ -1959,10 +1960,28 @@ async function mainFn() {
   //   先定位 har 源并读出它要求的 API。
   const flutterForVersion = await resolveFlutter({ cwd: projectDir }).catch(() => null);
   const harCandidatesForApi = flutterHarCandidates(flutterForVersion?.path ?? null, 'release');
-  let harRequiredApi = null;
+  // ★ 下限优先只看「将被采用的」SDK har（评审 P3）：
+  //   步骤 5 会把工程内旧 har 换成 SDK har；若旧 har 要求 API 24、SDK har 只要 20，
+  //   先按 max(SDK, 旧工程 har) 会把本可用的 SDK 24 以下版本拦掉。
+  //   → SDK 侧能读到 API 时只按 SDK har 取下限；工程 har 仅在 SDK 侧读不到时兜底
+  //     （macOS 上 3.50.0+ohos-1.0.0 的 SDK 工件未下载时就是这条兜底路径）。
+  const projectHarCandidates = [
+    path.join(projectDir, 'ohos', 'har', 'flutter.har'),
+    path.join(projectDir, '.ohos', 'har', 'flutter.har'),
+  ];
+  const sdkHarProbes = [];
   for (const hp of harCandidatesForApi) {
-    if (await isFile(hp)) { harRequiredApi = await readHarRequiredApi(hp); break; }
+    if (!(await isFile(hp))) continue;
+    sdkHarProbes.push({ path: hp, source: 'sdk', api: await readHarRequiredApi(hp) });
   }
+  const projectHarProbes = [];
+  for (const hp of projectHarCandidates) {
+    if (!(await isFile(hp))) continue;
+    projectHarProbes.push({ path: hp, source: 'project', api: await readHarRequiredApi(hp) });
+  }
+  const harProbes = selectHarProbesForLimit(sdkHarProbes, projectHarProbes);
+  const harRequiredApi = maxRequiredApi(harProbes);
+  const harSourceInfo = harProbes.find((p) => p.api != null && p.api === harRequiredApi) ?? null;
 
   let compatibleSdkVersion = null;
   let sdkEvidence = null;
@@ -1980,10 +1999,11 @@ async function mainFn() {
       picked: picked.path,
       pickedRoot: picked.root,
       harRequiredApi,
-      harSource: harCandidatesForApi[0] ?? null,
+      harSource: harSourceInfo?.path ?? null,
+      harSources: harProbes,
       selectionRule: harRequiredApi == null
         ? '跨全部候选根取最低 API'
-        : `max(候选 SDK 最低 API, embedding har 要求 API ${harRequiredApi})，在满足硬下限的候选里取最低`,
+        : `max(候选 SDK 最低 API, embedding har 要求 API ${harRequiredApi})；har 下限取自 ${harSourceInfo?.source === 'project' ? '工程旧 har（SDK 侧读不到，兜底）' : 'SDK har（工程旧 har 随后会被替换，不参与）'}，在满足硬下限的候选里取最低`,
       compatibleSdkVersion,
       displayName: picked.displayName,
       candidates: allUsable.map((r) => ({
@@ -2398,7 +2418,34 @@ async function mainFn() {
   }
   let harCollection;
   if (await isFile(harTarget)) {
-    harCollection = { action: 'already-present', detail: harTarget };
+    // ★ 工程里已有的 har 可能来自另一版 Flutter（实测 l1_ollama：3.47 留下的
+    //   har 与 3.50 的插件不兼容，报 “has no exported member 'MessageHandler'”）。
+    //   SDK 侧有同名 har 时比较内容；不同则替换，并把旧文件备份到
+    //   .flutter-ohos/backups/，不静默丢掉上一版资产。
+    const sdkDigest = harSource ? await fileDigest(harSource) : null;
+    const targetDigest = await fileDigest(harTarget);
+    const beforeApi = await readHarRequiredApi(harTarget);
+    const action = harReconcileAction({ sdkDigest, targetDigest, doWrite });
+    if (action === 'replaced-stale') {
+      const backupDir = path.join(projectDir, '.flutter-ohos', 'backups');
+      await ensureDir(backupDir);
+      const backup = path.join(backupDir, `flutter.har.${Date.now()}.bak`);
+      await copyFile(harTarget, backup);
+      await copyFile(harSource, harTarget);
+      harCollection = {
+        action: 'replaced-stale',
+        source: harSource,
+        target: harTarget,
+        backup,
+        before: { sha256: targetDigest, api: beforeApi },
+        after: { sha256: sdkDigest, api: await readHarRequiredApi(harSource) },
+      };
+      evidence.push(`har 替换：工程内旧 ${targetDigest.slice(0, 12)} → SDK ${sdkDigest.slice(0, 12)}（备份 ${backup}）`);
+    } else if (action === 'would-replace') {
+      harCollection = { action: 'would-replace', source: harSource, target: harTarget, detail: '工程内 har 与当前 SDK 不一致，加 --write 替换' };
+    } else {
+      harCollection = { action: 'already-present', detail: harTarget, sha256: targetDigest };
+    }
   } else if (harSource) {
     if (doWrite) {
       await ensureDir(path.dirname(harTarget));
@@ -2544,6 +2591,52 @@ export function flutterHarCandidates(flutterBinPath, mode = 'release') {
 
 export function harTargetPath(ohosDir) {
   return path.join(ohosDir, 'har', 'flutter.har');
+}
+
+/**
+ * 从多份 har 探针里取最高要求 API（纯函数，便于负向单测）。
+ * null / 非数字一律忽略；空集合返回 null（不猜）。
+ */
+/**
+ * 选出参与 `compatibleSdkVersion` 下限计算的 har 探针（纯函数）。
+ *
+ * ★ 评审 P3：工程内旧 har 稍后会被 SDK har 替换（步骤 5），先把它算进下限会出现
+ *   "替换后明明可用，却在选 SDK 时被旧 har 的 API 24 拦下"。
+ *   规则：SDK 侧能读到 API → 只用 SDK 探针；SDK 侧一份都读不到 → 用工程 har 兜底。
+ */
+export function selectHarProbesForLimit(sdkProbes = [], projectProbes = []) {
+  const usable = (list) => (Array.isArray(list) ? list.filter((p) => p?.api != null) : []);
+  const sdk = usable(sdkProbes);
+  return sdk.length ? sdk : usable(projectProbes);
+}
+
+export function maxRequiredApi(probes = []) {
+  const apis = probes
+    .map((p) => (typeof p === 'number' ? p : p?.api))
+    .filter((v) => v != null && Number.isFinite(Number(v)))
+    .map((v) => Number(v));
+  return apis.length ? Math.max(...apis) : null;
+}
+
+/**
+ * 工程内已有 har 与 SDK har 的处置（纯函数，便于负向单测）。
+ * - 目标不存在且 SDK 有 → copied / would-copy（由调用方在 else 分支处理）
+ * - 目标存在且内容相同 / SDK 缺失 → already-present（不得误删）
+ * - 内容不同 → replaced-stale / would-replace（必须换成本版 SDK 的 har）
+ */
+export function harReconcileAction({ sdkDigest = null, targetDigest = null, doWrite = false } = {}) {
+  if (!targetDigest) return sdkDigest ? (doWrite ? 'copied' : 'would-copy') : 'unresolved';
+  if (!sdkDigest || sdkDigest === targetDigest) return 'already-present';
+  return doWrite ? 'replaced-stale' : 'would-replace';
+}
+
+/** 文件 sha256；读不到返回 null（不猜）。 */
+export async function fileDigest(p) {
+  try {
+    return createHash('sha256').update(await readFile(p)).digest('hex');
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -3540,6 +3633,57 @@ export async function runPatchSelfTest() {
       got: `ok=${r.ok} missing=${JSON.stringify(r.missing)}`,
     });
     await rm(root, { recursive: true, force: true });
+  }
+
+  // P64 ★ har 下限必须取多来源最大 API（SDK + 工程内已有 har）
+  {
+    const mixed = maxRequiredApi([
+      { path: '/sdk/har', source: 'sdk', api: 20 },
+      { path: '/proj/ohos/har/flutter.har', source: 'project', api: 24 },
+      { path: '/broken', source: 'sdk', api: null },
+      { path: '/missing-api', source: 'sdk' },
+    ]);
+    const onlyNull = maxRequiredApi([{ api: null }, {}]);
+    const empty = maxRequiredApi([]);
+    cases.push({
+      id: 'P64',
+      name: 'maxRequiredApi：SDK 20 + 工程 24 取 24；null/缺字段忽略；空集合返回 null（负向）',
+      pass: mixed === 24 && onlyNull === null && empty === null,
+      got: `mixed=${mixed} onlyNull=${onlyNull} empty=${empty}`,
+    });
+  }
+
+  // P66 ★ har 下限来源：SDK 可读时不得被工程旧 har 抬高（评审 P3 的负向锁）
+  {
+    const sdk20 = [{ path: '/sdk/ohos-arm64-release/flutter.har', source: 'sdk', api: 20 }];
+    const proj24 = [{ path: '/proj/ohos/har/flutter.har', source: 'project', api: 24 }];
+    const sdkUnreadable = [{ path: '/sdk/broken.har', source: 'sdk', api: null }];
+    const sdkWins = selectHarProbesForLimit(sdk20, proj24);
+    const fallback = selectHarProbesForLimit(sdkUnreadable, proj24);
+    const noSdk = selectHarProbesForLimit([], proj24);
+    cases.push({
+      id: 'P66',
+      name: 'selectHarProbesForLimit：SDK har 可读时只按 SDK 取下限（不被工程旧 har 抬高）；SDK 读不到才用工程 har 兜底（负向）',
+      pass: maxRequiredApi(sdkWins) === 20 && sdkWins.every((p) => p.source === 'sdk')
+        && maxRequiredApi(fallback) === 24 && fallback.every((p) => p.source === 'project')
+        && maxRequiredApi(noSdk) === 24,
+      got: `sdkWins=${maxRequiredApi(sdkWins)} fallback=${maxRequiredApi(fallback)} noSdk=${maxRequiredApi(noSdk)}`,
+    });
+  }
+
+  // P65 ★ 工程内 har 与 SDK har 不一致时必须替换（负向：相同内容不得重写）
+  {
+    const stale = harReconcileAction({ sdkDigest: 'new', targetDigest: 'old', doWrite: true });
+    const staleDry = harReconcileAction({ sdkDigest: 'new', targetDigest: 'old', doWrite: false });
+    const same = harReconcileAction({ sdkDigest: 'same', targetDigest: 'same', doWrite: true });
+    const sdkMissing = harReconcileAction({ sdkDigest: null, targetDigest: 'old', doWrite: true });
+    cases.push({
+      id: 'P65',
+      name: 'harReconcileAction：内容不同 → replaced-stale / would-replace；相同或 SDK 缺失 → already-present（负向）',
+      pass: stale === 'replaced-stale' && staleDry === 'would-replace'
+        && same === 'already-present' && sdkMissing === 'already-present',
+      got: `stale=${stale} dry=${staleDry} same=${same} sdkMissing=${sdkMissing}`,
+    });
   }
 
   return cases;

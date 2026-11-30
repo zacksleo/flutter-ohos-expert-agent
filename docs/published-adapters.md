@@ -7,7 +7,7 @@
 （OK 64 / PARTIAL 23 / BLOCKED 3 / FAIL 51）；完整项目进入流水线 **20 个**，冻结验收分母 **10 个**，
 本页登记 **13 个**（11 accept + 2 build-only）。
 
-每个仓库 = 对应版本的上游完整源码 + 鸿蒙适配补丁，根目录 `OHOS-ADAPTER.md` 记录原仓库 URL、适配摘要、验证证据与逐文件 sha256。
+每个仓库 = 对应版本的上游完整源码 + 鸿蒙适配补丁，根目录 `OHOS-ADAPTER.md` 记录原仓库 URL、适配摘要、验证证据与逐文件 sha256（只覆盖入库文件；codegen/构建生成物按文档步骤现场生成）。
 
 **验证口径**：`真机` 指 API 26 HarmonyOS/OpenHarmony 设备实测；`模拟器` 指 API 26 模拟器实测；`上游 SIG` 指沿用上游 OpenHarmony SIG 的多版本验证记录、本仓库未复测；`未验证` 不得计入任何验收指标。
 
@@ -74,12 +74,30 @@
 > `Rain`、`smooth-app` 仓库仍保留（build-only），但已移出冻结基准集：前者 `Isar` 无 `ohos_arm64` 实现，
 > 后者 `rive_native` 无 OHOS 渲染上下文；基准集由 `vernet`、`flutter-gallery` 替换，两者均为 accept。
 
+### 发布仓库回环复测（2026-11-30）
+
+对 `vernet`、`flutter-gallery` 做了「重新 clone → 按 `OHOS-ADAPTER.md` 构建 → 真机功能探针」的复测，结果：
+
+| 仓库 | 哈希清单 | 构建 | 真机探针 |
+|---|---|---|---|
+| vernet | 204/204 OK | 通过（33.9 MB；构建前需 `dart run build_runner build`） | 3/3 PASS |
+| flutter-gallery | 419/419 OK | 通过（137.5 MB；无需 codegen） | 3/3 PASS |
+
+复测发现并修复了两个发布缺陷（已推送两仓库 `main`）：
+
+1. **`SHA256SUMS` 混入构建生成物**：清单包含 `ohos/package.json`、`ohos/package-lock.json`、`ohos/local.properties`、`GeneratedPluginRegistrant.ets`，vernet 还包含 10 个 `*.g.dart` / `*.freezed.dart` / l10n 产物。这些文件不入库，clean clone 上 `sha256sum -c` 必然报 `FAILED open or read`。现改为只覆盖 `git ls-files` 中的文件，并在 `OHOS-ADAPTER.md` 增加「校验」一节。
+2. **vernet 构建说明缺 codegen**：`drift` / `freezed` / `injectable` 的生成文件与上游一致不提交，`flutter pub get` 不生成它们，直接 `flutter build hap` 会报 `part` 文件缺失。`OHOS-ADAPTER.md` 已补 `dart run build_runner build --delete-conflicting-outputs`。
+
+同类清单问题（本轮未复测，待重生成）：`Rain`（1 条）、`flutter-ohos-hybrid`（5 条）、`smooth-app`（187 条，含 material_ui fork 的 `lib/src/generated/*.g.dart`）；其余 8 个完整项目仓库的清单只含入库文件。
+
+> 复测环境噪声（与仓库内容无关）：`/tmp` 是 hmfs，不支持 `flock`，flutter_tools 的 SwiftPM 锁会每 50 ms 重试且永不超时（`doctor` 的 `env.project.lock` 会判 fail 并关闭 Gate 1）；sqlite3 build hook 首次构建要从 GitHub Releases 下载宿主库，GitHub 受限网络下会失败或超时。
+
 ## 迁移说明
 
 - 18 个三方库仓库通过 GitCode API `POST /repos/{owner}/{repo}/transfer` 整体迁移到 `shaohushuo`，
   **提交历史、tag、issue、PR 随仓库一起迁移**，旧路径 `zacksleo/<repo>` 自动重定向到新路径。
 - 13 个完整项目仓库为新建仓库，首个提交即本页登记的适配快照（含 `evidence/`、`SHA256SUMS`、`OHOS-ADAPTER.md`）。
-- 每个仓库根目录 `OHOS-ADAPTER.md` 记录上游 URL、上游 commit、适配摘要与验证边界；`SHA256SUMS` 覆盖 `ohos/`、`.flutter-ohos/forks`、`pubspec*.yaml`、`lib/`、`evidence/`。
+- 每个仓库根目录 `OHOS-ADAPTER.md` 记录上游 URL、上游 commit、适配摘要、构建步骤与验证边界；`SHA256SUMS` **只覆盖已入库文件**（`ohos/`、`.flutter-ohos/forks`、`pubspec*.yaml`、`lib/`、`evidence/` 中由 git 跟踪的部分）。构建生成物（`ohos/package.json`、`ohos/local.properties`、`GeneratedPluginRegistrant.ets`、`*.g.dart`、`*.freezed.dart`、l10n 产物）不入哈希 —— clean clone 上 `sha256sum -c SHA256SUMS` 必须全 OK。
 
 ## 复算
 
@@ -89,4 +107,4 @@
 git ls-remote git@atomgit.com:shaohushuo/<repo>.git
 ```
 
-再核对根目录 `OHOS-ADAPTER.md` 的「验证」与「逐文件哈希」两节。哈希只覆盖鸿蒙相关文件，上游源码保持对应版本原样。
+再核对根目录 `OHOS-ADAPTER.md` 的「验证」与「校验」两节，并在 clean clone 上执行 `sha256sum -c SHA256SUMS`（必须全 OK）。哈希只覆盖已入库的鸿蒙相关文件，上游源码保持对应版本原样。

@@ -55,6 +55,38 @@ import {
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
+/**
+ * 定位 OpenSSL。Windows 默认不把它放进 PATH，但 Git for Windows 和
+ * DevEco 机器上通常有 `Git\usr\bin\openssl.exe`；不能只探测裸命令
+ * `openssl`，否则签名自检会在 Windows 上因“命令不存在”而崩溃。
+ */
+let OPENSSL_BIN;
+async function resolveOpenSslCommand() {
+  if (OPENSSL_BIN !== undefined) return OPENSSL_BIN;
+  const candidates = [process.platform === 'win32' ? 'openssl.exe' : 'openssl'];
+  if (process.platform === 'win32') {
+    const git = await run('where.exe', ['git'], { timeoutMs: 5_000 });
+    if (git.ok) {
+      for (const line of git.stdout.split(/\r?\n/).map((x) => x.trim()).filter(Boolean)) {
+        candidates.push(path.join(path.dirname(line), '..', 'usr', 'bin', 'openssl.exe'));
+        candidates.push(path.join(path.dirname(line), '..', 'mingw64', 'bin', 'openssl.exe'));
+      }
+    }
+    for (const base of [process.env.ProgramFiles, process.env['ProgramFiles(x86)']]) {
+      if (base) candidates.push(path.join(base, 'Git', 'usr', 'bin', 'openssl.exe'));
+    }
+  }
+  for (const candidate of [...new Set(candidates)]) {
+    const probe = await run(candidate, ['version'], { timeoutMs: 5_000 });
+    if (probe.ok) {
+      OPENSSL_BIN = candidate;
+      return candidate;
+    }
+  }
+  OPENSSL_BIN = null;
+  return null;
+}
+
 /** 冷启后等多久再判定进程存活。5s 是设计文档给的实测值。 */
 const COLD_START_WAIT_MS = 5000;
 
@@ -203,13 +235,19 @@ async function readBinary(p) {
 }
 
 async function spkiOf(certPath) {
-  const r = await run('openssl', ['x509', '-in', certPath, '-pubkey', '-noout', '-outform', 'DER'], { timeoutMs: 30_000 });
+  const openssl = await resolveOpenSslCommand();
+  if (!openssl) return { ok: false, commandMissing: true, detail: '找不到 openssl，无法计算 SPKI（不把缺失当匹配）' };
+  const r = await run(openssl, ['x509', '-in', certPath, '-pubkey', '-noout', '-outform', 'DER'], {
+    timeoutMs: 30_000,
+    encoding: 'buffer',
+  });
   if (!r.ok) {
-    return { ok: false, detail: `openssl 读取失败（exit=${r.code}）：${r.stderr.trim().slice(0, 200)}` };
+    return { ok: false, detail: `openssl 读取失败（exit=${r.code}）：${r.stderr.toString('utf8').trim().slice(0, 200)}` };
   }
-  // stdout 是二进制，用 base64 再哈希，避免编码问题
+  // stdout 是 DER 二进制，必须按 Buffer 原样哈希；先转 UTF-8 再转回会在
+  // Windows/Git OpenSSL 上损坏高位字节，导致合法证书被判不匹配。
   const { createHash } = await import('node:crypto');
-  const der = Buffer.from(r.stdout, 'binary');
+  const der = r.stdout;
   const digest = createHash('sha256').update(der).digest('hex');
   return { ok: true, digest, bytes: der.length, detail: `SPKI sha256=${digest.slice(0, 16)}…（${der.length} 字节 DER）` };
 }
@@ -255,7 +293,10 @@ async function spkiAllOf(certPath) {
       await writeFile(tmp, pems[i], 'utf8');
       const one = await spkiOf(tmp);
       if (one.ok) {
-        const subj = await run('openssl', ['x509', '-in', tmp, '-noout', '-subject'], { timeoutMs: 15_000 });
+        const openssl = await resolveOpenSslCommand();
+        const subj = openssl
+          ? await run(openssl, ['x509', '-in', tmp, '-noout', '-subject'], { timeoutMs: 15_000 })
+          : { ok: false, stdout: '' };
         digests.push({ spki: one.digest, subject: subj.ok ? subj.stdout.trim().replace(/^subject=/, '') : null });
       }
     } finally {
@@ -279,8 +320,10 @@ async function spkiOfP12(p12Path, password) {
   if (!password) {
     return { ok: false, skipped: true, detail: 'p12 需要密码才能导出公钥；未提供 $OHOS_P12_PASSWORD，本项跳过（不判通过）' };
   }
+  const openssl = await resolveOpenSslCommand();
+  if (!openssl) return { ok: false, commandMissing: true, detail: '找不到 openssl，无法解析 p12（不把缺失当通过）' };
   const tmpDer = path.join(path.dirname(p12Path), '.spki-tmp-pub.pem');
-  const r = await run('openssl', [
+  const r = await run(openssl, [
     'pkcs12', '-in', p12Path, '-nocerts', '-nokeys', '-passin', `pass:${password}`, '-out', tmpDer,
   ], { timeoutMs: 30_000 });
   if (!r.ok) {
@@ -297,7 +340,22 @@ async function mainFn() {
   // 强制要求"逐张比"实现能匹配到叶子、而"只读第一张"实现必须匹配不到。
   if (process.argv.includes('--self-test')) {
     const results = [];
-    const push = (name, pass, got) => results.push({ name, pass, got });
+    const push = (name, pass, got, extra = {}) => results.push({ name, pass, got, ...extra });
+    const openssl = await resolveOpenSslCommand();
+    if (!openssl) {
+      push('S0 OpenSSL 不可用时明确 skip，不崩溃也不伪造通过', true,
+        '找不到 openssl；签名 SPKI 自检本轮跳过', { skipped: true });
+      await emit({
+        schema: 'flutter-ohos-expert/verify-device-selftest@1',
+        ok: true,
+        total: 1,
+        pass: 1,
+        fail: 0,
+        skipped: 1,
+        results,
+      });
+      return;
+    }
 
     const { mkdir, mkdtemp, writeFile, rm } = await import('node:fs/promises');
     const { tmpdir } = await import('node:os');
@@ -306,21 +364,21 @@ async function mainFn() {
       // 1) 开发者密钥 + 自签证书 → p12
       const devKey = path.join(tmp, 'dev.key');
       const devCrt = path.join(tmp, 'dev.crt');
-      await run('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-keyout', devKey,
+      await run(openssl, ['req', '-x509', '-newkey', 'rsa:2048', '-keyout', devKey,
         '-out', devCrt, '-days', '1', '-nodes', '-subj', '/CN=DevLeaf'], { timeoutMs: 60_000 });
       const p12 = path.join(tmp, 'dev.p12');
-      await run('openssl', ['pkcs12', '-export', '-inkey', devKey, '-in', devCrt,
+      await run(openssl, ['pkcs12', '-export', '-inkey', devKey, '-in', devCrt,
         '-out', p12, '-passout', 'pass:selfpw'], { timeoutMs: 60_000 });
 
       // 2) 另一把密钥当 CA，给 devKey 签一张叶子（模拟 AGC 签发链）
       const caKey = path.join(tmp, 'ca.key');
       const caCrt = path.join(tmp, 'ca.crt');
-      await run('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-keyout', caKey,
+      await run(openssl, ['req', '-x509', '-newkey', 'rsa:2048', '-keyout', caKey,
         '-out', caCrt, '-days', '1', '-nodes', '-subj', '/CN=RealCA'], { timeoutMs: 60_000 });
       const csr = path.join(tmp, 'dev.csr');
-      await run('openssl', ['req', '-new', '-key', devKey, '-out', csr, '-subj', '/CN=DevLeaf'], { timeoutMs: 60_000 });
+      await run(openssl, ['req', '-new', '-key', devKey, '-out', csr, '-subj', '/CN=DevLeaf'], { timeoutMs: 60_000 });
       const leaf = path.join(tmp, 'leaf.crt');
-      await run('openssl', ['x509', '-req', '-in', csr, '-CA', caCrt, '-CAkey', caKey,
+      await run(openssl, ['x509', '-req', '-in', csr, '-CA', caCrt, '-CAkey', caKey,
         '-CAcreateserial', '-out', leaf, '-days', '1'], { timeoutMs: 60_000 });
 
       // 3) 拼成链：CA 在前、叶子在后（这正是 AGC 的排布）
@@ -330,7 +388,7 @@ async function mainFn() {
 
       // 4) p12 侧公钥
       const p12Crt = path.join(tmp, 'p12.crt');
-      const ex = await run('openssl', ['pkcs12', '-in', p12, '-clcerts', '-nokeys',
+      const ex = await run(openssl, ['pkcs12', '-in', p12, '-clcerts', '-nokeys',
         '-passin', 'pass:selfpw', '-out', p12Crt], { timeoutMs: 60_000 });
       push('S1 p12 可导出证书', ex.ok, ex.ok ? 'ok' : ex.stderr.slice(0, 80));
       const p12Spki = (await spkiOf(p12Crt)).digest;
@@ -854,7 +912,7 @@ async function mainFn() {
   // 这一步必须在安装之前：签错了必然装不上，而安装失败的报错（"install failed"）
   // 完全看不出是签名问题，会浪费大量时间往设备/驱动方向查。
   await report.guarded('V2', 'device', '签名材料 SPKI 一致性', async () => {
-    const configDir = path.join(process.env.HOME ?? '', '.ohos', 'config');
+    const configDir = path.join(os.homedir(), '.ohos', 'config');
     if (!(await isDir(configDir))) {
       return { status: 'skip', detail: `${configDir} 不存在（首次构建前正常）` };
     }

@@ -6812,11 +6812,14 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
   release 不跑 assert，所以问题被藏到 debug/test。
 - **判别**：搜 `SemanticsRole.slider => _unimplemented`；正确写法是 `_noCheckRequired`
   （3.50.0+ohos-1.1.0…1.3.2 同款；上游后续改为 `_semanticsSlider`）。
-- **修法**：`fix_flutter_sdk.mjs --apply` 会把旧 `_unimplemented` 重写成 `_noCheckRequired`，二次运行幂等。
-- **实测**：`node scripts/fix_flutter_sdk.mjs --self-test` → S1
-  `once=patched legacy=replaced-unimplemented twice=already-patched missing=anchor-not-found`；
-  `node scripts/doctor.mjs --self-test` → D22 区分缺分支/旧补丁/已修三态。
-- **可自动化**：是 —— S1 + doctor D22（旧补丁必须 fail+critical，`_noCheckRequired` 才 pass）。
+- **修法**：`fix_flutter_sdk.mjs --apply` 先读 engine 的 `SemanticsRole` 枚举；有 `slider` 才把旧
+  `_unimplemented` 重写成 `_noCheckRequired`，无该成员时判 `not-required`，不得臆造分支。
+- **实测**：Windows CPF `3.44.9+ohos-1.0.0` 若误补分支，`build hap --release` 报
+  `Member not found: 'slider'`；修正为版本分流后 debug/release 均通过。
+  `node scripts/fix_flutter_sdk.mjs --self-test` → S1 同时覆盖无成员负例；
+  `node scripts/doctor.mjs --self-test` → D22 区分缺分支/旧补丁/已修/本版本无需四态。
+- **可自动化**：是 —— S1 + doctor D22（旧补丁必须 fail+critical，`_noCheckRequired` 或
+  engine 无 slider 枚举才 pass）。
 
 ### P-290 【真机】工程内 3.47 遗留的 `flutter.har` 被 3.50 插件使用：`has no exported member 'MessageHandler'`
 

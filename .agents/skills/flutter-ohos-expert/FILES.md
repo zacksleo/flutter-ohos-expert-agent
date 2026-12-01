@@ -17,7 +17,7 @@
 
 | 命令 | 条数 | 覆盖重点 |
 |---|---:|---|
-| `node "$SKILL_DIR"/scripts/shared/utils.mjs --self-test` | 99 | U1–U29：`run()` 超时、指纹、SDK 探测、har 分级、toolchains 枚举等；**U30–U34（P-291）** 干净 clone 的 codegen 判据：`part` 指令提取、缺失 part 扫描（含 `../` 与 `package:` 自引用）、`decideCodegen` 三态、无 `lib/` 负向；**U35** `abortOn` 命中输出即杀进程组（负向：未命中不影响正常退出）；**另聚合 PR1–PR14 / FF1–FF19 / PG1–PG31**；**99 = 35（U1–U35）+ 14 + 19 + 31**，由 `selftest_all.mjs` 实跑得出 |
+| `node "$SKILL_DIR"/scripts/shared/utils.mjs --self-test` | 104 | U1–U40：`run()` 超时、指纹、SDK 探测、har 分级、toolchains 枚举等；**U30–U34（P-291）** 干净 clone 的 codegen 判据：`part` 指令提取、缺失 part 扫描（含 `../` 与 `package:` 自引用）、`decideCodegen` 三态、无 `lib/` 负向；**U35** `abortOn` 命中输出即杀进程组（负向：未命中不影响正常退出）；**U36/U37** Windows `.cmd` 包装器与二进制 stdout（openssl DER 不损坏）；**U38–U40** Flutter 来源优先级（CPF stable > CPF pre > 旧 fork stable、非 CPF 不误加分、`.fvmrc` 显式 pin 仍最高）；**另聚合 PR1–PR14 / FF1–FF19 / PG1–PG31**；**104 = 40（U1–U40）+ 14 + 19 + 31**，由 `selftest_all.mjs` 实跑得出 |
 | `node "$SKILL_DIR"/scripts/triage_plugins.mjs --self-test` | 117 | 三站判定 + T0 形态 + **HIT 组：适配包候选必须"存在且声明 ohos"、同代（major 对齐）优先、无同代候选回落检索顺序（battery_plus 0.0.3 实例）、主包版本不可解析时不做代际推断、选择证据含每个被排除候选的理由（P-215）；检索源复用 `PUB_HOSTED_URL`、末尾斜杠归一、显式覆盖优先、空值回落，候选探测并发缺省 8 / 上限 16 / 非法值回落（P-235）** |
 | `node "$SKILL_DIR"/scripts/gen_bridge.mjs --self-test` | 108 | **锚表 35 + bind 13 + variant 8 + code 4 + surface 20 + path 2 + provenance 4**（`breakdown` 字段分项自证）。**PATH1/PATH2** 锁默认 api-index 路径解析（含空格/中文的 URL 必须解码）；**PROV1–PROV4** 锁索引溯源（manifest 缺失/无 SDK 版本/版本一致/版本不一致四种形态）。锚表结构与 API 索引命中、绑定/幂等/C10（有通道就必须有方法映射）、B11–B13 协议感知 pubspec 补丁、**D1–D20 通道与方法提取**（Pigeon 4 方法同名变量必须提 4 条 / 常量间接 / 变量→变量别名链 / 别名成环不死循环 / 去重合并但吞不掉方法 / **`.send()` 方法提取** / 声明未用不算方法 / 非通道构造不误抓）；**D16–D20 是 P-67 的回归锁**：`OptionalMethodChannel` + 跨行构造必须提取 / `kind` 必须归一化为 `MethodChannel`（否则下游 5 处按 `kind` 精确相等判断会静默丢弃）/ 归一化后仍须保留原始类名 `chanClass`（Optional 对"未注册"返回 null 不抛，语义与 MethodChannel 不同）/ 通道名与方法名都在常量里时方法也要挂上 / **不存在的 `OptionalEventChannel` 不得臆造**（负向） |
 | `node "$SKILL_DIR"/scripts/patch_ohos.mjs --self-test` | 68 | 纯函数（路径/版本/模块声明/bundleName 至少 3 段）；**P38–P45 适配包轨道**（同代换源、12.x 降 legacy-0x、缺主包不换、并存清理幂等、vibration 整组降轨、>=14 只告警、版本约束解析）；**P46–P48（P-219）** 适配包传递依赖与宿主区间冲突 → 放宽宿主求交集、适配包缺席不动宿主、已兼容区间不改写；**P49（P-220）** YAML 指示符开头的约束必须加引号；**P50–P53（P-221/P-222）** legacy-sdk 适配包删除、同代换源、主包整组前移、无主包不注入；**P54–P55（P-223）** T0 适配包不注入、孤儿 legacy 保留告警；**P56–P58（P-229/P-230）** share_plus_ohos 版本闸门、extended_text_field 前移、4 空格缩进回归；**P61–P63（P-233）** 4 空格工程 allowedAdds 按真实行登记、缩进回读、preferred 已就位仍登记；**P64–P65** har 下限来源与工程内旧 har 按内容替换（负向）；**P66** SDK har 可读时下限只按 SDK 取、不被工程旧 har 抬高，SDK 读不到才兜底（负向） |
@@ -53,12 +53,12 @@
 | `node "$SKILL_DIR"/scripts/run_pipeline.mjs --self-test` | 23 | ★ 退出码双向：eval 未跑时全过必须 0（分段集成测试不假红）、有失败必须 1、failed 非数组按失败处理；**P20–P22** hdc 目标位不得混用 flutter device id、app-probe 空 device 不得拼出 `"null"`、e2e 阶段透传 `--hdc-target`（负向）；**P14–P15（P-192）**：工具链版本必须进账本，`bin/cache/flutter.version.json` 解析缺失/空白一律 null，无真 flutter 时用 fixture 覆盖同一路径（不许因本机没装 flutter 判红） |
 | `node "$SKILL_DIR"/scripts/run_evals.mjs --self-test` | 6 | ★ 未知 expect 键必须判失败（曾静默通过）、ok/断言数/断言 id/字段/检查点各自的正负例 |
 
-**合计 1106 条断言，全绿才算可提交。**
+**合计 1111 条断言，全绿才算可提交。**
 
 > 另有 `scripts/export_templates.mjs`：无 `--self-test`，只做 `assets/templates` 的 `--write` / `--check`；
-> 不进入 `SCRIPT_LIST`，也不计入 1106 条断言。
+> 不进入 `SCRIPT_LIST`，也不计入 1111 条断言。
 
-@note **上表逐行相加正好 1106，与 runner 的 `scripts=35 / totalAssertions=1106` 一致。** `selftest_all.mjs` 自身的 8 条自检不在表内，也不计入 1106。正文一律引用 **1106**。
+@note **上表逐行相加正好 1111，与 runner 的 `scripts=35 / totalAssertions=1111` 一致。** `selftest_all.mjs` 自身的 8 条自检不在表内，也不计入 1111。正文一律引用 **1111**。
 
 > 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值，并由 `selftest_all.mjs` 统一汇总，杜绝手抄漂移。
 > 上表数字也会漂移（本轮就因新增协议断言从 320 涨到 380）。**以 `selftest_all.mjs` 输出为唯一准绳**，本表仅作参考分布。
@@ -66,7 +66,7 @@
 
 ### shared/
 
-- `scripts/shared/utils.mjs` — 公共底座：不用 shell 的 `run()`、带 evidence 的 `ProbeReport`、SDK 路径分级解析 `resolveSdkRoot()`（含平台默认候选位置）、`sdk-pkg.json` 与旧版 `oh-uni-package.json` 双结构读取、跨根聚合 `collectSdkAcrossRoots()`、报错归一化与指纹。它的 `--self-test` 同时聚合下列三套协议断言。
+- `scripts/shared/utils.mjs` — 公共底座：默认不经 shell、仅在 Windows `.cmd/.bat` 上使用受控 ComSpec 的 `run()`、带 evidence 的 `ProbeReport`、SDK 路径分级解析 `resolveSdkRoot()`（含平台默认候选位置）、`sdk-pkg.json` 与旧版 `oh-uni-package.json` 双结构读取、跨根聚合 `collectSdkAcrossRoots()`、报错归一化与指纹。它的 `--self-test` 同时聚合下列三套协议断言。
 - `scripts/shared/plugin-protocol.mjs` — **协议判定**。`PROTOCOL` 常量、`detectProtocol()`（5 步优先级：显式 `ffiPlugin` > Pigeon 通道前缀 > MethodChannel 通道 > `dartPluginClass` > 兜底）、`bridgePlanFor()`、`validatePubspecPlatform()`。含 PR1–PR14。判错的后果是"用 Pigeon 模板生成 FFI 包"——编译可能过、真机必废。
 - `scripts/shared/ffi-gen.mjs` — **FFI 生成**。渲染 6 个必需文件 + `CMakeLists.txt`（**逐字节对齐** `flutter create -t plugin_ffi --platforms ohos` 的真实产物，已 `diff` 验证 7/7 完全一致）。`checkFfiLayout` F1–F11 锁定硬约束：`externalNativeOptions.path = ../src/CMakeLists.txt`（相对 `ohos/`）、`apiType: stageMode`、**不生成 ArkTS 类**、**无 `ohos/index.ets`**、`index.d.ets` 必须存在（0 字节也要有）、`oh-package.json5` **无 `main` 字段**、`module.json5` type=har、pubspec 有 `ffiPlugin: true` 且**无 `pluginClass`**。含 FF1–FF19。
 - `scripts/shared/pigeon-gen.mjs` — **Pigeon 生成**。`parsePigeonChannel()` / `groupPigeonChannels()` / `renderPigeonPlugin()` / `checkPigeonGenerated()`。核心是把回包线格式**只实现一次**（`PigeonReply.ok/error`）并保证 `reply` 恰好调用一次（`PigeonHandler` 全 try/catch）。校验 P1–P19 含★ 导入双向一致性（用到的 har 类型必须 import；import 的必须用到）。含 PG1–PG31，其中 PG21/PG22/PG26 是**指向断言本身的变异测试**。
@@ -98,7 +98,7 @@
 
 ### 阶段 3 前置 · 社区适配优先（检索 → 询问操作人员 → 换源/编码适配）
 
-- `scripts/fix_flutter_sdk.mjs` — **Flutter SDK 自愈（只改 SDK，不改工程）**：`--check` 只读，`--apply` 才写。三件事：补 `SemanticsRole.slider` 穷尽分支（3.50.0+ohos-1.0.0 实测 Dart 3.14 编译失败）、把 tag 含 `+` 时的 `%252B` 改成 `%2B`、`flutter precache --ohos` 补齐缺失的 debug/release har（profile 可选，缺失只告警）。改文件前备份到 `<sdk>/.flutter-ohos-backups/`；含 2 条自检（幂等 + 负向）。
+- `scripts/fix_flutter_sdk.mjs` — **Flutter SDK 自愈（只改 SDK，不改工程）**：`--check` 只读，`--apply` 才写。三件事：按 engine 的 `dart:ui` 枚举决定是否补 `SemanticsRole.slider`（3.50 需要；3.44.9 无该成员时不得补）、把 tag 含 `+` 时的 `%252B` 改成 `%2B`、`flutter precache --ohos` 补齐缺失的 debug/release har（profile 可选，缺失只告警）。改文件前备份到 `<sdk>/.flutter-ohos-backups/`；含 2 条自检（幂等 + 负向）。
 - `scripts/search_ohos_adaptation.mjs` — **只读检索** pub.dev / atomgit（优先 cpf-flutter、oh-flutter 组织）/ github 的鸿蒙适配版。每个候选必须核实 `platforms.ohos.pluginClass`（N1），未核实标 unverified 不冒充；任一源失败标 degraded 不伪造。输出候选清单 + **必须问操作人员的问题**。含 20 条自检断言（S18 锁定 triage 包名字段是 `package` 不是 `name`；S20 锁定 T-PLAT 平台实现包——triage 自称"不参与鸿蒙化"——不得纳入检索）。
 - `scripts/apply_community_override.mjs` — **仅在操作人员明确确认后**以 git 依赖换源（`dependency_overrides`）。无确认只出计划不落盘；选「否」用 `--decline` 记录并指回 gen_bridge 编码适配。HTTPS-only、ref 优先 commit SHA、幂等、备份可回滚、provenance 记账。含 20 条自检断言（多条负向：无确认/未核实/hosted 无 git 一律拒绝）。
 

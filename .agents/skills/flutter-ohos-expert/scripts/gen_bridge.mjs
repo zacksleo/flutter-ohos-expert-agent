@@ -60,7 +60,8 @@
  */
 
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import os from 'node:os';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { loadAssetRegistry, findAssetFor, DEFAULT_ASSET_DIR } from './shared/adapter-assets.mjs';
@@ -3156,7 +3157,7 @@ class DynamicColorPlugin {
     // PATH2 用真实模块 URL 证明默认目录确实可解析；两条都必须能变红。
     const pathCases = [];
     {
-      const fakeUrl = 'file:///tmp/My%20Skills/%E9%B8%BF%E8%92%99/scripts/gen_bridge.mjs';
+      const fakeUrl = pathToFileURL(path.join(os.tmpdir(), 'My Skills', '鸿蒙', 'scripts', 'gen_bridge.mjs')).href;
       const legacy = path.dirname(new URL(fakeUrl).pathname);
       const fixed = defaultApiIndexDir(fakeUrl);
       pathCases.push({

@@ -161,29 +161,32 @@ export function chooseFlutterDevice({ requested = null, devices = [], hdcTargets
 //   T26 只测“显式传 home”的形状，发现不了这个断档（评审 P3）。
 export function hdcCandidates({ sdkRoot = null, devecoRoot = null, env = {}, home = HOME, platform = process.platform } = {}) {
   const exe = platform === 'win32' ? 'hdc.exe' : 'hdc';
+  // 纯函数按“目标平台”的路径语义拼候选；这样在 Windows 上跑 Darwin /
+  // HarmonyOS 的负向单测时，不会把反斜杠误当成目标平台的路径。
+  const pjoin = platform === 'win32' ? path.win32.join : path.posix.join;
   const out = [];
   const push = (p) => { if (p && !out.includes(p)) out.push(p); };
   if (env.HDC) push(env.HDC);
   if (sdkRoot) {
-    push(path.join(sdkRoot, 'default', 'openharmony', 'toolchains', exe));
-    push(path.join(sdkRoot, 'default', 'hms', 'toolchains', exe));
+    push(pjoin(sdkRoot, 'default', 'openharmony', 'toolchains', exe));
+    push(pjoin(sdkRoot, 'default', 'hms', 'toolchains', exe));
   }
   if (env.DEVECO_SDK_HOME) {
-    push(path.join(env.DEVECO_SDK_HOME, 'default', 'openharmony', 'toolchains', exe));
-    push(path.join(env.DEVECO_SDK_HOME, 'default', 'hms', 'toolchains', exe));
+    push(pjoin(env.DEVECO_SDK_HOME, 'default', 'openharmony', 'toolchains', exe));
+    push(pjoin(env.DEVECO_SDK_HOME, 'default', 'hms', 'toolchains', exe));
   }
   const root = devecoRoot ?? (platform === 'darwin'
     ? '/Applications/DevEco-Studio.app/Contents'
     : platform === 'win32'
       ? 'C:\\Program Files\\Huawei\\DevEco Studio'
       : platform === 'linux' && home
-        ? path.join(home, 'deveco-studio')
+        ? pjoin(home, 'deveco-studio')
         : null);
-  if (root) push(path.join(root, 'sdk', 'default', 'openharmony', 'toolchains', exe));
+  if (root) push(pjoin(root, 'sdk', 'default', 'openharmony', 'toolchains', exe));
   // ★ 不写作者机器的绝对路径：其他 HarmonyOS PC 上 command-line-tools 可能装在别处，
   //   而且 T26 曾把这个字面量锁成期望值（等于把硬编码焊死）。按 $HOME 拼布局即可。
   if (platform === 'openharmony' && home) {
-    push(path.join(home, 'command-line-tools', 'sdk', 'default', 'openharmony', 'toolchains', exe));
+    push(pjoin(home, 'command-line-tools', 'sdk', 'default', 'openharmony', 'toolchains', exe));
   }
   return out;
 }
@@ -1284,9 +1287,9 @@ async function runSelfTest() {
     push('T26', 'hdc 候选：macOS 含 DevEco Contents/sdk，Windows 用 hdc.exe，HarmonyOS PC 按 $HOME 拼 command-line-tools（默认 home 也要命中、不得硬编码作者路径）；Linux 显式 home=null 不造路径（负向）',
       mac.some((p) => p.includes('DevEco-Studio.app/Contents/sdk')) && mac.every((p) => !p.endsWith('.exe'))
       && win.some((p) => p.endsWith('hdc.exe'))
-      && pc.includes(path.join('/home/u', 'command-line-tools', 'sdk', 'default', 'openharmony', 'toolchains', 'hdc'))
+      && pc.includes(path.posix.join('/home/u', 'command-line-tools', 'sdk', 'default', 'openharmony', 'toolchains', 'hdc'))
       && pc.every((p) => !p.startsWith('/storage/Users/'))
-      && pcDefaultHome.includes(path.join(HOME, 'command-line-tools', 'sdk', 'default', 'openharmony', 'toolchains', 'hdc'))
+      && pcDefaultHome.includes(path.posix.join(HOME, 'command-line-tools', 'sdk', 'default', 'openharmony', 'toolchains', 'hdc'))
       && linuxNoHome.length === 0,
       JSON.stringify({ mac: mac.length, win: win.length, pc: pc.length, linux: linuxNoHome.length }));
   }

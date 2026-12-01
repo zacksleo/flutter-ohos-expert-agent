@@ -81,15 +81,24 @@ node "$SKILL_DIR"/scripts/doctor.mjs --project <工程目录> --out <工程目�
 | `DEVECO_SDK_HOME` **层级正确性** | 正确值是 `$TOOL_HOME/sdk`，**不是** `.../sdk/default`。填深一层就报 `No Hmos SDK found`，而错的是路径不是配置项名 |
 | 读 SDK 元数据取 `compatibleSdkVersion` | **这个字段不可猜**。实测三种猜法三种报错（`18 cannot be lower than 24` / `00303083` / 通过），只能读。新结构读 `sdk-pkg.json`，旧版（API 20 实测）读 `ets/oh-uni-package.json`，跨全部候选根取**最低** API 作为最低支持版本 |
 | `Invalid SDK hash` 预判 | host `dart-sdk`（624 MB，带 `version`+`revision`）与 `dart-sdk-ohos`（24 MB，只有 `dartaotruntime`，**无任何构建标识**）形态本身不可比。构建必须预置 `--no-tree-shake-icons` |
-| flutter 版本选取的**理由** | fvm 下常有多个版本，`3.47.9-ohos-dev` 的字典序比 `3.47.9-ohos-1.0.0` 大，但 dev 的 `repositoryUrl` 是 SSH 形式会炸依赖解析。选取须按「正式版 > 预发布 / HTTPS > SSH / `.fvmrc` 指定 > 其他」打分，并把候选清单与选中理由全部写进 evidence |
+| flutter 版本选取的**理由** | **优先使用 CPF-Flutter 来源**；fvm 下常有多个版本，`3.47.9-ohos-dev` 的字典序比 `3.47.9-ohos-1.0.0` 大，但 dev 的 `repositoryUrl` 是 SSH 形式会炸依赖解析。选取按「`.fvmrc` 显式 pin > CPF-Flutter 稳定版 > CPF-Flutter 预发布 > 其它 fork 稳定版 > 其它预发布 / HTTPS > SSH」打分，并把每个候选的 `sourcePriority`、`priorityReason` 与选中理由全部写进 evidence |
+
+> **CPF-Flutter 当前 Windows 验证基线为 `3.44.9+ohos-1.0.0`（Dart 3.12.2）。** 解析器优先最高 CPF 稳定版；当前机器实际选中该版本。它已在 Windows 上通过
+> `flutter create --platforms ohos`（含 `pub get`）、`analyze`、`test`、debug/release `build hap --no-codesign`；
+> 构建使用本机 API 26 SDK；已在 HUAWEI Mate 60 Pro（HarmonyOS 7 / API 26）完成签名安装、force-stop 后冷启动，以及按钮计数 0→9 的交互验证。
+>
+> `3.50.0+ohos-0.0.1-pre` 只作为可探测候选，不是默认版本：Windows 最小工程构建会因
+> CPF `flutter_packages` git checkout 的长路径问题失败。解析器按「CPF 稳定版 > CPF pre」
+> 排序；工程 `.fvmrc` 的显式 pin 仍最高。若本机没有 CPF 版本，可降级到旧 fork，但 evidence
+> 必须记录 `preferredRepository=null` 与降级理由。
 
 **Gate 1 = 空工程也能 `flutter build hap` 并装机冷启。** 这道闸门不过，不要往下走。
 
 > **`Invalid SDK hash` 不要等它失败再重试**：S4 阶段默认就带 `--no-tree-shake-icons`。等失败再重试，每个项目白烧 20 秒 AOT，10 个项目就 3 分钟以上，还会污染指纹命中统计。
 
-> **macOS 上先跑一次 SDK 自愈（幂等）**：`doctor` 的 `env.flutter.ohos_artifacts` / `env.flutter.semantics_slider` 报红时，
+> **Windows / macOS 上先跑一次 SDK 自愈（幂等）**：`doctor` 的 `env.flutter.ohos_artifacts` / `env.flutter.semantics_slider` 报红时，
 > 执行 `node "$SKILL_DIR"/scripts/fix_flutter_sdk.mjs --project . --apply`。它只做三件事：补
-> `SemanticsRole.slider => _noCheckRequired`（不能用 `_unimplemented`，debug 下会抛）、把 `3.50.0+ohos-*` 的
+> 按 engine 的 `dart:ui` 枚举决定是否补 `SemanticsRole.slider => _noCheckRequired`（3.44.9 无该成员时不得补；绝不能用 `_unimplemented`，debug 下会抛）、把 `3.50.0+ohos-*` 的
 > `%252B` 改成 `%2B`、`flutter precache --ohos` 补齐缺失的 debug/release har（profile 可选，缺失只告警）；
 > 改文件前备份到 `<sdk>/.flutter-ohos-backups/`。不加 `--apply` 只读检查，退出码 1 表示有红项。
 

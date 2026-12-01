@@ -1584,7 +1584,7 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
   }
   // pub cache 位置（用于看托管包是否有 android/ios 目录）
   const pubCacheHint = process.env.PUB_CACHE
-    ?? path.join(process.env.HOME ?? '', '.pub-cache');
+    ?? path.join(os.homedir(), '.pub-cache');
 
   // ★ 间接 path 依赖（典型：联邦插件的 `xxx_ohos` 子包）不在**工程根** pubspec 里 ——
   //   它的 `path:` 写在主包自己的 pubspec 中，于是 localPathDeps 拿不到，

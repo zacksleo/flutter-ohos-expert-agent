@@ -8,6 +8,20 @@
 - 测试总量：插件去重后 **195 个**、设备实测 **141 个**（OK 64 / PARTIAL 23 / BLOCKED 3 / FAIL 51）；完整项目流水线 **22 个**（去重后的 `pipeline.json`），冻结验收分母 **10 个**，已发布 **11 个**。
 - 验收基线：**HarmonyOS 7.0.0.115(SP11C00E103R12P2)（API 26）/ ohos-arm64**（`hdc shell param get const.product.software.version` 实测），Flutter `3.50.0+ohos-1.3.2` / Dart `3.14.0`。
 
+### Windows 兼容性（2026-12-01 实测）
+
+在 Windows 11 26H2 x64、DevEco Studio API 26、CPF-Flutter `3.44.9+ohos-1.0.0` / Dart `3.12.2`
+和 HUAWEI Mate 60 Pro（HarmonyOS 7.0.0.111 / API 26）上验证：
+
+- `flutter create --platforms ohos`（含 pub get）、`analyze`、`test`、debug/release `build hap` 均通过。
+- devecocli `signature generate` 生成独立 debug 签名；signed debug HAP 构建成功。
+- `verify_device.mjs` 结果：**9 pass / 0 fail / 2 skip**，V2b 等价替代 V2，
+  **Gate4(device) 打开**；安装、冷启动、hilog 免疫、Flutter XComponent 控件树与截图均通过。
+- force-stop 后重新启动，页面计数从 `0` 开始；真实触摸点击后计数变为 `9`，交互链路通过。
+- `doctor.mjs` 的 devecocli 探测已覆盖 Windows npm 全局布局 `%APPDATA%\npm\node_modules\@deveco\deveco-cli\package.json`；D11 用隔离 fixture 验证，不依赖宿主机是否安装，也不执行耗时联网的 `--version`。
+- CPF `3.50.0+ohos-0.0.1-pre` 在 Windows 当前环境下被 CPF `flutter_packages` 长路径问题阻断，
+  因此不作为默认版本。
+
 ### macOS 兼容性（2026-11-28 / 11-30 实测）
 
 在 macOS 15.4.1 / arm64、DevEco Studio（`/Applications/DevEco-Studio.app`）、
@@ -69,7 +83,7 @@ fvm Flutter `3.50.0+ohos-1.0.0` / `3.50.0+ohos-1.3.2`、官方模拟器 `127.0.0
 | 能力映射 SDK 对照 | 70/70（module / syscap 全命中本地 `api-index`） | `capability_map_audit.mjs --api-index` |
 | 能力族真机验证 | **40/40（100%）**（media.barcode-scan：QRView 生命周期 9/9 PASS、单次扫码取消回传 -1、预览帧按 NV21 被 ScanKit 接受） | `capability_map_audit.mjs` |
 
-| 全量自检 | **1106 条 / 35 脚本，0 失败** | `selftest_all.mjs` |
+| 全量自检 | **1111 条 / 35 脚本，0 失败** | `selftest_all.mjs` |
 
 
 > **两条口径必须说清：**
@@ -178,14 +192,14 @@ node scripts/acceptance_scorecard.mjs
 
 <details>
 
-<summary>1106 条断言的分布（35 个脚本，0 失败）</summary>
+<summary>1111 条断言的分布（35 个脚本，0 失败）</summary>
 
 
 | 脚本 | 条数 |
 |---|---|
 | `triage_plugins` | 117 |
 | `gen_bridge` | 108 |
-| `shared/utils` | 99 |
+| `shared/utils` | 104 |
 | `audit_adapter_surface` | 89 |
 
 | `benchmark_audit` | 69 |
@@ -221,7 +235,7 @@ node scripts/acceptance_scorecard.mjs
 | `patch_optional_init` | 4 |
 | `fix_flutter_sdk` | 2 |
 
-| **合计** | **1106** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
+| **合计** | **1111** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
 
 
 </details>

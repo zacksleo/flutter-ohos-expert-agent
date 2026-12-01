@@ -1,3 +1,7 @@
 # 适配资产是上游源码的逐字节快照：sha256 登记在 manifest.json，改空白会破坏校验。
 # 这里只豁免空白告警，不改文件内容。
 .agents/skills/flutter-ohos-expert/assets/adapters/**/files/** whitespace=-blank-at-eol,-blank-at-eof
+# 适配资产是逐字节快照，必须关闭 Git 的 CRLF 转换；否则 Windows checkout 后 sha256 必然失配。
+.agents/skills/flutter-ohos-expert/assets/adapters/** -text
+# 模板基线由内联模板逐字节渲染，同样必须关闭 CRLF 转换。
+.agents/skills/flutter-ohos-expert/assets/templates/** -text

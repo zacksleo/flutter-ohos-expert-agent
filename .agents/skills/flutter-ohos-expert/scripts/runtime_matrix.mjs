@@ -22,7 +22,7 @@ import {
   parseVersion, compareVersions, satisfies, allowedMajors, assessPubEnv, normalizeFrameworkVersion,
 } from './shared/runtime-match.mjs';
 
-const HERE = path.dirname(new URL(import.meta.url).pathname);
+const HERE = import.meta.dirname;
 export const RUNTIMES_PATH = path.join(HERE, '..', 'references', 'runtimes.json');
 
 /** 从 `flutter --version` 的原始输出里取版本号（不猜，找不到就 null）。 */

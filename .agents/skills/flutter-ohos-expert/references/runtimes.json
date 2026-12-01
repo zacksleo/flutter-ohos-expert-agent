@@ -1,8 +1,62 @@
 {
   "schema": "flutter-ohos-expert/runtimes@1",
   "note": "鸿蒙 Flutter 运行时版本矩阵。dartVersion 只有两种来源才填：measure（本机 flutter --version 实测）或 declare（该 tag 自己的 bin/internal/dart-sdk-url.ohos 原文）。没有实测/原文的填 null，只留下界（dartFloor，来自该 tag 的 packages/flutter_tools/pubspec.yaml environment.sdk）。匹配器对 null 行只给 major-only 候选并要求先 probe。",
-  "verifiedAt": "2026-11-25",
+  "verifiedAt": "2026-12-01",
   "runtimes": [
+    {
+      "ohosTag": "3.44.9+ohos-1.0.0",
+      "sourceRepository": "CPF-Flutter/flutter_flutter",
+      "sourcePriority": "preferred",
+      "branch": "oh-3.44.9-release",
+      "commit": "fda3a43c32421c5cba9bcd5488b82903575e448d",
+      "frameworkVersion": "3.44.9",
+      "dartVersion": "3.12.2",
+      "dartMajor": 3,
+      "dartFloor": "3.10.0",
+      "dartVersionSource": "measure",
+      "dartVersionEvidence": "Windows 本机 CPF SDK 执行 flutter --version（2026-12-01）：Tools • Dart 3.12.2",
+      "toolsSdkConstraint": "^3.10.0-0",
+      "flutterTestPins": {
+        "testApi": "0.7.11",
+        "matcher": "0.12.19"
+      },
+      "pinsEvidence": "git show 3.44.9+ohos-1.0.0:packages/flutter_test/pubspec.yaml → test_api: 0.7.11 / matcher: 0.12.19",
+      "apiLevelsBuilt": [
+        26
+      ],
+      "apiLevelsVerified": [
+        26
+      ],
+      "apiLevelsNote": "Windows + HUAWEI Mate 60 Pro（HarmonyOS 7.0.0.111 / API 26）：signed HAP 安装成功；force-stop 后冷启动成功；按钮计数由 0 增至 9；截图与设备验证器证据已留存",
+      "status": "verified",
+      "measuredAt": "2026-12-01",
+      "probeCommand": "bin/flutter --version && bin/flutter precache --ohos && bin/flutter build hap --debug --no-codesign && bin/flutter build hap --release --no-codesign --no-tree-shake-icons"
+    },
+    {
+      "ohosTag": "3.50.0+ohos-0.0.1-pre",
+      "sourceRepository": "CPF-Flutter/flutter_flutter",
+      "sourcePriority": "preview",
+      "branch": "oh-3.50.0-preview",
+      "releaseCandidateBranch": "flutter-3.50-candidate.0",
+      "commit": "6a06546f5753d1f8f8e30b7d59e3a8a376b5e0a9",
+      "frameworkVersion": "3.50.0",
+      "dartVersion": "3.14.0",
+      "dartMajor": 3,
+      "dartFloor": "3.13.0",
+      "dartVersionSource": "measure",
+      "dartVersionEvidence": "Windows 本机 CPF SDK 执行 flutter --version（2026-12-01）：Tools • Dart 3.14.0",
+      "toolsSdkConstraint": "^3.13.0-0",
+      "flutterTestPins": {
+        "testApi": "0.7.14",
+        "matcher": "0.12.20"
+      },
+      "pinsEvidence": "git show 3.50.0+ohos-0.0.1-pre:packages/flutter_test/pubspec.yaml → test_api: 0.7.14 / matcher: 0.12.20",
+      "apiLevelsVerified": [],
+      "apiLevelsNote": "Windows 已验证 flutter --version / flutter precache --ohos；最小工程 build hap 因 CPF flutter_packages git checkout 触发 Filename too long（material_ui 缺失）失败，不得作为默认版本",
+      "status": "pre-blocked-windows-build",
+      "measuredAt": "2026-12-01",
+      "probeCommand": "bin/flutter --version && bin/flutter precache --ohos && bin/flutter build hap --debug --no-codesign"
+    },
     {
       "ohosTag": "3.50.0+ohos-1.3.2",
       "branch": "oh-3.50-dev",
@@ -13,9 +67,14 @@
       "dartVersionSource": "measure",
       "dartVersionEvidence": "本机 `flutter --version` 输出 Tools • Dart 3.14.0（2026-11-25）",
       "toolsSdkConstraint": "^3.13.0-0",
-      "flutterTestPins": { "testApi": "0.7.14", "matcher": "0.12.20" },
+      "flutterTestPins": {
+        "testApi": "0.7.14",
+        "matcher": "0.12.20"
+      },
       "pinsEvidence": "git show 3.50.0+ohos-1.3.2:packages/flutter_test/pubspec.yaml → test_api: 0.7.14 / matcher: 0.12.20",
-      "apiLevelsVerified": [26],
+      "apiLevelsVerified": [
+        26
+      ],
       "apiLevelsNote": "API 26 真机（HarmonyOS PC）跑通 build + 装机",
       "status": "verified"
     },
@@ -29,7 +88,10 @@
       "dartVersionSource": "declare",
       "dartVersionEvidence": "该 tag 的 bin/internal/dart-sdk-url.ohos 原文：『本批次 3.13.4』",
       "toolsSdkConstraint": "^3.11.0-0",
-      "flutterTestPins": { "testApi": "0.7.12", "matcher": "0.12.20" },
+      "flutterTestPins": {
+        "testApi": "0.7.12",
+        "matcher": "0.12.20"
+      },
       "pinsEvidence": "git show 3.47.9-ohos-1.0.0:packages/flutter_test/pubspec.yaml → test_api: 0.7.12 / matcher: 0.12.20",
       "apiLevelsVerified": [],
       "apiLevelsNote": "未在本机 API 26 上跑过，不可当作已验证",
@@ -45,7 +107,10 @@
       "dartVersionSource": "declare",
       "dartVersionEvidence": "3.47.9 tag 的 bin/internal/dart-sdk-url.ohos 原文：『engine.ohos har（3.44.9 时代, dart 3.12.2 / kernel 130）』",
       "toolsSdkConstraint": "^3.10.0-0",
-      "flutterTestPins": { "testApi": "0.7.11", "matcher": "0.12.19" },
+      "flutterTestPins": {
+        "testApi": "0.7.11",
+        "matcher": "0.12.19"
+      },
       "pinsEvidence": "git show 3.44.9+ohos-0.0.1-canary1:packages/flutter_test/pubspec.yaml → test_api: 0.7.11 / matcher: 0.12.19",
       "apiLevelsVerified": [],
       "apiLevelsNote": "未在本机 API 26 上跑过，不可当作已验证",
@@ -60,7 +125,10 @@
       "dartFloor": "3.9.0",
       "dartVersionSource": null,
       "toolsSdkConstraint": "^3.9.0-0",
-      "flutterTestPins": { "testApi": "0.7.10", "matcher": "0.12.19" },
+      "flutterTestPins": {
+        "testApi": "0.7.10",
+        "matcher": "0.12.19"
+      },
       "pinsEvidence": "git show 3.41.10-ohos-1.0.1:packages/flutter_test/pubspec.yaml → test_api: 0.7.10 / matcher: 0.12.19",
       "apiLevelsVerified": [],
       "apiLevelsNote": "未测",
@@ -76,7 +144,10 @@
       "dartFloor": "3.8.0",
       "dartVersionSource": null,
       "toolsSdkConstraint": "^3.8.0-0",
-      "flutterTestPins": { "testApi": "0.7.6", "matcher": "0.12.17" },
+      "flutterTestPins": {
+        "testApi": "0.7.6",
+        "matcher": "0.12.17"
+      },
       "pinsEvidence": "git show 3.35.8-ohos-1.0.4:packages/flutter_test/pubspec.yaml → test_api: 0.7.6 / matcher: 0.12.17",
       "apiLevelsVerified": [],
       "apiLevelsNote": "未测",
@@ -92,7 +163,10 @@
       "dartFloor": "3.2.0",
       "dartVersionSource": null,
       "toolsSdkConstraint": ">=3.2.0-0 <4.0.0",
-      "flutterTestPins": { "testApi": "0.7.3", "matcher": "0.12.16+1" },
+      "flutterTestPins": {
+        "testApi": "0.7.3",
+        "matcher": "0.12.16+1"
+      },
       "pinsEvidence": "git show 3.27.5-ohos-1.0.8:packages/flutter_test/pubspec.yaml → test_api: 0.7.3 / matcher: 0.12.16+1",
       "apiLevelsVerified": [],
       "apiLevelsNote": "未测",
@@ -108,7 +182,10 @@
       "dartFloor": "3.2.0",
       "dartVersionSource": null,
       "toolsSdkConstraint": ">=3.2.0-0 <4.0.0",
-      "flutterTestPins": { "testApi": "0.7.0", "matcher": "0.12.16+1" },
+      "flutterTestPins": {
+        "testApi": "0.7.0",
+        "matcher": "0.12.16+1"
+      },
       "pinsEvidence": "git show 3.22.4-ohos-1.1.5:packages/flutter_test/pubspec.yaml → test_api: 0.7.0 / matcher: 0.12.16+1",
       "apiLevelsVerified": [],
       "apiLevelsNote": "未测",
@@ -125,7 +202,10 @@
       "dartVersionSource": null,
       "dartVersionMajorEvidence": "该 tag 的 packages/flutter_tools/pubspec.yaml environment.sdk 上界为 <3.0.0 —— 打包的 Dart 必为 2.x（不然工具自身跑不起来）",
       "toolsSdkConstraint": ">=2.17.0-0 <3.0.0",
-      "flutterTestPins": { "testApi": "0.4.16", "matcher": "0.12.13" },
+      "flutterTestPins": {
+        "testApi": "0.4.16",
+        "matcher": "0.12.13"
+      },
       "pinsEvidence": "git show 3.7.12-ohos-1.1.7:packages/flutter_test/pubspec.yaml → test_api: 0.4.16 / matcher: 0.12.13",
       "apiLevelsVerified": [],
       "apiLevelsNote": "只可能用于 Dart 2 工程的依赖解析；API 26 构建未验证，不得冒充",

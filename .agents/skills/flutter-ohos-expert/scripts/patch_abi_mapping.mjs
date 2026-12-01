@@ -46,6 +46,7 @@ import {
   readJson,
   readText,
   writeJson,
+  isCliEntry,
 } from './shared/utils.mjs';
 import { applyPathOverride, mergeUpstreamOverrides } from './patch_enum_dep.mjs';
 
@@ -403,7 +404,7 @@ export async function runSelfTest() {
   }, { exitCode: failed.length === 0 ? 0 : 1 });
 }
 
-const isCli = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isCli = isCliEntry(import.meta.url);
 if (isCli) mainFn().catch((err) => {
   console.error(JSON.stringify({ schema: SCHEMA, ok: false, error: String(err?.message ?? err) }, null, 2));
   process.exitCode = 2;

@@ -25,7 +25,7 @@
 
 import path from 'node:path';
 import os from 'node:os';
-import { exists, isFile, run, headLines } from './utils.mjs';
+import { exists, isFile, run, headLines, choosePathHit } from './utils.mjs';
 
 /** npm 包名与可执行名。写死在这里，避免各处字符串漂移。 */
 export const DEVECO_CLI_PKG = '@deveco/deveco-cli';
@@ -70,10 +70,13 @@ export const INSTALL_DEFAULT_TIMEOUT_MS = 300_000;
  *
  * @param {object} [opts]
  * @param {number} [opts.timeoutMs] 版本探测超时，默认 15s（Node CLI 首次启动较慢）
+ * @param {string} [opts._testCandidatePath] 仅自检使用：绕过宿主 PATH，只探测一个隔离 fixture
+ * @param {Function} [opts._run] 仅自检使用：替换命令执行器，断言没有误执行 CLI
  * @returns {Promise<DevecoCliInfo>}
  */
 export async function detect(opts = {}) {
   const timeoutMs = opts.timeoutMs ?? 15_000;
+  const runCommand = opts._run ?? run;
   const tried = [];
 
   // ★ 惰性探测：**命中就立即返回**，不把三级全跑完。
@@ -95,7 +98,7 @@ export async function detect(opts = {}) {
     //   npm 全局包的布局是固定的：<prefix>/bin/<name> → ../lib/node_modules/<pkg>/dist/cli.js。
     //   顺着软链或直接用 prefix 拼出 package.json，读 version 字段是**毫秒级**的，
     //   而且离线可用。只有读不到时才退回执行 --version。
-    const pkgVersion = await readPkgVersion(p);
+    const pkgVersion = await readPkgVersion(p, runCommand);
     if (pkgVersion) {
       return {
         found: true,
@@ -141,11 +144,33 @@ export async function detect(opts = {}) {
 
   const failures = [];
 
+  // 自检注入点：只跑一个隔离 fixture，绝不读取或改动宿主真实安装。
+  if (opts._testCandidatePath) {
+    const fixture = String(opts._testCandidatePath);
+    const hit = await tryCandidate(fixture, 'PATH');
+    if (hit?.found) return hit;
+    return {
+      found: false,
+      path: null,
+      source: 'not-found',
+      version: null,
+      channel: 'unknown',
+      versionSource: null,
+      executedCli: false,
+      tried,
+      evidence: [
+        '隔离 fixture 探测失败：',
+        hit?.failed ?? `找不到可执行文件：${fixture}`,
+      ].join('\n'),
+      nextActions: [],
+    };
+  }
+
   // ① PATH
   const whichCmd = process.platform === 'win32' ? 'where' : 'which';
-  const w = await run(whichCmd, [DEVECO_CLI_BIN], { timeoutMs: 6_000 });
+  const w = await runCommand(whichCmd, [DEVECO_CLI_BIN], { timeoutMs: 6_000 });
   if (w.ok && w.stdout.trim()) {
-    const hit = await tryCandidate(w.stdout.trim().split(/\r?\n/)[0], 'PATH');
+    const hit = await tryCandidate(choosePathHit(w.stdout.split(/\r?\n/)), 'PATH');
     if (hit?.found) return hit;
     if (hit?.failed) failures.push(hit.failed);
   } else {
@@ -168,7 +193,7 @@ export async function detect(opts = {}) {
   }
 
   // ③ npm 全局 prefix 的 bin —— 只有前两级都没命中才走到这里（要付 npm 启动的代价）
-  const npmR = await run(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['prefix', '-g'], { timeoutMs: 10_000 });
+  const npmR = await runCommand(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['prefix', '-g'], { timeoutMs: 10_000 });
   tried.push('npm prefix -g');
   if (npmR.ok && npmR.stdout.trim()) {
     const prefix = npmR.stdout.trim().split(/\r?\n/)[0];
@@ -247,7 +272,7 @@ export function inferChannel(version) {
  * @param {string} exePath 可执行文件路径
  * @returns {Promise<string|null>} 版本号，读不到返回 null（调用方退回执行 --version）
  */
-async function readPkgVersion(exePath) {
+async function readPkgVersion(exePath, runCommand = run) {
   const { readFile, realpath } = await import('node:fs/promises');
 
   const tryRead = async (p) => {
@@ -261,7 +286,20 @@ async function readPkgVersion(exePath) {
     } catch { return null; }
   };
 
-  // 情形 A：解析软链，逐级向上找 package.json（最多 6 层，正常 2~3 层）
+  // 情形 A：npm 全局 bin 的固定同级布局。
+  //   Windows: <prefix>\devecocli.cmd + <prefix>\node_modules\@deveco\deveco-cli
+  //   POSIX:   <prefix>/bin/devecocli + <prefix>/lib/node_modules/@deveco/deveco-cli
+  const exeDir = path.dirname(exePath);
+  const pkgParts = DEVECO_CLI_PKG.split('/');
+  for (const packageJson of [
+    path.join(exeDir, 'node_modules', ...pkgParts, 'package.json'),
+    path.join(path.dirname(exeDir), 'lib', 'node_modules', ...pkgParts, 'package.json'),
+  ]) {
+    const v = await tryRead(packageJson);
+    if (v) return v;
+  }
+
+  // 情形 B：解析软链，逐级向上找 package.json（最多 6 层，正常 2~3 层）
   let real = null;
   try { real = await realpath(exePath); } catch { /* 非软链或不可解析 */ }
   if (real) {
@@ -275,12 +313,18 @@ async function readPkgVersion(exePath) {
     }
   }
 
-  // 情形 B：按 npm 全局 prefix 布局直接拼
-  const npmR = await run(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['prefix', '-g'], { timeoutMs: 10_000 });
+  // 情形 C：按 npm 全局 prefix 布局直接拼。Windows 用 node_modules，POSIX 用 lib/node_modules；
+  // 两边都试一次，兼容 nvm/fvm/Volta 等改变 prefix 的安装器。
+  const npmR = await runCommand(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['prefix', '-g'], { timeoutMs: 10_000 });
   if (npmR.ok && npmR.stdout.trim()) {
     const prefix = npmR.stdout.trim().split(/\r?\n/)[0];
-    const v = await tryRead(path.join(prefix, 'lib', 'node_modules', ...DEVECO_CLI_PKG.split('/'), 'package.json'));
-    if (v) return v;
+    for (const packageJson of [
+      path.join(prefix, 'node_modules', ...DEVECO_CLI_PKG.split('/'), 'package.json'),
+      path.join(prefix, 'lib', 'node_modules', ...DEVECO_CLI_PKG.split('/'), 'package.json'),
+    ]) {
+      const v = await tryRead(packageJson);
+      if (v) return v;
+    }
   }
 
   return null;

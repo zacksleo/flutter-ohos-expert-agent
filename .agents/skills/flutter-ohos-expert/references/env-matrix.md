@@ -1,11 +1,30 @@
 # 环境矩阵与已验证组合
 
 > **动手前读这一份。** 阶段 1（`doctor.mjs`）的判据出处就是本文。
-> 最后核实日期：2026-11-01。
+> 最后核实日期：2026-12-01。
 
 ---
 
-## 1. 本机已验证组合（可直接用）
+## 1. 已验证宿主组合
+
+### Windows x64（2026-12-01，当前）
+
+| 项 | 值 | 核实方式 |
+|---|---|---|
+| 平台 | Windows 11 26H2 x64 | `flutter doctor -v` |
+| Flutter | **CPF-Flutter `3.44.9+ohos-1.0.0` / Dart 3.12.2（当前最高已装 CPF stable）** | `flutter --version`；FVM source=`fvm:cpf/...`；git remote 指向 CPF-Flutter |
+| DevEco Studio | `D:\Program Files\Huawei\DevEco Studio` | `resolveTool()` / `flutter doctor -v` |
+| SDK 根 | `D:\Program Files\Huawei\DevEco Studio\sdk` | `resolveSdkRoot()` 命中层级：PATH 反推 |
+| SDK 版本 | API 26 | `flutter doctor -v` 报 `available api versions has [26:default]` |
+| 构建 | 最小工程 `flutter create --platforms ohos`（含 pub get）→ `analyze` → `test` → debug/release `build hap --no-codesign` 全通过 | 产物 `build/ohos/hap/entry-default-unsigned.hap` |
+| 设备 | HUAWEI Mate 60 Pro，HarmonyOS 7.0.0.111 / API 26 | signed HAP 安装、force-stop 后冷启、按钮计数 0→9 均通过 |
+| Node | v24.14.1（要求 ≥ 22） | `node --version` |
+
+> CPF `3.50.0+ohos-0.0.1-pre` 在 Windows 上可通过 `flutter --version` 与
+> `flutter precache --ohos`，但最小工程构建会因 CPF `flutter_packages` 的 git checkout
+> 触发 `Filename too long`。因此默认选择 CPF `3.44.9+ohos-1.0.0`，不得把 pre 当作稳定默认。
+
+### macOS arm64（2026-11-01，历史基线）
 
 | 项 | 值 | 核实方式 |
 |---|---|---|
@@ -17,7 +36,8 @@
 | 模拟器 | arm64 / API 26 | 实测可运行 Flutter 应用 |
 | Node | ≥ 22（脚本用 `node:` 前缀 import 与顶层 await） | `node --version` |
 
-**这一行是 Gate 1 的判定基准**：`doctor.mjs` 的 5 项 ★ 判据全部以本表为目标。
+**Gate 1 的判定以实际 `doctor.json` 为准**：不同宿主可以有不同 Flutter/Dart 组合，但必须把
+版本、来源、候选排序理由和构建证据写进报告；不得把历史 macOS 数据套到 Windows。
 
 ---
 
@@ -90,8 +110,10 @@ cat <SDK>/default/sdk-pkg.json | node -e "
 
 | Flutter 分叉版本 | Dart SDK | 备注 |
 |---|---|---|
-| 3.47.x | 3.13 | 本机在用 |
-| 3.47.9-ohos | — | fvm 可装（tag） |
+| CPF `3.44.9+ohos-1.0.0` | 3.12.2 | **Windows 默认候选**：analyze/test/build hap 通过 |
+| CPF `3.50.0+ohos-0.0.1-pre` | 3.14.0 | 可探测、可 precache；Windows 最小工程构建被长路径阻断，不默认 |
+| oh-flutter `3.50.0+ohos-1.3.2` | 3.14.0 | 历史 API 26 真机验证组合 |
+| 3.47.x | 3.13 | 旧工程兼容候选 |
 | 3.22 以下 | — | **不支持**（`arkts-bridge-contract.md` §10 列的已知未覆盖） |
 
 > **fvm 装 oh-flutter 的坑（E1）**：`fvm install ohos/3.47.9-ohos-1.0.0` 可能装不上，

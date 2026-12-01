@@ -1699,7 +1699,7 @@ export async function checkSigningPrereq({ projectDir, hdc }) {
   // ── S1 ~/.ohos/config 存在 ──
   // 依据：DevEco Studio 保存签名配置时才创建该目录；
   //       hap-sign-tool **不能创建缺失的父目录**，所以纯命令行首次构建必卡在这里。
-  const osConfig = path.join(process.env.HOME ?? '', '.ohos', 'config');
+  const osConfig = path.join(os.homedir(), '.ohos', 'config');
   const osConfigExists = await isDir(osConfig);
   checks.push({
     id: 'S1',
@@ -2864,19 +2864,22 @@ export async function runPatchSelfTest() {
 
   // ── P14–P16：har 归集前置（真实基准项目 S2 断裂暴露）──
   {
-    const c = flutterHarCandidates('/opt/flutter/bin/flutter', 'release');
+    const flutterBin = path.join(path.resolve('/opt/flutter'), 'bin', 'flutter');
+    const c = flutterHarCandidates(flutterBin, 'release');
     cases.push({
       id: 'P14',
       name: 'release 模式优先取 ohos-arm64-release/flutter.har，并保留 x64 备选',
-      pass: c.length === 2 && c[0] === '/opt/flutter/bin/cache/artifacts/engine/ohos-arm64-release/flutter.har'
+      pass: c.length === 2
+        && c[0] === path.join(path.resolve('/opt/flutter'), 'bin', 'cache', 'artifacts', 'engine', 'ohos-arm64-release', 'flutter.har')
         && c[1].includes('ohos-x64-release'),
       got: JSON.stringify(c),
     });
   }
   {
-    const d = flutterHarCandidates('/opt/flutter/bin/flutter', 'debug');
-    const p = flutterHarCandidates('/opt/flutter/bin/flutter', 'profile');
-    const other = flutterHarCandidates('/opt/flutter/bin/flutter', 'weird');
+    const flutterBin = path.join(path.resolve('/opt/flutter'), 'bin', 'flutter');
+    const d = flutterHarCandidates(flutterBin, 'debug');
+    const p = flutterHarCandidates(flutterBin, 'profile');
+    const other = flutterHarCandidates(flutterBin, 'weird');
     cases.push({
       id: 'P15',
       name: 'debug/profile 目录随之切换，非法 mode 回落 release',
@@ -2891,7 +2894,7 @@ export async function runPatchSelfTest() {
       name: '解析不到 flutter 可执行文件时返回空候选，不许伪造 har 来源',
       pass: flutterHarCandidates(null).length === 0
         && flutterHarCandidates('').length === 0
-        && harTargetPath('/tmp/app/ohos') === '/tmp/app/ohos/har/flutter.har',
+        && harTargetPath(path.resolve('/tmp/app/ohos')) === path.join(path.resolve('/tmp/app/ohos'), 'har', 'flutter.har'),
       got: JSON.stringify(flutterHarCandidates(null)),
     });
   }
@@ -3419,9 +3422,10 @@ export async function runPatchSelfTest() {
   // 实测事故见 resolveOutDir 注释：工程根下不存在、cwd 下存在的结果目录，
   // 必须按 shell 约定解析到 cwd，否则归档 provenance 落错位置。
   {
-    const projectDir = '/repo/benchmarks/_cache/l1_ollama';
-    const cwd = '/repo';
-    const existing = new Set(['/repo/benchmarks/results/bench-x', '/repo/benchmarks/_cache/l1_ollama']);
+    const cwd = path.resolve('/repo');
+    const projectDir = path.join(cwd, 'benchmarks', '_cache', 'l1_ollama');
+    const expected = path.join(cwd, 'benchmarks', 'results', 'bench-x', 'l1');
+    const existing = new Set([path.dirname(expected), projectDir]);
     const r = resolveOutDir(projectDir, 'benchmarks/results/bench-x/l1', {
       cwd,
       existsFn: (p) => existing.has(p),
@@ -3429,26 +3433,28 @@ export async function runPatchSelfTest() {
     cases.push({
       id: 'P32',
       name: '负向：工程根下不存在、cwd 下存在的结果目录按 cwd 解析（不得嵌套写进工程）',
-      pass: r === '/repo/benchmarks/results/bench-x/l1',
+      pass: r === expected,
       got: r,
     });
   }
   {
-    const projectDir = '/repo/benchmarks/_cache/l1_ollama';
+    const cwd = path.resolve('/repo');
+    const projectDir = path.join(cwd, 'benchmarks', '_cache', 'l1_ollama');
     const r = resolveOutDir(projectDir, '.flutter-ohos', {
-      cwd: '/repo',
+      cwd,
       existsFn: (p) => p === projectDir /* 工程目录存在，.flutter-ohos 尚未创建 */,
     });
     cases.push({
       id: 'P33',
       name: '正向：默认 .flutter-ohos 仍落在工程根（不会被 cwd 抢走）',
-      pass: r === '/repo/benchmarks/_cache/l1_ollama/.flutter-ohos',
+      pass: r === path.join(projectDir, '.flutter-ohos'),
       got: r,
     });
   }
   {
-    const r = resolveOutDir('/repo/p', '/abs/results', { cwd: '/repo', existsFn: () => false });
-    cases.push({ id: 'P34', name: '绝对 --out 原样使用', pass: r === '/abs/results', got: r });
+    const abs = path.resolve('/abs/results');
+    const r = resolveOutDir(path.resolve('/repo/p'), abs, { cwd: path.resolve('/repo'), existsFn: () => false });
+    cases.push({ id: 'P34', name: '绝对 --out 原样使用', pass: r === abs, got: r });
   }
   // P35 ★ flutter create 补的默认文件必须能单独识别出来（负向：调用前已存在的未跟踪文件不算）
   {

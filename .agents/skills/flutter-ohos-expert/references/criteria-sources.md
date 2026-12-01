@@ -3743,6 +3743,9 @@
   `3.50.0+ohos-1.1.0…1.3.2` 的同一 switch 写的是 `SemanticsRole.slider => _noCheckRequired,`。
 - **第二处证据**（上游代码）：`e71a5b5d8ba` 改为 `SemanticsRole.slider => _semanticsSlider,` ——
   两个后续实现都不是 `_unimplemented`，说明它只是占位而非正确修法。
+- **第三处证据（版本边界）**：CPF `3.44.9+ohos-1.0.0` 的 `bin/cache/pkg/sky_engine/lib/ui/semantics.dart`
+  中 `SemanticsRole` 枚举没有 `slider` 成员；此时向 framework switch 补 slider 分支，release 实测报
+  `Member not found: 'slider'`。因此必须先读 engine 枚举，确认成员存在才补；无成员是 `not-required`。
 - **复现**：
   ```bash
   node scripts/fix_flutter_sdk.mjs --self-test   # S1 含旧补丁自愈与"不得出现 _unimplemented"

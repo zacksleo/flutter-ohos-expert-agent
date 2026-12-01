@@ -36,9 +36,13 @@ const URL_CONFIG_REL = 'bin/internal/dart-sdk-url.ohos';
  *   节点都会抛异常（release 不触发）。旧版本脚本曾补 `_unimplemented`，这里一并
  *   改回 `_noCheckRequired`，避免已修过的机器继续带着这个雷。
  *
+ * `hasSliderMember` 必须来自 SDK 的 `dart:ui` engine 源码：3.44.9 等旧版本
+ * 根本没有 `SemanticsRole.slider`，此时补分支会得到 `Member not found: 'slider'`。
+ * 只有确认 engine 枚举含 slider、framework 的穷尽 switch 漏了它时才补。
+ *
  * @returns {{changed:boolean,text:string,status:string}}
  */
-export function patchSemanticsRoleSlider(text) {
+export function patchSemanticsRoleSlider(text, { hasSliderMember = true } = {}) {
   const src = String(text ?? '');
   // 旧版脚本留下的 `_unimplemented` 必须重写成 `_noCheckRequired`（即使 slider 行已存在）。
   // ★ 不能要求整行精确匹配：行尾带注释（`// old patch`）时旧正则匹配不到，
@@ -53,6 +57,7 @@ export function patchSemanticsRoleSlider(text) {
     };
   }
   if (/SemanticsRole\.slider\s*=>/.test(src)) return { changed: false, text: src, status: 'already-patched' };
+  if (hasSliderMember === false) return { changed: false, text: src, status: 'not-required' };
   const m = /^([ \t]*)SemanticsRole\.dragHandle => _unimplemented,[ \t]*$/m.exec(src);
   if (!m) return { changed: false, text: src, status: 'anchor-not-found' };
   const indent = m[1];
@@ -98,7 +103,13 @@ async function inspect({ flutterPath, sdkRoot, doApply }) {
     if (text == null) {
       checks.push({ id: 'F1', title: 'SemanticsRole.slider 穷尽匹配', status: 'skip', file, evidence: '文件不存在（非 Flutter framework 布局？）' });
     } else {
-      const fix = patchSemanticsRoleSlider(text);
+      // 版本分流：旧 SDK 的 dart:ui 可能没有 slider 枚举成员；无成员时不需要补分支。
+      const engineSemantics = await readText(path.join(sdkRoot, 'bin/cache/pkg/sky_engine/lib/ui/semantics.dart'));
+      const enumBody = engineSemantics == null
+        ? null
+        : /enum\s+SemanticsRole\s*\{([\s\S]*?)\n\}/.exec(engineSemantics)?.[1] ?? null;
+      const hasSliderMember = enumBody == null ? true : /\bslider\b/.test(enumBody);
+      const fix = patchSemanticsRoleSlider(text, { hasSliderMember });
       let backup = null;
       if (fix.changed && doApply) {
         backup = await backupFile(file, sdkRoot);
@@ -108,7 +119,7 @@ async function inspect({ flutterPath, sdkRoot, doApply }) {
       checks.push({
         id: 'F1',
         title: 'SemanticsRole.slider 穷尽匹配',
-        status: fix.changed ? (doApply ? 'pass' : 'fail') : (fix.status === 'already-patched' ? 'pass' : 'skip'),
+        status: fix.changed ? (doApply ? 'pass' : 'fail') : (fix.status === 'already-patched' || fix.status === 'not-required' ? 'pass' : 'skip'),
         critical: fix.changed && !doApply,
         file,
         backup,
@@ -195,6 +206,7 @@ export async function runFixSelfTest() {
     const once = patchSemanticsRoleSlider(src);
     const twice = patchSemanticsRoleSlider(once.text);
     const missing = patchSemanticsRoleSlider('const x = 1;\n');
+    const notRequired = patchSemanticsRoleSlider(src, { hasSliderMember: false });
     // 旧版脚本补过 `_unimplemented` 的机器必须能自愈；这条是负向回归锁。
     const legacySrc = '      SemanticsRole.slider => _unimplemented,\n';
     const legacy = patchSemanticsRoleSlider(legacySrc);
@@ -209,8 +221,9 @@ export async function runFixSelfTest() {
       && legacyComment.changed && legacyComment.status === 'replaced-unimplemented'
       && legacyComment.text.includes('SemanticsRole.slider => _noCheckRequired, // old patch')
       && !twice.changed && twice.status === 'already-patched'
-      && !missing.changed && missing.status === 'anchor-not-found',
-      `once=${once.status} legacy=${legacy.status} twice=${twice.status} missing=${missing.status}`);
+      && !missing.changed && missing.status === 'anchor-not-found'
+      && !notRequired.changed && notRequired.status === 'not-required',
+      `once=${once.status} legacy=${legacy.status} twice=${twice.status} missing=${missing.status} noEngineSlider=${notRequired.status}`);
   }
 
   {

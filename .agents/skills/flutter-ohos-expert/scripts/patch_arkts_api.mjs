@@ -46,7 +46,7 @@ const OVERRIDES_FILE = 'pubspec_overrides.yaml';
 const MARKER = '.arkts-api.json';
 /** fork 只复制编译需要的条目；oh_modules/build 是插件自己的依赖与产物，复制会拖慢并带进陈旧 so。 */
 const FORK_COPY = ['ohos', 'lib', 'pubspec.yaml', 'LICENSE', 'README.md', 'CHANGELOG.md', 'analysis_options.yaml'];
-const FORK_SKIP = /(^|\/)(oh_modules|node_modules|build|\.hvigor|\.cxx)(\/|$)/;
+const FORK_SKIP = /(^|[\\/])(oh_modules|node_modules|build|\.hvigor|\.cxx)([\\/]|$)/;
 
 /**
  * 登记表：只收**实测编译过**的适配包版本。

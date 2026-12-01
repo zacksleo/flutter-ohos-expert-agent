@@ -23,12 +23,12 @@ import path from 'node:path';
 import os from 'node:os';
 import net from 'node:net';
 import { statfsSync, unlinkSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import {
   ARTIFACTS, HOME, ProbeReport, exists, isDir, isFile, readText, readJson,
   run, emit, parseArgs, main, probePlatform, classifyHost, resolveSdkRoot, readSdkPkgVersions,
   collectSdkAcrossRoots,
-  resolveTool, resolveFlutter, walk, isUsableShell, ohosArtifactStatus,
+  resolveTool, resolveFlutter, walk, isUsableShell, ohosArtifactStatus, choosePathHit,
   evidenceFromRun, headLines, probeFileLock,
 } from './shared/utils.mjs';
 import { patchSemanticsRoleSlider } from './fix_flutter_sdk.mjs';
@@ -337,7 +337,7 @@ async function checkFlutter(rep, ctx) {
         /^https:/.test(c.repositoryUrl ?? '') ? 'https' : /^git@|^ssh:/.test(c.repositoryUrl ?? '') ? '⚠️ssh' : 'repo?',
         c.version ?? 'version?',
       ].join('/');
-      return `  ${i + 1}. ${c.source} [${flags}] ${sel}`;
+      return `  ${i + 1}. ${c.source} [${flags}] priority=${c.sourcePriority ?? '?'} reason=${c.priorityReason ?? '?'} ${sel}`;
     });
 
     return {
@@ -352,7 +352,7 @@ async function checkFlutter(rep, ctx) {
         `source=${f.source}`,
         `preferredFromFvmrc=${f.preferredFromFvmrc ?? '(none)'}`,
         '',
-        '候选与选取理由（正式版 > 预发布版；HTTPS > SSH；.fvmrc 指定 > 其他）：',
+        '候选与选取理由（.fvmrc 指定 > CPF 稳定版 > CPF 预发布 > 其它稳定版 > 预发布 / HTTPS > SSH）：',
         ...candLines,
         '',
         evidenceFromRun(r, { maxLines: 8 }),
@@ -466,7 +466,7 @@ async function checkFlutter(rep, ctx) {
   // ★ macOS 实测：新 engine 的 dart:ui 已含 SemanticsRole.slider，但 framework
   //   仍留着 TODO(ohos) 注释、switch 少一个分支，Dart 3.14 直接判“非穷尽”编译失败。
   //   `fix_flutter_sdk.mjs` 是显式修复入口；这里只判定，不在 doctor 里偷偷改 SDK。
-  await rep.guarded('env.flutter.semantics_slider', 'flutter', 'SemanticsRole.slider 穷尽匹配（3.50.0 已知缺口）', async () => {
+  await rep.guarded('env.flutter.semantics_slider', 'flutter', 'SemanticsRole.slider 穷尽匹配（按 engine 枚举判定）', async () => {
     const f = ctx.flutter ?? await resolveFlutter({ cwd: ctx.projectDir });
     if (!f.sdkRoot) {
       return { status: 'skip', detail: 'Flutter SDK 未定位', evidence: '先修 env.flutter.bin' };
@@ -476,7 +476,12 @@ async function checkFlutter(rep, ctx) {
     if (text == null) {
       return { status: 'skip', detail: 'framework 源码不存在（非源码安装）', evidence: `checked ${file}` };
     }
-    const fix = patchSemanticsRoleSlider(text);
+    const engineText = await readText(path.join(f.sdkRoot, 'bin', 'cache', 'pkg', 'sky_engine', 'lib', 'ui', 'semantics.dart'));
+    const enumBody = engineText == null
+      ? null
+      : /enum\s+SemanticsRole\s*\{([\s\S]*?)\n\}/.exec(engineText)?.[1] ?? null;
+    const hasSliderMember = enumBody == null ? true : /\bslider\b/.test(enumBody);
+    const fix = patchSemanticsRoleSlider(text, { hasSliderMember });
     const verdict = judgeSemanticsSlider(fix);
     if (verdict.status === 'pass') {
       return { status: 'pass', critical: false, detail: verdict.detail, evidence: `file=${file} status=${fix.status}` };
@@ -1009,7 +1014,7 @@ async function checkEnvVars(rep) {
     const results = [];
     for (const n of need) {
       const r = await run(process.platform === 'win32' ? 'where' : 'which', [n], { timeoutMs: 6_000 });
-      results.push({ name: n, ok: r.ok, path: r.ok ? r.stdout.trim().split(/\r?\n/)[0] : null });
+      results.push({ name: n, ok: r.ok, path: r.ok ? choosePathHit(r.stdout.split(/\r?\n/)) : null });
     }
     const missing = results.filter((x) => !x.ok).map((x) => x.name);
     return {
@@ -1446,6 +1451,9 @@ export function judgeSemanticsSlider(fix) {
   if (fix?.status === 'already-patched') {
     return { status: 'pass', critical: false, detail: 'switch 已包含 SemanticsRole.slider' };
   }
+  if (fix?.status === 'not-required') {
+    return { status: 'pass', critical: false, detail: 'engine 的 dart:ui 无 SemanticsRole.slider 枚举，本版本无需补分支' };
+  }
   return { status: 'skip', critical: false, detail: '未找到可判定的 switch 锚点（可能已升级到修复版）' };
 }
 
@@ -1588,18 +1596,34 @@ async function mainFn() {
 
     // D11 版本读取必须走 package.json（毫秒级），不能默认执行 `--version`（实测 4.8s）
     //
-    //   ★ 上一版这条写的是 `!info.found || viaPkg || viaExec` —— 只要走了 exec 也算过。
-    //   那等于：一旦有人把实现改回"先跑 --version"，它照样绿。**一条放过它本该防住的
-    //   那个改动的断言，等于没有。** 现在改为结构化字段直接判：
-    //   本机已安装标准 npm 布局的包，就**必须** `executedCli === false`。
-    //   （只需在 npm 标准布局下成立；非标准布局走 exec 兜底属于合理降级，
-    //     用 `source` 区分，见下一行。）
+    //   ★ 用隔离 fixture 覆盖 Windows 与 POSIX 的 npm 全局布局，不读取宿主真实安装：
+    //     Windows: <prefix>\devecocli.cmd + <prefix>\node_modules\@deveco\deveco-cli
+    //     POSIX:   <prefix>/bin/devecocli + <prefix>/lib/node_modules/@deveco/deveco-cli
+    //   注入的 _run 一旦被调用就说明实现退回了 `--version`，即使它能返回版本也必须红。
     {
-      const info = await detectDevecoCli();
-      const standardLayout = info.found && (info.source === 'PATH' || info.source === 'workbuddy-node' || info.source === 'npm-global');
-      push('D11', '已安装时优先读 package.json 取版本（避免 `--version` 固定 4.8s 的启动联网开销）',
-        !standardLayout || (info.versionSource === 'package.json' && info.executedCli === false),
-        `found=${info.found} source=${info.source} versionSource=${info.versionSource} executedCli=${info.executedCli}`);
+      const fixtureRoot = await mkdtemp(path.join(os.tmpdir(), 'foh-devecocli-d11-'));
+      try {
+        const npmPrefix = path.join(fixtureRoot, 'npm');
+        const fixtureExe = path.join(npmPrefix, 'devecocli.cmd');
+        const fixturePkg = path.join(npmPrefix, 'node_modules', '@deveco', 'deveco-cli', 'package.json');
+        await mkdir(path.dirname(fixturePkg), { recursive: true });
+        await writeFile(fixtureExe, 'fixture executable; package.json must win before this is run\n');
+        await writeFile(fixturePkg, JSON.stringify({ name: DEVECO_CLI_PKG, version: '9.9.9-stable' }));
+        const executed = [];
+        const info = await detectDevecoCli({
+          _testCandidatePath: fixtureExe,
+          _run: async (cmd, args) => {
+            executed.push(`${path.basename(cmd)} ${args.join(' ')}`);
+            return { ok: true, code: 0, stdout: '9.9.9-stable\n', stderr: '', spawnError: null };
+          },
+        });
+        push('D11', '已安装时优先从 npm package.json 取版本（Windows node_modules / POSIX lib 布局），不执行 CLI',
+          info.found === true && info.version === '9.9.9-stable' && info.versionSource === 'package.json'
+            && info.executedCli === false && executed.length === 0,
+          `found=${info.found} version=${info.version} versionSource=${info.versionSource} executedCli=${info.executedCli} runCalls=${executed.length}`);
+      } finally {
+        await rm(fixtureRoot, { recursive: true, force: true });
+      }
     }
 
     // D12 ★ 自动安装的超时不许改小
@@ -1773,11 +1797,13 @@ async function mainFn() {
       const a = judgeSemanticsSlider(patchSemanticsRoleSlider(src));
       const b = judgeSemanticsSlider(patchSemanticsRoleSlider(legacy));
       const c = judgeSemanticsSlider(patchSemanticsRoleSlider(fixed));
-      push('D22', 'slider：缺分支与旧版 `_unimplemented` 均 fail+critical 且 autofix 不可用；`_noCheckRequired` 才 pass（负向）',
+      const d = judgeSemanticsSlider(patchSemanticsRoleSlider(src, { hasSliderMember: false }));
+      push('D22', 'slider：缺分支与旧版 `_unimplemented` 均 fail+critical；engine 无 slider 枚举时 pass；`_noCheckRequired` 才 pass（负向）',
         a.status === 'fail' && a.critical === true && a.autofixAvailable === false
           && b.status === 'fail' && b.critical === true && b.autofixAvailable === false
-          && c.status === 'pass' && c.critical === false,
-        `missing=${a.status}/${a.critical}/autofix=${a.autofixAvailable} legacy=${b.status}/${b.critical}/autofix=${b.autofixAvailable} fixed=${c.status}/${c.critical}`);
+          && c.status === 'pass' && c.critical === false
+          && d.status === 'pass' && d.critical === false,
+        `missing=${a.status}/${a.critical}/autofix=${a.autofixAvailable} legacy=${b.status}/${b.critical}/autofix=${b.autofixAvailable} fixed=${c.status}/${c.critical} notRequired=${d.status}/${d.critical}`);
     }
 
     const failed = results.filter((r) => !r.pass);

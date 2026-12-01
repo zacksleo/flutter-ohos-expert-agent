@@ -3,7 +3,8 @@
  * shared/utils.mjs — 全脚本共用底座
  *
  * 三条不可违背的约束（来自设计方案 §4.2 与 §M0 实现约束）：
- *   1. 不用 shell：一律 spawn(command, argsArray, { shell: false })。
+ *   1. 默认不用 shell：spawn(command, argsArray, { shell: false })；仅 Windows 的
+ *      .cmd/.bat 包装器经 ComSpec 启动（这是 Node/Windows 的硬限制）。
  *      Windows 上 .sh 不可用，且 shell 会引入引号转义与 PATH 展开的平台差异。
  *   2. 一切结论带 evidence：每个判定必须留下可复核的原始证据
  *      （实际执行的命令 / 原始输出片段 / 读到的文件路径与取值），
@@ -61,6 +62,39 @@ export function isUsableShell(shellPath) {
 }
 
 /**
+ * Windows 的 `.cmd` / `.bat` 不是 PE 可执行文件，Node 的 `spawn(command, args,
+ * { shell: false })` 会以 EINVAL 拒绝。这里只对这两类包装器使用系统
+ * `ComSpec`，普通 `.exe` / POSIX 可执行文件仍直接 spawn，避免把任意命令
+ * 重新交给 shell 解释。
+ */
+function commandInvocation(command, args, env) {
+  const isWindowsBatch = process.platform === 'win32' && /\.(?:cmd|bat)$/i.test(command);
+  if (!isWindowsBatch) return { command, args, windowsVerbatimArguments: false };
+  const comspec = env.ComSpec || process.env.ComSpec || 'cmd.exe';
+  // 让 `%~dp0` 指向包装器自身；直接 `cmd /c ""npm.cmd" ..."` 时，
+  // npm.cmd 的 %~dp0 会退化成当前 cwd，进而去 cwd/node_modules 找 npm。
+  let launch = command;
+  if (!path.isAbsolute(launch)) {
+    const found = spawnSync('where.exe', [launch], { encoding: 'utf8', windowsHide: true });
+    const first = found.status === 0 ? found.stdout.split(/\r?\n/).map((x) => x.trim()).find(Boolean) : null;
+    if (first) launch = first;
+  }
+  const quote = (value) => {
+    const escaped = String(value)
+      .replace(/\^/g, '^^')
+      .replace(/%/g, '^%')
+      .replace(/"/g, '\\"');
+    return `"${escaped}"`;
+  };
+  const line = [launch, ...args].map(quote).join(' ');
+  return {
+    command: comspec,
+    args: ['/d', '/s', '/c', `"${line}"`],
+    windowsVerbatimArguments: true,
+  };
+}
+
+/**
  * 归一化 $SHELL，返回可复核的修复记录（不修改入参以外的状态）。
  *
  * 只在 POSIX 且当前 SHELL 不可执行时动手；Windows 用 ComSpec，不参与该判定。
@@ -69,7 +103,7 @@ export function isUsableShell(shellPath) {
  */
 export function normalizeShellEnv(env = process.env) {
   if (process.platform === 'win32') {
-    return { changed: false, shell: env.ComSpec ?? null, reason: 'win32 由 ComSpec 接管，不判 SHELL' };
+    return { changed: false, shell: env.ComSpec ?? process.env.ComSpec ?? null, reason: 'win32 由 ComSpec 接管，不判 SHELL' };
   }
   const previous = env.SHELL ?? null;
   if (isUsableShell(previous)) {
@@ -161,7 +195,7 @@ export function classifyHost({ platform, arch } = {}) {
 }
 
 // ─────────────────────────────────────────────────────────────
-// 命令执行（不用 shell）
+// 命令执行（默认不用 shell；Windows 包装器受控分流）
 // ─────────────────────────────────────────────────────────────
 
 /**
@@ -177,8 +211,9 @@ export function classifyHost({ platform, arch } = {}) {
  * @param {number} [opts.timeoutMs]
  * @param {Record<string,string>} [opts.env] 增量覆盖，不替换整个 env
  * @param {string} [opts.stdin] 需要喂入标准输入时使用
+ * @param {'utf8'|'buffer'} [opts.encoding] 默认 utf8；openssl DER 等二进制输出用 buffer
  * @returns {Promise<{ok:boolean, command:string, argv:string[], code:number|null, signal:string|null,
- *                    stdout:string, stderr:string, durationMs:number, timedOut:boolean,
+ *                    stdout:string|Buffer, stderr:string|Buffer, durationMs:number, timedOut:boolean,
  *                    spawnError:string|null}>}
  */
 export async function run(command, args = [], opts = {}) {
@@ -187,6 +222,7 @@ export async function run(command, args = [], opts = {}) {
     timeoutMs = DEFAULT_TIMEOUT_MS,
     env = {},
     stdin = null,
+    encoding = 'utf8',
     // abortOn：命中即杀进程组。给「会打开浏览器等人工登录」的交互式命令用，
     // 否则它们既没有输出也不会退出，只能等满 15 分钟构建预算。
     abortOn = null,
@@ -196,8 +232,8 @@ export async function run(command, args = [], opts = {}) {
   const started = Date.now();
 
   return await new Promise((resolve) => {
-    let stdout = '';
-    let stderr = '';
+    const stdoutChunks = [];
+    const stderrChunks = [];
     let timedOut = false;
     let abortedBy = null;
     let settled = false;
@@ -208,16 +244,33 @@ export async function run(command, args = [], opts = {}) {
     //   stdout/stderr 管道仍被它持有 → 'close' 事件永远不触发 → Promise 永不 resolve。
     //   表现为：设了 120s 超时，脚本实际挂 10 分钟以上，且没有任何日志。
     //   置 detached 让子进程自成进程组，超时时可以用负 pid 一次性干掉整组。
-    const child = spawn(command, argv, {
+    //
+    // Windows 的 .cmd/.bat 必须经 ComSpec 才能启动；这里只对包装器做平台必需
+    // 的分流，参数仍逐项构造，不拼接调用方提供的整条命令语句。
+    const mergedEnv = { ...process.env, ...env };
+    const invocation = commandInvocation(command, argv, mergedEnv);
+    const child = spawn(invocation.command, invocation.args, {
       cwd,
-      shell: false,                       // ← 硬约束：绝不经过 shell
-      env: { ...process.env, ...env },
+      shell: false,
+      env: mergedEnv,
       windowsHide: true,
+      windowsVerbatimArguments: invocation.windowsVerbatimArguments,
       detached: process.platform !== 'win32',
     });
 
-    /** 杀掉整棵进程树。先试进程组，失败再退回单进程。 */
+    /** 杀掉整棵进程树。先试进程树，失败再退回单进程。 */
     const killTree = (sig) => {
+      if (process.platform === 'win32' && child.pid) {
+        // cmd.exe → npm.cmd/flutter.bat → node/dart 是多层进程；只杀 cmd.exe
+        // 会留下仍持有 stdout 管道的后代。taskkill /T 是 Windows 原生树杀。
+        try {
+          spawn('taskkill.exe', ['/pid', String(child.pid), '/T', '/F'], {
+            windowsHide: true,
+            stdio: 'ignore',
+          }).unref();
+          return;
+        } catch { /* 退回 child.kill */ }
+      }
       try {
         if (process.platform !== 'win32' && child.pid) {
           // 负 pid = 整个进程组（含 flutter wrapper 派生出的 dart）
@@ -240,8 +293,8 @@ export async function run(command, args = [], opts = {}) {
         argv,
         code: code ?? null,
         signal: signal ?? null,
-        stdout,
-        stderr,
+        stdout: encoding === 'buffer' ? Buffer.concat(stdoutChunks) : Buffer.concat(stdoutChunks).toString('utf8'),
+        stderr: encoding === 'buffer' ? Buffer.concat(stderrChunks) : Buffer.concat(stderrChunks).toString('utf8'),
         durationMs: Date.now() - started,
         timedOut,
         aborted: Boolean(abortedBy),
@@ -262,14 +315,16 @@ export async function run(command, args = [], opts = {}) {
 
     const checkAbort = () => {
       if (!abortOn || abortedBy) return;
-      const m = `${stdout}\n${stderr}`.match(abortOn);
+      const out = Buffer.concat(stdoutChunks).toString('utf8');
+      const err = Buffer.concat(stderrChunks).toString('utf8');
+      const m = `${out}\n${err}`.match(abortOn);
       if (m) {
         abortedBy = m[0];
         killTree('SIGKILL');
       }
     };
-    child.stdout?.on('data', (d) => { stdout += d.toString(); checkAbort(); });
-    child.stderr?.on('data', (d) => { stderr += d.toString(); checkAbort(); });
+    child.stdout?.on('data', (d) => { stdoutChunks.push(Buffer.from(d)); checkAbort(); });
+    child.stderr?.on('data', (d) => { stderrChunks.push(Buffer.from(d)); checkAbort(); });
 
     if (stdin != null) {
       try { child.stdin?.end(stdin); } catch { /* 管道已关闭 */ }
@@ -576,17 +631,29 @@ export function parsePackageConfigMap(cfgRaw, cfgDir) {
   const out = new Map();
   let cfg;
   try { cfg = JSON.parse(String(cfgRaw ?? '')); } catch { return out; }
+  const fileUriToPath = (uri) => {
+    const parsed = new URL(uri);
+    // 单元测试与归档结果里可能出现 POSIX 形态的 file URI；在 Windows 上
+    // fileURLToPath('file:///home/...') 会抛错，于是保留 POSIX 路径本身。
+    if (process.platform === 'win32' && !parsed.hostname && parsed.pathname.startsWith('/')
+      && !/^\/[A-Za-z]:[\\/]/.test(parsed.pathname)) {
+      return decodeURIComponent(parsed.pathname);
+    }
+    return fileURLToPath(parsed);
+  };
   for (const pkg of cfg.packages ?? []) {
     if (!pkg?.name || !pkg?.rootUri) continue;
     const uri = String(pkg.rootUri);
-    const abs = uri.startsWith('file://')
-      ? decodeURIComponent(uri.slice('file://'.length))
-      : path.resolve(cfgDir, uri);
+    let abs;
+    if (uri.startsWith('file:')) {
+      try { abs = fileUriToPath(uri); } catch { continue; }
+    } else {
+      abs = path.resolve(cfgDir, uri);
+    }
     out.set(pkg.name, abs);
   }
   return out;
 }
-
 /**
  * 在 pub cache 里按「名字-版本」找包目录，多镜像依次尝试。
  * 版本必须是 pub 解析后的**具体版本**（不能是 ^1.2.3 约束），否则目录名永远对不上。
@@ -821,7 +888,9 @@ export async function recordProvenance(outDir, phase, files) {
   const seen = new Set(written.map((w) => `${w.phase}::${w.path}`));
   const now = new Date().toISOString();
   for (const f of list) {
-    const rel = path.isAbsolute(f) ? f : f;
+    // provenance 是跨平台审计证据：统一用 `/`，避免 Windows 反斜杠让
+    // 下游的 falls/forks 前缀匹配以及归档 diff 在不同宿主机上失效。
+    const rel = String(f).replace(/\\/g, '/');
     const key = `${phase}::${rel}`;
     if (seen.has(key)) {
       // 已记录过就只刷新时间，不重复堆积
@@ -1405,6 +1474,17 @@ export async function collectSdkAcrossRoots(preferredRoot = null) {
 // 工具定位（PATH 之外的自愈：DevEco 内置工具 / fvm 安装的 Flutter）
 // ─────────────────────────────────────────────────────────────
 
+/** 从 `where` 的多行命中里选真正可启动的 Windows wrapper，纯函数便于回归。 */
+export function choosePathHit(hits, platform = process.platform) {
+  const list = (Array.isArray(hits) ? hits : []).map((x) => String(x).trim()).filter(Boolean);
+  if (!list.length) return null;
+  if (platform !== 'win32') return list[0];
+  return list.find((x) => /\.exe$/i.test(x))
+    ?? list.find((x) => /\.cmd$/i.test(x))
+    ?? list.find((x) => /\.bat$/i.test(x))
+    ?? list[0];
+}
+
 /**
  * 定位一个外部工具，按「PATH → DevEco 内置工具目录」两级查找。
  *
@@ -1420,13 +1500,21 @@ export async function collectSdkAcrossRoots(preferredRoot = null) {
  */
 export async function resolveTool(name, opts = {}) {
   const tried = [];
-  const exe = process.platform === 'win32' ? `${name}.exe` : name;
+  // Node 工具在 Windows 上常以 .cmd/.bat 分发（npm、ohpm、hvigorw 都是）。
+  // 不能一律拼 .exe，否则工具明明存在却会被 doctor 判成缺失。
+  const toolNames = process.platform === 'win32'
+    ? [`${name}.exe`, `${name}.cmd`, `${name}.bat`]
+    : [name];
 
   // 第 1 级：PATH
   const where = await run(process.platform === 'win32' ? 'where' : 'which', [name], { timeoutMs: 6_000 });
   tried.push(`PATH (${process.platform === 'win32' ? 'where' : 'which'} ${name})`);
   if (where.ok && where.stdout.trim()) {
-    const p = where.stdout.trim().split(/\r?\n/)[0];
+    const hits = where.stdout.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+    // Windows `where ohpm` 会同时列出无扩展名的 Unix 脚本和 ohpm.bat；
+    // 第一项不可执行。必须按 PATHEXT 优先选真正可启动的 .exe/.cmd/.bat。
+    const p = choosePathHit(hits);
+    tried.push(...hits.map((x) => `PATH hit: ${x}`));
     return { path: p, command: p, source: 'PATH', tried };
   }
 
@@ -1438,11 +1526,14 @@ export async function resolveTool(name, opts = {}) {
       : `${HOME}/deveco-studio`);
 
   const sdkRoot = opts.sdkRoot ?? path.join(devecoRoot, 'sdk');
-  const candidates = [
+  const candidates = [];
+  for (const toolName of toolNames) {
     // SDK toolchains：hdc / restool / syscapcheck 等
-    path.join(sdkRoot, 'default', 'openharmony', 'toolchains', exe),
-    path.join(sdkRoot, 'default', 'hms', 'toolchains', exe),
-  ];
+    candidates.push(
+      path.join(sdkRoot, 'default', 'openharmony', 'toolchains', toolName),
+      path.join(sdkRoot, 'default', 'hms', 'toolchains', toolName),
+    );
+  }
 
   // ★ macOS 的 SDK Manager 把版本装在 `~/Library/OpenHarmony/Sdk/<api>/toolchains`，
   //   没有 `default/` 这一层；不同 API 还可能各自带 hdc。只查 `default/` 会在
@@ -1455,21 +1546,25 @@ export async function resolveTool(name, opts = {}) {
       .map((e) => e.name)
       .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
     for (const d of dirs) {
-      candidates.push(
-        path.join(sdkRoot, d, 'openharmony', 'toolchains', exe),
-        path.join(sdkRoot, d, 'hms', 'toolchains', exe),
-        path.join(sdkRoot, d, 'toolchains', exe),
-      );
+      for (const toolName of toolNames) {
+        candidates.push(
+          path.join(sdkRoot, d, 'openharmony', 'toolchains', toolName),
+          path.join(sdkRoot, d, 'hms', 'toolchains', toolName),
+          path.join(sdkRoot, d, 'toolchains', toolName),
+        );
+      }
     }
   } catch { /* sdkRoot 不存在或不可读：继续走 DevEco 内置目录 */ }
 
-  candidates.push(
-    // DevEco 自带工具：ohpm / hvigor / node
-    path.join(devecoRoot, 'tools', 'ohpm', 'bin', exe),
-    path.join(devecoRoot, 'tools', 'hvigor', 'bin', exe),
-    path.join(devecoRoot, 'tools', 'node', 'bin', exe),
-    path.join(devecoRoot, 'tools', 'hvigorw'),
-  );
+  for (const toolName of toolNames) {
+    candidates.push(
+      // DevEco 自带工具：ohpm / hvigor / node
+      path.join(devecoRoot, 'tools', 'ohpm', 'bin', toolName),
+      path.join(devecoRoot, 'tools', 'hvigor', 'bin', toolName),
+      path.join(devecoRoot, 'tools', 'node', 'bin', toolName),
+      path.join(devecoRoot, 'tools', 'hvigorw', toolName),
+    );
+  }
   for (const c of [...new Set(candidates)]) {
     tried.push(c);
     if (await isFile(c)) {
@@ -1494,16 +1589,74 @@ export async function resolveTool(name, opts = {}) {
  * 不会把某个版本的 bin 加进 PATH。此时全局 `flutter` 可能根本不存在，
  * 但 SDK 完全可用——只查 PATH 会误判为"没装 Flutter"。
  *
- * **排序不能只按版本号字符串**，有三条优先级（本机实测踩到过）：
- *   1. 正式发布版优先于 dev/preview/beta —— `3.47.9-ohos-dev` 的版本号字符串
+ * **排序不能只按版本号字符串**，有四条优先级（本机实测踩到过）：
+ *   1. 工程 `.fvmrc` 显式指定的版本最高，工程自己的 pin 不能被全局偏好覆盖。
+ *   2. CPF-Flutter 来源优先于其它 fork —— 这是用户明确指定的默认来源；
+ *      CPF 当前的预发布版也应优先于旧 fork 的正式版，但 evidence 必须保留 pre 标记。
+ *   3. 正式发布版优先于 dev/preview/beta/pre —— `3.47.9-ohos-dev` 的版本号字符串
  *      比 `3.47.9-ohos-1.0.0` 大（"d" > "1"），纯字典序会错选 dev。
- *   2. `repositoryUrl` 是 HTTPS 的优先于 SSH —— SSH 会让 flutter_tools 依赖解析失败。
- *   3. 工程有 `.fvmrc` 时，其中指定的版本优先（工程自己说了算）。
+ *   4. `repositoryUrl` 是 HTTPS 的优先于 SSH —— SSH 会让 flutter_tools 依赖解析失败。
  *
  * @param {object} [opts]
  * @param {string} [opts.cwd] 用于读取工程级 `.fvmrc`
  * @returns {Promise<{path:string|null, sdkRoot:string|null, source:string, candidates:object[]}>}
  */
+
+/**
+ * 判断一个 Flutter 候选是否来自 CPF-Flutter 分叉。
+ *
+ * 不能只匹配版本号：同一个 tag 可能同时存在于多个 fork。FVM 的 `cpf/` 目录名
+ * 在 SDK 首次初始化前也能稳定保留来源；初始化后 `repositoryUrl` 是第二处独立证据。
+ */
+export function isCpfFlutterSource(candidate = {}) {
+  const source = String(candidate.source ?? '');
+  const repositoryUrl = String(candidate.repositoryUrl ?? '');
+  return /^fvm:cpf(?:\/|$)/i.test(source)
+    || /(?:^|[/:])CPF-Flutter\/flutter_flutter(?:\.git)?(?:[/?#]|$)/i.test(repositoryUrl);
+}
+
+/** 判断候选 tag/source 是否带预发布标记；frameworkVersion 可能丢掉 tag 后缀。 */
+function isPrereleaseFlutterCandidate(candidate = {}) {
+  const identity = `${candidate.version ?? ''} ${candidate.source ?? ''}`;
+  return /(?:^|[.+\-_])(?:dev|preview|beta|alpha|master|main|pre(?:release)?|rc\d*)(?:$|[.+\-_])/i.test(identity);
+}
+
+/**
+ * Flutter 候选的确定性评分。导出为纯函数以便负向单测直接锁定优先级。
+ *
+ * 分值刻意分层：`.fvmrc` (1000) > CPF-Flutter (500) > 正式版 (100) >
+ * HTTPS (30) > 已初始化 (50) > PATH (40)。因此 CPF pre 会压过旧 fork stable，
+ * 但工程显式 pin 的旧 fork 仍会压过全局 CPF 偏好。
+ */
+export function flutterCandidateScore(candidate = {}, preferred = null) {
+  let score = 0;
+  if (preferred && (String(candidate.source ?? '').includes(preferred) || candidate.version === preferred)) score += 1000;
+  if (isCpfFlutterSource(candidate)) score += 500;
+  if (!isPrereleaseFlutterCandidate(candidate)) score += 100;
+  if (candidate.repositoryUrl) {
+    score += /^https:\/\//.test(candidate.repositoryUrl) ? 30 : /^git@|^ssh:/.test(candidate.repositoryUrl) ? 0 : 15;
+  } else {
+    score += 10;
+  }
+  if (candidate.setup) score += 50;
+  if (candidate.source === 'PATH') score += 40;
+  return score;
+}
+
+/** 机器可读的入选理由，doctor 直接把它写进 evidence。 */
+function flutterPriorityReason(candidate = {}, preferred = null) {
+  const reasons = [];
+  if (preferred && (String(candidate.source ?? '').includes(preferred) || candidate.version === preferred)) reasons.push('fvmrc-pin');
+  if (isCpfFlutterSource(candidate)) reasons.push('CPF-Flutter');
+  reasons.push(isPrereleaseFlutterCandidate(candidate) ? 'prerelease' : 'stable');
+  if (/^https:\/\//.test(candidate.repositoryUrl ?? '')) reasons.push('https');
+  else if (/^git@|^ssh:/.test(candidate.repositoryUrl ?? '')) reasons.push('ssh');
+  else reasons.push('repo-unknown');
+  if (candidate.setup) reasons.push('setup');
+  if (candidate.source === 'PATH') reasons.push('PATH');
+  return reasons.join(' > ');
+}
+
 export async function resolveFlutter(opts = {}) {
   const { cwd = process.cwd() } = opts;
   const candidates = [];
@@ -1516,34 +1669,11 @@ export async function resolveFlutter(opts = {}) {
     if (typeof spec === 'string') preferred = spec;
   }
 
-  // 预稳定版标记：这些不是正式发布，优先级最低
-  const isPrerelease = (v) => /-(dev|preview|beta|alpha|master|main)\b/i.test(v);
-
-  /** 给候选打分（越大越优先） */
-  const score = (c) => {
-    let s = 0;
-    // ① 工程 .fvmrc 指定
-    if (preferred && (c.source.includes(preferred) || c.version === preferred)) s += 1000;
-    // ② 正式版 > 预发布版
-    if (!isPrerelease(c.version ?? '')) s += 100;
-    // ③ HTTPS > SSH > 未知
-    if (c.repositoryUrl) {
-      s += /^https:\/\//.test(c.repositoryUrl) ? 30 : /^git@|^ssh:/.test(c.repositoryUrl) ? 0 : 15;
-    } else {
-      s += 10;
-    }
-    // ④ 已初始化（有 flutter.version.json）> 未初始化
-    if (c.setup) s += 50;
-    // ⑤ PATH 命中略优先（用户显式配置过）
-    if (c.source === 'PATH') s += 40;
-    // ⑥ 同条件下版本号大的优先
-    return s;
-  };
 
   // 第 1 级：PATH
   const w = await run(process.platform === 'win32' ? 'where' : 'which', ['flutter'], { timeoutMs: 8_000 });
   if (w.ok && w.stdout.trim()) {
-    const p = w.stdout.trim().split(/\r?\n/)[0];
+    const p = choosePathHit(w.stdout.split(/\r?\n/));
     const root = path.dirname(path.dirname(p));
     const meta = await readJson(path.join(root, 'bin', 'cache', 'flutter.version.json'));
     candidates.push({
@@ -1599,21 +1729,31 @@ export async function resolveFlutter(opts = {}) {
     }
   }
 
-  // 同分时按版本号降序兜底（用 numeric 比较，不是纯字典序）
-  candidates.sort((a, b) => {
-    const d = score(b) - score(a);
+  // 先给每个候选留下分数与理由，再排序；doctor 的 evidence 因此可复核“为什么选它”。
+  const ranked = candidates.map((candidate) => ({
+    ...candidate,
+    sourcePriority: flutterCandidateScore(candidate, preferred),
+    priorityReason: flutterPriorityReason(candidate, preferred),
+  }));
+
+  ranked.sort((a, b) => {
+    const d = b.sourcePriority - a.sourcePriority;
     if (d !== 0) return d;
     return String(b.version ?? '').localeCompare(String(a.version ?? ''), undefined, { numeric: true });
   });
 
-  const chosen = candidates[0] ?? null;
+  const chosen = ranked[0] ?? null;
 
   return {
     path: chosen?.path ?? null,
     sdkRoot: chosen?.path ? path.dirname(path.dirname(chosen.path)) : null,
     source: chosen?.source ?? 'not-found',
-    candidates,
+    candidates: ranked,
     preferredFromFvmrc: preferred,
+    preferredRepository: chosen && isCpfFlutterSource(chosen) ? 'cpf' : null,
+    sourcePriority: chosen?.sourcePriority ?? null,
+    priorityReason: chosen?.priorityReason ?? null,
+    priorityPolicy: '.fvmrc-pin > CPF stable > CPF pre > other stable > other pre/HTTPS > SSH',
   };
 }
 
@@ -1790,9 +1930,10 @@ export async function runUtilsSelfTest() {
   const cases = [];
 
   // U1 ★ 超时必须真的返回（回归测试：曾经永久挂起）
+  // 用当前 node 自己造长任务，避免把自检绑死在 POSIX `sh` 上。
   {
     const t0 = Date.now();
-    const r = await run('sh', ['-c', 'echo START; sleep 30; echo DONE'], { timeoutMs: 1500 });
+    const r = await run(process.execPath, ['-e', 'console.log("START"); setTimeout(() => {}, 30000)'], { timeoutMs: 1500 });
     const dur = Date.now() - t0;
     cases.push({
       id: 'U1',
@@ -1804,7 +1945,7 @@ export async function runUtilsSelfTest() {
 
   // U2 正常命令不受影响：detached 不能把正常路径搞坏
   {
-    const r = await run('sh', ['-c', 'echo hello'], { timeoutMs: 10_000 });
+    const r = await run(process.execPath, ['-e', 'console.log("hello")'], { timeoutMs: 10_000 });
     cases.push({
       id: 'U2',
       name: '正常命令仍能正确收集输出与退出码',
@@ -1815,7 +1956,7 @@ export async function runUtilsSelfTest() {
 
   // U3 非零退出码必须如实报告（不能吞成 ok=true）
   {
-    const r = await run('sh', ['-c', 'echo bad >&2; exit 7'], { timeoutMs: 10_000 });
+    const r = await run(process.execPath, ['-e', 'console.error("bad"); process.exit(7)'], { timeoutMs: 10_000 });
     cases.push({
       id: 'U3',
       name: '非零退出码如实上报',
@@ -2103,18 +2244,20 @@ export async function runUtilsSelfTest() {
 
   // ── U21/U22：package_config 解析（归档 graph 路径被脱敏后，这是唯一的权威来源）──
   {
+    const cfgDir = path.resolve('/work/app/.dart_tool');
+    const hosted = path.resolve(cfgDir, '..', '..', 'pub-cache with space', 'speech_to_text-7.5.0');
     const raw = JSON.stringify({
       packages: [
-        { name: 'speech_to_text', rootUri: 'file:///home/u/.pub-cache/hosted/pub.dev/speech_to_text-7.5.0' },
+        { name: 'speech_to_text', rootUri: pathToFileURL(hosted).href },
         { name: 'local_plugin', rootUri: '../plugins/local_plugin' },
       ],
     });
-    const m = parsePackageConfigMap(raw, '/work/app/.dart_tool');
+    const m = parsePackageConfigMap(raw, cfgDir);
     cases.push({
       id: 'U21',
-      name: 'package_config：file:// 与相对 rootUri 都解析成绝对目录',
-      pass: m.get('speech_to_text') === '/home/u/.pub-cache/hosted/pub.dev/speech_to_text-7.5.0'
-        && m.get('local_plugin') === '/work/app/plugins/local_plugin',
+      name: 'package_config：file://（含百分号转义）与相对 rootUri 都解析成绝对目录',
+      pass: m.get('speech_to_text') === hosted
+        && m.get('local_plugin') === path.resolve(cfgDir, '../plugins/local_plugin'),
       got: `${m.get('speech_to_text')} | ${m.get('local_plugin')}`,
     });
   }
@@ -2166,26 +2309,30 @@ export async function runUtilsSelfTest() {
   {
     const env = { SHELL: '/nonexistent/sandbox/bash' };
     const fixed = normalizeShellEnv(env);
-    const untouched = normalizeShellEnv({ SHELL: '/bin/sh' });
-    // 有可执行位但执行即失败（模拟 App 包内 bash）：必须判不可用
     let fakeOk = /* 占位 */ null;
     try {
       const tmp = mkdtempSync(path.join(os.tmpdir(), 'foh-shell-'));
-      const fake = path.join(tmp, 'fakebash');
+      const fake = path.join(tmp, process.platform === 'win32' ? 'fakebash.cmd' : 'fakebash');
       writeFileSync(fake, 'not-a-binary\n', { mode: 0o755 });
       fakeOk = isUsableShell(fake);
       rmSync(tmp, { recursive: true, force: true });
     } catch { fakeOk = 'setup-failed'; }
+    const posixOk = process.platform === 'win32'
+      ? fixed.changed === false && fixed.shell === (process.env.ComSpec ?? null)
+      : (() => {
+          const untouched = normalizeShellEnv({ SHELL: '/bin/sh' });
+          return isUsableShell('/bin/sh') === true
+            && fixed.changed === true && fixed.shell === '/bin/sh' && env.SHELL === '/bin/sh'
+            && untouched.changed === false && untouched.shell === '/bin/sh';
+        })();
     cases.push({
       id: 'U24',
-      name: '$SHELL 必须"真能执行"才算可用：路径不存在 / 相对路径 / 有执行位但 exec 失败都判不可用，并回退 /bin/sh',
-      pass: isUsableShell('/bin/sh') === true
+      name: '$SHELL 只在 POSIX 判定可执行并回退 /bin/sh；Windows 明确交给 ComSpec（负向：伪造 shell 不可用）',
+      pass: posixOk
         && isUsableShell('/nonexistent/sandbox/bash') === false
         && isUsableShell('relative/sh') === false
-        && fakeOk === false
-        && fixed.changed === true && fixed.shell === '/bin/sh' && env.SHELL === '/bin/sh'
-        && untouched.changed === false && untouched.shell === '/bin/sh',
-      got: `usable=/bin/sh:${isUsableShell('/bin/sh')} fakeExec=${fakeOk} fixed=${fixed.changed}/${fixed.shell} untouched=${untouched.changed}/${untouched.shell}`,
+        && fakeOk === false,
+      got: `platform=${process.platform} fakeExec=${fakeOk} fixed=${fixed.changed}/${fixed.shell}`,
     });
   }
 
@@ -2245,23 +2392,26 @@ export async function runUtilsSelfTest() {
     try {
       tmp = mkdtempSync(path.join(os.tmpdir(), 'foh-tool-'));
       const sdk = path.join(tmp, 'sdk');
-      const bin = path.join(sdk, '26', 'toolchains', 'foh-probe-tool-xyz');
+      const probe = 'foh-probe-tool-xyz';
+      const bin = path.join(sdk, '26', 'toolchains', process.platform === 'win32' ? `${probe}.cmd` : probe);
       mkdirSync(path.dirname(bin), { recursive: true });
-      writeFileSync(bin, '#!/bin/sh\n');
-      const found = await resolveTool('foh-probe-tool-xyz', {
+      writeFileSync(bin, process.platform === 'win32' ? '@echo off\r\n' : '#!/bin/sh\n');
+      const found = await resolveTool(probe, {
         sdkRoot: sdk,
         devecoRoot: path.join(tmp, 'no-deveco'),
       });
-      const missing = await resolveTool('foh-probe-tool-xyz', {
+      const missing = await resolveTool(probe, {
         sdkRoot: path.join(tmp, 'empty'),
         devecoRoot: path.join(tmp, 'no-deveco'),
       });
+      const winPick = choosePathHit(['C:\\tools\\ohpm', 'C:\\tools\\ohpm.bat'], 'win32');
       cases.push({
         id: 'U28',
-        name: 'resolveTool：枚举 sdkRoot/<api>/toolchains（macOS SDK Manager 布局）；负向：不存在时返回 not-found',
+        name: 'resolveTool：枚举 sdkRoot/<api>/toolchains，Windows 命中 .cmd/.bat；PATH 多命中选择可执行 wrapper（负向：不存在时 not-found）',
         pass: found.path === bin && found.source === 'deveco-builtin'
-          && missing.path === null && missing.source === 'not-found',
-        got: `found=${found.path} missing=${missing.path}`,
+          && missing.path === null && missing.source === 'not-found'
+          && winPick === 'C:\\tools\\ohpm.bat',
+        got: `found=${found.path} missing=${missing.path} winPick=${winPick}`,
       });
     } finally {
       try { if (tmp) rmSync(tmp, { recursive: true, force: true }); } catch {}
@@ -2427,6 +2577,113 @@ export async function runUtilsSelfTest() {
     });
   }
 
+
+  // ── U36/U37：Windows 包装器与二进制输出 ──
+  {
+    let tmp = null;
+    try {
+      tmp = mkdtempSync(path.join(os.tmpdir(), 'foh-cmd-'));
+      const cmd = process.platform === 'win32'
+        ? path.join(tmp, 'probe.cmd')
+        : path.join(tmp, 'probe.sh');
+      if (process.platform === 'win32') {
+        writeFileSync(cmd, '@echo off\r\necho CMD_OK %~1\r\nexit /b 7\r\n');
+      } else {
+        writeFileSync(cmd, '#!/bin/sh\nprintf "CMD_OK %s\\n" "$*"\nexit 7\n', { mode: 0o755 });
+      }
+      const r = await run(cmd, ['hello world'], { timeoutMs: 10_000 });
+      cases.push({
+        id: 'U36',
+        name: 'run() 能执行平台脚本入口：Windows .cmd 包装器不触发 EINVAL，参数与非零退出码原样保留',
+        pass: r.code === 7 && r.ok === false && r.stdout.includes('CMD_OK hello world') && !r.spawnError,
+        got: `code=${r.code} ok=${r.ok} out=${JSON.stringify(r.stdout.trim())} err=${r.spawnError ?? ''}`,
+      });
+    } finally {
+      try { if (tmp) rmSync(tmp, { recursive: true, force: true }); } catch {}
+    }
+  }
+  {
+    const bytes = await run(process.execPath, ['-e', 'process.stdout.write(Buffer.from([0,128,255]))'], {
+      timeoutMs: 10_000,
+      encoding: 'buffer',
+    });
+    cases.push({
+      id: 'U37',
+      name: 'run(encoding=buffer) 保留任意字节（openssl DER 不经过 UTF-8 损坏）',
+      pass: bytes.ok && Buffer.isBuffer(bytes.stdout) && bytes.stdout.equals(Buffer.from([0, 128, 255])),
+      got: bytes.ok && Buffer.isBuffer(bytes.stdout) ? `bytes=${bytes.stdout.length} [${[...bytes.stdout]}]` : `ok=${bytes.ok}`,
+    });
+  }
+
+  // ── U38–U40：Flutter SDK 来源优先级（用户指定 CPF-Flutter 优先）──
+  {
+    const cpf = {
+      source: 'fvm:cpf/3.50.0+ohos-0.0.1-pre',
+      version: '3.50.0',
+      repositoryUrl: 'https://atomgit.com/CPF-Flutter/flutter_flutter.git',
+      setup: false,
+    };
+    const cpfStable = {
+      source: 'fvm:cpf/3.44.9+ohos-1.0.0',
+      version: '3.44.9+ohos-1.0.0',
+      repositoryUrl: 'unknown source',
+      setup: true,
+    };
+    const legacy = {
+      source: 'fvm:nutpi/3.50.0+ohos-1.0.0',
+      version: '3.50.0+ohos-1.0.0',
+      repositoryUrl: 'https://atomgit.com/oh-flutter/flutter_flutter.git',
+      setup: true,
+    };
+    const cpfStableScore = flutterCandidateScore(cpfStable);
+    const cpfScore = flutterCandidateScore(cpf);
+    const legacyScore = flutterCandidateScore(legacy);
+    cases.push({
+      id: 'U38',
+      name: 'CPF 来源优先：CPF stable > CPF pre > 旧 fork 已初始化 stable（用户来源偏好）',
+      pass: isCpfFlutterSource(cpf) === true
+        && isCpfFlutterSource(cpfStable) === true
+        && isCpfFlutterSource(legacy) === false
+        && cpfStableScore > cpfScore && cpfScore > legacyScore,
+      got: `cpfStable=${cpfStableScore} cpfPre=${cpfScore} legacy=${legacyScore}`,
+    });
+  }
+  {
+    const lookalike = {
+      source: 'fvm:notcpf/3.50.0+ohos-1.0.0',
+      version: '3.50.0+ohos-1.0.0',
+      repositoryUrl: 'https://atomgit.com/oh-flutter/flutter_flutter.git',
+      setup: true,
+    };
+    cases.push({
+      id: 'U39',
+      name: '反证：非 CPF fork（含 notcpf 字样）不得误得 CPF 加分',
+      pass: isCpfFlutterSource(lookalike) === false && flutterCandidateScore(lookalike) === 180,
+      got: `isCpf=${isCpfFlutterSource(lookalike)} score=${flutterCandidateScore(lookalike)}`,
+    });
+  }
+  {
+    const cpf = {
+      source: 'fvm:cpf/3.50.0+ohos-0.0.1-pre',
+      version: '3.50.0',
+      repositoryUrl: 'https://atomgit.com/CPF-Flutter/flutter_flutter.git',
+      setup: true,
+    };
+    const pinnedLegacy = {
+      source: 'fvm:nutpi/3.50.0+ohos-1.0.0',
+      version: '3.50.0+ohos-1.0.0',
+      repositoryUrl: 'https://atomgit.com/oh-flutter/flutter_flutter.git',
+      setup: true,
+    };
+    const preferred = 'nutpi/3.50.0+ohos-1.0.0';
+    cases.push({
+      id: 'U40',
+      name: '反证：工程 .fvmrc 显式 pin 的旧 fork 必须胜过全局 CPF 偏好',
+      pass: flutterCandidateScore(pinnedLegacy, preferred) > flutterCandidateScore(cpf, preferred),
+      got: `pinned=${flutterCandidateScore(pinnedLegacy, preferred)} cpf=${flutterCandidateScore(cpf, preferred)}`,
+    });
+  }
+
   return cases;
 }
 
@@ -2439,7 +2696,7 @@ export default {
   sha1, normalizeMessage, fingerprint,
   ProbeReport, resolveSdkRoot, readSdkPkgVersions, formatSdkVersion,
   defaultSdkCandidates, sdkRootHasContent, collectSdkAcrossRoots,
-  resolveTool, resolveFlutter, ohosArtifactStatus,
+  resolveTool, resolveFlutter, isCpfFlutterSource, flutterCandidateScore, ohosArtifactStatus,
   emit, parseArgs, main, runUtilsSelfTest, isCliEntry,
   parsePackageConfigMap, findPubCachePackageDir, resolvePackageSourceDir,
   extractPartDirectives, findMissingGeneratedParts, decideCodegen,

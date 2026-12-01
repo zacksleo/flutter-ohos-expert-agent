@@ -3792,7 +3792,7 @@ async function mainFn() {
   }
   // ★ P-201：把工程自己的 environment 与当前运行时交给依赖闸门 —— 只有这两样都在，
   //   "该换运行时还是该换库"才有依据；缺任何一样就退回旧结论，不许猜。
-  const runtimeDoc = await readJson(path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'references', 'runtimes.json'));
+  const runtimeDoc = await readJson(path.join(import.meta.dirname, '..', 'references', 'runtimes.json'));
   // graph 里的 flutter 版本可能因为 doctor 闸门未开而是 null（实测 l3_localsend 的存档就是），
   // 这时从 Flutter 安装目录已落盘的 bin/cache/flutter.version.json 兜底 —— 仍是只读。
   let currentDart = graph.flutter?.dartSdkVersion ?? null;

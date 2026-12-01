@@ -559,10 +559,12 @@ async function mainFn() {
     // S6 Skill 根定位不得绑死仓库布局（否则装到别的宿主就找不到 evals/ 与 references/）
     {
       // 覆盖三种真实宿主布局：Claude Code(.claude) / Codex(.agents) / DevEco Code(.deveco)
+      const anyRoot = path.resolve('/tmp/any');
+      const repoRoot = path.resolve('/tmp/repo');
       const cases = [
-        ['/tmp/any/.claude/skills/flutter-ohos-expert/scripts', '/tmp/any/.claude/skills/flutter-ohos-expert'],
-        ['/tmp/any/.agents/skills/flutter-ohos-expert/scripts', '/tmp/any/.agents/skills/flutter-ohos-expert'],
-        ['/tmp/repo/.deveco/skills/flutter-ohos-expert/scripts', '/tmp/repo/.deveco/skills/flutter-ohos-expert'],
+        [path.join(anyRoot, '.claude', 'skills', 'flutter-ohos-expert', 'scripts'), path.join(anyRoot, '.claude', 'skills', 'flutter-ohos-expert')],
+        [path.join(anyRoot, '.agents', 'skills', 'flutter-ohos-expert', 'scripts'), path.join(anyRoot, '.agents', 'skills', 'flutter-ohos-expert')],
+        [path.join(repoRoot, '.deveco', 'skills', 'flutter-ohos-expert', 'scripts'), path.join(repoRoot, '.deveco', 'skills', 'flutter-ohos-expert')],
       ];
       const got = cases.map(([inp, want]) => skillRootOf(inp) === want);
       // ★ every() 在空集合上恒真 —— 必须先硬条件保证集合非空（D13 的教训）

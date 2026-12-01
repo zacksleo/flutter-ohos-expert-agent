@@ -88,7 +88,15 @@
 1. **`SHA256SUMS` 混入构建生成物**：清单包含 `ohos/package.json`、`ohos/package-lock.json`、`ohos/local.properties`、`GeneratedPluginRegistrant.ets`，vernet 还包含 10 个 `*.g.dart` / `*.freezed.dart` / l10n 产物。这些文件不入库，clean clone 上 `sha256sum -c` 必然报 `FAILED open or read`。现改为只覆盖 `git ls-files` 中的文件，并在 `OHOS-ADAPTER.md` 增加「校验」一节。
 2. **vernet 构建说明缺 codegen**：`drift` / `freezed` / `injectable` 的生成文件与上游一致不提交，`flutter pub get` 不生成它们，直接 `flutter build hap` 会报 `part` 文件缺失。`OHOS-ADAPTER.md` 已补 `dart run build_runner build --delete-conflicting-outputs`。
 
-收尾（同日）：`Rain`、`flutter-ohos-hybrid`、`smooth-app` 的清单也已重生成并推送（clean clone 上分别 902 / 44 / 1622 条全 OK）；三者本轮只复验哈希，未重跑构建。至此 **13 个完整项目仓库的 `SHA256SUMS` 在 clean clone 上均可通过**。
+2026-12-01 第二轮回环（Rain / hybrid / smooth-app），截图统一用 `hdc shell snapshot_display -f <设备路径>` + `hdc file recv`：
+
+| 仓库 | 哈希 | clean clone 构建 | 截图结论 |
+|---|---|---|---|
+| Rain | 965/965 OK | 37.9 MB（补 `pubspec_overrides.yaml` + `geolocator_ohos` fork） | 白屏；hilog `MethodChannel# --> method not implemented`（Isar 无 ohos_arm64）→ build-only 不变 |
+| flutter-ohos-hybrid | 50/50 OK | 24.1 MB | 正常渲染「Hybrid Demo / Flutter module 已嵌入 ArkTS 宿主」 |
+| smooth-app | 1679/1679 OK | 53.1 MB（补 material_ui fork 的 57 个 `lib/src/generated/*.g.dart`，构建带 `-t lib/entrypoints/dev/main_dev.dart`） | 白屏；hilog `MissingPluginException(... getRenderContext on channel rive_native)`（V6 已知阻塞）→ build-only 不变 |
+
+至此 **13 个完整项目仓库的 `SHA256SUMS` 在 clean clone 上均可通过**。
 
 同时修了 Skill 的构建前置：`build.mjs` 新增 **S1b**（`lib/` 下 `part` 目标缺失且依赖里有 `build_runner` 时自动跑 codegen）、S2 在「har/ohpm 模块完全不存在」时改为 skip 并由 S4 成功替代、S2b 把「根 har 尚未生成」从 fatal 降为 pending。用全新 clone 的 vernet 实测：S1b 补齐 6 个 part，S4 产出 33,060 KB 已签名 HAP，`gate.open=true`。
 

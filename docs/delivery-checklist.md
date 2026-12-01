@@ -6,7 +6,7 @@
 ## 0. 一条硬规矩
 
 完成度只在**有可执行证据**时上调。三种证据：脚本自检通过 / 真机实跑通过 / 基准项目跑通。
-`README.md` 的进度表、`FILES.md` 的断言总数、报告里的百分比，都必须能用本文件的命令复算。
+`docs/acceptance-baseline.md` 的进度表、`FILES.md` 的断言总数、报告里的百分比，都必须能用本文件的命令复算。
 复算不出来的数字，宁可写「无法计算」，不许写一个好看的数 —— 技能自己的数字也要能被重跑验证，
 否则和它要消灭的"假通过"是同一类问题。
 
@@ -103,7 +103,7 @@ node scripts/export_templates.mjs --check  # assets/templates 与内联模板逐
 node scripts/run_evals.mjs             # 用例集：14/14
 ```
 
-`selftest_all.mjs` 的 `totalAssertions` 必须等于 `FILES.md` 与 `README.md` 写的断言总数。
+`selftest_all.mjs` 的 `totalAssertions` 必须等于 `FILES.md` 与 `docs/acceptance-baseline.md` 写的断言总数。
 它内部已兼容各脚本不同的输出字段名（`assertions` / `total` / `anchors`）——
 **不要再手工 glob 求和**，那是历史上 199/203/240 三个数互相矛盾的根源。
 

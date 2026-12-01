@@ -249,16 +249,16 @@ async function selfTest() {
     });
   }
   // SA8 ★ 数字治理：文档里的断言数、踩坑条数必须与实跑一致。
-  //   历史上"以实跑为准"只是一句纪律，FILES.md / README 的手抄数字仍然漂移
-  //   （实测抓到 utils 83 vs 84、gen_bridge 75 vs 80、README 431 vs 455）。
-  //   现在逐行比对：脚本表每一行的条数、FILES 合计、README 两处合计、踩坑条数与最大编号。
+  //   历史上"以实跑为准"只是一句纪律，FILES.md / README / docs 的手抄数字仍然漂移
+  //   （实测抓到 utils 83 vs 84、gen_bridge 75 vs 80、验收文档 431 vs 455）。
+  //   现在逐行比对：脚本表每一行的条数、FILES 合计、验收文档两处合计、踩坑条数与最大编号。
   //   任何一个数字对不上就红 —— 数字治理从此是断言，不是自觉。
   {
     const mismatches = [];
     let checked = 0;
-    const [filesText, readmeText] = await Promise.all([
+    const [filesText, acceptanceText] = await Promise.all([
       readFile(path.join(HERE, '..', 'FILES.md'), 'utf8').catch(() => ''),
-      readFile(path.join(HERE, '..', '..', '..', '..', 'README.md'), 'utf8').catch(() => ''),
+      readFile(path.join(HERE, '..', '..', '..', '..', 'docs', 'acceptance-baseline.md'), 'utf8').catch(() => ''),
     ]);
     const run = await runAll();
     const actual = new Map(run.results.map((r) => [r.script, r.count]));
@@ -295,7 +295,7 @@ async function selfTest() {
     // 散落在正文里的 totalAssertions=N / 「也不计入 N 条断言」也必须跟着实跑走：
     //   本轮就漏掉了 FILES.md 里两行写死的旧值（合计已是 1022，注记还停在 1018），
     //   因为 SA8 当时只认「合计 N 条断言」这一处。凡是显式报数的锚点，一律逐处核。
-    for (const [label, text] of [['FILES.md', filesText], ['README.md', readmeText]]) {
+    for (const [label, text] of [['FILES.md', filesText], ['docs/acceptance-baseline.md', acceptanceText]]) {
       for (const m of text.matchAll(/totalAssertions=(\d+)/g)) {
         checked += 1;
         if (Number(m[1]) !== run.totalAssertions) {
@@ -310,16 +310,16 @@ async function selfTest() {
       }
     }
 
-    // README 两处合计
-    const summary = readmeText.match(/<summary>(\d+) 条断言的分布/);
-    if (!summary) mismatches.push('README 找不到「N 条断言的分布」');
+    // 验收文档两处合计
+    const summary = acceptanceText.match(/<summary>(\d+) 条断言的分布/);
+    if (!summary) mismatches.push('docs/acceptance-baseline.md 找不到「N 条断言的分布」');
     else if (Number(summary[1]) !== run.totalAssertions) {
-      mismatches.push(`README summary: 写 ${summary[1]} / 实跑 ${run.totalAssertions}`);
+      mismatches.push(`验收文档 summary: 写 ${summary[1]} / 实跑 ${run.totalAssertions}`);
     }
-    const readmeTotal = readmeText.match(/^\| \*\*合计\*\* \| \*\*(\d+)\*\* \| 以/m);
-    if (!readmeTotal) mismatches.push('README 找不到「合计 N」行');
-    else if (Number(readmeTotal[1]) !== run.totalAssertions) {
-      mismatches.push(`README 合计行: 写 ${readmeTotal[1]} / 实跑 ${run.totalAssertions}`);
+    const acceptanceTotal = acceptanceText.match(/^\| \*\*合计\*\* \| \*\*(\d+)\*\* \| 以/m);
+    if (!acceptanceTotal) mismatches.push('docs/acceptance-baseline.md 找不到「合计 N」行');
+    else if (Number(acceptanceTotal[1]) !== run.totalAssertions) {
+      mismatches.push(`验收文档合计行: 写 ${acceptanceTotal[1]} / 实跑 ${run.totalAssertions}`);
     }
 
     // 踩坑条数：FILES.md「现 N 条（P-01…P-M）」
@@ -355,7 +355,7 @@ async function selfTest() {
 
     cases.push({
       id: 'SA8',
-      name: '文档数字治理：FILES.md 逐行条数/合计、README 合计、delivery-checklist 两处、踩坑条数必须与实跑一致',
+      name: '文档数字治理：FILES.md 逐行条数/合计、验收文档合计、delivery-checklist 两处、踩坑条数必须与实跑一致',
       pass: mismatches.length === 0 && SCRIPT_LIST.every((x) => seen.has(x)),
       got: mismatches.length
         ? `${mismatches.length} 处漂移：${mismatches.join('；')}`

@@ -130,7 +130,7 @@ REPORT.md                     ← 人读版：结论 / 环境事实 / 走查表 
 | L3 重量 | 2 | 含相机 / 文件 / 定位 / 权限 / 推送 | 权限映射 + Ability 上下文 + EventChannel |
 | L4 混合 | 1 | Flutter module 嵌原生宿主 | `.har` 产物链路 + `FlutterManager` 集成 |
 
-配额写死在 `benchmark_audit.mjs` 的 `TIER_QUOTA` 里。改配额等于改验收口径，必须同步改 `docs/design-proposal.md` §7.1 与 README 的进度表。
+配额写死在 `benchmark_audit.mjs` 的 `TIER_QUOTA` 里。改配额等于改验收口径，必须同步改 `docs/design-proposal.md` §7.1 与 `docs/acceptance-baseline.md` 的进度表。
 
 ## 一个必须提前说的风险
 

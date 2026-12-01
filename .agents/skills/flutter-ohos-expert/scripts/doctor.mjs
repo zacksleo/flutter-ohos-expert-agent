@@ -735,7 +735,7 @@ async function checkDeveco(rep) {
         '',
         ...apis.map((a) => `API ${a} 位于：${[...apiToRoots.get(a)].join('；')}`),
         '',
-        has20 ? 'API 20 存在' : '⚠️ 缺 API 20：无法验证跨版本兼容性（课题要求 HarmonyOS 6.0.0 及以上）',
+        has20 ? 'API 20 存在' : '⚠️ 缺 API 20：无法验证跨版本兼容性',
         has26 ? 'API 26+ 存在' : '⚠️ 缺 API 26+',
       ].join('\n'),
     };

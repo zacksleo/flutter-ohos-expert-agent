@@ -19,7 +19,6 @@
 - 测试宿主：**HarmonyOS PC 真机**，直接 `flutter build hap`、签名、安装、冷启，不使用模拟器。
 - 测试总量：插件去重后 **195 个**、设备实测 **141 个**（OK 64 / PARTIAL 23 / BLOCKED 3 / FAIL 51）；完整项目流水线 **22 个**（去重后的 `pipeline.json`），冻结验收分母 **10 个**，已发布 **11 个**。
 - 验收基线：**HarmonyOS 7.0.0.115(SP11C00E103R12P2)（API 26）/ ohos-arm64**（`hdc shell param get const.product.software.version` 实测），Flutter `3.50.0+ohos-1.3.2` / Dart `3.14.0`。
-- **HarmonyOS 6.0 尚未验证**：先冻结 API 26 结论，再做 6.0 专项。
 
 ### macOS 兼容性（2026-11-28 / 11-30 实测）
 

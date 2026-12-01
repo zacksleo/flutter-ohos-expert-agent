@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 验收完成度记分卡。
 //
-// 为什么需要它：验收指标是"编译成功率 ≥80% / 功能完备度 ≥80% / 人工修复 0 / 支持 6.0.0+"，
+// 为什么需要它：验收指标是"编译成功率 ≥80% / 功能完备度 ≥80% / 人工修复 0 / 已装机验证"，
 // 但这些数字各有各的分母，一到汇报就容易被合成一个说不清来历的百分比。
 // 这里把它们拆成**逐个检查点**，每条给出 pass/fail 与证据，权重显式写死。
 //
@@ -1158,7 +1158,7 @@ async function mainFn() {
     evidence: accepted.length ? `当前 accept 项目人工修复数：${accepted.map((a) => `${runId(a)}=${a.pipeline.summary.metrics.manualEdits}`).join('、')}` : '当前窗口内无 accept 项目（历史归档不计入）',
   });
   cp.push({
-    id: 'C9', weight: 10, name: 'HarmonyOS 6.0.0+ 已装机验证',
+    id: 'C9', weight: 10, name: '已装机验证（deviceGate 打开）',
     pass: accepted.some((a) => a.pipeline.summary.gates?.deviceGate === true),
     evidence: accepted.length ? `deviceGate：${accepted.map((a) => `${runId(a)}=${a.pipeline.summary.gates?.deviceGate}`).join('、')}` : '当前窗口内无 accept 项目（历史归档不计入）',
   });

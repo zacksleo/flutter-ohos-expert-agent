@@ -44,4 +44,3 @@ gaps:
   - "hide / focus / blur / 透明度与阴影未实现，显式返回 notImplemented，不伪装成功"
   - "acrylic 仅映射到背景色与装饰可见性，真实模糊效果在 API 26 未验证"
   - "多显示器与窗口跨屏移动未测"
-  - "HarmonyOS 6.0 上 Window.SessionManager 的可用子集未验证"

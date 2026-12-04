@@ -61,6 +61,34 @@ export function isUsableShell(shellPath) {
   }
 }
 
+const BUNDLE_NAME_RE = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)*$/;
+
+/**
+ * bundleName 会进入设备侧 `aa force-stop <bundle>` / `bm dump -n <bundle>` /
+ * `pidof <bundle>` 等 shell 命令串（CWE-78）。只放行合法包名字符。
+ */
+export function assertBundleName(value, label = 'bundleName') {
+  const text = String(value ?? '');
+  if (!BUNDLE_NAME_RE.test(text)) {
+    throw new Error(label + ' 不合法（只允许 [A-Za-z][A-Za-z0-9_]* 的域名段）：' + JSON.stringify(text));
+  }
+  return text;
+}
+
+const FAULTLOG_NAME_RE = /^[A-Za-z0-9._-]+$/;
+
+/**
+ * faultlogger 目录里的文件名会拼进 `cat /data/log/faultlog/faultlogger/<name>`。
+ * 只允许文件名安全字符，并拒绝 `.` / `..` / 路径穿越（CWE-22 / CWE-78）。
+ */
+export function assertFaultLogName(value) {
+  const text = String(value ?? '');
+  if (!FAULTLOG_NAME_RE.test(text) || text === '.' || text === '..' || text.includes('..')) {
+    throw new Error('faultlog 文件名不合法：' + JSON.stringify(text));
+  }
+  return text;
+}
+
 /**
  * 命令参数白名单：任何要进入 Windows ComSpec 命令行串的值都必须先过这里。
  *
@@ -3262,6 +3290,42 @@ export async function runUtilsSelfTest() {
     });
   }
 
+  // U52 bundleName 白名单：设备侧命令注入串必须拒绝
+  {
+    const bad = ['x$(id)', 'a;id', 'a|id', 'a b', 'a"b', '../x', '', '1abc'];
+    let rejected = 0;
+    let lastErr = '';
+    for (const v of bad) {
+      try { assertBundleName(v); } catch (e) { rejected += 1; lastErr = e.message; }
+    }
+    const good = ['com.demo.app', 'com.demo.app_1', 'ohos.expert.l4_hybrid_module'];
+    let okAll = true;
+    for (const v of good) { try { if (assertBundleName(v) !== v) okAll = false; } catch { okAll = false; } }
+    cases.push({
+      id: 'U52',
+      name: 'assertBundleName：命令替换/分隔符/空格/空串/数字开头一律拒绝，合法包名放行（负例）',
+      pass: rejected === bad.length && okAll,
+      got: `rejected=${rejected}/${bad.length} okAll=${okAll} last=${lastErr}`,
+    });
+  }
+
+  // U53 faultlog 文件名白名单：路径穿越与注入必须拒绝
+  {
+    const bad = ['../../etc/passwd', 'a/b', 'x;id', '..', '.', 'a b', ''];
+    let rejected = 0;
+    let lastErr = '';
+    for (const v of bad) {
+      try { assertFaultLogName(v); } catch (e) { rejected += 1; lastErr = e.message; }
+    }
+    const good = assertFaultLogName('cppcrash-com.demo.app-20261204.log');
+    cases.push({
+      id: 'U53',
+      name: 'assertFaultLogName：路径穿越/分隔符/空白一律拒绝，合法日志名放行（负例）',
+      pass: rejected === bad.length && good === 'cppcrash-com.demo.app-20261204.log',
+      got: `rejected=${rejected}/${bad.length} good=${good} last=${lastErr}`,
+    });
+  }
+
   return cases;
 }
 
@@ -3279,7 +3343,7 @@ export default {
   isCpfFlutterSource, flutterCandidateScore, ohosArtifactStatus,
   emit, parseArgs, main, runUtilsSelfTest, isCliEntry,
   parsePackageConfigMap, findPubCachePackageDir, resolvePackageSourceDir,
-  assertSafeCommandArg,
+  assertSafeCommandArg, assertBundleName, assertFaultLogName,
   extractPartDirectives, findMissingGeneratedParts, decideCodegen,
 };
 

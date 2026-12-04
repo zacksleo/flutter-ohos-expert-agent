@@ -51,6 +51,8 @@ import {
   resolveOhosPlatformDir,
   run,
   writeJson,
+  assertBundleName,
+  assertFaultLogName,
 } from './shared/utils.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -797,6 +799,26 @@ async function mainFn() {
           JSON.stringify({ modOnly, both, empty }));
       }
 
+      // 36) bundleName / faultlog 文件名白名单：设备侧命令注入必须拒绝（CWE-78/CWE-22）
+      {
+        const proj = path.join(tmp, 'evil-bundle');
+        await mkdir(path.join(proj, 'ohos', 'AppScope'), { recursive: true });
+        await writeFile(path.join(proj, 'ohos', 'AppScope', 'app.json5'),
+          '{ "app": { "bundleName": "x$(id)" } }\n');
+        let guessRejected = false;
+        try { await guessBundleName(proj); } catch { guessRejected = true; }
+
+        const badLogs = ['../../etc/passwd', 'a/b', 'x;id', '..', '.'];
+        let logRejected = 0;
+        for (const n of badLogs) { try { assertFaultLogName(n); } catch { logRejected += 1; } }
+        const goodLog = assertFaultLogName('cppcrash-com.demo.app-20261204.log');
+        push('S36 bundleName 与 faultlog 文件名白名单：注入串/路径穿越必须拒绝（负向）',
+          guessRejected && logRejected === badLogs.length
+          && goodLog === 'cppcrash-com.demo.app-20261204.log'
+          && assertBundleName('com.demo.app_1') === 'com.demo.app_1',
+          JSON.stringify({ guessRejected, logRejected, goodLog }));
+      }
+
       // 35) P-242：pubspec 声明为 module 时，即使残留 ohos/ 也必须优先 .ohos/
       //     负向：旧实现按 ohos/ 优先，会读到误生成空壳的 bundleName。
       {
@@ -837,7 +859,8 @@ async function mainFn() {
   const args = parseArgs();
   const projectDir = path.resolve(args.project ?? '.');
   const outDir = path.resolve(args.out ?? path.join(projectDir, '.flutter-ohos'));
-  const bundleName = args.bundle ?? null;
+  // --bundle 来自命令行 / 外部脚本，进入设备侧 shell 前先过包名白名单（CWE-78）。
+  const bundleName = args.bundle ? assertBundleName(String(args.bundle), '--bundle') : null;
   const skipInstall = args['skip-install'] === true;
   const featuresPath = args.manifest ? path.resolve(args.manifest) : null;
   const deferFeatures = args['defer-features'] === true;
@@ -2277,7 +2300,8 @@ export async function guessBundleName(projectDir) {
     const t = await readText(path.join(projectDir, rel, 'AppScope', 'app.json5'));
     if (!t) continue;
     const found = t.match(/"bundleName"\s*:\s*"([^"]+)"/)?.[1];
-    if (found) return found;
+    // bundleName 是工程里的不可信输入：不合法直接抛错，绝不带进设备侧命令。
+    if (found) return assertBundleName(found);
   }
   return null;
 }
@@ -2303,8 +2327,15 @@ async function readCrashReason(hdc, bundle, cwd) {
     ['shell', `ls -t /data/log/faultlog/faultlogger/ | grep -E "(cpp|js)crash-${bundle}-" | head -1`],
     { cwd, timeoutMs: 20_000 },
   );
-  const name = pick.stdout.trim().split('\n').pop()?.trim();
-  if (!name) return '（faultlogger 中无该应用的崩溃日志：可能是装完从未启动，或日志已轮转）';
+  const rawName = pick.stdout.trim().split('\n').pop()?.trim();
+  if (!rawName) return '（faultlogger 中无该应用的崩溃日志：可能是装完从未启动，或日志已轮转）';
+  // 文件名来自设备输出，拼进下一条 cat 命令前必须白名单（拒绝 / 与 ..）。
+  let name;
+  try {
+    name = assertFaultLogName(rawName);
+  } catch {
+    return `（faultlogger 返回了非法文件名，已拒绝读取：${JSON.stringify(rawName)}）`;
+  }
 
   const cat = await run(
     hdc,

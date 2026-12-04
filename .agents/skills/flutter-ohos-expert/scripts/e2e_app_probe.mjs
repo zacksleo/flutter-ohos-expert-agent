@@ -28,7 +28,7 @@
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { mkdir, stat, writeFile } from 'node:fs/promises';
-import { emit, isFile, main, normalizeShellEnv, parseArgs, readJson, readText, run, isCliEntry, findMissingGeneratedParts, decideCodegen, parsePackageConfigMap, linuxCliPathEnv } from './shared/utils.mjs';
+import { emit, isFile, main, normalizeShellEnv, parseArgs, readJson, readText, run, isCliEntry, findMissingGeneratedParts, decideCodegen, parsePackageConfigMap, linuxCliPathEnv, assertBundleName } from './shared/utils.mjs';
 import { recordProvenance } from './patch_ohos.mjs';
 
 export const SCHEMA = 'flutter-ohos-expert/e2e-app-probe@1';
@@ -396,10 +396,15 @@ export function parseProbeLines(text, manifest) {
   };
 }
 
-/** 从 ohos/AppScope/app.json5 读 bundleName。 */
+/**
+ * 从 ohos/AppScope/app.json5 读 bundleName。
+ *
+ * ★ bundleName 会原样拼进设备侧 shell 命令（aa force-stop / bm clean / pidof），
+ *   属于不可信输入，必须在出口就过包名白名单（CWE-78），不合法直接抛错。
+ */
 export function readBundleName(appJson5) {
   const m = /"bundleName"\s*:\s*"([^"]+)"/.exec(String(appJson5 ?? ''));
-  return m ? m[1] : null;
+  return m ? assertBundleName(m[1]) : null;
 }
 
 /**
@@ -774,6 +779,20 @@ export async function runSelfTest() {
   push('E11', 'debug/模拟器首帧慢：文本等待必须 ≥12s（WAIT_TRIES=48×250ms），且模板真的用了该常量',
     WAIT_TRIES >= 48 && renderAppProbe({ features: [] }).includes('int tries = ' + WAIT_TRIES),
     `WAIT_TRIES=${WAIT_TRIES}`);
+  // E15 bundleName 白名单：设备侧命令注入串必须拒绝（CWE-78）
+  {
+    const bad = ['x$(id)', 'a;id', 'a|id', 'a b', '../x'];
+    let rejected = 0;
+    let lastErr = '';
+    for (const v of bad) {
+      try { readBundleName('{"app":{"bundleName":"' + v + '"}}'); } catch (e) { rejected += 1; lastErr = e.message; }
+    }
+    const okName = readBundleName('{"app":{"bundleName":"com.demo.app_1"}}') === 'com.demo.app_1';
+    push('E15', 'readBundleName 校验 bundleName（CWE-78）：命令替换/分隔符/空格必须拒绝（负向）',
+      rejected === bad.length && okName && readBundleName('{}') === null,
+      `rejected=${rejected}/${bad.length} okName=${okName} last=${lastErr}`);
+  }
+
   push('E12', 'hdc install 必须解析输出：rc=0 + "install failed" 判失败（负向：不能靠 bm dump 的旧同名 bundle 放行）',
     judgeHdcInstall({ code: 0, output: 'msg:error: failed to install bundle. code:9568288 error: install failed due to insufficient disk memory.' }).ok === false
     && judgeHdcInstall({ code: 0, output: 'msg:install bundle successfully.\nAppMod finish' }).ok === true

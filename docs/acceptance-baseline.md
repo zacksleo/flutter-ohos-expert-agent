@@ -207,7 +207,7 @@ node scripts/acceptance_scorecard.mjs
 | `patch_enum_dep` | 48 |
 | `build` | 47 |
 
-| `verify_device` | 38 |
+| `verify_device` | 39 |
 | `parse_errors` | 33 |
 | `scan_project` | 31 |
 | `eval_report` | 30 |
@@ -221,7 +221,7 @@ node scripts/acceptance_scorecard.mjs
 | `search_ohos_adaptation` | 20 |
 | `patch_arkts_api` | 17 |
 | `audit_ohos_plugins` | 15 |
-| `e2e_app_probe` | 18 |
+| `e2e_app_probe` | 19 |
 | `runtime_matrix` | 13 |
 | `patch_platform_os_alias` | 12 |
 | `apply_adapter_asset` | 11 |

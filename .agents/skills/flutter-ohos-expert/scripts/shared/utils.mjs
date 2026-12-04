@@ -61,6 +61,34 @@ export function isUsableShell(shellPath) {
   }
 }
 
+const BUNDLE_NAME_RE = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)*$/;
+
+/**
+ * bundleName 会进入设备侧 `aa force-stop <bundle>` / `bm dump -n <bundle>` /
+ * `pidof <bundle>` 等 shell 命令串（CWE-78）。只放行合法包名字符。
+ */
+export function assertBundleName(value, label = 'bundleName') {
+  const text = String(value ?? '');
+  if (!BUNDLE_NAME_RE.test(text)) {
+    throw new Error(label + ' 不合法（只允许 [A-Za-z][A-Za-z0-9_]* 的域名段）：' + JSON.stringify(text));
+  }
+  return text;
+}
+
+const FAULTLOG_NAME_RE = /^[A-Za-z0-9._-]+$/;
+
+/**
+ * faultlogger 目录里的文件名会拼进 `cat /data/log/faultlog/faultlogger/<name>`。
+ * 只允许文件名安全字符，并拒绝 `.` / `..` / 路径穿越（CWE-22 / CWE-78）。
+ */
+export function assertFaultLogName(value) {
+  const text = String(value ?? '');
+  if (!FAULTLOG_NAME_RE.test(text) || text === '.' || text === '..' || text.includes('..')) {
+    throw new Error('faultlog 文件名不合法：' + JSON.stringify(text));
+  }
+  return text;
+}
+
 /**
  * Windows 的 `.cmd` / `.bat` 不是 PE 可执行文件，Node 的 `spawn(command, args,
  * { shell: false })` 会以 EINVAL 拒绝。这里只对这两类包装器使用系统
@@ -1622,11 +1650,12 @@ export function classifyPathShadow({ platform = process.platform, which = {} } =
 export function linuxCliBinCandidates({ sdkRoot = null, home = HOME } = {}) {
   const dirs = [];
   if (sdkRoot) {
-    const abs = path.resolve(String(sdkRoot));
-    dirs.push(path.join(path.basename(abs) === 'sdk' ? path.dirname(abs) : abs, 'bin'));
+    // Linux-only 路径候选必须用 POSIX 语义：Windows 宿主上 path.resolve('/opt/x') 会变成 D:\opt\x。
+    const abs = path.posix.resolve(String(sdkRoot));
+    dirs.push(path.posix.join(path.posix.basename(abs) === 'sdk' ? path.posix.dirname(abs) : abs, 'bin'));
   }
   dirs.push(
-    path.join(home, 'command-line-tools', 'bin'),
+    path.posix.join(home, 'command-line-tools', 'bin'),
     '/usr/local/command-line-tools/bin',
     '/opt/command-line-tools/bin',
   );
@@ -1647,19 +1676,21 @@ export async function linuxCliPathEnv({
   home = HOME,
   pathValue = process.env.PATH ?? '',
   fileCheck = isFile,
-  delimiter = path.delimiter,
+  delimiter = null,
 } = {}) {
   if (platform !== 'linux') {
     return { changed: false, dir: null, env: {}, reason: `平台 ${platform} 不需要 PATH 修正` };
   }
-  const parts = String(pathValue).split(delimiter).filter(Boolean);
+  // Linux 的 PATH 分隔符固定是 ':'；Windows 宿主上跑测试时 path.delimiter 是 ';'，不能直接复用。
+  const sep = delimiter ?? (platform === 'linux' ? ':' : path.delimiter);
+  const parts = String(pathValue).split(sep).filter(Boolean);
   for (const dir of linuxCliBinCandidates({ sdkRoot, home })) {
     if (!dir || isWslWindowsPath(dir, { platform })) continue;
-    if (!(await fileCheck(path.join(dir, 'hvigorw')))) continue;
+    if (!(await fileCheck(path.posix.join(dir, 'hvigorw')))) continue;
     if (parts[0] === dir) {
       return { changed: false, dir, env: {}, reason: 'PATH 已优先命中该目录' };
     }
-    return { changed: true, dir, env: { PATH: [dir, ...parts].join(delimiter) }, reason: `PATH 前置 ${dir}` };
+    return { changed: true, dir, env: { PATH: [dir, ...parts].join(sep) }, reason: `PATH 前置 ${dir}` };
   }
   return { changed: false, dir: null, env: {}, reason: '未找到原生 command-line-tools/bin（含 hvigorw）' };
 }
@@ -3169,6 +3200,42 @@ export async function runUtilsSelfTest() {
     });
   }
 
+  // U52 bundleName 白名单：设备侧命令注入串必须拒绝
+  {
+    const bad = ['x$(id)', 'a;id', 'a|id', 'a b', 'a"b', '../x', '', '1abc'];
+    let rejected = 0;
+    let lastErr = '';
+    for (const v of bad) {
+      try { assertBundleName(v); } catch (e) { rejected += 1; lastErr = e.message; }
+    }
+    const good = ['com.demo.app', 'com.demo.app_1', 'ohos.expert.l4_hybrid_module'];
+    let okAll = true;
+    for (const v of good) { try { if (assertBundleName(v) !== v) okAll = false; } catch { okAll = false; } }
+    cases.push({
+      id: 'U52',
+      name: 'assertBundleName：命令替换/分隔符/空格/空串/数字开头一律拒绝，合法包名放行（负例）',
+      pass: rejected === bad.length && okAll,
+      got: `rejected=${rejected}/${bad.length} okAll=${okAll} last=${lastErr}`,
+    });
+  }
+
+  // U53 faultlog 文件名白名单：路径穿越与注入必须拒绝
+  {
+    const bad = ['../../etc/passwd', 'a/b', 'x;id', '..', '.', 'a b', ''];
+    let rejected = 0;
+    let lastErr = '';
+    for (const v of bad) {
+      try { assertFaultLogName(v); } catch (e) { rejected += 1; lastErr = e.message; }
+    }
+    const good = assertFaultLogName('cppcrash-com.demo.app-20261204.log');
+    cases.push({
+      id: 'U53',
+      name: 'assertFaultLogName：路径穿越/分隔符/空白一律拒绝，合法日志名放行（负例）',
+      pass: rejected === bad.length && good === 'cppcrash-com.demo.app-20261204.log',
+      got: `rejected=${rejected}/${bad.length} good=${good} last=${lastErr}`,
+    });
+  }
+
   return cases;
 }
 
@@ -3186,6 +3253,7 @@ export default {
   isCpfFlutterSource, flutterCandidateScore, ohosArtifactStatus,
   emit, parseArgs, main, runUtilsSelfTest, isCliEntry,
   parsePackageConfigMap, findPubCachePackageDir, resolvePackageSourceDir,
+  assertBundleName, assertFaultLogName,
   extractPartDirectives, findMissingGeneratedParts, decideCodegen,
 };
 

@@ -32,7 +32,7 @@
 
 import path from 'node:path';
 import os from 'node:os';
-import { readdir } from 'node:fs/promises';
+import { readdir, mkdtemp, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import {
   ARTIFACTS,
@@ -324,15 +324,23 @@ async function spkiOfP12(p12Path, password) {
   }
   const openssl = await resolveOpenSslCommand();
   if (!openssl) return { ok: false, commandMissing: true, detail: '找不到 openssl，无法解析 p12（不把缺失当通过）' };
-  const tmpDer = path.join(path.dirname(p12Path), '.spki-tmp-pub.pem');
-  const r = await run(openssl, [
-    'pkcs12', '-in', p12Path, '-nocerts', '-nokeys', '-passin', `pass:${password}`, '-out', tmpDer,
-  ], { timeoutMs: 30_000 });
-  if (!r.ok) {
-    return { ok: false, detail: `p12 解析失败（exit=${r.code}）：${r.stderr.trim().slice(0, 200)}` };
+  // ★ 密码走 stdin（-passin fd:0），不出现在 argv，避免同机用户从 ps/proc 读到（CWE-214）；
+  //   临时输出目录用 mkdtemp 独占创建、finally 删除，不再写 p12 同目录的固定文件名（CWE-377）。
+  let tmpDir = null;
+  try {
+    tmpDir = await mkdtemp(path.join(os.tmpdir(), 'spki-'));
+    const tmpDer = path.join(tmpDir, 'pub.pem');
+    const r = await run(openssl, [
+      // -nocerts -nokeys 会输出空文件（实测 size=0）；要导出证书必须用 -clcerts -nokeys。
+      'pkcs12', '-in', p12Path, '-clcerts', '-nokeys', '-passin', 'fd:0', '-out', tmpDer,
+    ], { timeoutMs: 30_000, stdin: String(password) + '\n' });
+    if (!r.ok) {
+      return { ok: false, detail: `p12 解析失败（exit=${r.code}）：${r.stderr.trim().slice(0, 200)}` };
+    }
+    return await spkiOf(tmpDer);
+  } finally {
+    if (tmpDir) await rm(tmpDir, { recursive: true, force: true }).catch(() => {});
   }
-  const cert = await spkiOf(tmpDer);
-  return cert;
 }
 
 async function mainFn() {
@@ -394,6 +402,13 @@ async function mainFn() {
         '-passin', 'pass:selfpw', '-out', p12Crt], { timeoutMs: 60_000 });
       push('S1 p12 可导出证书', ex.ok, ex.ok ? 'ok' : ex.stderr.slice(0, 80));
       const p12Spki = (await spkiOf(p12Crt)).digest;
+
+      // 4b) p12 密码走 stdin（-passin fd:0）：正确密码能导出，错误密码必须失败
+      const viaStdin = await spkiOfP12(p12, 'selfpw');
+      const wrongPw = await spkiOfP12(p12, 'definitely-wrong');
+      push('S1b p12 密码经 stdin 导出公钥；错误密码必须失败（负向）',
+        viaStdin.ok === true && viaStdin.digest === p12Spki && wrongPw.ok === false,
+        `ok=${viaStdin.ok} digestMatch=${viaStdin.digest === p12Spki} wrongOk=${wrongPw.ok}`);
 
       // 5) 关键断言：逐张比能命中叶子
       const all = await spkiAllOf(chain);

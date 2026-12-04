@@ -157,6 +157,36 @@ export async function safeWriteFile(filePath, data, { root = null, encoding = 'u
   return target;
 }
 
+// 这些变量进子进程是运行必需的，即使名字像密钥也不剥。
+const PROTECTED_ENV_KEYS = new Set([
+  'path', 'home', 'comspec', 'shell', 'user', 'username', 'userprofile',
+  'temp', 'tmp', 'systemroot', 'windir', 'pathext', 'lang', 'term', 'pwd', 'comspec',
+]);
+// 名字里出现这些片段的变量默认不进子进程（CWE-200）。
+const SENSITIVE_ENV_RE = /(password|passphrase|token|secret|credential|api[_-]?key|private[_-]?key|_key$)/i;
+
+/**
+ * 默认剥离敏感环境变量，避免不可信工程的构建脚本（hvigorfile.ts / build_runner）
+ * 读到签名密码、CI token、云密钥。确需下发时用 allowKeys 显式点名。
+ *
+ * @returns {{env: Record<string,string>, removed: string[]}}
+ */
+export function redactEnv(base = process.env, { allowKeys = [] } = {}) {
+  const allow = new Set((allowKeys ?? []).map((k) => String(k)));
+  const env = {};
+  const removed = [];
+  for (const [key, value] of Object.entries(base ?? {})) {
+    if (value == null) continue;
+    const protectedKey = PROTECTED_ENV_KEYS.has(key.toLowerCase());
+    if (!protectedKey && !allow.has(key) && SENSITIVE_ENV_RE.test(key)) {
+      removed.push(key);
+      continue;
+    }
+    env[key] = value;
+  }
+  return { env, removed };
+}
+
 /**
  * Windows 的 `.cmd` / `.bat` 不是 PE 可执行文件，Node 的 `spawn(command, args,
  * { shell: false })` 会以 EINVAL 拒绝。这里只对这两类包装器使用系统
@@ -334,6 +364,8 @@ export async function run(command, args = [], opts = {}) {
     cwd = process.cwd(),
     timeoutMs = DEFAULT_TIMEOUT_MS,
     env = {},
+    // ★ 默认剥离敏感 env（CWE-200）；确需下发的键在调用点显式点名。
+    allowEnvKeys = [],
     stdin = null,
     encoding = 'utf8',
     // abortOn：命中即杀进程组。给「会打开浏览器等人工登录」的交互式命令用，
@@ -346,7 +378,7 @@ export async function run(command, args = [], opts = {}) {
 
   // ★ 命令与参数先过 ComSpec 白名单（仅 Windows 批处理包装器受影响）：
   //   不安全时返回结构化失败，不抛异常、不把未校验内容拼进 cmd 语句。
-  const mergedEnv = { ...process.env, ...env };
+  const mergedEnv = redactEnv({ ...process.env, ...env }, { allowKeys: allowEnvKeys }).env;
   const invocation = commandInvocation(command, argv, mergedEnv);
   if (invocation.error) {
     return {
@@ -381,6 +413,8 @@ export async function run(command, args = [], opts = {}) {
     //
     // Windows 的 .cmd/.bat 必须经 ComSpec 才能启动；这里只对包装器做平台必需
     // 的分流，参数仍逐项构造，不拼接调用方提供的整条命令语句。
+    const mergedEnv = redactEnv({ ...process.env, ...env }, { allowKeys: allowEnvKeys }).env;
+    const invocation = commandInvocation(command, argv, mergedEnv);
     const child = spawn(invocation.command, invocation.args, {
       cwd,
       shell: false,
@@ -3419,6 +3453,43 @@ export async function runUtilsSelfTest() {
     });
   }
 
+  // U56 redactEnv：敏感键默认剥离，白名单与运行必需键保留
+  {
+    const r = redactEnv({
+      PATH: '/bin', HOME: '/h', ComSpec: 'cmd.exe',
+      OHOS_P12_PASSWORD: 'p', GITHUB_TOKEN: 't', MY_SECRET: 's', SSH_KEY: 'k', NORMAL: 'n',
+    }, { allowKeys: ['GITHUB_TOKEN'] });
+    const pass = r.env.PATH === '/bin' && r.env.HOME === '/h' && r.env.ComSpec === 'cmd.exe'
+      && r.env.NORMAL === 'n' && r.env.GITHUB_TOKEN === 't'
+      && !('OHOS_P12_PASSWORD' in r.env) && !('MY_SECRET' in r.env) && !('SSH_KEY' in r.env)
+      && r.removed.includes('OHOS_P12_PASSWORD') && r.removed.includes('SSH_KEY');
+    cases.push({
+      id: 'U56',
+      name: 'redactEnv：PASSWORD/TOKEN/SECRET/_KEY 默认剥离，PATH/HOME/ComSpec 与 allowKeys 保留（负例）',
+      pass,
+      got: `removed=${r.removed.join(',')} kept=${Object.keys(r.env).join(',')}`,
+    });
+  }
+
+  // U57 run()：子进程默认看不到 OHOS_P12_PASSWORD，allowEnvKeys 显式放行才可见
+  {
+    const script = 'process.stdout.write(String(process.env.OHOS_P12_PASSWORD))';
+    const a = await run(process.execPath, ['-e', script], {
+      env: { OHOS_P12_PASSWORD: 'demo-p12-password' }, timeoutMs: 15_000,
+    });
+    const b = await run(process.execPath, ['-e', script], {
+      env: { OHOS_P12_PASSWORD: 'demo-p12-password' }, allowEnvKeys: ['OHOS_P12_PASSWORD'], timeoutMs: 15_000,
+    });
+    const sawA = String(a.stdout).trim();
+    const sawB = String(b.stdout).trim();
+    cases.push({
+      id: 'U57',
+      name: 'run()：默认剥离 OHOS_P12_PASSWORD（子进程读到 undefined），allowEnvKeys 显式放行才可见（负例）',
+      pass: a.ok && b.ok && sawA === 'undefined' && sawB === 'demo-p12-password',
+      got: `default=${sawA} allowed=${sawB}`,
+    });
+  }
+
   return cases;
 }
 
@@ -3436,7 +3507,7 @@ export default {
   isCpfFlutterSource, flutterCandidateScore, ohosArtifactStatus,
   emit, parseArgs, main, runUtilsSelfTest, isCliEntry,
   parsePackageConfigMap, findPubCachePackageDir, resolvePackageSourceDir,
-  assertSafeCommandArg, assertBundleName, assertFaultLogName, safeWriteFile, isPathInside,
+  assertSafeCommandArg, assertBundleName, assertFaultLogName, safeWriteFile, isPathInside, redactEnv,
   extractPartDirectives, findMissingGeneratedParts, decideCodegen,
 };
 

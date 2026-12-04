@@ -31,7 +31,7 @@ import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises';
 import {
   emit, main, parseArgs, readText, readJson, writeJson,
   isDir, ensureDir, recordProvenance, isCliEntry,
-  parsePackageConfigMap,
+  parsePackageConfigMap, safeWriteFile, isPathInside,
 } from './shared/utils.mjs';
 import { patchPubspec } from './gen_bridge.mjs';
 
@@ -113,11 +113,14 @@ export async function installAsset(asset, pluginDir) {
   for (const f of asset.manifest.files) {
     const src = path.join(asset.dir, 'files', f.path);
     const dst = path.join(pluginDir, f.path);
+    if (!isPathInside(asset.dir, src) || !isPathInside(pluginDir, dst)) {
+      throw new Error(`资产路径越界：${f.path}`);
+    }
     const buf = await readFile(src);
     const prev = await (async () => { try { return await readFile(dst); } catch { return null; } })();
     if (prev != null && sha256Of(prev) === f.sha256) { unchanged.push(f.path); continue; }
     await ensureDir(path.dirname(dst));
-    await writeFile(dst, buf);
+    await safeWriteFile(dst, buf, { root: pluginDir });
     written.push(f.path);
   }
   let pubspec = { changed: false, inserted: false, reason: null };
@@ -130,7 +133,7 @@ export async function installAsset(asset, pluginDir) {
     } else {
       const patched = patchPubspec(text, { pluginClass: ohos.pluginClass, packageName: ohos.package ?? '' });
       if (patched.inserted && patched.text !== text) {
-        await writeFile(pubPath, patched.text, 'utf8');
+        await safeWriteFile(pubPath, patched.text, { root: pluginDir });
         pubspec = { changed: true, inserted: true, reason: patched.replaced ? '更新已有 ohos 平台块' : '新增 ohos 平台块', path: 'pubspec.yaml' };
         written.push('pubspec.yaml');
       } else {

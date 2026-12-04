@@ -16,7 +16,7 @@
 
 import { spawn, spawnSync } from 'node:child_process';
 import { readFile, writeFile, mkdir, stat, readdir, access } from 'node:fs/promises';
-import { constants as FS, accessSync, realpathSync, mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from 'node:fs';
+import { constants as FS, accessSync, realpathSync, mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync, lstatSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
@@ -109,6 +109,52 @@ export function assertSafeCommandArg(value, label = 'arg') {
   ].find(([ch]) => text.includes(ch));
   if (hit) throw new Error('不安全的 ' + label + '（含' + hit[1] + '）：' + JSON.stringify(text));
   return text;
+}
+
+/** target 是否落在 root 内（resolve 后比较，root 自身不算「内」）。 */
+export function isPathInside(rootDir, target) {
+  const root = path.resolve(String(rootDir));
+  const abs = path.resolve(String(target));
+  const rel = path.relative(root, abs);
+  return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+}
+
+/**
+ * 安全写文件（CWE-59 / CWE-22）：写入前逐级 lstat，任何一级是符号链接都拒绝；
+ * 给了 root 时还要求 resolve/realpath 后仍落在 root 内，避免 writeFile 跟随链接
+ * 把内容写到工程外。返回实际写入的绝对路径。
+ */
+export async function safeWriteFile(filePath, data, { root = null, encoding = 'utf8' } = {}) {
+  const target = path.resolve(String(filePath));
+  const base = root ? path.resolve(String(root)) : null;
+  if (base && !isPathInside(base, target)) {
+    throw new Error('写入目标逃出允许的根目录：' + target);
+  }
+  const chain = [];
+  let cursor = target;
+  while (true) {
+    chain.push(cursor);
+    const parent = path.dirname(cursor);
+    if (parent === cursor) break;
+    if (base && parent === base) { chain.push(base); break; }
+    cursor = parent;
+  }
+  for (const p of chain.reverse()) {
+    let st = null;
+    try { st = lstatSync(p); } catch { continue; } // 尚不存在：由 mkdir/writeFile 创建
+    if (st.isSymbolicLink()) throw new Error('拒绝写入符号链接路径：' + p);
+  }
+  await mkdir(path.dirname(target), { recursive: true });
+  if (base) {
+    const realBase = realpathSync(base);
+    const realParent = realpathSync(path.dirname(target));
+    const rel = path.relative(realBase, realParent);
+    if (rel.startsWith('..') || path.isAbsolute(rel)) {
+      throw new Error('写入目标经 realpath 后逃出根目录：' + realParent);
+    }
+  }
+  await writeFile(target, data, { encoding });
+  return target;
 }
 
 /**
@@ -944,9 +990,11 @@ export async function ensureDir(p) {
   return p;
 }
 
-export async function writeJson(p, value) {
+export async function writeJson(p, value, opts = {}) {
+  const text = `${JSON.stringify(value, null, 2)}\n`;
+  if (opts && opts.root) return safeWriteFile(p, text, { root: opts.root });
   await ensureDir(path.dirname(p));
-  await writeFile(p, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
+  await writeFile(p, text, 'utf8');
   return p;
 }
 
@@ -3326,6 +3374,51 @@ export async function runUtilsSelfTest() {
     });
   }
 
+  // U54 safeWriteFile：普通文件可写，符号链接目标必须拒绝（Windows 无权限建链接时跳过）
+  {
+    const tmp = mkdtempSync(path.join(os.tmpdir(), 'swf-'));
+    let okRegular = false;
+    let linkRejected = null;
+    try {
+      const dst = path.join(tmp, 'a', 'b.txt');
+      const writtenPath = await safeWriteFile(dst, 'hello', { root: tmp });
+      okRegular = writtenPath === path.resolve(dst) && (await readFile(dst, 'utf8')) === 'hello';
+      const outside = path.join(os.tmpdir(), 'swf-outside-' + process.pid + '.txt');
+      const link = path.join(tmp, 'link.txt');
+      try {
+        symlinkSync(outside, link);
+        try { await safeWriteFile(link, 'x', { root: tmp }); linkRejected = false; }
+        catch { linkRejected = true; }
+      } catch { linkRejected = null; } // EPERM：Windows 非开发者模式
+    } finally {
+      try { rmSync(tmp, { recursive: true, force: true }); } catch {}
+    }
+    cases.push({
+      id: 'U54',
+      name: 'safeWriteFile：普通路径写入成功，符号链接目标拒绝（无建链接权限时跳过该半条）',
+      pass: okRegular && linkRejected !== false,
+      got: `okRegular=${okRegular} linkRejected=${linkRejected}`,
+    });
+  }
+
+  // U55 isPathInside / safeWriteFile 包含性：../ 与绝对路径必须拒绝
+  {
+    const root = path.resolve('/home/u/app');
+    const inside = isPathInside(root, path.join(root, 'a', 'b'));
+    const dotdot = isPathInside(root, path.join(root, '..', 'x'));
+    const same = isPathInside(root, root);
+    let escaped = 0;
+    for (const rel of ['../x.txt', '../../y/z.txt']) {
+      try { await safeWriteFile(path.join(root, rel), 'x', { root }); } catch { escaped += 1; }
+    }
+    cases.push({
+      id: 'U55',
+      name: 'isPathInside/safeWriteFile：../ 逃逸与 root 自身拒绝，root 内子路径放行（负例）',
+      pass: inside === true && dotdot === false && same === false && escaped === 2,
+      got: `inside=${inside} dotdot=${dotdot} same=${same} escaped=${escaped}`,
+    });
+  }
+
   return cases;
 }
 
@@ -3343,7 +3436,7 @@ export default {
   isCpfFlutterSource, flutterCandidateScore, ohosArtifactStatus,
   emit, parseArgs, main, runUtilsSelfTest, isCliEntry,
   parsePackageConfigMap, findPubCachePackageDir, resolvePackageSourceDir,
-  assertSafeCommandArg, assertBundleName, assertFaultLogName,
+  assertSafeCommandArg, assertBundleName, assertFaultLogName, safeWriteFile, isPathInside,
   extractPartDirectives, findMissingGeneratedParts, decideCodegen,
 };
 

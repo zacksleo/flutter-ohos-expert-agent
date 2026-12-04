@@ -223,7 +223,7 @@ node scripts/acceptance_scorecard.mjs
 | `audit_ohos_plugins` | 15 |
 | `e2e_app_probe` | 19 |
 | `runtime_matrix` | 13 |
-| `patch_platform_os_alias` | 12 |
+| `patch_platform_os_alias` | 14 |
 | `apply_adapter_asset` | 11 |
 | `patch_platform_gate` | 11 |
 | `build_api_index` | 10 |

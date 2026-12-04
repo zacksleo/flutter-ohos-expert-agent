@@ -62,10 +62,32 @@ export function isUsableShell(shellPath) {
 }
 
 /**
+ * 命令参数白名单：任何要进入 Windows ComSpec 命令行串的值都必须先过这里。
+ *
+ * ★ 根因（实测）：cmd.exe 不把 \" 当作转义引号。commandInvocation() 的 quote()
+ *   把 " 换成 \" 之后，" 仍会提前闭合引号区，其后的 & / | 变成命令分隔符。
+ *   光在 quote() 里加转义救不了 cmd.exe 的这套语义，所以改为在拼接前拒绝。
+ */
+export function assertSafeCommandArg(value, label = 'arg') {
+  const text = String(value ?? '');
+  const hit = [
+    ['"', '双引号会提前闭合 cmd 引号区'],
+    ['&', 'cmd 命令分隔符'],
+    ['|', 'cmd 管道符'],
+    ['^', 'cmd 转义符'],
+    ['%', 'cmd 变量展开符'],
+    ['\r', '回车'],
+    ['\n', '换行'],
+  ].find(([ch]) => text.includes(ch));
+  if (hit) throw new Error('不安全的 ' + label + '（含' + hit[1] + '）：' + JSON.stringify(text));
+  return text;
+}
+
+/**
  * Windows 的 `.cmd` / `.bat` 不是 PE 可执行文件，Node 的 `spawn(command, args,
  * { shell: false })` 会以 EINVAL 拒绝。这里只对这两类包装器使用系统
  * `ComSpec`，普通 `.exe` / POSIX 可执行文件仍直接 spawn，避免把任意命令
- * 重新交给 shell 解释。
+ * 重新交给 shell 解释。参数必须逐项过 assertSafeCommandArg 白名单后再拼接。
  */
 function commandInvocation(command, args, env) {
   const isWindowsBatch = process.platform === 'win32' && /\.(?:cmd|bat)$/i.test(command);
@@ -86,6 +108,12 @@ function commandInvocation(command, args, env) {
       .replace(/"/g, '\\"');
     return `"${escaped}"`;
   };
+  // ★ 逐项过白名单：不安全就不拼命令串，返回 error 交给 run() 报结构化失败。
+  try {
+    for (const value of [launch, ...args]) assertSafeCommandArg(value);
+  } catch (err) {
+    return { error: err.message };
+  }
   const line = [launch, ...args].map(quote).join(' ');
   return {
     command: comspec,
@@ -242,6 +270,27 @@ export async function run(command, args = [], opts = {}) {
   const argv = [...args];
   const started = Date.now();
 
+  // ★ 命令与参数先过 ComSpec 白名单（仅 Windows 批处理包装器受影响）：
+  //   不安全时返回结构化失败，不抛异常、不把未校验内容拼进 cmd 语句。
+  const mergedEnv = { ...process.env, ...env };
+  const invocation = commandInvocation(command, argv, mergedEnv);
+  if (invocation.error) {
+    return {
+      ok: false,
+      command,
+      argv,
+      code: null,
+      signal: null,
+      stdout: '',
+      stderr: '',
+      durationMs: Date.now() - started,
+      timedOut: false,
+      aborted: false,
+      abortReason: null,
+      spawnError: 'unsafe-arg: ' + invocation.error,
+    };
+  }
+
   return await new Promise((resolve) => {
     const stdoutChunks = [];
     const stderrChunks = [];
@@ -258,8 +307,6 @@ export async function run(command, args = [], opts = {}) {
     //
     // Windows 的 .cmd/.bat 必须经 ComSpec 才能启动；这里只对包装器做平台必需
     // 的分流，参数仍逐项构造，不拼接调用方提供的整条命令语句。
-    const mergedEnv = { ...process.env, ...env };
-    const invocation = commandInvocation(command, argv, mergedEnv);
     const child = spawn(invocation.command, invocation.args, {
       cwd,
       shell: false,
@@ -1622,11 +1669,12 @@ export function classifyPathShadow({ platform = process.platform, which = {} } =
 export function linuxCliBinCandidates({ sdkRoot = null, home = HOME } = {}) {
   const dirs = [];
   if (sdkRoot) {
-    const abs = path.resolve(String(sdkRoot));
-    dirs.push(path.join(path.basename(abs) === 'sdk' ? path.dirname(abs) : abs, 'bin'));
+    // Linux-only 路径候选必须用 POSIX 语义：Windows 宿主上 path.resolve('/opt/x') 会变成 D:\opt\x。
+    const abs = path.posix.resolve(String(sdkRoot));
+    dirs.push(path.posix.join(path.posix.basename(abs) === 'sdk' ? path.posix.dirname(abs) : abs, 'bin'));
   }
   dirs.push(
-    path.join(home, 'command-line-tools', 'bin'),
+    path.posix.join(home, 'command-line-tools', 'bin'),
     '/usr/local/command-line-tools/bin',
     '/opt/command-line-tools/bin',
   );
@@ -1647,19 +1695,21 @@ export async function linuxCliPathEnv({
   home = HOME,
   pathValue = process.env.PATH ?? '',
   fileCheck = isFile,
-  delimiter = path.delimiter,
+  delimiter = null,
 } = {}) {
   if (platform !== 'linux') {
     return { changed: false, dir: null, env: {}, reason: `平台 ${platform} 不需要 PATH 修正` };
   }
-  const parts = String(pathValue).split(delimiter).filter(Boolean);
+  // Linux 的 PATH 分隔符固定是 ':'；Windows 宿主上跑测试时 path.delimiter 是 ';'，不能直接复用。
+  const sep = delimiter ?? (platform === 'linux' ? ':' : path.delimiter);
+  const parts = String(pathValue).split(sep).filter(Boolean);
   for (const dir of linuxCliBinCandidates({ sdkRoot, home })) {
     if (!dir || isWslWindowsPath(dir, { platform })) continue;
-    if (!(await fileCheck(path.join(dir, 'hvigorw')))) continue;
+    if (!(await fileCheck(path.posix.join(dir, 'hvigorw')))) continue;
     if (parts[0] === dir) {
       return { changed: false, dir, env: {}, reason: 'PATH 已优先命中该目录' };
     }
-    return { changed: true, dir, env: { PATH: [dir, ...parts].join(delimiter) }, reason: `PATH 前置 ${dir}` };
+    return { changed: true, dir, env: { PATH: [dir, ...parts].join(sep) }, reason: `PATH 前置 ${dir}` };
   }
   return { changed: false, dir: null, env: {}, reason: '未找到原生 command-line-tools/bin（含 hvigorw）' };
 }
@@ -3169,6 +3219,49 @@ export async function runUtilsSelfTest() {
     });
   }
 
+  // U50 cmd 参数白名单：逃逸串与元字符必须拒绝，正常值放行
+  {
+    const bad = [
+      'ohos-arm64" & whoami & rem "',
+      'x&whoami',
+      'a|b',
+      'a^b',
+      'a%b%',
+      'a\rb',
+      'a\nb',
+    ];
+    let rejected = 0;
+    let lastErr = '';
+    for (const v of bad) {
+      try { assertSafeCommandArg(v); } catch (e) { rejected += 1; lastErr = e.message; }
+    }
+    let okPass = false;
+    try { assertSafeCommandArg('ohos-arm64'); okPass = true; } catch { okPass = false; }
+    cases.push({
+      id: 'U50',
+      name: 'assertSafeCommandArg：cmd 逃逸字符（" & | ^ % 换行）一律拒绝，正常值放行（负例）',
+      pass: rejected === bad.length && okPass === true,
+      got: `rejected=${rejected}/${bad.length} okPass=${okPass} last=${lastErr}`,
+    });
+  }
+
+  // U51 run() 对 ComSpec 注入参数返回结构化失败而不是抛异常（仅 Windows 批处理受管）
+  {
+    let r = null;
+    if (process.platform === 'win32') r = await run('npm.cmd', ['--x', 'a"&whoami&rem"'], { timeoutMs: 5000 });
+    const pass = process.platform === 'win32'
+      ? Boolean(r && r.ok === false && String(r.spawnError ?? '').startsWith('unsafe-arg:'))
+      : true;
+    cases.push({
+      id: 'U51',
+      name: 'run()：Windows 批处理收到 cmd 元字符时返回 spawnError=unsafe-arg（负例；非 Windows 跳过）',
+      pass,
+      got: process.platform === 'win32'
+        ? `ok=${r.ok} spawnError=${String(r.spawnError ?? '').slice(0, 90)}`
+        : 'skipped(non-win32)',
+    });
+  }
+
   return cases;
 }
 
@@ -3186,6 +3279,7 @@ export default {
   isCpfFlutterSource, flutterCandidateScore, ohosArtifactStatus,
   emit, parseArgs, main, runUtilsSelfTest, isCliEntry,
   parsePackageConfigMap, findPubCachePackageDir, resolvePackageSourceDir,
+  assertSafeCommandArg,
   extractPartDirectives, findMissingGeneratedParts, decideCodegen,
 };
 

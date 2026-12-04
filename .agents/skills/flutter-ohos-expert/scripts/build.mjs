@@ -103,6 +103,22 @@ const MAX_ADAPTER_DROPS = 3;
  */
 const AGC_LOGIN_RE = /Auto-signing: AGC login required|Opening browser for AGC login/i;
 
+/**
+ * `--target-platform` 白名单。这个值最终经 Windows 上 flutter.bat 的 ComSpec
+ * 命令行串传递，必须收敛到工具链真实支持的枚举（CWE-78）。
+ * null / '' 表示不指定、用项目默认值。
+ */
+export const TARGET_PLATFORMS = Object.freeze(['ohos-arm64', 'ohos-x64']);
+
+export function normalizeTargetPlatform(raw) {
+  if (raw == null || raw === '') return null;
+  const value = String(raw);
+  if (!TARGET_PLATFORMS.includes(value)) {
+    throw new Error(`--target-platform 只接受 ${TARGET_PLATFORMS.join(' / ')}，收到 ${JSON.stringify(value)}`);
+  }
+  return value;
+}
+
 function hapBuildArgs({ mode = 'release', targetPlatform = null, dartEntrypoint = null, noCodesign = false } = {}) {
   const args = ['build', 'hap'];
   if (mode === 'debug') args.push('--debug');
@@ -1456,6 +1472,22 @@ async function mainFn() {
       push('B20', '无 Contents 段的工具路径必须返回 null（不猜）', got === null, String(got));
     }
 
+    // B47 --target-platform 白名单：只认 ohos-arm64 / ohos-x64
+    {
+      const okArm = normalizeTargetPlatform('ohos-arm64');
+      const okX64 = normalizeTargetPlatform('ohos-x64');
+      const okEmpty = normalizeTargetPlatform(null);
+      const bad = ['ohos-arm64" & whoami & rem "', 'ohos-arm32', '../x', 'ohos-arm64 '];
+      let rejected = 0;
+      let lastErr = '';
+      for (const v of bad) {
+        try { normalizeTargetPlatform(v); } catch (e) { rejected += 1; lastErr = e.message; }
+      }
+      push('B47', '--target-platform 仅接受 ohos-arm64/ohos-x64；注入串、未知平台与尾随空格必须拒绝（负向）',
+        okArm === 'ohos-arm64' && okX64 === 'ohos-x64' && okEmpty === null && rejected === bad.length,
+        JSON.stringify({ okArm, okX64, okEmpty, rejected, lastErr }));
+    }
+
     const failed = results.filter((r) => !r.pass);
     await emit({
       schema: 'flutter-ohos-expert/build-selftest@1',
@@ -1473,7 +1505,7 @@ async function mainFn() {
   const projectDir = path.resolve(args.project ?? '.');
   const outDir = path.resolve(args.out ?? path.join(projectDir, '.flutter-ohos'));
   const mode = args.mode ?? 'release';
-  const targetPlatform = args['target-platform'] ?? null;
+  const targetPlatform = normalizeTargetPlatform(args['target-platform'] ?? null);
   // ★ P-238：显式 Dart 入口。相对路径按**工程根**解析（与 flutter -t 的语义一致）。
   const dartEntrypointArg = args['dart-entrypoint'] ? String(args['dart-entrypoint']) : null;
   const dartEntrypoint = dartEntrypointArg

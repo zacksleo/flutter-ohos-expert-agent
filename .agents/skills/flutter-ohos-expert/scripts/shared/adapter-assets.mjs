@@ -33,7 +33,14 @@ export function validateManifest(m) {
   else {
     for (const [i, f] of m.files.entries()) {
       if (!f?.path || typeof f.path !== 'string') errors.push(`files[${i}] 缺 path`);
-      else if (f.path.startsWith('/') || f.path.includes('..')) errors.push(`files[${i}].path 必须是包内相对路径且不得含 ..（实际：${f.path}）`);
+      else {
+        // 词法检查不够：规范化后仍必须是没有 .. 段的相对路径（"a/../b" 也算越界）。
+        const raw = String(f.path);
+        const segs = raw.split(/[\\/]+/);
+        if (raw.startsWith('/') || /^[A-Za-z]:/.test(raw) || raw.includes('\0') || segs.includes('..')) {
+          errors.push(`files[${i}].path 必须是包内相对路径且不得含 ..（实际：${f.path}）`);
+        }
+      }
       if (!f?.sha256 || !/^[0-9a-f]{64}$/.test(String(f.sha256))) errors.push(`files[${i}].sha256 不是 64 位十六进制`);
     }
   }

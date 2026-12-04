@@ -47,7 +47,7 @@ import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import {
   emit, isCliEntry, main, parseArgs, readJson, readText, recordProvenance,
-  resolvePackageSourceDir, resolveUpstreamPackageSourceDir, parsePackageConfigMap, writeJson,
+  resolvePackageSourceDir, resolveUpstreamPackageSourceDir, parsePackageConfigMap, writeJson, safeWriteFile,
 } from './shared/utils.mjs';
 import { maskDart } from './patch_platform_gate.mjs';
 import { applyPathOverride, mergeUpstreamOverrides } from './patch_enum_dep.mjs';
@@ -279,13 +279,13 @@ export async function runApply({ projectDir, include = null, versionOverride = n
   await cp(plan.sourceDir, forkAbs, { recursive: true, force: true });
 
   const forkFile = path.join(forkAbs, plan.file);
-  if (plan.insertions.length) await writeFile(forkFile, plan.patched, 'utf8');
+  if (plan.insertions.length) await safeWriteFile(forkFile, plan.patched, { root: projectDir });
 
   const overridesPath = path.join(projectDir, OVERRIDES_FILE);
   const yaml = existsSync(overridesPath) ? await readFile(overridesPath, 'utf8') : '';
   const pubspecText = (await readText(path.join(projectDir, 'pubspec.yaml'))) ?? '';
   const merged = mergeOverrideText(yaml, pubspecText, pkg, forkRel);
-  if (merged.text !== yaml) await writeFile(overridesPath, merged.text, 'utf8');
+  if (merged.text !== yaml) await safeWriteFile(overridesPath, merged.text, { root: projectDir });
 
   const written = plan.insertions.length ? [forkFile, overridesPath] : [overridesPath];
   await recordProvenance(path.join(projectDir, STATE_DIR), PROVENANCE_PHASE, written.map((p) => path.relative(projectDir, p)));

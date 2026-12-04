@@ -30,12 +30,12 @@
  */
 
 import path from 'node:path';
-import { existsSync } from 'node:fs';
+import { existsSync, lstatSync } from 'node:fs';
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import {
   emit, main, parseArgs, readJson, readText, recordProvenance, writeJson, sha1, isCliEntry,
-  parsePackageConfigMap,
+  parsePackageConfigMap, safeWriteFile,
 } from './shared/utils.mjs';
 import { applyPathOverride, mergeUpstreamOverrides, provenanceDir } from './patch_enum_dep.mjs';
 
@@ -218,10 +218,15 @@ async function copyFork(projectDir, pkg) {
   for (const entry of FORK_COPY) {
     const from = path.join(pkg.rootDir, entry);
     if (!existsSync(from)) continue;
+    // ★ 不把符号链接带进 fork：链接目标可能指向工程外，后续写入会顺着链接落地（CWE-59）。
     await cp(from, path.join(forkDir, entry), {
       recursive: true,
       force: true,
-      filter: (src) => !FORK_SKIP.test(src),
+      verbatimSymlinks: true,
+      filter: (src) => {
+        if (FORK_SKIP.test(src)) return false;
+        try { return !lstatSync(src).isSymbolicLink(); } catch { return false; }
+      },
     });
   }
   return forkDir;
@@ -270,7 +275,7 @@ export async function applyArktsApi({ projectDir, sdkHome, registry = ARKTS_API_
       continue;
     }
     if (out.added.length) {
-      await writeFile(target, out.text, 'utf8');
+      await safeWriteFile(target, out.text, { root: forkDir });
       written.push(target);
     }
     if (!reuse || out.added.length) {
@@ -285,7 +290,7 @@ export async function applyArktsApi({ projectDir, sdkHome, registry = ARKTS_API_
         declarationSource: source,
         patchedAt: marker?.patchedAt ?? new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-      });
+      }, { root: forkDir });
       written.push(markerPath);
     }
 
@@ -297,7 +302,7 @@ export async function applyArktsApi({ projectDir, sdkHome, registry = ARKTS_API_
       const merged = applyPathOverride(yaml, pkg.name, relPath);
       if (merged.action !== 'unchanged') {
         const pubspecText = (await readText(path.join(projectDir, 'pubspec.yaml'))) ?? '';
-        await writeFile(overridesPath, mergeUpstreamOverrides(merged.text, pubspecText).text, 'utf8');
+        await safeWriteFile(overridesPath, mergeUpstreamOverrides(merged.text, pubspecText).text, { root: projectDir });
         overridesAction = merged.action;
         written.push(overridesPath);
       }

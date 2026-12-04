@@ -17,7 +17,7 @@
 
 | 命令 | 条数 | 覆盖重点 |
 |---|---:|---|
-| `node "$SKILL_DIR"/scripts/shared/utils.mjs --self-test` | 113 | U1–U49：`run()` 超时、指纹、SDK 探测、har 分级、toolchains 枚举等；**U30–U34（P-291）** 干净 clone 的 codegen 判据：`part` 指令提取、缺失 part 扫描（含 `../` 与 `package:` 自引用）、`decideCodegen` 三态、无 `lib/` 负向；**U35** `abortOn` 命中输出即杀进程组（负向：未命中不影响正常退出）；**U36/U37** Windows `.cmd` 包装器与二进制 stdout（openssl DER 不损坏）；**U38–U40** Flutter 来源优先级（CPF stable > CPF pre > 旧 fork stable、非 CPF 不误加分、`.fvmrc` 显式 pin 仍最高）；**U41–U46（P-297）** Linux 支持：`classifyHost` 四分法（Linux x64=cross-build 放行，Linux arm64 / macOS x86 / Windows arm64 仍 unsupported 负例）、Linux Flutter/SDK 常见落点与按平台分流、WSL `/mnt/<drive>` 路径降权 + Windows PATHEXT 优先、`<TOOL_HOME>/bin` 同级 CLI 命中、`DEVECO_SDK_HOME` 反推 toolchains；**U47–U49（P-297）** WSL PATH 遮蔽：`classifyPathShadow` 判 `/mnt` 首位、`linuxCliPathEnv` 只前置真实含 `hvigorw` 的目录、`linuxCliBinCandidates` 由 sdkRoot 同级反推 `bin`（均含负向）；**另聚合 PR1–PR14 / FF1–FF19 / PG1–PG31**；**113 = 49（U1–U49）+ 14 + 19 + 31**，由 `selftest_all.mjs` 实跑得出 |
+| `node "$SKILL_DIR"/scripts/shared/utils.mjs --self-test` | 115 | U1–U49：`run()` 超时、指纹、SDK 探测、har 分级、toolchains 枚举等；**U30–U34（P-291）** 干净 clone 的 codegen 判据：`part` 指令提取、缺失 part 扫描（含 `../` 与 `package:` 自引用）、`decideCodegen` 三态、无 `lib/` 负向；**U35** `abortOn` 命中输出即杀进程组（负向：未命中不影响正常退出）；**U36/U37** Windows `.cmd` 包装器与二进制 stdout（openssl DER 不损坏）；**U38–U40** Flutter 来源优先级（CPF stable > CPF pre > 旧 fork stable、非 CPF 不误加分、`.fvmrc` 显式 pin 仍最高）；**U41–U46（P-297）** Linux 支持：`classifyHost` 四分法（Linux x64=cross-build 放行，Linux arm64 / macOS x86 / Windows arm64 仍 unsupported 负例）、Linux Flutter/SDK 常见落点与按平台分流、WSL `/mnt/<drive>` 路径降权 + Windows PATHEXT 优先、`<TOOL_HOME>/bin` 同级 CLI 命中、`DEVECO_SDK_HOME` 反推 toolchains；**U47–U49（P-297）** WSL PATH 遮蔽：`classifyPathShadow` 判 `/mnt` 首位、`linuxCliPathEnv` 只前置真实含 `hvigorw` 的目录、`linuxCliBinCandidates` 由 sdkRoot 同级反推 `bin`（均含负向，且 `linuxCliBinCandidates`/`linuxCliPathEnv` 按 POSIX 语义计算，Windows 宿主同样可断言）；**U54/U55（CWE-59/CWE-22）** `safeWriteFile` 拒绝符号链接与 root 外路径，`isPathInside` 拒绝 `..` 与 root 自身；**另聚合 PR1–PR14 / FF1–FF19 / PG1–PG31**；**115 = 49（U1–U49）+ 2（U54/U55）+ 14 + 19 + 31**，由 `selftest_all.mjs` 实跑得出 |
 | `node "$SKILL_DIR"/scripts/triage_plugins.mjs --self-test` | 117 | 三站判定 + T0 形态 + **HIT 组：适配包候选必须"存在且声明 ohos"、同代（major 对齐）优先、无同代候选回落检索顺序（battery_plus 0.0.3 实例）、主包版本不可解析时不做代际推断、选择证据含每个被排除候选的理由（P-215）；检索源复用 `PUB_HOSTED_URL`、末尾斜杠归一、显式覆盖优先、空值回落，候选探测并发缺省 8 / 上限 16 / 非法值回落（P-235）** |
 | `node "$SKILL_DIR"/scripts/gen_bridge.mjs --self-test` | 108 | **锚表 35 + bind 13 + variant 8 + code 4 + surface 20 + path 2 + provenance 4**（`breakdown` 字段分项自证）。**PATH1/PATH2** 锁默认 api-index 路径解析（含空格/中文的 URL 必须解码）；**PROV1–PROV4** 锁索引溯源（manifest 缺失/无 SDK 版本/版本一致/版本不一致四种形态）。锚表结构与 API 索引命中、绑定/幂等/C10（有通道就必须有方法映射）、B11–B13 协议感知 pubspec 补丁、**D1–D20 通道与方法提取**（Pigeon 4 方法同名变量必须提 4 条 / 常量间接 / 变量→变量别名链 / 别名成环不死循环 / 去重合并但吞不掉方法 / **`.send()` 方法提取** / 声明未用不算方法 / 非通道构造不误抓）；**D16–D20 是 P-67 的回归锁**：`OptionalMethodChannel` + 跨行构造必须提取 / `kind` 必须归一化为 `MethodChannel`（否则下游 5 处按 `kind` 精确相等判断会静默丢弃）/ 归一化后仍须保留原始类名 `chanClass`（Optional 对"未注册"返回 null 不抛，语义与 MethodChannel 不同）/ 通道名与方法名都在常量里时方法也要挂上 / **不存在的 `OptionalEventChannel` 不得臆造**（负向） |
 | `node "$SKILL_DIR"/scripts/patch_ohos.mjs --self-test` | 68 | 纯函数（路径/版本/模块声明/bundleName 至少 3 段）；**P38–P45 适配包轨道**（同代换源、12.x 降 legacy-0x、缺主包不换、并存清理幂等、vibration 整组降轨、>=14 只告警、版本约束解析）；**P46–P48（P-219）** 适配包传递依赖与宿主区间冲突 → 放宽宿主求交集、适配包缺席不动宿主、已兼容区间不改写；**P49（P-220）** YAML 指示符开头的约束必须加引号；**P50–P53（P-221/P-222）** legacy-sdk 适配包删除、同代换源、主包整组前移、无主包不注入；**P54–P55（P-223）** T0 适配包不注入、孤儿 legacy 保留告警；**P56–P58（P-229/P-230）** share_plus_ohos 版本闸门、extended_text_field 前移、4 空格缩进回归；**P61–P63（P-233）** 4 空格工程 allowedAdds 按真实行登记、缩进回读、preferred 已就位仍登记；**P64–P65** har 下限来源与工程内旧 har 按内容替换（负向）；**P66** SDK har 可读时下限只按 SDK 取、不被工程旧 har 抬高，SDK 读不到才兜底（负向） |
@@ -53,12 +53,12 @@
 | `node "$SKILL_DIR"/scripts/run_pipeline.mjs --self-test` | 23 | ★ 退出码双向：eval 未跑时全过必须 0（分段集成测试不假红）、有失败必须 1、failed 非数组按失败处理；**P20–P22** hdc 目标位不得混用 flutter device id、app-probe 空 device 不得拼出 `"null"`、e2e 阶段透传 `--hdc-target`（负向）；**P14–P15（P-192）**：工具链版本必须进账本，`bin/cache/flutter.version.json` 解析缺失/空白一律 null，无真 flutter 时用 fixture 覆盖同一路径（不许因本机没装 flutter 判红） |
 | `node "$SKILL_DIR"/scripts/run_evals.mjs --self-test` | 6 | ★ 未知 expect 键必须判失败（曾静默通过）、ok/断言数/断言 id/字段/检查点各自的正负例 |
 
-**合计 1121 条断言，全绿才算可提交。**
+**合计 1123 条断言，全绿才算可提交。**
 
 > 另有 `scripts/export_templates.mjs`：无 `--self-test`，只做 `assets/templates` 的 `--write` / `--check`；
-> 不进入 `SCRIPT_LIST`，也不计入 1121 条断言。
+> 不进入 `SCRIPT_LIST`，也不计入 1123 条断言。
 
-@note **上表逐行相加正好 1121，与 runner 的 `scripts=35 / totalAssertions=1121` 一致。** `selftest_all.mjs` 自身的 8 条自检不在表内，也不计入 1121。正文一律引用 **1121**。
+@note **上表逐行相加正好 1123，与 runner 的 `scripts=35 / totalAssertions=1123` 一致。** `selftest_all.mjs` 自身的 8 条自检不在表内，也不计入 1123。正文一律引用 **1123**。
 
 > 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值，并由 `selftest_all.mjs` 统一汇总，杜绝手抄漂移。
 > 上表数字也会漂移（本轮就因新增协议断言从 320 涨到 380）。**以 `selftest_all.mjs` 输出为唯一准绳**，本表仅作参考分布。

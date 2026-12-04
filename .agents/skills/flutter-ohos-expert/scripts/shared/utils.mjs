@@ -413,8 +413,6 @@ export async function run(command, args = [], opts = {}) {
     //
     // Windows 的 .cmd/.bat 必须经 ComSpec 才能启动；这里只对包装器做平台必需
     // 的分流，参数仍逐项构造，不拼接调用方提供的整条命令语句。
-    const mergedEnv = redactEnv({ ...process.env, ...env }, { allowKeys: allowEnvKeys }).env;
-    const invocation = commandInvocation(command, argv, mergedEnv);
     const child = spawn(invocation.command, invocation.args, {
       cwd,
       shell: false,

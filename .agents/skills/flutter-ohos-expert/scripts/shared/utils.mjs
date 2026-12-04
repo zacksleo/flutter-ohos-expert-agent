@@ -1622,11 +1622,12 @@ export function classifyPathShadow({ platform = process.platform, which = {} } =
 export function linuxCliBinCandidates({ sdkRoot = null, home = HOME } = {}) {
   const dirs = [];
   if (sdkRoot) {
-    const abs = path.resolve(String(sdkRoot));
-    dirs.push(path.join(path.basename(abs) === 'sdk' ? path.dirname(abs) : abs, 'bin'));
+    // Linux-only 路径候选必须用 POSIX 语义：Windows 宿主上 path.resolve('/opt/x') 会变成 D:\opt\x。
+    const abs = path.posix.resolve(String(sdkRoot));
+    dirs.push(path.posix.join(path.posix.basename(abs) === 'sdk' ? path.posix.dirname(abs) : abs, 'bin'));
   }
   dirs.push(
-    path.join(home, 'command-line-tools', 'bin'),
+    path.posix.join(home, 'command-line-tools', 'bin'),
     '/usr/local/command-line-tools/bin',
     '/opt/command-line-tools/bin',
   );
@@ -1647,19 +1648,21 @@ export async function linuxCliPathEnv({
   home = HOME,
   pathValue = process.env.PATH ?? '',
   fileCheck = isFile,
-  delimiter = path.delimiter,
+  delimiter = null,
 } = {}) {
   if (platform !== 'linux') {
     return { changed: false, dir: null, env: {}, reason: `平台 ${platform} 不需要 PATH 修正` };
   }
-  const parts = String(pathValue).split(delimiter).filter(Boolean);
+  // Linux 的 PATH 分隔符固定是 ':'；Windows 宿主上跑测试时 path.delimiter 是 ';'，不能直接复用。
+  const sep = delimiter ?? (platform === 'linux' ? ':' : path.delimiter);
+  const parts = String(pathValue).split(sep).filter(Boolean);
   for (const dir of linuxCliBinCandidates({ sdkRoot, home })) {
     if (!dir || isWslWindowsPath(dir, { platform })) continue;
-    if (!(await fileCheck(path.join(dir, 'hvigorw')))) continue;
+    if (!(await fileCheck(path.posix.join(dir, 'hvigorw')))) continue;
     if (parts[0] === dir) {
       return { changed: false, dir, env: {}, reason: 'PATH 已优先命中该目录' };
     }
-    return { changed: true, dir, env: { PATH: [dir, ...parts].join(delimiter) }, reason: `PATH 前置 ${dir}` };
+    return { changed: true, dir, env: { PATH: [dir, ...parts].join(sep) }, reason: `PATH 前置 ${dir}` };
   }
   return { changed: false, dir: null, env: {}, reason: '未找到原生 command-line-tools/bin（含 hvigorw）' };
 }

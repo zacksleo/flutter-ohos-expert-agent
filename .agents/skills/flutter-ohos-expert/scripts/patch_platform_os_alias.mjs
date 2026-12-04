@@ -197,6 +197,46 @@ async function isPackageInProject(projectDir, pkg) {
   return re.test(pubspec) || re.test(lock);
 }
 
+const PACKAGE_RE = /^[a-z0-9_]+$/;
+
+/**
+ * --package 会拼进 `.flutter-ohos/forks/<pkg>`，并且在 --apply 时作为
+ * rm(recursive) / cp(recursive) 的目标（CWE-22）。只认 pub 包名字符。
+ */
+export function assertPackageName(raw) {
+  const text = String(raw ?? '');
+  if (!PACKAGE_RE.test(text)) {
+    throw new Error('--package 只允许 [a-z0-9_]+（pub 包名规则）：' + JSON.stringify(text));
+  }
+  return text;
+}
+
+/**
+ * --file 是包内相对路径，会拼进 fork 目录与源包目录。拒绝绝对路径、盘符与 `..` 段。
+ */
+export function assertRelativeFile(raw) {
+  const text = String(raw ?? '');
+  if (!text || text.includes('\0') || path.isAbsolute(text) || /^[A-Za-z]:[\\/]/.test(text)) {
+    throw new Error('--file 必须是包内相对路径：' + JSON.stringify(text));
+  }
+  const segs = text.split(/[\\/]+/);
+  if (segs.includes('..')) throw new Error('--file 不允许 .. 段：' + JSON.stringify(text));
+  return text;
+}
+
+/**
+ * 目标路径必须落在 root 内：rm/cp 之前用它挡住 `../` 逃逸。
+ */
+export function assertInside(rootDir, target, label = 'path') {
+  const root = path.resolve(String(rootDir));
+  const abs = path.resolve(String(target));
+  const rel = path.relative(root, abs);
+  if (rel === '' || rel.startsWith('..') || path.isAbsolute(rel)) {
+    throw new Error(label + ' 逃逸出允许的根目录：' + abs);
+  }
+  return abs;
+}
+
 async function planOne({ projectDir, pkg, version, file, functions }) {
   // 先判依赖成员资格，再做任何解析/叉包
   if (!(await isPackageInProject(projectDir, pkg))) {
@@ -228,7 +268,7 @@ async function planOne({ projectDir, pkg, version, file, functions }) {
   if (!rel) {
     return { package: pkg, status: 'no-file', ok: false, reason: '未指定 --file，且默认表没有该包', evidence: {} };
   }
-  const abs = path.join(found.dir, rel);
+  const abs = assertInside(found.dir, path.join(found.dir, rel), '--file');
   if (!existsSync(abs)) {
     return { package: pkg, status: 'file-missing', ok: false, reason: `${rel} 不存在`, evidence: { dir: found.dir } };
   }
@@ -262,6 +302,7 @@ async function planOne({ projectDir, pkg, version, file, functions }) {
 export async function runApply({ projectDir, include = null, versionOverride = null }) {
   const pkg = include?.name;
   if (!pkg) throw new Error('--apply 需要 --package <name>（或使用默认表）');
+  assertPackageName(pkg);
   const plan = await planOne({
     projectDir, pkg,
     version: versionOverride ?? include.version ?? null,
@@ -273,12 +314,13 @@ export async function runApply({ projectDir, include = null, versionOverride = n
   }
 
   const forkRel = path.posix.join(FORKS_DIR, pkg);
-  const forkAbs = path.join(projectDir, forkRel);
+  // ★ rm -r 之前必须先证明目标在工程内：--package 已过白名单，这里再兜一层。
+  const forkAbs = assertInside(projectDir, path.join(projectDir, forkRel), 'fork 目录');
   await rm(forkAbs, { recursive: true, force: true });
   await mkdir(path.dirname(forkAbs), { recursive: true });
   await cp(plan.sourceDir, forkAbs, { recursive: true, force: true });
 
-  const forkFile = path.join(forkAbs, plan.file);
+  const forkFile = assertInside(projectDir, path.join(forkAbs, plan.file), 'fork 文件');
   if (plan.insertions.length) await writeFile(forkFile, plan.patched, 'utf8');
 
   const overridesPath = path.join(projectDir, OVERRIDES_FILE);
@@ -321,9 +363,9 @@ async function runCli(args) {
   const off = String(args.offline ?? '') !== '';
   const include = args.package
     ? {
-      name: String(args.package),
+      name: assertPackageName(args.package),
       version: args.version ? String(args.version) : null,
-      file: args.file ? String(args.file) : null,
+      file: args.file ? assertRelativeFile(args.file) : null,
       functions: args.function ? [].concat(args.function).map(String) : null,
     }
     : null;
@@ -564,6 +606,34 @@ int getKernelBitness() {
   }
 
   const failed = results.filter((r) => !r.pass);
+  // S13 负向：--package / --file 路径穿越与绝对路径必须拒绝
+  {
+    const badPkgs = ['../../../../tmp/x', 'a/b', 'a\\b', '../x', 'A-Upper', ''];
+    let pkgRejected = 0;
+    for (const v of badPkgs) { try { assertPackageName(v); } catch { pkgRejected += 1; } }
+    const badFiles = ['../../pubspec.yaml', '/etc/passwd', 'C:\\x\\y', 'a/../../b', ''];
+    let fileRejected = 0;
+    for (const v of badFiles) { try { assertRelativeFile(v); } catch { fileRejected += 1; } }
+    push('S13', '--package/--file 路径穿越与绝对路径必须拒绝（负向）',
+      pkgRejected === badPkgs.length && fileRejected === badFiles.length
+      && assertPackageName('system_info2') === 'system_info2'
+      && assertRelativeFile('lib/system_info.dart') === 'lib/system_info.dart',
+      JSON.stringify({ pkgRejected, fileRejected }));
+  }
+
+  // S14 负向：rm/cp 目标必须在 projectDir 内
+  {
+    const root = path.resolve('/home/u/app');
+    let esc = 0;
+    for (const rel of ['../x', '..\\..\\x', '..\\..\\..\\..\\etc\\passwd']) {
+      try { assertInside(root, path.join(root, rel), 'fork'); } catch { esc += 1; }
+    }
+    const insideOk = assertInside(root, path.join(root, '.flutter-ohos/forks/pkg'), 'fork');
+    push('S14', 'runApply 的 fork 目录/文件必须落在 projectDir 内（负向：../ 与绝对路径必须拒绝）',
+      esc === 3 && insideOk === path.resolve(root, '.flutter-ohos/forks/pkg'),
+      JSON.stringify({ esc, insideOk }));
+  }
+
   const out = { schema: 'flutter-ohos-expert/self-test@1', script: 'patch_platform_os_alias.mjs', ok: failed.length === 0, total: results.length, failed: failed.length, results };
   await emit(out, { exitCode: failed.length ? 1 : 0 });
   return failed.length ? 1 : 0;
@@ -579,4 +649,5 @@ if (isCliEntry(import.meta.url)) {
   await main('patch-platform-os-alias', cli);
 }
 
-export default { addOhosCase, matchBrace, packageVersionOf, mergeOverrideText, KNOWN };
+export default {
+  assertPackageName, assertRelativeFile, assertInside, addOhosCase, matchBrace, packageVersionOf, mergeOverrideText, KNOWN };

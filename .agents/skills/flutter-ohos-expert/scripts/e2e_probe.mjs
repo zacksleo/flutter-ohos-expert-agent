@@ -1294,6 +1294,24 @@ async function runSelfTest() {
       JSON.stringify({ mac: mac.length, win: win.length, pc: pc.length, linux: linuxNoHome.length }));
   }
 
+  // T27 --device 白名单：合法 id 放行（含 mac 模拟器冒号），shell 元字符拒绝
+  {
+    const good = ['ohos-local', 'FMR123', '127.0.0.1:5555', 'emulator-5554'];
+    const bad = ['ohos-local" & whoami & rem "', 'x&whoami', 'a|b', 'a;b', '../x', 'a b'];
+    let rejected = 0;
+    let lastErr = '';
+    for (const v of bad) {
+      try { assertDeviceId(v); } catch (e) { rejected += 1; lastErr = e.message; }
+    }
+    let okAll = true;
+    for (const v of good) {
+      try { if (assertDeviceId(v) !== v) okAll = false; } catch { okAll = false; }
+    }
+    push('T27', '--device 只放行 [A-Za-z0-9._:-]（含 mac 模拟器冒号 id），shell 元字符拒绝（负向）',
+      okAll && rejected === bad.length && assertDeviceId(null) === null,
+      `ok=${okAll} rejected=${rejected}/${bad.length} ${lastErr}`);
+  }
+
   const failed = results.filter((r) => !r.pass);
   await emit({
     schema: 'flutter-ohos-expert/e2e-probe-selftest@1',
@@ -1368,11 +1386,24 @@ export function packageConfigHasPkg(packageConfigText, name) {
   }
 }
 
+const SAFE_DEVICE_ID = /^[A-Za-z0-9._:-]+$/;
+
+/**
+ * `--device` 会进入 `flutter test -d <id>` 并最终经 Windows 上 flutter.bat 的
+ * ComSpec 串；只放行设备 id 的常见字符（含 macOS 模拟器 `127.0.0.1:5555` 的冒号）。
+ */
+export function assertDeviceId(raw) {
+  if (raw == null || raw === '') return null;
+  const value = String(raw);
+  if (!SAFE_DEVICE_ID.test(value)) throw new Error('--device 含非法字符：' + JSON.stringify(value));
+  return value;
+}
+
 async function runProbe(args) {
   const projectDir = path.resolve(s(args.project));
   const featPath = path.resolve(s(args.features));
   const outDir = path.resolve(s(args.out));
-  let device = s(args.device) || null;
+  let device = assertDeviceId(s(args.device)) || null;
   const requestedDevice = device;
   const manifest = (await readJson(featPath)).value;
   if (!manifest || !Array.isArray(manifest.features) || !manifest.features.length) {
@@ -1647,4 +1678,4 @@ if (isCliEntry(import.meta.url)) {
   await main('e2e-probe', cli);
 }
 
-export default { parseE2E, summarize, renderProbe, ensureIntegrationTestDep, entrypointOf, parseHdcTargets, parseFlutterDevices, chooseFlutterDevice, hdcCandidates };
+export default { parseE2E, summarize, renderProbe, ensureIntegrationTestDep, entrypointOf, parseHdcTargets, parseFlutterDevices, chooseFlutterDevice, hdcCandidates, assertDeviceId };

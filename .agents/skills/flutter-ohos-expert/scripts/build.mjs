@@ -48,6 +48,7 @@ import {
   findMissingGeneratedParts,
   decideCodegen,
   parsePackageConfigMap,
+  linuxCliPathEnv,
 } from './shared/utils.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -1530,6 +1531,16 @@ async function mainFn() {
     }
   }
 
+  // ★ Linux/WSL：`flutter build hap` 不经过 resolveTool，它按 PATH 直接 spawn hvigorw。
+  //   WSL 的 PATH 里通常先命中 Windows DevEco 的 hvigorw（实测 6.26.8），
+  //   对本机 command-line-tools SDK（26.0.1）报 hvigor 00303312，构建必失败。
+  //   这里把「确实含 hvigorw 的原生 bin 目录」前置到子进程 PATH，用户不必先改 shell 配置。
+  const cliPath = await linuxCliPathEnv({ sdkRoot: buildSdkHome ?? undefined });
+  const baseRunEnv = {
+    ...(buildSdkHome ? { DEVECO_SDK_HOME: buildSdkHome } : {}),
+    ...cliPath.env,
+  };
+
   const ctx = {
     mode,
     targetPlatform,
@@ -1538,6 +1549,7 @@ async function mainFn() {
     project: projectDir,
     ohos: ohosDir,
     buildSdkHome,
+    cliPath,
     tools: { flutter: flutterCmd, ohpm: ohpmCmd },
   };
 
@@ -1552,6 +1564,7 @@ async function mainFn() {
   report.meta.buildSdkHome = buildSdkHome
     ? { path: buildSdkHome, source: buildSdkHomeSource }
     : { path: null, source: null, note: '未解析到有效 SDK home，依赖外部已设环境变量' };
+  report.meta.cliPath = { changed: cliPath.changed, dir: cliPath.dir, reason: cliPath.reason };
 
   if (!(await isDir(ohosDir))) {
     await emit({
@@ -1728,7 +1741,7 @@ async function mainFn() {
           const cr = await run(dartBin, ['run', 'build_runner', 'build', '--delete-conflicting-outputs'], {
             cwd: projectDir,
             timeoutMs: CODEGEN_TIMEOUT_MS,
-            env: buildSdkHome ? { DEVECO_SDK_HOME: buildSdkHome } : {},
+            env: baseRunEnv,
           });
           const after = await findMissingGeneratedParts(projectDir);
           const tail = String(cr.stdout || cr.stderr || '').trim().split(/\r?\n/).slice(-5).join('\n');
@@ -2092,7 +2105,7 @@ async function mainFn() {
         ? { lockBefore: await mtimeOf(lockPath), cfgBefore: await mtimeOf(cfgPath) }
         : null;
 
-      const runEnv = buildSdkHome ? { DEVECO_SDK_HOME: buildSdkHome } : {};
+      const runEnv = baseRunEnv;
       // S1 的在线阶段用较短上限（镜像源挂起时不必烧完整份构建预算），
       // 只有在本地已有 package_config 时才这么做 —— 冷缓存必须给足时间下载。
       const warmCache = step.id === 'S1' && typeof stamps?.cfgBefore === 'number';
@@ -2160,7 +2173,7 @@ async function mainFn() {
           let solveSource = solveDetail ? 'pub get 输出' : '';
           if (!solveDetail && judged.silent && !judged.explicitFailure) {
             const depsRun = await run(bin, ['pub', 'deps', '--json'], {
-              cwd, timeoutMs: 180_000, env: buildSdkHome ? { DEVECO_SDK_HOME: buildSdkHome } : {},
+              cwd, timeoutMs: 180_000, env: baseRunEnv,
             });
             solveDetail = (depsRun.stderr || depsRun.stdout || '').trim().slice(0, 1200);
             solveSource = 'flutter pub deps';

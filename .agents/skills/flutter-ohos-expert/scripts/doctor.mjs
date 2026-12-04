@@ -29,7 +29,7 @@ import {
   run, emit, parseArgs, main, probePlatform, classifyHost, resolveSdkRoot, readSdkPkgVersions,
   collectSdkAcrossRoots,
   resolveTool, resolveFlutter, walk, isUsableShell, ohosArtifactStatus, choosePathHit,
-  evidenceFromRun, headLines, probeFileLock,
+  evidenceFromRun, headLines, probeFileLock, classifyPathShadow, linuxCliPathEnv,
 } from './shared/utils.mjs';
 import { patchSemanticsRoleSlider } from './fix_flutter_sdk.mjs';
 import {
@@ -158,7 +158,8 @@ async function checkArchitecture(rep) {
     const detail = {
       'native-ohos': `HarmonyOS 主机（${p.arch}）本身即目标设备（ohos-local），无需模拟器`,
       emulator: `${p.platform}/${p.arch} 支持官方模拟器`,
-      unsupported: `${p.platform}/${p.arch} 既非 HarmonyOS 本机、也不支持官方模拟器`,
+      'cross-build': `Linux ${p.arch} 可交叉构建 HAP（实测 debug 出包）；无官方模拟器，设备验证需连接真机或第三方设备`,
+      unsupported: `${p.platform}/${p.arch} 既非 HarmonyOS 本机、也不支持官方模拟器，且未验证可交叉构建`,
     }[host.mode];
     return {
       status: host.ok ? 'pass' : 'fail',
@@ -170,8 +171,10 @@ async function checkArchitecture(rep) {
         '判据：先看宿主能否直接承载目标设备，再看模拟器；两者是并列路径，不是替代关系',
         '  native-ohos：flutter devices 报 ohos-local，build hap 产物直接装宿主',
         '  emulator：官方仅 macOS(arm64) / Windows(x64)；ohos-3.22+ 要求 ARM 模拟器',
+        '  cross-build：Linux x64 可 flutter build hap（2026-12-04 WSL2 实测），但无官方模拟器；设备验证需外部真机',
         p.emulatorNote ?? '',
         host.mode === 'native-ohos' ? '本机为 HarmonyOS PC（2in1），模拟器支持与否与本机运行无关' : '',
+        host.mode === 'cross-build' ? 'Linux 构建能力与模拟器可用性并列：只缺模拟器，不缺交叉编译' : '',
       ].filter(Boolean).join('\n'),
     };
   });
@@ -805,6 +808,7 @@ async function checkToolchain(rep, ctx) {
 
       const ver = headLines(`${r.stdout}${r.stderr}`.trim(), 2);
       const viaBuiltin = loc.source === 'deveco-builtin';
+      const viaCliSibling = loc.source === 'cli-sibling';
       let extra = '';
       if (t.name === 'node') {
         const major = Number((r.stdout.match(/v(\d+)/) ?? [])[1]);
@@ -819,6 +823,8 @@ async function checkToolchain(rep, ctx) {
         extra = '（Node ≥ 22 是 DevEco Code 自身前置，本 Skill 不额外增加负担）';
       }
       if (viaBuiltin) extra += `（经 DevEco 内置路径命中，未在 PATH：${loc.path}）`;
+      else if (viaCliSibling) extra += `（经 SDK 同级命令行工具目录命中，未在 PATH：${loc.path}）`;
+      else if (loc.source === 'PATH-WSL') extra += `（注意：命中的是 WSL Windows 互操作路径；若执行异常，请安装 Linux 原生 command-line-tools）`;
 
       // 记录 hdc 绝对路径供设备检测复用
       if (t.name === 'hdc') ctx.hdc = loc.path;
@@ -834,6 +840,64 @@ async function checkToolchain(rep, ctx) {
       };
     });
   }
+
+  // ── PATH 遮蔽（WSL）──
+  //
+  // ★ 这是「doctor 全绿、构建却失败」的那条缝：
+  //   resolveTool 会把 /mnt/<drive>/ 路径延后，于是 env.tool.hvigorw 命中原生版、pass；
+  //   但 `flutter build hap` 不经过 resolveTool，它按 PATH 直接 spawn `hvigorw`，
+  //   命中的是 Windows DevEco 里的 6.26.8，构建报 00303312。
+  //   所以必须单独看「PATH 第一个是谁」，不能只看「机器上有没有」。
+  await rep.guarded('env.tool.path_shadow', 'toolchain', 'PATH 上的 hvigorw/ohpm 不得被 WSL Windows 版本遮蔽', async () => {
+    if (process.platform !== 'linux') {
+      return { status: 'skip', detail: '非 Linux 宿主，不适用', evidence: `process.platform=${process.platform}` };
+    }
+    const which = {};
+    const lines = {};
+    for (const name of ['hvigorw', 'ohpm']) {
+      const r = await run('which', [name], { timeoutMs: 6_000 });
+      const list = r.ok ? r.stdout.split(/\r?\n/).map((x) => x.trim()).filter(Boolean) : [];
+      which[name] = list[0] ?? null;
+      lines[name] = list;
+    }
+    const verdict = classifyPathShadow({ platform: process.platform, which });
+    const whichEvidence = [
+      '$ which hvigorw', ...(lines.hvigorw.length ? lines.hvigorw : ['(none)']),
+      '$ which ohpm', ...(lines.ohpm.length ? lines.ohpm : ['(none)']),
+    ];
+    if (verdict.ok) {
+      return {
+        status: 'pass',
+        detail: 'PATH 首个命中均为原生路径（flutter 子进程会用到）',
+        evidence: whichEvidence.join('\n'),
+      };
+    }
+    const nativeFix = await linuxCliPathEnv({ sdkRoot: ctx.sdkRoot ?? undefined });
+    const evidence = [
+      ...whichEvidence,
+      `遮蔽项：${verdict.shadowed.map((x) => `${x.name}=${x.path}`).join(' | ')}`,
+      `原生 CLI 探测：${nativeFix.dir ? `${nativeFix.dir}（${nativeFix.reason}）` : nativeFix.reason}`,
+      '实测（2026-12-04 WSL2 x64）：PATH 首位 hvigorw =',
+      '  /mnt/d/Program Files/Huawei/DevEco Studio/tools/hvigor/bin/hvigorw（6.26.8）时，',
+      '  flutter build hap 报 hvigor 00303312 "Cannot find the corresponding SDK version"；',
+      '  同一工程改用 ~/command-line-tools/bin/hvigorw（6.26.22）后 debug 与 release 均构建通过。',
+    ].join('\n');
+    if (!nativeFix.dir) {
+      return {
+        status: 'fail',
+        critical: true,
+        detail: 'PATH 只有 WSL Windows 版 hvigorw，且未找到 Linux 原生 command-line-tools —— flutter build hap 必然失败',
+        nextActions: ['安装 Linux 版 DevEco Command Line Tools（含 ohpm/hvigorw），并把 <TOOL_HOME>/bin 写进 PATH'],
+        evidence,
+      };
+    }
+    return {
+      status: 'warn',
+      detail: `PATH 首位 hvigorw 是 WSL Windows 版本：直接 flutter build hap 会报 00303312；本 Skill 的 build.mjs 会自动前置 ${nativeFix.dir}，但建议写进 shell 配置`,
+      nextActions: [`写入 shell 配置后重开终端：export PATH="${nativeFix.dir}:$PATH"`],
+      evidence,
+    };
+  });
 
   // ── devecocli ──
   //
@@ -1684,19 +1748,23 @@ async function mainFn() {
         `ids=${JSON.stringify(ids)} sdkLike=${JSON.stringify(sdkLike)}`);
     }
 
-    // D18 ★ 主机形态：HarmonyOS 本机必须通过，且 Linux/macOS-x86 仍必须红
+    // D18 ★ 主机形态：HarmonyOS 本机 / 官方模拟器 / Linux x64 交叉构建必须通过，
+    //   未验证组合（Linux arm64、macOS-x86、Windows arm64）仍必须红。
     //
-    //   真实事故（2026-11-24，HarmonyOS PC API 26 2in1）：
-    //   旧实现把 `emulatorSupported` 当 Gate 1 唯一判据 → openharmony/arm64 恒 fail，
-    //   而同一台机器上 flutter build hap + ohos-local 装机都成功。
-    //   这条断言把「本机 / 模拟器 / 不支持」三分法钉死，并保留负例防止放宽成"永远 pass"。
+    //   真实事故一（2026-11-24，HarmonyOS PC API 26 2in1）：
+    //   旧实现把 `emulatorSupported` 当 Gate 1 唯一判据 → openharmony/arm64 恒 fail。
+    //   真实事故二（2026-12-04，WSL2 Linux x64）：
+    //   Linux 明明能 `flutter build hap --debug` 出包，却因无官方模拟器被判 unsupported。
+    //   这条断言把「本机 / 模拟器 / Linux 交叉构建 / 不支持」四分法钉死，
+    //   并保留负例防止放宽成"永远 pass"。
     {
       const cases = [
         [{ platform: 'openharmony', arch: 'arm64' }, 'native-ohos', true],
         [{ platform: 'openharmony', arch: 'x64' }, 'native-ohos', true],
         [{ platform: 'darwin', arch: 'arm64' }, 'emulator', true],
         [{ platform: 'win32', arch: 'x64' }, 'emulator', true],
-        [{ platform: 'linux', arch: 'x64' }, 'unsupported', false],
+        [{ platform: 'linux', arch: 'x64' }, 'cross-build', true],
+        [{ platform: 'linux', arch: 'arm64' }, 'unsupported', false],
         [{ platform: 'darwin', arch: 'x64' }, 'unsupported', false],
         [{ platform: 'win32', arch: 'arm64' }, 'unsupported', false],
       ];
@@ -1704,7 +1772,7 @@ async function mainFn() {
         const r = classifyHost(inp);
         return r.mode !== mode || r.ok !== ok;
       });
-      push('D18', '主机形态三分法：HarmonyOS 本机 / 官方模拟器 通过，Linux 与 macOS-x86 必须红',
+      push('D18', '主机形态四分法：HarmonyOS 本机 / 官方模拟器 / Linux x64 交叉构建 通过，其余未验证组合必须红',
         bad.length === 0,
         bad.length ? `错：${bad.map(([i]) => `${i.platform}/${i.arch}→${classifyHost(i).mode}`).join(',')}` : `${cases.length} 例全对`);
     }
@@ -1804,6 +1872,22 @@ async function mainFn() {
           && c.status === 'pass' && c.critical === false
           && d.status === 'pass' && d.critical === false,
         `missing=${a.status}/${a.critical}/autofix=${a.autofixAvailable} legacy=${b.status}/${b.critical}/autofix=${b.autofixAvailable} fixed=${c.status}/${c.critical} notRequired=${d.status}/${d.critical}`);
+    }
+
+    // D23 ★ PATH 遮蔽判据必须真实执行，不能只注册不跑
+    //
+    //   本机（WSL2）的标准形态就是"PATH 首位是 /mnt/d 的 Windows hvigorw"，
+    //   这条断言要求 evidence 里留下 `which hvigorw` 的原始输出 ——
+    //   只断言"检查项存在"会放过一条永远返回 pass 的空壳。
+    {
+      const c = checks.find((x) => x.id === 'env.tool.path_shadow');
+      const onLinux = process.platform === 'linux';
+      const ok = Boolean(c) && (onLinux
+        ? c.evidence.includes('which hvigorw') && ['pass', 'warn', 'fail'].includes(c.status)
+        : c.status === 'skip');
+      push('D23', 'PATH 遮蔽判据必须真实执行：Linux 上 evidence 含 which 原始输出，非 Linux 为 skip',
+        ok,
+        c ? `${c.id}=${c.status} evidence=${String(c.evidence).slice(0, 90).replace(/\n/g, ' / ')}` : '检查项缺失');
     }
 
     const failed = results.filter((r) => !r.pass);

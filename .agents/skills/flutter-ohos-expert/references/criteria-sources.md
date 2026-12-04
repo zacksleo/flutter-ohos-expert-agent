@@ -3910,3 +3910,29 @@
   node scripts/e2e_app_probe.mjs --self-test   # E12：rc=0 + install failed => ok=false
   ```
 - **自动化**：e2e_app_probe E12；安装前先 `bm uninstall` 旧同名 bundle 可避免磁盘叠加。
+
+## P-297 Linux x64 交叉构建；WSL PATH 遮蔽导致 hvigor 00303312
+
+- **一手依据**（工具链行为）：2026-12-04 WSL2 x64，最小工程
+  `flutter create --platforms ohos` → `flutter build hap --debug --no-codesign`（9.9s）与
+  `--release --no-tree-shake-icons --no-codesign`（21.4s）均 exit 0，产物
+  `build/ohos/hap/entry-default-unsigned.hap`（24.5MB）；解包后
+  `libs/arm64-v8a/libapp.so` 为 `ELF 64-bit LSB shared object, ARM aarch64`。
+- **第二处证据**（工具链行为 + 环境事实）：
+  ① `which hvigorw` = `/mnt/d/Program Files/Huawei/DevEco Studio/tools/hvigor/bin/hvigorw`（`--version` = 6.26.8）时，
+  同一工程报 `hvigor 00303312`；`PATH="$HOME/command-line-tools/bin:$PATH"`（hvigorw 6.26.22）后通过。
+  ② `flutter devices --machine` 在 Linux 上只有 linux desktop（`emulator:false`），`hdc list targets` = `[Empty]`。
+- **复现**：
+  ```bash
+  TMP=$(mktemp -d) && cd "$TMP"
+  flutter create --platforms ohos --project-name foh_linux_probe .
+  which hvigorw                     # 期望：/mnt/... → 会失败；~/command-line-tools/bin/... → 成功
+  flutter build hap --debug --no-codesign
+  flutter build hap --release --no-tree-shake-icons --no-codesign
+  unzip -q build/ohos/hap/entry-default-unsigned.hap -d out
+  file out/libs/arm64-v8a/libapp.so # 期望：ARM aarch64
+  node scripts/build.mjs --project "$TMP" --no-codesign
+  ```
+- **自动化**：`utils` U41–U49（U41 形态四分法、U47 `classifyPathShadow`、U48 `linuxCliPathEnv`）；
+  `doctor` D18 / D23；`build` S4 AOT 架构检查。
+- **边界**：Linux arm64 未验证，仍判 `unsupported`；本机无设备，只验证到构建，不是「全流程通过」。

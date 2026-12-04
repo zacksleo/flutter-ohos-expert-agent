@@ -1,7 +1,7 @@
 # 环境矩阵与已验证组合
 
 > **动手前读这一份。** 阶段 1（`doctor.mjs`）的判据出处就是本文。
-> 最后核实日期：2026-12-01。
+> 最后核实日期：2026-12-04。
 
 ---
 
@@ -23,6 +23,31 @@
 > CPF `3.50.0+ohos-0.0.1-pre` 在 Windows 上可通过 `flutter --version` 与
 > `flutter precache --ohos`，但最小工程构建会因 CPF `flutter_packages` 的 git checkout
 > 触发 `Filename too long`。因此默认选择 CPF `3.44.9+ohos-1.0.0`，不得把 pre 当作稳定默认。
+
+### Linux x64 / WSL2（2026-12-04，本次新增）
+
+| 项 | 值 | 核实方式 |
+|---|---|---|
+| 平台 | WSL2 `Ubuntu 26.04.1 LTS` x64（kernel `6.18.58.1-microsoft-standard-WSL2`） | `flutter devices --machine` |
+| Flutter | oh-flutter `3.50.0+ohos-1.4.1` / Dart `3.14.0`（engine `371f772…`） | `flutter --version`、`bin/cache/flutter.version.json` |
+| SDK 根 | `~/command-line-tools/sdk`（DevEco Command Line Tools 解压布局） | `default/sdk-pkg.json`：`platformVersion=26.0.1`、`apiVersion=26` |
+| SDK 版本 | HarmonyOS `26.0.1` / API 26 | `sdk-pkg.json` |
+| 工具链 | ohpm `26.0.1.220`、hvigorw `6.26.22`、hdc `3.2.0f`、Node `v26.13.1` | 各自 `-v` |
+| 构建 | 最小工程 `flutter create --platforms ohos` → debug `build hap --no-codesign`（约 10s）、release（约 21s，24.5MB）均成功；`build.mjs --no-codesign` 全流程 **9/9 pass**、Gate4(build) 开 | 产物 `build/ohos/hap/entry-default-unsigned.hap` |
+| AOT | release HAP 的 `libs/arm64-v8a/libapp.so` = ELF **aarch64**（macOS arm64 的 x86-64 问题在 Linux x64 不复现） | `file`；`build.mjs` S4 evidence `arm64-v8a/app.so=aarch64（匹配）` |
+| 设备 | **无官方 Linux 模拟器**：`flutter devices --machine` 只报 linux desktop（`emulator:false`），`hdc list targets` = `[Empty]` | 真机验证必须外接设备 |
+| 形态判定 | `classifyHost('linux','x64') = cross-build` | `utils --self-test` U41；`doctor` D18 |
+
+> **Linux 只确认 x64 交叉构建**：Linux arm64 未验证，仍判 `unsupported`。
+> 「能构建」与「能运行」是两条并列证据：本机无设备，故只到 Gate4(build)，**不得写成全流程通过**。
+
+> ★ **WSL 特有的 PATH 遮蔽**：`flutter build hap` 不经过本 Skill 的 `resolveTool`，
+> 它按 PATH 直接 spawn `hvigorw`。WSL 的 PATH 常先命中
+> `/mnt/<drive>/.../DevEco Studio/tools/hvigor/bin/hvigorw`（实测 6.26.8），
+> 对 command-line-tools 的 26.0.1 SDK 报 `hvigor 00303312`。
+> `build.mjs` / `e2e_app_probe.mjs` 会为 flutter 子进程前置 `<TOOL_HOME>/bin`；
+> `doctor` 的 `env.tool.path_shadow` 会显式报出这一点（详见 P-297）。
+> 手工执行时把 `export PATH="$HOME/command-line-tools/bin:$PATH"` 写进 shell 配置。
 
 ### macOS arm64（2026-11-01，历史基线）
 
@@ -133,6 +158,7 @@ cat <SDK>/default/sdk-pkg.json | node -e "
 | 本机模拟器 | arm64 / API 26 | `hdc list targets` |
 | X86 上闪退的绕过 | 删 FAB，或经 `buildinfo.json5` 关 `enable_impeller` | 实测 |
 | 改 `deviceTypes` 后必须卸载重装 | 加 `tablet` 支持时，不重装不生效 | 实测 |
+| Linux x64 无官方模拟器 | 只能交叉构建 HAP，设备验证需外接真机/第三方设备 | `flutter devices --machine` 无 ohos 设备；`hdc list targets` 为 `[Empty]` |
 
 ### hdc 的位置
 
@@ -259,6 +285,10 @@ Gate3 已不再因为缺 har 而关闭（P-73），但 `build.mjs` 的 S2 仍会
 `DEVECO_HOME` 指向 DevEco Studio 安装根，IDE 侧部分功能需要，本 Skill 不把它设为阻塞项。
 
 还需进 `PATH`：`flutter`、`node`、`ohpm`、`hvigorw`、`hdc`、`devecocli`。
+
+> ★ **WSL 顺序要求**：`<TOOL_HOME>/bin`（原生 command-line-tools）必须排在 Windows 互操作路径
+> （`/mnt/<drive>/...DevEco Studio/tools/...`）之前。`flutter build hap` 按 PATH 取 `hvigorw`，
+> 排在后面会命中 Windows 版 6.26.8 并报 `00303312`（P-297）。`doctor` 的 `env.tool.path_shadow` 专门查这一条。
 国内网络可设 `FLUTTER_STORAGE_BASE_URL` 与 `PUB_HOSTED_URL` 指向镜像源。
 
 阶段 2 分型的生态候选检索会**复用 `PUB_HOSTED_URL`**（同一个 `/api/packages/<name>` 接口）：

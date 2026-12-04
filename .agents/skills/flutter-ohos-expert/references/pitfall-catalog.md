@@ -6965,3 +6965,33 @@ P-59（注释写了三步只实现两步）都是这条路径抓到的，且**�
 - **实测**：修复前同一轮 app-probe 输出 `hdc install rc=0` 但 evidence 里带 `install failed`，
   仍继续启动旧 App；修复后 E12 负向用例锁定该形态。
 - **可自动化**：是 —— `e2e_app_probe` E12（rc=0 + install failed 必须判 false）。
+
+### P-297 【自检/审计】Linux x64 被误判 unsupported；WSL PATH 上的 Windows hvigorw 让 `flutter build hap` 报 00303312
+
+- **现象**：WSL2 Ubuntu x64 上两件事同时存在：
+  ① `flutter create --platforms ohos` 与 debug/release `flutter build hap --no-codesign` 都能成功出包，
+  但 doctor 的 `env.arch` 判 `unsupported`、Gate 1 关闭；
+  ② 从默认 shell 直接跑 `flutter build hap` 报
+  `hvigor ERROR: 00303312 Configuration Error … Cannot find the corresponding SDK version
+  under the specified SDK path. SDK path: /home/<user>/command-line-tools/sdk`，
+  而 doctor 的 ohpm / hvigorw / hdc 三项全 pass。
+- **复现条件**：WSL2 x64；Flutter `3.50.0+ohos-1.4.1`；SDK `~/command-line-tools/sdk`（26.0.1 / API 26）；
+  `which hvigorw` 首个命中 `/mnt/d/.../DevEco Studio/tools/hvigor/bin/hvigorw`（6.26.8）。
+- **根因**：① 旧 `classifyHost` 把「没有官方模拟器」当成「不能构建」，把 Linux 一律判死；
+  ② `flutter_tools/lib/src/ohos/hvigor.dart` 在工程内没有 `ohos/hvigorw` 时按 PATH 直接 spawn `hvigorw`，
+  WSL PATH 先命中 Windows DevEco 的 6.26.8，它对 command-line-tools 的 26.0.1 SDK 报 00303312；
+  doctor 走 `resolveTool`（会把 `/mnt` 路径延后）查的是原生 6.26.22，于是体检全绿、构建失败。
+- **判别**：`which hvigorw` 是否为 `/mnt/<drive>/...`；`hvigorw --version` 是 6.26.8 还是 6.26.22；
+  构建日志含 `00303312`；`flutter devices --machine` 在 Linux 上只有 linux desktop（`emulator:false`），
+  `hdc list targets` 为 `[Empty]`。
+- **修法**：`classifyHost` 增加 `linux/x64 → cross-build`（Linux arm64 未验证，继续 `unsupported`）；
+  工具候选让原生 CLI（`<TOOL_HOME>/bin`）优先于 `/mnt` 路径；`build.mjs` / `e2e_app_probe.mjs`
+  为 flutter 子进程前置原生 CLI 的 PATH；doctor 新增 `env.tool.path_shadow`
+  （原生可用时 warn 并给出 `export PATH=...`，连原生 CLI 都没有时 fail+critical）。
+- **实测**（2026-12-04，WSL2 x64）：同一工程同一命令，PATH 首位为 Windows hvigorw 时
+  `BUILD FAILED in 47s`（00303312）；`PATH="$HOME/command-line-tools/bin:$PATH"` 后 debug 9.9s、
+  release 21.4s 均成功（release HAP 24.5MB，`libs/arm64-v8a/libapp.so` = ELF aarch64）；
+  `build.mjs --no-codesign` 全流程 9/9 pass，S4 evidence 为 `arm64-v8a/app.so=aarch64（匹配）`。
+  `flutter devices --machine` 只报 linux desktop、`hdc list targets` = `[Empty]` —— 无设备，真机运行未验证。
+- **可自动化**：是 —— `utils` U41–U49（U47 `classifyPathShadow`）、`doctor` D18（四分法）/ D23（PATH 遮蔽证据）、
+  `build` S4（AOT 架构检查）。

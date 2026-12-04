@@ -28,7 +28,7 @@
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { mkdir, stat, writeFile } from 'node:fs/promises';
-import { emit, isFile, main, normalizeShellEnv, parseArgs, readJson, readText, run, isCliEntry, findMissingGeneratedParts, decideCodegen, parsePackageConfigMap } from './shared/utils.mjs';
+import { emit, isFile, main, normalizeShellEnv, parseArgs, readJson, readText, run, isCliEntry, findMissingGeneratedParts, decideCodegen, parsePackageConfigMap, linuxCliPathEnv } from './shared/utils.mjs';
 import { recordProvenance } from './patch_ohos.mjs';
 
 export const SCHEMA = 'flutter-ohos-expert/e2e-app-probe@1';
@@ -448,10 +448,15 @@ async function buildProbeHap({ projectDir, flutter, sdkHome, noCodesign = false,
   if (shellFix.shell) env.SHELL = shellFix.shell;
   if (sdkHome) env.DEVECO_SDK_HOME = sdkHome;
 
-
   // 干净 clone 里 codegen 产物（*.g.dart / *.freezed.dart）通常不入库；
   // 直接 build 会报 part 文件缺失。缺了就先用 SDK 自带 dart 跑 build_runner。
   const evidence = [];
+
+  // ★ Linux/WSL：flutter build hap 按 PATH spawn hvigorw（不经过 resolveTool），
+  //   WSL 上会命中 Windows DevEco 的旧版 hvigorw 并报 00303312。前置原生 bin 目录。
+  const cliPath = await linuxCliPathEnv({ sdkRoot: sdkHome ?? undefined });
+  Object.assign(env, cliPath.env);
+  if (cliPath.changed) evidence.push(`PATH 前置原生 CLI：${cliPath.dir}（${cliPath.reason}）`);
   const cfgPath = path.join(projectDir, '.dart_tool', 'package_config.json');
   if (!(await isFile(cfgPath))) {
     const pg = await run(flutter, ['pub', 'get'], { cwd: projectDir, timeoutMs, env });

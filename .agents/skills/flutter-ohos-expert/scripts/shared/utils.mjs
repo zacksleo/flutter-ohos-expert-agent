@@ -172,17 +172,23 @@ export function probePlatform() {
 /**
  * 主机形态判定 —— 把"能不能跑起目标设备"与"能不能开官方模拟器"分开。
  *
- * 三种模式：
+ * 四种模式：
  *   native-ohos  HarmonyOS 本机（2in1/PC 等）：宿主就是设备，无需模拟器
  *   emulator     官方模拟器可用：macOS arm64 / Windows x64
- *   unsupported  其余组合（Linux、macOS x86、Windows arm64…）：无处运行 hap
+ *   cross-build  Linux x64：可交叉构建 HAP（已实测），但无官方模拟器；
+ *                设备验证需连接真机或第三方设备
+ *   unsupported  其余组合（Linux arm64、macOS x86、Windows arm64…）：未验证
  *
  * 为什么必须分开：旧实现把 `emulatorSupported` 当作 Gate 1 的唯一判据，
  * 在 HarmonyOS PC 上恒为 false → 明明 `flutter build hap` + 本机装机都成功，
  * Gate 1 却被判死。这是把"工具链的部署方式"误当成"平台的运行能力"。
  *
+ * ★ Linux 不能因为「没有官方模拟器」就判死：实测 Linux x64 可以
+ *   `flutter create --platforms ohos` + `flutter build hap --debug` 成功出包。
+ *   交叉构建能力与模拟器可用性是两条并列路径，Linux 只缺后者。
+ *
  * @param {{platform:string, arch:string}} p
- * @returns {{mode:'native-ohos'|'emulator'|'unsupported', ok:boolean, critical:boolean}}
+ * @returns {{mode:'native-ohos'|'emulator'|'cross-build'|'unsupported', ok:boolean, critical:boolean}}
  */
 export function classifyHost({ platform, arch } = {}) {
   if (platform === 'openharmony' && (arch === 'arm64' || arch === 'x64')) {
@@ -190,6 +196,11 @@ export function classifyHost({ platform, arch } = {}) {
   }
   if ((platform === 'darwin' && arch === 'arm64') || (platform === 'win32' && arch === 'x64')) {
     return { mode: 'emulator', ok: true, critical: false };
+  }
+  // ★ 仅放行已实测的 Linux x64。Linux arm64 尚未验证，继续保持 unsupported，
+  //   不把「看起来应该能」写成结论（AGENTS.md：没有实测过的不许写成支持）。
+  if (platform === 'linux' && arch === 'x64') {
+    return { mode: 'cross-build', ok: true, critical: false };
   }
   return { mode: 'unsupported', ok: false, critical: true };
 }
@@ -1111,30 +1122,47 @@ export class ProbeReport {
 /**
  * 平台常见的 SDK 安装位置 —— 显式配置（flutter config / OHOS_HOME / PATH）全部缺失时的兜底。
  *
- * 实测本机三套 SDK 都不在任何 env 变量里：
- *   - `~/Library/OpenHarmony/Sdk/{20,26}`（IDE SDK Manager 下载的用户目录，多版本并存）
- *   - `/Applications/DevEco-Studio.app/Contents/sdk/default`（IDE 内嵌）
- *   - `~/.ark-cli/runtime/sdk/default`（ark-cli 运行时）
+ * 实测各平台 SDK 常常不在任何 env 变量里：
+ *   macOS:
+ *     - `~/Library/OpenHarmony/Sdk/{20,26}`（IDE SDK Manager 下载的用户目录，多版本并存）
+ *     - `/Applications/DevEco-Studio.app/Contents/sdk/default`（IDE 内嵌）
+ *   Linux（WSL2 x64 实测）:
+ *     - `~/command-line-tools/sdk/default`（DevEco Command Line Tools 解压后的布局）
+ *     - `~/deveco-studio/sdk`（本仓库 resolveTool 的默认 DevEco 根）
+ *     - `/opt/command-line-tools/sdk`、`/usr/local/command-line-tools/sdk`
+ *   Windows:
+ *     - `%LOCALAPPDATA%/OpenHarmony/Sdk`
+ *     - `C:\\Program Files\\Huawei\\DevEco Studio\\sdk`
+ * 另有 `~/.ark-cli/runtime/sdk`（ark-cli 运行时）。
  * 只靠 env 探测会在装了 SDK 的机器上返回 null。
  *
+ * `platform` 参数是为了让断言能用合成 home 在任意宿主上验证三平台分支，
+ * 不依赖当前测试机恰好是哪个 OS。
+ *
+ * @param {{home?:string, platform?:string}} [opts]
  * @returns {string[]} 按优先级排列的候选 SDK 根目录（已去重）
  */
-export function defaultSdkCandidates({ home = HOME } = {}) {
-  const list = process.platform === 'darwin'
+export function defaultSdkCandidates({ home = HOME, platform = process.platform } = {}) {
+  const list = platform === 'darwin'
     ? [
         path.join(home, 'Library', 'OpenHarmony', 'Sdk'),
         path.join(home, 'Library', 'Huawei', 'Sdk'),
         '/Applications/DevEco-Studio.app/Contents/sdk',
         path.join(home, '.ark-cli', 'runtime', 'sdk'),
       ]
-    : process.platform === 'win32'
+    : platform === 'win32'
       ? [
           path.join(home, 'AppData', 'Local', 'OpenHarmony', 'Sdk'),
           'C:\\Program Files\\Huawei\\DevEco Studio\\sdk',
           path.join(home, '.ark-cli', 'runtime', 'sdk'),
         ]
       : [
-          path.join(home, 'Library', 'OpenHarmony', 'Sdk'),
+          // ★ Linux 分支不能沿用 macOS 的 ~/Library 候选：那会让 Linux 上的
+          //   「默认兜底」实际只探测两条 Mac 路径，装了 SDK 也返回 null。
+          path.join(home, 'command-line-tools', 'sdk'),
+          path.join(home, 'deveco-studio', 'sdk'),
+          '/usr/local/command-line-tools/sdk',
+          '/opt/command-line-tools/sdk',
           path.join(home, '.ark-cli', 'runtime', 'sdk'),
         ];
   return [...new Set(list)];
@@ -1194,22 +1222,33 @@ export async function resolveSdkRoot({ cwd = process.cwd(), env = process.env } 
 
   // 第 4 层：PATH 反推 —— 从 hvigorw / ohpm 的位置上溯找 sdk
   let fromPath = null;
+  const skippedWsl = [];
   const toolProbeNames = process.platform === 'win32' ? ['hvigorw.bat', 'hvigorw.cmd'] : ['hvigorw'];
   for (const name of toolProbeNames) {
     const r = await run(process.platform === 'win32' ? 'where' : 'which', [name], { timeoutMs: 8_000 });
     if (r.ok && r.stdout.trim()) {
-      // <TOOL_HOME>/sdk/default/openharmony/toolchains/hvigorw → 上溯到 <TOOL_HOME>
-      let p = path.dirname(r.stdout.trim().split(/\r?\n/)[0]);
-      for (let i = 0; i < 6; i += 1) {
-        if (await exists(path.join(p, 'sdk'))) { fromPath = path.join(p, 'sdk'); break; }
-        const parent = path.dirname(p);
-        if (parent === p) break;
-        p = parent;
+      const lines = r.stdout.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+      for (const hit of lines) {
+        // ★ WSL 的 PATH 里可能只有 Windows 侧 DevEco 的 hvigorw
+        //   （/mnt/d/.../tools/hvigor/bin/hvigorw）。上溯会得到 Windows SDK
+        //   /mnt/d/.../sdk，其 hdc 是 PE 文件，Linux 侧无法执行。
+        //   跳过它，让 Linux 默认候选（~/command-line-tools/sdk）接管。
+        if (isWslWindowsPath(hit)) { skippedWsl.push(hit); continue; }
+        // <TOOL_HOME>/sdk/default/openharmony/toolchains/hvigorw → 上溯到 <TOOL_HOME>
+        let p = path.dirname(hit);
+        for (let i = 0; i < 6; i += 1) {
+          if (await exists(path.join(p, 'sdk'))) { fromPath = path.join(p, 'sdk'); break; }
+          const parent = path.dirname(p);
+          if (parent === p) break;
+          p = parent;
+        }
+        if (fromPath) break;
       }
       if (fromPath) break;
     }
   }
-  push('PATH 反推（hvigorw 上溯）', fromPath);
+  push('PATH 反推（hvigorw 上溯）', fromPath,
+    skippedWsl.length ? `已跳过 WSL Windows 互操作路径：${skippedWsl.join(', ')}` : '');
 
   // 选取第一个真实存在的
   let hit = null;
@@ -1446,11 +1485,16 @@ export async function readSdkPkgVersions(sdkRoot) {
  * doctor 的版本覆盖度与 patch_ohos 的版本选择都基于它，避免两处各写一套聚合。
  *
  * @param {string|null} [preferredRoot] resolveSdkRoot 命中的根（可选）
+ * @param {{defaultRoots?: string[]}} [opts] 默认候选根注入（测试用；生产不传即用平台默认）
  * @returns {Promise<{versions: object[], roots: string[], evidence: string,
  *          lowest: object|null, highest: object|null}>}
  */
-export async function collectSdkAcrossRoots(preferredRoot = null) {
-  const roots = [...new Set([preferredRoot, ...defaultSdkCandidates()].filter(Boolean))];
+export async function collectSdkAcrossRoots(preferredRoot = null, opts = {}) {
+  // ★ 允许注入 defaultRoots：旧断言 U19 依赖「测试机默认候选中恰有 SDK」，
+  //   在没装 SDK 的 Linux 上必红。注入合成夹具后，断言才测「无效首选根被跳过」
+  //   这条逻辑本身，而不是测宿主机的安装状况。
+  const { defaultRoots = defaultSdkCandidates() } = opts;
+  const roots = [...new Set([preferredRoot, ...defaultRoots].filter(Boolean))];
   const versions = [];
   const probes = [];
   for (const root of roots) {
@@ -1498,87 +1542,277 @@ export function choosePathHit(hits, platform = process.platform) {
  * @param {string} [opts.sdkRoot] SDK 根（$TOOL_HOME/sdk），用于找 toolchains
  * @returns {Promise<{path:string|null, source:string, tried:string[]}>}
  */
+/**
+ * Linux/WSL 下识别「Windows 互操作路径」：`/mnt/c/...`、`/mnt/d/...`。
+ *
+ * 为什么必须单独识别：WSL 的 PATH 里会混入 Windows 侧 DevEco 的
+ * `<drive>:/Program Files/Huawei/DevEco Studio/tools/ohpm/bin/ohpm`。
+ * 它是给 Windows 用的脚本/wrapper，Linux 侧直接执行会卡住或行为异常；
+ * 而 `which` 往往只返回它，掩盖了同一台机器上原生 command-line-tools 的存在。
+ */
+export function isWslWindowsPath(p, { platform = process.platform } = {}) {
+  if (platform !== 'linux') return false;
+  return /^\/mnt\/[a-zA-Z]\//.test(String(p ?? ''));
+}
+
+/** 把 PATH 命中拆成「原生」与「WSL Windows 互操作」两组，原生优先。 */
+export function partitionPathHits(hits, { platform = process.platform } = {}) {
+  const native = [];
+  const deferredWsl = [];
+  for (const raw of Array.isArray(hits) ? hits : []) {
+    const hit = String(raw).trim();
+    if (!hit) continue;
+    if (isWslWindowsPath(hit, { platform })) deferredWsl.push(hit);
+    else native.push(hit);
+  }
+  return { native, deferredWsl };
+}
+
+/**
+ * 生成工具的候选查找顺序（纯函数，便于负向单测）：
+ *   PATH 原生命中 → SDK/DevEco/CLI 原生候选 → PATH 中的 WSL Windows 互操作路径。
+ *
+ * ★ 最后一项是「不得已的回退」，不是首选：WSL 下 Windows ohpm 常直接超时，
+ *   若把它排在原生 command-line-tools 前面，doctor 会把「工具其实就在旁边」
+ *   误报成「ohpm 不可用」。
+ */
+export function orderToolCandidates({ pathHits = [], nativeCandidates = [], platform = process.platform } = {}) {
+  const { native, deferredWsl } = partitionPathHits(pathHits, { platform });
+  // ★ Windows `where ohpm` 会同时列出无扩展名的 Unix 脚本与 ohpm.bat，
+  //   第一条不可直接 spawn。先把 PATHEXT 可启动的那条提到首位，再拼候选；
+  //   其余命中保留为回退。Linux/macOS 上 choosePathHit 原样返回首条。
+  const preferred = choosePathHit(native, platform);
+  const preferredNative = preferred
+    ? [preferred, ...native.filter((p) => p !== preferred)]
+    : native;
+  const ordered = [
+    ...preferredNative.map((p) => ({ path: p, source: 'PATH' })),
+    ...nativeCandidates,
+    ...deferredWsl.map((p) => ({ path: p, source: 'PATH-WSL' })),
+  ];
+  return { ordered, deferredWsl };
+}
+
+/**
+ * 判定「PATH 首个命中」是否落在 WSL Windows 互操作路径上。
+ *
+ * ★ 为什么 resolveTool 已经延后 /mnt 路径，这里还要单独判一次：
+ *   `flutter build hap` 不经过 resolveTool —— 它按 PATH 直接 spawn `hvigorw`。
+ *   实测（WSL2 x64，2026-12-04）：PATH 首个 hvigorw 是
+ *   `/mnt/d/Program Files/Huawei/DevEco Studio/tools/hvigor/bin/hvigorw`（6.26.8），
+ *   构建报 hvigor `00303312 Cannot find the corresponding SDK version
+ *   under the specified SDK path`；把 `~/command-line-tools/bin`（hvigorw 6.26.22）
+ *   放到 PATH 首位后，同一工程同一命令构建通过。
+ *   doctor 的三项工具探测全绿、构建却失败，正是这个错配造成的。
+ *
+ * @param {{platform?:string, which?:Record<string,string|string[]|null>}} [opts]
+ * @returns {{ok:boolean, shadowed:{name:string,path:string}[]}}
+ */
+export function classifyPathShadow({ platform = process.platform, which = {} } = {}) {
+  const shadowed = [];
+  for (const [name, raw] of Object.entries(which ?? {})) {
+    const list = Array.isArray(raw) ? raw : String(raw ?? '').split(/\r?\n/);
+    const p = String(list.find((x) => String(x ?? '').trim()) ?? '').trim();
+    if (p && isWslWindowsPath(p, { platform })) shadowed.push({ name, path: p });
+  }
+  return { ok: shadowed.length === 0, shadowed };
+}
+
+/** Linux 原生 DevEco Command Line Tools 的 bin 目录候选（含从 SDK 根同级反推）。 */
+export function linuxCliBinCandidates({ sdkRoot = null, home = HOME } = {}) {
+  const dirs = [];
+  if (sdkRoot) {
+    const abs = path.resolve(String(sdkRoot));
+    dirs.push(path.join(path.basename(abs) === 'sdk' ? path.dirname(abs) : abs, 'bin'));
+  }
+  dirs.push(
+    path.join(home, 'command-line-tools', 'bin'),
+    '/usr/local/command-line-tools/bin',
+    '/opt/command-line-tools/bin',
+  );
+  return [...new Set(dirs)];
+}
+
+/**
+ * 为 flutter 子进程生成 PATH 补丁：Linux 上让原生 hvigorw 优先于 WSL Windows 版本。
+ *
+ * 只做一件事：把一个**确实含 hvigorw**的原生 bin 目录插到 PATH 最前。
+ * 找不到就原样返回，不凭空造目录、不改非 Linux 宿主。
+ *
+ * @returns {Promise<{changed:boolean, dir:string|null, env:Record<string,string>, reason:string}>}
+ */
+export async function linuxCliPathEnv({
+  platform = process.platform,
+  sdkRoot = null,
+  home = HOME,
+  pathValue = process.env.PATH ?? '',
+  fileCheck = isFile,
+  delimiter = path.delimiter,
+} = {}) {
+  if (platform !== 'linux') {
+    return { changed: false, dir: null, env: {}, reason: `平台 ${platform} 不需要 PATH 修正` };
+  }
+  const parts = String(pathValue).split(delimiter).filter(Boolean);
+  for (const dir of linuxCliBinCandidates({ sdkRoot, home })) {
+    if (!dir || isWslWindowsPath(dir, { platform })) continue;
+    if (!(await fileCheck(path.join(dir, 'hvigorw')))) continue;
+    if (parts[0] === dir) {
+      return { changed: false, dir, env: {}, reason: 'PATH 已优先命中该目录' };
+    }
+    return { changed: true, dir, env: { PATH: [dir, ...parts].join(delimiter) }, reason: `PATH 前置 ${dir}` };
+  }
+  return { changed: false, dir: null, env: {}, reason: '未找到原生 command-line-tools/bin（含 hvigorw）' };
+}
+
+/**
+ * 定位一个外部工具，按「PATH → SDK 同级 CLI → DevEco 内置工具目录」查找。
+ *
+ * **为什么必须有第二/三级**：DevEco Studio 的 `hdc` 装在
+ * `<DEVECO>/sdk/default/openharmony/toolchains/hdc`，**不会**自动进 PATH。
+ * Linux 的 DevEco Command Line Tools 则把 `ohpm` / `hvigorw` 放在
+ * `<TOOL_HOME>/bin/`（SDK 根的同级目录），同样不会自动进 PATH。
+ * 只查 PATH 会得到「设备探测不可用」的假警报，而实际工具就在机器上。
+ *
+ * ★ WSL 特例：PATH 里的 `/mnt/<drive>/...` 是 Windows 互操作路径，必须延后。
+ *   实测 WSL2 上 `which ohpm` 只返回
+ *   `/mnt/d/Program Files/Huawei/DevEco Studio/tools/ohpm/bin/ohpm`，
+ *   直接执行会超时；而 `~/command-line-tools/bin/ohpm` 完全可用。
+ *
+ * @param {string} name 工具名（不带扩展名）
+ * @param {object} [opts]
+ * @param {string} [opts.devecoRoot] DevEco Studio 安装根，默认按平台猜
+ * @param {string} [opts.sdkRoot] SDK 根（$TOOL_HOME/sdk），用于找 toolchains 与同级 CLI
+ * @param {string} [opts.platform] 注入平台（测试用，默认 process.platform）
+ * @returns {Promise<{path:string|null, source:string, tried:string[]}>}
+ */
 export async function resolveTool(name, opts = {}) {
+  const platform = opts.platform ?? process.platform;
   const tried = [];
   // Node 工具在 Windows 上常以 .cmd/.bat 分发（npm、ohpm、hvigorw 都是）。
   // 不能一律拼 .exe，否则工具明明存在却会被 doctor 判成缺失。
-  const toolNames = process.platform === 'win32'
+  const toolNames = platform === 'win32'
     ? [`${name}.exe`, `${name}.cmd`, `${name}.bat`]
     : [name];
 
-  // 第 1 级：PATH
-  const where = await run(process.platform === 'win32' ? 'where' : 'which', [name], { timeoutMs: 6_000 });
-  tried.push(`PATH (${process.platform === 'win32' ? 'where' : 'which'} ${name})`);
-  if (where.ok && where.stdout.trim()) {
-    const hits = where.stdout.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
-    // Windows `where ohpm` 会同时列出无扩展名的 Unix 脚本和 ohpm.bat；
-    // 第一项不可执行。必须按 PATHEXT 优先选真正可启动的 .exe/.cmd/.bat。
-    const p = choosePathHit(hits);
-    tried.push(...hits.map((x) => `PATH hit: ${x}`));
-    return { path: p, command: p, source: 'PATH', tried };
-  }
+  // 第 1 级：PATH（但 WSL Windows 互操作路径延后）
+  const where = await run(platform === 'win32' ? 'where' : 'which', [name], { timeoutMs: 6_000 });
+  tried.push(`PATH (${platform === 'win32' ? 'where' : 'which'} ${name})`);
+  const pathHits = where.ok && where.stdout.trim()
+    ? where.stdout.split(/\r?\n/).map((x) => x.trim()).filter(Boolean)
+    : [];
 
-  // 第 2 级：DevEco 内置工具目录
-  const devecoRoot = opts.devecoRoot ?? (process.platform === 'darwin'
+  // 第 2/3 级：SDK toolchains + Linux CLI 同级目录 + DevEco 内置目录
+  const devecoRoot = opts.devecoRoot ?? (platform === 'darwin'
     ? '/Applications/DevEco-Studio.app/Contents'
-    : process.platform === 'win32'
+    : platform === 'win32'
       ? 'C:\\Program Files\\Huawei\\DevEco Studio'
       : `${HOME}/deveco-studio`);
 
-  const sdkRoot = opts.sdkRoot ?? path.join(devecoRoot, 'sdk');
-  const candidates = [];
-  for (const toolName of toolNames) {
-    // SDK toolchains：hdc / restool / syscapcheck 等
-    candidates.push(
-      path.join(sdkRoot, 'default', 'openharmony', 'toolchains', toolName),
-      path.join(sdkRoot, 'default', 'hms', 'toolchains', toolName),
-    );
-  }
+  // SDK 根可能有多个来源：显式透传 → DEVECO_SDK_HOME / OHOS_SDK_HOME / OHOS_HOME
+  // → DevEco 默认目录。★ 不能只认 opts.sdkRoot：patch_ohos 等调用方只传 cwd，
+  // Linux 上 hdc 在 ~/command-line-tools/sdk/...，不读环境变量就永远找不到。
+  const sdkRoots = [];
+  const addSdkRoot = (root) => {
+    if (!root) return;
+    let d = path.resolve(String(root));
+    if (['default', 'openharmony', 'hms'].includes(path.basename(d))) d = path.dirname(d);
+    if (!sdkRoots.includes(d)) sdkRoots.push(d);
+  };
+  addSdkRoot(opts.sdkRoot);
+  for (const envName of ['DEVECO_SDK_HOME', 'OHOS_SDK_HOME', 'OHOS_HOME']) addSdkRoot(process.env[envName]);
+  addSdkRoot(path.join(devecoRoot, 'sdk'));
+  // ★ WSL 下 DEVECO_SDK_HOME 可能指向 /mnt/d/...（Windows SDK）。原生 Linux SDK 优先，
+  //   Windows 路径只作为最后回退，避免把 PE 格式的 hdc 当成可用工具。
+  const sdkRootsNative = sdkRoots.filter((r) => !isWslWindowsPath(r));
+  const sdkRootsWsl = sdkRoots.filter((r) => isWslWindowsPath(r));
+  const orderedSdkRoots = [...sdkRootsNative, ...sdkRootsWsl];
 
-  // ★ macOS 的 SDK Manager 把版本装在 `~/Library/OpenHarmony/Sdk/<api>/toolchains`，
-  //   没有 `default/` 这一层；不同 API 还可能各自带 hdc。只查 `default/` 会在
-  //   “DevEco 未装 / 只用 SDK Manager”的 macOS 机器上把 hdc 判成不存在。
-  //   这里枚举 sdkRoot 下的版本目录，按版本号降序（新 SDK 优先），全部纳入候选。
-  try {
-    const entries = await readdir(sdkRoot, { withFileTypes: true });
-    const dirs = entries
-      .filter((e) => e.isDirectory() && !e.name.startsWith('.'))
-      .map((e) => e.name)
-      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
-    for (const d of dirs) {
+  const candidates = [];
+
+  // ★ Linux DevEco Command Line Tools 布局：<TOOL_HOME>/bin/<tool> 与
+  //   <TOOL_HOME>/<tool>/bin/<tool>。sdkRoot 通常是 <TOOL_HOME>/sdk，
+  //   因此从 sdkRoot 的父目录即可反推；同时接受 DEVECO_SDK_HOME /
+  //   OHOS_SDK_HOME / OHOS_HOME 及常见安装位置。
+  // 该布局在 Windows 的 portable command-line-tools 上同样成立（bin/<tool>.bat），
+  // 因此不做平台分支；不存在的路径只是多一次 isFile 检查。
+  {
+    const nativeHomes = [];
+    const wslHomes = [];
+    for (const root of orderedSdkRoots) {
+      const home = path.basename(root) === 'sdk' ? path.dirname(root) : root;
+      (isWslWindowsPath(home) ? wslHomes : nativeHomes).push(home);
+    }
+    nativeHomes.push(path.join(HOME, 'command-line-tools'), '/usr/local/command-line-tools', '/opt/command-line-tools');
+    for (const home of [...new Set([...nativeHomes, ...wslHomes])]) {
       for (const toolName of toolNames) {
-        candidates.push(
-          path.join(sdkRoot, d, 'openharmony', 'toolchains', toolName),
-          path.join(sdkRoot, d, 'hms', 'toolchains', toolName),
-          path.join(sdkRoot, d, 'toolchains', toolName),
-        );
+        candidates.push({ path: path.join(home, 'bin', toolName), source: 'cli-sibling' });
+        candidates.push({ path: path.join(home, name, 'bin', toolName), source: 'cli-sibling' });
       }
     }
-  } catch { /* sdkRoot 不存在或不可读：继续走 DevEco 内置目录 */ }
+  }
+
+  for (const sdkRoot of orderedSdkRoots) {
+    for (const toolName of toolNames) {
+      // SDK toolchains：hdc / restool / syscapcheck 等
+      candidates.push(
+        { path: path.join(sdkRoot, 'default', 'openharmony', 'toolchains', toolName), source: 'deveco-builtin' },
+        { path: path.join(sdkRoot, 'default', 'hms', 'toolchains', toolName), source: 'deveco-builtin' },
+      );
+    }
+
+    // ★ macOS 的 SDK Manager 把版本装在 `~/Library/OpenHarmony/Sdk/<api>/toolchains`，
+    //   没有 `default/` 这一层；不同 API 还可能各自带 hdc。只查 `default/` 会在
+    //   “DevEco 未装 / 只用 SDK Manager”的 macOS 机器上把 hdc 判成不存在。
+    //   这里枚举 sdkRoot 下的版本目录，按版本号降序（新 SDK 优先），全部纳入候选。
+    try {
+      const entries = await readdir(sdkRoot, { withFileTypes: true });
+      const dirs = entries
+        .filter((e) => e.isDirectory() && !e.name.startsWith('.'))
+        .map((e) => e.name)
+        .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+      for (const d of dirs) {
+        for (const toolName of toolNames) {
+          candidates.push(
+            { path: path.join(sdkRoot, d, 'openharmony', 'toolchains', toolName), source: 'deveco-builtin' },
+            { path: path.join(sdkRoot, d, 'hms', 'toolchains', toolName), source: 'deveco-builtin' },
+            { path: path.join(sdkRoot, d, 'toolchains', toolName), source: 'deveco-builtin' },
+          );
+        }
+      }
+    } catch { /* sdkRoot 不存在或不可读：继续走下一个候选 */ }
+  }
 
   for (const toolName of toolNames) {
     candidates.push(
       // DevEco 自带工具：ohpm / hvigor / node
-      path.join(devecoRoot, 'tools', 'ohpm', 'bin', toolName),
-      path.join(devecoRoot, 'tools', 'hvigor', 'bin', toolName),
-      path.join(devecoRoot, 'tools', 'node', 'bin', toolName),
-      path.join(devecoRoot, 'tools', 'hvigorw', toolName),
+      { path: path.join(devecoRoot, 'tools', 'ohpm', 'bin', toolName), source: 'deveco-builtin' },
+      { path: path.join(devecoRoot, 'tools', 'hvigor', 'bin', toolName), source: 'deveco-builtin' },
+      { path: path.join(devecoRoot, 'tools', 'node', 'bin', toolName), source: 'deveco-builtin' },
+      { path: path.join(devecoRoot, 'tools', 'hvigorw', toolName), source: 'deveco-builtin' },
     );
   }
-  for (const c of [...new Set(candidates)]) {
-    tried.push(c);
-    if (await isFile(c)) {
-      try { await access(c, FS.X_OK); } catch { /* 不具可执行位也返回，交由调用方判定 */ }
+
+  const { ordered } = orderToolCandidates({
+    pathHits,
+    nativeCandidates: candidates,
+    platform,
+  });
+
+  for (const c of ordered) {
+    tried.push(`${c.source}: ${c.path}`);
+    if (await isFile(c.path)) {
+      try { await access(c.path, FS.X_OK); } catch { /* 不具可执行位也返回，交由调用方判定 */ }
       // ★ 同时给 path 与 command 两个键，且值相同。
       //   这是被三次同类事故逼出来的兼容做法：调用方一会儿写 `.path`、一会儿写 `.command`，
       //   取错就是 null，而 null 的表现是"工具不存在"——会把人引向完全错误的方向
       //   （去查 PATH、去重装 DevEco，而工具其实就在那儿）。
       //   与其靠记忆记住哪个函数返回哪个键，不如让两个键都在。
-      return { path: c, command: c, source: 'deveco-builtin', tried };
+      return { path: c.path, command: c.path, source: c.source, tried };
     }
   }
   return { path: null, command: null, source: 'not-found', tried };
 }
+
 
 /**
  * 定位 Flutter SDK 的 `bin/flutter`。
@@ -1657,6 +1891,25 @@ function flutterPriorityReason(candidate = {}, preferred = null) {
   return reasons.join(' > ');
 }
 
+/**
+ * 常见 Flutter clone 位置（纯函数，便于用合成 home 做平台无关断言）。
+ *
+ * Linux 上实测 SDK 常放在 `~/sdk/flutter-ohos`（DevEco/社区脚本的默认落点），
+ * 既不在 PATH、也不在旧的 `/usr/local/flutter`、`~/flutter` 三个位置。
+ * 只查旧三处会让 doctor 在「Flutter 明明装了」时判 `env.flutter.bin` 缺失。
+ *
+ * @param {{home?:string, platform?:string}} [opts]
+ * @returns {string[]} 已去重的候选根
+ */
+export function commonFlutterRoots({ home = HOME, platform = process.platform } = {}) {
+  const roots = platform === 'win32'
+    ? ['C:\\flutter', path.join(home, 'flutter'), path.join(home, 'dev', 'flutter')]
+    : ['/usr/local/flutter', path.join(home, 'flutter'), path.join(home, 'dev', 'flutter')];
+  // ★ Linux 常见 SDK 布局；macOS/Windows 上同一路径不存在时只是多一次 isFile 检查。
+  roots.push(path.join(home, 'sdk', 'flutter-ohos'), path.join(home, 'sdk', 'flutter'));
+  return [...new Set(roots)];
+}
+
 export async function resolveFlutter(opts = {}) {
   const { cwd = process.cwd() } = opts;
   const candidates = [];
@@ -1714,8 +1967,8 @@ export async function resolveFlutter(opts = {}) {
     }
   }
 
-  // 第 3 级：常见 clone 位置
-  for (const p of ['/usr/local/flutter', path.join(HOME, 'flutter'), path.join(HOME, 'dev', 'flutter')]) {
+  // 第 3 级：常见 clone 位置（含 Linux 的 ~/sdk/flutter-ohos）
+  for (const p of commonFlutterRoots()) {
     const bin = path.join(p, 'bin', process.platform === 'win32' ? 'flutter.bat' : 'flutter');
     if (await isFile(bin)) {
       const meta = await readJson(path.join(p, 'bin', 'cache', 'flutter.version.json'));
@@ -2196,17 +2449,25 @@ export async function runUtilsSelfTest() {
     sdkFixture = null;
   }
 
-  // U19 反证：传入不存在的首选根不得污染结果或抛异常，默认候选仍能正常收集
+  // U19 反证：传入不存在的首选根不得污染结果或抛异常，默认候选仍能正常收集。
+  // ★ 旧版依赖「测试机默认候选中恰有 SDK」，在没装 SDK 的 Linux 上必红（U19 实测）。
+  //   改为注入合成夹具：断言测的是「无效首选根被跳过」这条逻辑本身。
   {
-    const c = await collectSdkAcrossRoots('/no/such/preferred-root');
-    const ok = Array.isArray(c.versions) && c.versions.length > 0
-      && !c.versions.some((v) => v.root === '/no/such/preferred-root');
+    const root = await makeSdkFixture();
+    const fake = '/no/such/preferred-root';
+    const c = await collectSdkAcrossRoots(fake, { defaultRoots: [root] });
+    const fakeLeaked = c.versions.some((v) => v.root === fake);
+    const ok = Array.isArray(c.versions) && c.versions.length >= 3
+      && !fakeLeaked
+      && c.versions.every((v) => v.root === root);
     cases.push({
       id: 'U19',
-      name: '反证：无效首选根被跳过，不崩溃、不混入结果',
+      name: '反证：无效首选根被跳过，不崩溃、不混入结果（默认根用合成夹具注入）',
       pass: ok,
-      got: `版本数=${c.versions.length}，含假根=${c.versions.some((v) => v.root === '/no/such/preferred-root')}`,
+      got: `版本数=${c.versions.length}，含假根=${fakeLeaked}，roots=${c.roots.join(',')}`,
     });
+    rmSync(root, { recursive: true, force: true });
+    sdkFixture = null;
   }
 
   // U20 ★ 入口判断必须穿过符号链接（macOS /tmp→/private/tmp、Codex symlink 安装）
@@ -2684,6 +2945,230 @@ export async function runUtilsSelfTest() {
     });
   }
 
+  // ── U41–U45：Linux 支持（2026-12-04 WSL2 x64 实测）──
+  //
+  // ★ Linux 不能只测「代码看起来对」：本机实测 Linux x64 可
+  //   `flutter create --platforms ohos` + `flutter build hap --debug --no-codesign` 出包。
+  //   但 Linux arm64 未验证，必须继续判红，防止把「可能行」写成支持。
+  {
+    const hostCases = [
+      [{ platform: 'linux', arch: 'x64' }, 'cross-build', true, false],
+      [{ platform: 'linux', arch: 'arm64' }, 'unsupported', false, true],
+      [{ platform: 'darwin', arch: 'x64' }, 'unsupported', false, true],
+      [{ platform: 'win32', arch: 'arm64' }, 'unsupported', false, true],
+      [{ platform: 'darwin', arch: 'arm64' }, 'emulator', true, false],
+      [{ platform: 'openharmony', arch: 'arm64' }, 'native-ohos', true, false],
+    ];
+    const bad = hostCases.filter(([inp, mode, ok, critical]) => {
+      const r = classifyHost(inp);
+      return r.mode !== mode || r.ok !== ok || r.critical !== critical;
+    });
+    cases.push({
+      id: 'U41',
+      name: 'classifyHost：Linux x64 = cross-build 放行；Linux arm64 / macOS x86 / Windows arm64 仍 unsupported（负例）',
+      pass: bad.length === 0,
+      got: bad.length
+        ? `错：${bad.map(([i]) => `${i.platform}/${i.arch}→${JSON.stringify(classifyHost(i))}`).join(',')}`
+        : `${hostCases.length} 例全对`,
+    });
+  }
+
+  // U42 Linux Flutter 常见落点：~/sdk/flutter-ohos 必须进候选，且不混入别的 home
+  {
+    const home = '/home/alice';
+    const roots = commonFlutterRoots({ home, platform: 'linux' });
+    const foreign = commonFlutterRoots({ home: '/home/bob', platform: 'linux' });
+    const expectOhos = path.join(home, 'sdk', 'flutter-ohos');
+    const expectFlutter = path.join(home, 'sdk', 'flutter');
+    cases.push({
+      id: 'U42',
+      name: 'commonFlutterRoots：Linux 合成 home 命中 ~/sdk/flutter-ohos 与 ~/sdk/flutter，且不混入别的 home（负例）',
+      pass: roots.includes(expectOhos)
+        && roots.includes(expectFlutter)
+        && roots.includes('/usr/local/flutter')
+        && new Set(roots).size === roots.length
+        && !roots.some((r) => r.includes(path.join('/home/bob', 'sdk'))),
+      got: `roots=${roots.join(' | ')} foreign=${foreign.join(' | ')}`,
+    });
+  }
+
+  // U43 默认 SDK 候选必须按平台分流：Linux 不得再拿 macOS 的 ~/Library / /Applications 兜底
+  {
+    const home = '/home/alice';
+    const linux = defaultSdkCandidates({ home, platform: 'linux' });
+    const mac = defaultSdkCandidates({ home, platform: 'darwin' });
+    const win = defaultSdkCandidates({ home, platform: 'win32' });
+    const linuxCli = path.join(home, 'command-line-tools', 'sdk');
+    const linuxDeveco = path.join(home, 'deveco-studio', 'sdk');
+    cases.push({
+      id: 'U43',
+      name: 'defaultSdkCandidates：Linux 含 ~/command-line-tools/sdk 且不混入 macOS /Applications；macOS 反之（负例）',
+      pass: linux.includes(linuxCli)
+        && linux.includes(linuxDeveco)
+        && !linux.includes('/Applications/DevEco-Studio.app/Contents/sdk')
+        && mac.includes('/Applications/DevEco-Studio.app/Contents/sdk')
+        && !mac.includes(linuxCli)
+        && win.some((c) => /DevEco Studio[\\/]sdk$/i.test(c)),
+      got: `linux=${linux.join(' | ')} mac=${mac.join(' | ')} win=${win.join(' | ')}`,
+    });
+  }
+
+  // U44 候选排序：WSL 路径降权 + Windows PATHEXT 可启动项优先
+  {
+    const wsl = '/mnt/d/Program Files/Huawei/DevEco Studio/tools/ohpm/bin/ohpm';
+    const native = '/home/alice/command-line-tools/bin/ohpm';
+    const { ordered, deferredWsl } = orderToolCandidates({
+      pathHits: [wsl, native],
+      nativeCandidates: [{ path: '/home/alice/command-line-tools/ohpm/bin/ohpm', source: 'cli-sibling' }],
+      platform: 'linux',
+    });
+    const posNative = ordered.findIndex((c) => c.path === native);
+    const posCli = ordered.findIndex((c) => c.source === 'cli-sibling');
+    const posWsl = ordered.findIndex((c) => c.path === wsl);
+    // Windows `where ohpm` 会把 extensionless 脚本排在 .bat 前面；重排候选后
+    // 必须仍优先 .bat，否则 spawn 必然失败。
+    const winFirst = orderToolCandidates({
+      pathHits: ['C:\\tools\\ohpm', 'C:\\tools\\ohpm.bat'],
+      nativeCandidates: [],
+      platform: 'win32',
+    }).ordered[0]?.path;
+    cases.push({
+      id: 'U44',
+      name: '候选排序：WSL /mnt 延后到原生候选之后；Windows 上 .bat 提到 extensionless 之前（负例）',
+      pass: isWslWindowsPath(wsl, { platform: 'linux' }) === true
+        && isWslWindowsPath(native, { platform: 'linux' }) === false
+        && isWslWindowsPath('/mnt/c/x', { platform: 'darwin' }) === false
+        && deferredWsl.length === 1
+        && posNative === 0 && posCli > posNative && posWsl > posCli
+        && winFirst === 'C:\\tools\\ohpm.bat',
+      got: `deferred=${deferredWsl.length} order=${ordered.map((c) => `${c.source}:${c.path}`).join(' -> ')} winFirst=${winFirst}`,
+    });
+  }
+
+  // U45 SDK 同级 CLI 布局：<TOOL_HOME>/bin/<tool> 必须命中；缺失时必须 not-found
+  {
+    let tmp = null;
+    try {
+      tmp = mkdtempSync(path.join(os.tmpdir(), 'foh-cli-sibling-'));
+      const toolHome = path.join(tmp, 'command-line-tools');
+      const sdk = path.join(toolHome, 'sdk');
+      const probe = `foh-cli-probe-${process.pid}`;
+      const bin = path.join(toolHome, 'bin', process.platform === 'win32' ? `${probe}.cmd` : probe);
+      mkdirSync(path.dirname(bin), { recursive: true });
+      writeFileSync(bin, process.platform === 'win32' ? '@echo off\r\n' : '#!/bin/sh\n', { mode: 0o755 });
+      const found = await resolveTool(probe, {
+        sdkRoot: sdk,
+        devecoRoot: path.join(tmp, 'no-deveco'),
+      });
+      const missing = await resolveTool(`${probe}-missing`, {
+        sdkRoot: sdk,
+        devecoRoot: path.join(tmp, 'no-deveco'),
+      });
+      cases.push({
+        id: 'U45',
+        name: 'resolveTool：从 sdkRoot 同级 bin/ 反推 Linux CLI 目录并命中；缺失时 not-found（负例）',
+        pass: found.path === bin && found.source === 'cli-sibling'
+          && missing.path === null && missing.source === 'not-found',
+        got: `found=${found.path}/${found.source} missing=${missing.path}/${missing.source}`,
+      });
+    } finally {
+      try { if (tmp) rmSync(tmp, { recursive: true, force: true }); } catch {}
+    }
+  }
+
+  // U46 未传 sdkRoot 时必须从 DEVECO_SDK_HOME 反推 SDK toolchains：
+  // patch_ohos 等调用方只传 cwd，Linux 上 hdc 只在 SDK 里，不能因此判缺失。
+  {
+    let tmp = null;
+    const saved = {
+      DEVECO_SDK_HOME: process.env.DEVECO_SDK_HOME,
+      OHOS_SDK_HOME: process.env.OHOS_SDK_HOME,
+      OHOS_HOME: process.env.OHOS_HOME,
+    };
+    try {
+      tmp = mkdtempSync(path.join(os.tmpdir(), 'foh-env-sdk-'));
+      const sdk = path.join(tmp, 'sdk');
+      const probe = `foh-env-sdk-probe-${process.pid}`;
+      const bin = path.join(sdk, 'default', 'openharmony', 'toolchains',
+        process.platform === 'win32' ? `${probe}.cmd` : probe);
+      mkdirSync(path.dirname(bin), { recursive: true });
+      writeFileSync(bin, process.platform === 'win32' ? '@echo off\r\n' : '#!/bin/sh\n', { mode: 0o755 });
+      process.env.DEVECO_SDK_HOME = sdk;
+      delete process.env.OHOS_SDK_HOME;
+      delete process.env.OHOS_HOME;
+      const found = await resolveTool(probe, { devecoRoot: path.join(tmp, 'no-deveco') });
+      cases.push({
+        id: 'U46',
+        name: 'resolveTool：未传 sdkRoot 时从 DEVECO_SDK_HOME 反推 SDK toolchains（Linux hdc 场景）',
+        pass: found.path === bin && found.source === 'deveco-builtin',
+        got: `found=${found.path}/${found.source} tried=${found.tried.length}`,
+      });
+    } finally {
+      for (const [k, v] of Object.entries(saved)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+      try { if (tmp) rmSync(tmp, { recursive: true, force: true }); } catch {}
+    }
+  }
+
+  // ── U47–U49：WSL PATH 遮蔽（2026-12-04 实测 hvigor 00303312）──
+  //
+  // ★ 这是「doctor 全绿但构建失败」的那条缝：
+  //   doctor 用 resolveTool 找原生 hvigorw，构建用 PATH 上的 hvigorw。
+  //   两者不是同一个文件时，体检没有任何一项会红。
+  {
+    const win = '/mnt/d/Program Files/Huawei/DevEco Studio/tools/hvigor/bin/hvigorw';
+    const native = '/home/alice/command-line-tools/bin/hvigorw';
+    const both = classifyPathShadow({ platform: 'linux', which: { hvigorw: win, ohpm: '/mnt/d/x/ohpm' } });
+    const clean = classifyPathShadow({ platform: 'linux', which: { hvigorw: native, ohpm: null } });
+    const other = classifyPathShadow({ platform: 'win32', which: { hvigorw: 'C:\\x\\hvigorw.cmd' } });
+    cases.push({
+      id: 'U47',
+      name: 'classifyPathShadow：Linux 上 /mnt 首个命中判遮蔽；原生路径与非 Linux 不误判（负例）',
+      pass: both.ok === false && both.shadowed.length === 2
+        && clean.ok === true && clean.shadowed.length === 0
+        && other.ok === true,
+      got: `both=${both.shadowed.map((x) => `${x.name}:${x.path}`).join(',')} clean=${clean.ok} other=${other.ok}`,
+    });
+  }
+
+  // U48 linuxCliPathEnv：只前置确实含 hvigorw 的目录；已首位不重复插入
+  {
+    const present = new Set(['/home/alice/command-line-tools/bin/hvigorw']);
+    const check = async (p) => present.has(p);
+    const a = await linuxCliPathEnv({ platform: 'linux', home: '/home/alice', pathValue: '/usr/bin:/bin', fileCheck: check });
+    const b = await linuxCliPathEnv({
+      platform: 'linux', home: '/home/alice',
+      pathValue: '/home/alice/command-line-tools/bin:/usr/bin', fileCheck: check,
+    });
+    const none = await linuxCliPathEnv({ platform: 'linux', home: '/home/alice', pathValue: '/usr/bin', fileCheck: async () => false });
+    const mac = await linuxCliPathEnv({ platform: 'darwin', home: '/Users/alice', pathValue: '/usr/bin', fileCheck: async () => true });
+    cases.push({
+      id: 'U48',
+      name: 'linuxCliPathEnv：含 hvigorw 的原生 bin 前置；已首位不重复；找不到不伪造；非 Linux 不动（负例）',
+      pass: a.changed === true && a.env.PATH.startsWith('/home/alice/command-line-tools/bin:')
+        && b.changed === false && b.env.PATH === undefined
+        && none.changed === false && none.env.PATH === undefined
+        && mac.changed === false,
+      got: `a=${a.env.PATH ?? a.reason} b=${b.reason} none=${none.reason} mac=${mac.reason}`,
+    });
+  }
+
+  // U49 sdkRoot 同级反推 bin：/opt/tools/sdk → /opt/tools/bin；非 sdk 结尾不截断
+  {
+    const dirs = linuxCliBinCandidates({ sdkRoot: '/opt/tools/sdk', home: '/home/alice' });
+    const other = linuxCliBinCandidates({ sdkRoot: '/opt/tools/other', home: '/h' });
+    cases.push({
+      id: 'U49',
+      name: 'linuxCliBinCandidates：sdkRoot 同级反推 /opt/tools/bin，非 sdk 结尾不截断（负例）',
+      pass: dirs[0] === '/opt/tools/bin'
+        && dirs.includes('/home/alice/command-line-tools/bin')
+        && other[0] === '/opt/tools/other/bin',
+      got: `dirs=${dirs.join(' | ')} other0=${other[0]}`,
+    });
+  }
+
   return cases;
 }
 
@@ -2696,7 +3181,9 @@ export default {
   sha1, normalizeMessage, fingerprint,
   ProbeReport, resolveSdkRoot, readSdkPkgVersions, formatSdkVersion,
   defaultSdkCandidates, sdkRootHasContent, collectSdkAcrossRoots,
-  resolveTool, resolveFlutter, isCpfFlutterSource, flutterCandidateScore, ohosArtifactStatus,
+  resolveTool, resolveFlutter, commonFlutterRoots, isWslWindowsPath, partitionPathHits, orderToolCandidates,
+  classifyPathShadow, linuxCliBinCandidates, linuxCliPathEnv,
+  isCpfFlutterSource, flutterCandidateScore, ohosArtifactStatus,
   emit, parseArgs, main, runUtilsSelfTest, isCliEntry,
   parsePackageConfigMap, findPubCachePackageDir, resolvePackageSourceDir,
   extractPartDirectives, findMissingGeneratedParts, decideCodegen,

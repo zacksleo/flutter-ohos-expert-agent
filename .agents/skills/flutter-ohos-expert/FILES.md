@@ -26,7 +26,7 @@
 | `node "$SKILL_DIR"/scripts/patch_enum_dep.mjs --self-test` | 48 | enum/or 分支补 OHOS、fork 落盘与 `pubspec_overrides.yaml` 幂等；**P-208** 从 `pubspec.yaml` 继承一级 override 键；**P-223** 版本钉版 helper（建段 / 幂等 / 换版本原地替换 / 与既有 path 覆盖共存 / 同名 path 块 `kept-block` / 嵌套同名段不算顶层）；**P-232** 约束已放行 17.x 但解析停在 16.x 判解析落后（需 pub get）；**P-236** 布尔比较 `x == TargetPlatform.android ||` 必须在**整条比较式**前插 ohos 比较（旧或在枚举锚点前插会写出「枚举当 bool」），含历史坏形态自愈 / `!=` 不动 / `=>` 分支不误抓 / 调用链左操作数 |
 | `node "$SKILL_DIR"/scripts/patch_abi_mapping.mjs --self-test` | 7 | `AbiSpecificInteger` 缺 `Abi.ohosArm64` 映射的 AOT 修复算子：类名反查声明包、fork 到 `.flutter-ohos/forks/`、按 64 位 ARM 锚点（`linuxArm64`→`androidArm64`）补映射、写 path 覆盖并保留已有 overrides；**无 32 位 ARM 锚点必须拒绝（不得猜 `macosArm64`）**、已存在 `ohosArm64` 幂等不改字节（P-237） |
 | `node "$SKILL_DIR"/scripts/patch_l10n_synthetic.mjs --self-test` | 5 | l10n 合成包移除后的断链修复：`flutter_gen` import 重写 + 生成文件归集（负向：无命中不动） |
-| `node "$SKILL_DIR"/scripts/patch_material_api_rename.mjs --self-test` | 4 | Flutter 3.29+ Material 主题类改名：`BottomAppBarTheme`→`BottomAppBarThemeData`，幂等、只改可解析形状 |
+| `node "$SKILL_DIR"/scripts/patch_material_api_rename.mjs --self-test` | 6 | Flutter 3.29+ Material 主题类改名：`BottomAppBarTheme`→`BottomAppBarThemeData`，幂等、只改可解析形状；**issue #8**：掩码字符串/注释后再匹配，字面量与行内尾注释不得改写、计数不虚高 |
 | `node "$SKILL_DIR"/scripts/patch_optional_init.mjs --self-test` | 4 | 无 OHOS 实现的可选插件在 `runApp()` 前 await 导致白屏：改为可降级初始化 + 证据登记（负向：有实现不误改） |
 | `node "$SKILL_DIR"/scripts/e2e_app_probe.mjs --self-test` | 19 | 应用内自检入口（release/debug 可跑）：把清单编译成 App 入口，进程内遍历 Element 树断言并通过 `[E2E]` 回传；**E9–E12** `--no-codesign` / debug 模式 / 12s 文本等待 / `hdc install` 输出解析（负向：rc=0 但 `install failed` 必须红） |
 | `node "$SKILL_DIR"/scripts/patch_adapter_pin.mjs --self-test` | 28 | 适配包传递依赖钉版：从 `package_config` + 各包 pubspec 实时复算交集作为证据、只写 `pubspec_overrides.yaml`、保留上游 overrides、未登记版本 `refused`、同名 `path` 块 `kept-block`、dry-run 不落盘、幂等（P-223）；**一条规则多枚钉版**（geolocator：主包 11.1.0 + interface 4.1.1 同时钉，只钉 interface 会被 geolocator_web 4.x 的 `^4.2.2` 顶回去） |
@@ -53,12 +53,12 @@
 | `node "$SKILL_DIR"/scripts/run_pipeline.mjs --self-test` | 23 | ★ 退出码双向：eval 未跑时全过必须 0（分段集成测试不假红）、有失败必须 1、failed 非数组按失败处理；**P20–P22** hdc 目标位不得混用 flutter device id、app-probe 空 device 不得拼出 `"null"`、e2e 阶段透传 `--hdc-target`（负向）；**P14–P15（P-192）**：工具链版本必须进账本，`bin/cache/flutter.version.json` 解析缺失/空白一律 null，无真 flutter 时用 fixture 覆盖同一路径（不许因本机没装 flutter 判红） |
 | `node "$SKILL_DIR"/scripts/run_evals.mjs --self-test` | 6 | ★ 未知 expect 键必须判失败（曾静默通过）、ok/断言数/断言 id/字段/检查点各自的正负例 |
 
-**合计 1136 条断言，全绿才算可提交。**
+**合计 1138 条断言，全绿才算可提交。**
 
 > 另有 `scripts/export_templates.mjs`：无 `--self-test`，只做 `assets/templates` 的 `--write` / `--check`；
-> 不进入 `SCRIPT_LIST`，也不计入 1136 条断言。
+> 不进入 `SCRIPT_LIST`，也不计入 1138 条断言。
 
-@note **上表逐行相加正好 1136，与 runner 的 `scripts=35 / totalAssertions=1136` 一致。** `selftest_all.mjs` 自身的 8 条自检不在表内，也不计入 1136。正文一律引用 **1136**。
+@note **上表逐行相加正好 1138，与 runner 的 `scripts=35 / totalAssertions=1138` 一致。** `selftest_all.mjs` 自身的 8 条自检不在表内，也不计入 1138。正文一律引用 **1138**。
 
 > 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值，并由 `selftest_all.mjs` 统一汇总，杜绝手抄漂移。
 > 上表数字也会漂移（本轮就因新增协议断言从 320 涨到 380）。**以 `selftest_all.mjs` 输出为唯一准绳**，本表仅作参考分布。

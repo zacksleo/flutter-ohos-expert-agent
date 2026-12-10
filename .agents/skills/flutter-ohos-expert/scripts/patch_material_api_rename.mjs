@@ -29,6 +29,7 @@ import {
   emit, isDir, main, parseArgs, readText, walk, writeJson, isCliEntry,
 } from './shared/utils.mjs';
 import { recordProvenance } from './patch_ohos.mjs';
+import { maskDart } from './patch_platform_gate.mjs';
 
 export const SCHEMA = 'flutter-ohos-expert/material-api-rename@1';
 
@@ -44,21 +45,38 @@ export const RENAME_RULES = [
   },
 ];
 
-/** 纯函数：只改构造调用。返回改动与逐行命中，便于复核。 */
+/**
+ * 纯函数：只改构造调用。返回改动与逐行命中，便于复核。
+ *
+ * ★ 匹配跑在 maskDart 的掩码文本上（issue #8）：字符串字面量与行内尾注释里的
+ *   旧类名不得被改写 —— 那是运行期文案/注释，不是构造调用。掩码保留长度与换行，
+ *   命中位置可直接回填原文；计数也只按真实构造调用计，不再被文案虚高。
+ */
 export function applyRenames(source, rules = RENAME_RULES) {
-  const lines = String(source).split('\n');
+  const text = String(source);
+  const lines = text.split('\n');
+  const maskedLines = maskDart(text).split('\n');
   const hits = [];
   const out = lines.map((line, idx) => {
-    // 跳过注释行，避免把说明文字改掉
-    const trimmed = line.trimStart();
-    if (trimmed.startsWith('//') || trimmed.startsWith('*')) return line;
-    let next = line;
+    const masked = maskedLines[idx] ?? '';
+    const edits = [];
     for (const r of rules) {
       const re = new RegExp(`(\\b(?:const\\s+)?)${r.from}\\(`, 'g');
-      next = next.replace(re, (m, prefix) => {
-        hits.push({ line: idx + 1, rule: r.id, from: m, to: `${prefix}${r.to}(` });
-        return `${prefix}${r.to}(`;
-      });
+      for (const m of masked.matchAll(re)) {
+        const start = m.index + m[1].length;
+        const end = start + r.from.length;
+        // 防御：掩码只把非代码字符改成空格，代码位必须与原文字面一致才改
+        if (line.slice(start, end) !== r.from) continue;
+        edits.push({ start, end, rule: r.id, from: `${m[1]}${r.from}(`, to: `${m[1]}${r.to}(`, spliceTo: r.to });
+      }
+    }
+    if (!edits.length) return line;
+    // 从右往左替换，避免前序替换改变后序偏移
+    edits.sort((a, b) => b.start - a.start);
+    let next = line;
+    for (const e of edits) {
+      hits.push({ line: idx + 1, rule: e.rule, from: e.from, to: e.to });
+      next = next.slice(0, e.start) + e.spliceTo + next.slice(e.end);
     }
     return next;
   });
@@ -120,6 +138,22 @@ export async function runSelfTest() {
 
   push('M4', '规则表每条都带 since 与 why（新增改名必须可追溯）',
     RENAME_RULES.every((x) => x.since && x.why && x.from && x.to), JSON.stringify(RENAME_RULES.map((x) => x.id)));
+
+  // ★ issue #8：字符串字面量与行内尾注释不是构造调用，不得改写；计数不得虚高。
+  const literalSrc = [
+    "final tip = '请改用 BottomAppBarTheme(color: c) 配置底栏主题'; // 旧类名 BottomAppBarTheme(color: c)",
+    'final w = BottomAppBarTheme(color: c);',
+  ].join('\n');
+  const rlit = applyRenames(literalSrc);
+  push('M5', '字符串字面量与行内尾注释不得改写，totalReplacements 只计真实构造调用',
+    rlit.count === 1
+    && rlit.text.includes("final tip = '请改用 BottomAppBarTheme(color: c) 配置底栏主题'; // 旧类名 BottomAppBarTheme(color: c)")
+    && rlit.text.includes('final w = BottomAppBarThemeData(color: c);'),
+    JSON.stringify({ count: rlit.count, text: rlit.text }));
+
+  const rawStr = applyRenames("const s = r'BottomAppBarTheme(';");
+  push('M6', '（负向）raw 字符串里的构造样式不得改写', rawStr.count === 0 && rawStr.text === "const s = r'BottomAppBarTheme(';",
+    JSON.stringify({ count: rawStr.count, text: rawStr.text }));
 
   const failed = results.filter((x) => !x.pass);
   await emit({

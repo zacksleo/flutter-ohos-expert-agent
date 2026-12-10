@@ -83,6 +83,31 @@ export function parsePubspec(text) {
   let currentPlatform = null;
   /** 缩进基准 */
   const indentOf = (s) => s.length - s.trimStart().length;
+  /**
+   * 去掉 YAML 行末注释。
+   *
+   * pubspec 里 `sdk: flutter # SDK dependency` 是合法写法，注释不是值的一部分。
+   * 只把「引号外、且前面是空白（或行首）」的 `#` 当注释起点 —— `url: a#b`
+   * 这类不带空白的 `#` 是值本身。引号内的 `#` 也保留。
+   * （issue #6：旧实现把注释并进 sdk 名，`sdk: flutter # ...` 不再等于 `flutter`，
+   * 应用成员被判成非应用，扫描器退回 workspace 根）
+   */
+  const stripInlineComment = (s) => {
+    let quote = null;
+    for (let k = 0; k < s.length; k += 1) {
+      const ch = s[k];
+      if (quote) {
+        if (quote === '"' && ch === '\\') { k += 1; continue; }
+        if (ch === quote) quote = null;
+        continue;
+      }
+      if (ch === '"' || ch === "'") { quote = ch; continue; }
+      if (ch === '#' && (k === 0 || /\s/.test(s[k - 1]))) return s.slice(0, k);
+    }
+    return s;
+  };
+  /** 标量取值：先剥行末注释，再去引号并 trim */
+  const scalar = (s) => stripInlineComment(s).replace(/['"]/g, '').trim();
 
   for (let i = 0; i < lines.length; i += 1) {
     const raw = lines[i];
@@ -100,10 +125,10 @@ export function parsePubspec(text) {
         section = ['dependencies', 'dev_dependencies', 'dependency_overrides', 'flutter', 'environment', 'workspace'].includes(key)
           ? key
           : null;
-        if (key === 'name' && rest) result.name = rest.replace(/['"]/g, '');
-        if (key === 'version' && rest) result.version = rest.replace(/['"]/g, '');
+        if (key === 'name' && rest) result.name = scalar(rest);
+        if (key === 'version' && rest) result.version = scalar(rest);
         // `resolution: workspace` 说明本包是某个 workspace 的成员
-        if (key === 'resolution' && rest) result.resolution = rest.replace(/['"]/g, '').trim();
+        if (key === 'resolution' && rest) result.resolution = scalar(rest);
         subSection = null;
         continue;
       }
@@ -112,13 +137,13 @@ export function parsePubspec(text) {
     // workspace 成员列表：`workspace:` 下一行起是 `  - app` 形态
     if (section === 'workspace' && indent > 0) {
       const m = line.match(/^-\s*(.+)$/);
-      if (m) result.workspace.push(m[1].replace(/['"]/g, '').trim());
+      if (m) result.workspace.push(scalar(m[1]));
       continue;
     }
 
     if (section === 'environment' && indent > 0) {
       const m = line.match(/^([\w]+):\s*(.*)$/);
-      if (m) result.environment[m[1]] = m[2].replace(/['"]/g, '');
+      if (m) result.environment[m[1]] = scalar(m[2]);
       continue;
     }
 
@@ -128,7 +153,7 @@ export function parsePubspec(text) {
         const m = line.match(/^([A-Za-z_][\w-]*):\s*(.*)$/);
         if (m) {
           currentDep = m[1];
-          const val = m[2].replace(/['"]/g, '').trim();
+          const val = scalar(m[2]);
           const bucket = section === 'dev_dependencies' ? result.devDependencies
             : section === 'dependency_overrides' ? result.dependencyOverrides
               : result.dependencies;
@@ -143,11 +168,11 @@ export function parsePubspec(text) {
             : result.dependencies;
         const d = bucket[currentDep];
         if (!d) continue;
-        if (/^path:\s*/.test(line)) { d.kind = 'path'; d.path = line.replace(/^path:\s*/, '').replace(/['"]/g, ''); }
+        if (/^path:\s*/.test(line)) { d.kind = 'path'; d.path = scalar(line.replace(/^path:\s*/, '')); }
         else if (/^git:\s*$/.test(line)) { d.kind = 'git'; }
-        else if (/^url:\s*/.test(line) && d.kind === 'git') { d.url = line.replace(/^url:\s*/, '').replace(/['"]/g, ''); }
-        else if (/^sdk:\s*/.test(line)) { d.kind = 'sdk'; d.sdk = line.replace(/^sdk:\s*/, '').replace(/['"]/g, ''); }
-        else if (/^version:\s*/.test(line)) { d.spec = line.replace(/^version:\s*/, '').replace(/['"]/g, ''); }
+        else if (/^url:\s*/.test(line) && d.kind === 'git') { d.url = scalar(line.replace(/^url:\s*/, '')); }
+        else if (/^sdk:\s*/.test(line)) { d.kind = 'sdk'; d.sdk = scalar(line.replace(/^sdk:\s*/, '')); }
+        else if (/^version:\s*/.test(line)) { d.spec = scalar(line.replace(/^version:\s*/, '')); }
         continue;
       }
     }
@@ -174,7 +199,7 @@ export function parsePubspec(text) {
       // 例：permission_handler_android 的 pubspec 有 `plugin.implements: permission_handler`。
       // 这类包只服务某一个平台，对它做"鸿蒙化"没有意义（见 triage 的 T-PLAT 判定）。
       if (subSection === 'plugin' && /^implements:\s*(.+)$/.test(line) && indent > pluginBaseIndent) {
-        result.pluginImplements = line.match(/^implements:\s*(.+)$/)[1].replace(/['"]/g, '').trim();
+        result.pluginImplements = scalar(line.match(/^implements:\s*(.+)$/)[1]);
         continue;
       }
       if (subSection === 'plugin' && /^platforms:\s*$/.test(line) && indent > pluginBaseIndent) {
@@ -186,7 +211,7 @@ export function parsePubspec(text) {
         const m = line.match(/^([A-Za-z_][\w-]*):\s*(.*)$/);
         if (!m) continue;
         const [, key, restRaw] = m;
-        const rest = restRaw.replace(/['"]/g, '').trim();
+        const rest = scalar(restRaw);
 
         // 第一个缩进深于 platforms 的行 → 它就是平台层的基准缩进
         if (platformIndent == null && indent > platformsBaseIndent) {
@@ -1420,6 +1445,61 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
         && /Git error/.test(gitFail?.evidence ?? '')
         && classifyPubDepsFailure({ code: 0, stdout: '', stderr: 'some other output' })?.reason === 'no-json',
         JSON.stringify([gitFail?.reason, classifyPubDepsFailure({ code: 0, stdout: '', stderr: 'x' })?.reason]));
+    }
+
+    // ── S32–S33：pubspec 行末注释（issue #6）──
+    // S32 ★ 合法行末注释不得改变取值：`sdk: flutter # ...` 仍是 flutter，
+    //   带注释的 workspace 成员仍要被识别为应用包（旧实现退回根目录 → 漏扫整包）。
+    {
+      const root = await mkdtemp(path.join(os.tmpdir(), 'scan-comment-'));
+      tmpRoots.push(root);
+      await mkdir(path.join(root, 'app', 'lib'), { recursive: true });
+      const rootYaml = 'name: ws\nworkspace:\n  - app\n';
+      const memberYaml = [
+        'name: demo_app # 应用名',
+        'environment:',
+        '  sdk: "^3.6.0" # Dart SDK',
+        'dependencies:',
+        '  flutter:',
+        '    sdk: flutter # SDK dependency',
+        '  http: ^1.2.0 # HTTP client',
+        '',
+      ].join('\n');
+      await writeFile(path.join(root, 'pubspec.yaml'), rootYaml, 'utf8');
+      await writeFile(path.join(root, 'app', 'pubspec.yaml'), memberYaml, 'utf8');
+      await writeFile(path.join(root, 'app', 'lib', 'main.dart'), 'void main() {}\n', 'utf8');
+      const p = parsePubspec(memberYaml);
+      const r = await locateAppDir(root, parsePubspec(rootYaml));
+      push('S32', '行末注释不得并入取值：sdk=flutter、依赖版本干净、带注释的成员仍是应用包',
+        p.dependencies.flutter?.sdk === 'flutter'
+        && p.dependencies.http?.spec === '^1.2.0'
+        && p.environment.sdk === '^3.6.0'
+        && p.name === 'demo_app'
+        && path.relative(root, r.appDir) === 'app',
+        JSON.stringify({
+          sdk: p.dependencies.flutter?.sdk, http: p.dependencies.http?.spec,
+          env: p.environment.sdk, name: p.name, chosen: path.relative(root, r.appDir) || '.',
+        }));
+    }
+
+    // S33 负向：引号内的 `#` 与不带空白的 `#` 是值本身，不得当成注释截断。
+    {
+      const p = parsePubspec([
+        "name: 'a # b'",
+        'version: 1.0.0+build#5',
+        'dependencies:',
+        '  flutter:',
+        '    sdk: flutter',
+        '  odd:',
+        '    git:',
+        '      url: https://example.com/repo.git#frag',
+        '',
+      ].join('\n'));
+      push('S33', '（负向）引号内与无空白的 # 不是注释，不得截断取值',
+        p.name === 'a # b'
+        && p.version === '1.0.0+build#5'
+        && p.dependencies.odd?.url === 'https://example.com/repo.git#frag',
+        JSON.stringify({ name: p.name, version: p.version, url: p.dependencies.odd?.url }));
     }
 
     const failed = results.filter((r) => !r.pass);

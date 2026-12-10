@@ -31,6 +31,7 @@ import {
   isCliEntry,
 } from './shared/utils.mjs';
 import { readdir } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 
 // ─────────────────────────────────────────────────────────────
 // pubspec 解析（极简 YAML 子集，不引第三方依赖）
@@ -1577,6 +1578,48 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
         JSON.stringify({ warnings: p.warnings, deps: Object.keys(p.dependencies) }));
     }
 
+    // ── S34：dependency_overrides 的 path 依赖必须进入源码扫描（issue #11）──
+    // vendor 化插件的标准形态：dependencies 写 hosted 约束，dependency_overrides 指向本地 path。
+    // srcDir 能定位不代表 lib/ 被扫 —— 旧实现只展开 dependencies/devDependencies，
+    // 通道/invoke 全量漏检，下游把 T2 误判成 T1。
+    {
+      const root = await mkdtemp(path.join(os.tmpdir(), 'scan-overrides-'));
+      tmpRoots.push(root);
+      const app = path.join(root, 'app');
+      const plugin = path.join(root, 'plugins', 'torch_light');
+      await mkdir(path.join(app, 'lib'), { recursive: true });
+      await mkdir(path.join(plugin, 'lib'), { recursive: true });
+      await writeFile(path.join(app, 'pubspec.yaml'), [
+        'name: app_x',
+        'environment:',
+        '  sdk: ^3.6.0',
+        'dependencies:',
+        '  flutter:',
+        '    sdk: flutter',
+        '  torch_light: ^1.1.0',
+        'dependency_overrides:',
+        '  torch_light:',
+        '    path: ../plugins/torch_light',
+        '',
+      ].join('\n'), 'utf8');
+      await writeFile(path.join(app, 'lib', 'main.dart'), 'void main() {}\n', 'utf8');
+      await writeFile(path.join(plugin, 'pubspec.yaml'), 'name: torch_light\ndependencies:\n  flutter:\n    sdk: flutter\n', 'utf8');
+      await writeFile(path.join(plugin, 'lib', 'torch_light.dart'),
+        "import 'package:flutter/services.dart';\nconst _ch = MethodChannel('torch/channel');\nFuture<void> turnOn() => _ch.invokeMethod('turnOn');\n", 'utf8');
+      const outPath = path.join(root, 'graph.json');
+      const { spawnSync } = await import('node:child_process');
+      const r = spawnSync(process.execPath, [
+        fileURLToPath(import.meta.url), '--project', app, '--offline', '--out', outPath,
+      ], { encoding: 'utf8' });
+      let g = null;
+      try { g = JSON.parse(await readText(outPath)); } catch { /* 断言会红并带上 stderr */ }
+      push('S34', 'dependency_overrides 的 path 依赖必须进入源码扫描（hosted+override 时通道/invoke 仍命中）',
+        r.status === 0
+        && (g?.channels ?? []).some((c) => c.channel === 'torch/channel')
+        && (g?.invoke_sites ?? []).some((c) => c.method === 'turnOn'),
+        JSON.stringify({ status: r.status, stderr: (r.stderr ?? '').slice(0, 160), channels: g?.channels ?? null }));
+    }
+
     const failed = results.filter((r) => !r.pass);
     // fixture 目录属于临时产物，不允许留在磁盘上（否则每跑一次自检就漏一堆目录）
     await Promise.all(tmpRoots.map((d) => rm(d, { recursive: true, force: true })));
@@ -1638,8 +1681,16 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
 
   // path 依赖的 lib 目录（先粗扫出来，稍后与 pubspec 的 path 依赖对上）
   // 相对路径一律相对**应用包目录**解析 —— workspace 里成员包的 path 依赖是相对成员写的。
+  // ★ 清单必须与下面的 localPathDeps 同口径（issue #11）：vendor 化插件是
+  //   `dependencies: torch_light: ^1.1.0` + `dependency_overrides: torch_light: {path: ...}`。
+  //   只看 dependencies/devDependencies 时 srcDir 能定位（localPathDeps 含 overrides），
+  //   但插件 lib/ 从未进入 dartFiles —— 通道/invoke/FFI 静默归零，下游把 T2 误判成 T1。
   const pathDepLibs = [];
-  for (const [, d] of Object.entries({ ...appPubspec.dependencies, ...appPubspec.devDependencies })) {
+  for (const [, d] of Object.entries({
+    ...appPubspec.dependencies,
+    ...appPubspec.devDependencies,
+    ...(appPubspec.dependencyOverrides ?? {}),
+  })) {
     if (d.kind === 'path' && d.path) {
       const depLib = path.resolve(appDir, d.path, 'lib');
       if (await isDir(depLib)) pathDepLibs.push(depLib);

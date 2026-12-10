@@ -53,7 +53,7 @@ import {
   run, resolveFlutter,
 } from './shared/utils.mjs';
 // 只借一个纯函数：判断版本约束是否放行某个版本。重复实现会让两边的语义漂移。
-import { constraintAdmits } from './patch_ohos.mjs';
+import { constraintAdmits, stripYamlQuotes } from './patch_ohos.mjs';
 
 const SCHEMA = 'flutter-ohos-expert/patch-enum-dep@1';
 const STATE_DIR = '.flutter-ohos';
@@ -537,7 +537,9 @@ export function findStaleWatched({ pubspecText, registry = ENUM_BLOCKERS, packag
     if (!resolved || !resolved.version) continue;
     if (compareVersions(resolved.version, entry.brokenFrom) >= 0) continue; // 已经够新
     const re = new RegExp(`^[ \\t]{1,8}${entry.name}\\s*:\\s*(.+)$`, 'm');
-    const raw = String(pubspecText ?? '').match(re)?.[1]?.trim().replace(/#.*$/, '').trim();
+    // ★ 先剥引号再判定（issue #9）：`extended_text_field: "^17.0.0"` 与裸值语义一致，
+    //   旧实现把 `"^17.0.0"` 直接喂给 constraintAdmits，解析失败 → stale 漏判 → fork 不建。
+    const raw = stripYamlQuotes(String(pubspecText ?? '').match(re)?.[1]?.replace(/#.*$/, '').trim());
     if (!raw || raw.startsWith('git:') || raw.startsWith('path:')) continue;
     const admits = constraintAdmits(raw, entry.brokenFrom);
     if (admits === true) out.push({ name: entry.name, constraint: raw, resolved: resolved.version, brokenFrom: entry.brokenFrom });
@@ -869,6 +871,21 @@ export async function runSelfTest() {
       JSON.stringify(stale));
     check('P-232 负向：约束 ^16.0.2 不放行 17.0.0 → 不算落后',
       freshAdmits.length === 0, JSON.stringify(freshAdmits));
+    {
+      // ★ issue #9：带引号的约束与裸值同判，stale 不得漏判。
+      const quotedStale = findStaleWatched({
+        pubspecText: 'dependencies:\n  extended_text_field: "^17.0.0"\n',
+        packages: [{ name: 'extended_text_field', version: '16.0.2' }],
+      });
+      check('issue #9：带引号约束 `"^17.0.0"` 仍须判解析落后（负向：已满足时不判）',
+        quotedStale.length === 1 && quotedStale[0].constraint === '^17.0.0'
+        && findStaleWatched({
+          pubspecText: 'dependencies:\n  extended_text_field: "^17.0.0"\n',
+          packages: [{ name: 'extended_text_field', version: '17.0.1' }],
+        }).length === 0,
+        JSON.stringify(quotedStale));
+    }
+
     check('P-232 负向：解析已是 17.0.0 → 不算落后',
       alreadyNew.length === 0, JSON.stringify(alreadyNew));
   }

@@ -565,13 +565,20 @@ function cmpTriple(a, b) {
   return 0;
 }
 
+/** 去掉 YAML 标量外层引号（issue #9）：`"^13.0.0"` 与 `^13.0.0` 语义完全一致。 */
+export function stripYamlQuotes(s) {
+  const t = String(s ?? '').trim();
+  const m = /^(["'])([\s\S]*)\1$/.exec(t);
+  return m ? m[2].trim() : t;
+}
+
 /**
  * 判断 pubspec 版本约束是否**允许**某个具体版本。
  * 只支持出现过的写法：精确 `1.2.3`、caret `^1.2.3`、`>=1.2.3 <2.0.0`、`any`。
  * 解析不了的写法（git/path、复合表达式）返回 null —— 调用方必须按"不知道"处理。
  */
 export function constraintAdmits(constraint, target) {
-  const c = String(constraint ?? '').trim();
+  const c = stripYamlQuotes(constraint);
   const t = parseVersionTriple(target);
   if (!t) return null;
   if (c === 'any') return true;
@@ -595,7 +602,7 @@ export function constraintAdmits(constraint, target) {
 
 /** 取版本约束的下界（exact / caret / >= 均可）；解析不了返回 null。 */
 export function constraintLowerBound(constraint) {
-  const c = String(constraint ?? '').trim();
+  const c = stripYamlQuotes(constraint);
   if (c === 'any') return [0, 0, 0];
   const m = /^(?:\^|>=)?\s*(\d+)\.(\d+)\.(\d+)/.exec(c);
   return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
@@ -603,10 +610,12 @@ export function constraintLowerBound(constraint) {
 
 /** 取 `  pkg: <约束>` 的约束原文；不存在返回 null，非版本源（path/git/sdk）返回 {source:true}。 */
 export function readDependencyConstraint(pubspecText, name) {
-  const re = new RegExp(`^\\s+${name}\\s*:\\s*([^\\s#]+)`, 'm');
+  // ★ 引号是合法 YAML 写法，且引号内可以带空格（`">=3.0.0 <4.0.0"`）——
+  //   旧正则 `[^\s#]+` 会把带引号的约束截成半截（issue #9）。先整体取引号串，再剥引号。
+  const re = new RegExp(`^\\s+${name}\\s*:\\s*("[^"]*"|'[^']*'|[^\\s#]+)`, 'm');
   const m = re.exec(pubspecText);
   if (!m) return null;
-  const v = m[1];
+  const v = stripYamlQuotes(m[1]);
   if (/^(path|git|sdk)$/i.test(v) || v.startsWith('$')) return { source: true, raw: v };
   return { source: false, raw: v };
 }
@@ -3244,6 +3253,24 @@ export async function runPatchSelfTest() {
       pass: ok,
       got: ['^13.3.0', '13.3.0', '^13.0.0', '12.4.0', '>=11.0.0 <14.0.0', '^2.0.0']
         .map((c) => `${c}=${constraintAdmits(c, '13.3.0')}`).join(' '),
+    });
+  }
+
+  {
+    // ★ issue #9：带引号的约束是合法 YAML，必须与裸值同判；引号内空格不得被截断。
+    const q = readDependencyConstraint('dependencies:\n  device_info_plus: "^13.0.0"\n', 'device_info_plus');
+    const qSpaced = readDependencyConstraint('dependencies:\n  device_info_plus: ">=3.0.0 <4.0.0"\n', 'device_info_plus');
+    const track = resolveAdapterTrack('dependencies:\n  device_info_plus: "^13.0.0"\n');
+    const ok = q?.raw === '^13.0.0'
+      && qSpaced?.raw === '>=3.0.0 <4.0.0'
+      && constraintAdmits('"^13.0.0"', '13.3.0') === true
+      && constraintAdmits("'^13.0.0'", '13.3.0') === true
+      && track.id === 'same-generation';
+    cases.push({
+      id: 'P67',
+      name: '带引号的版本约束与裸值同判，引号内空格不得截断',
+      pass: ok,
+      got: JSON.stringify({ raw: q?.raw, spaced: qSpaced?.raw, quotedAdmits: constraintAdmits('"^13.0.0"', '13.3.0'), track: track.id }),
     });
   }
 

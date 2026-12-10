@@ -528,7 +528,12 @@ export function findSwitchBlocks(code) {
         endLine: lineOfOffset(starts, info.endIdx),
         ...info,
       });
-      i = info.endIdx + 1;
+      // ★ 继续扫块内部（issue #14）：嵌套 switch 也是独立的穷尽性判定对象。
+      //   旧实现跳到 info.endIdx + 1，内层块永远进不了穷尽性检查 ——
+      //   外层 switch 存在时，内层缺 TargetPlatform.ohos 被静默漏报。
+      //   hasDefault/hasOhos 由 analyzeSwitchBody 只按第一层统计，内层 default
+      //   不会给外层豁免，因此继续扫描不会改变外层归属。
+      i = b + 1;
       continue;
     }
     i += 1;
@@ -1388,6 +1393,66 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
       push('S31', '（负向）注释里的 switch 不算；普通 if 比较仍记条件分支而不是枚举 switch',
         sink.length === 1 && sink[0].kind === 'defaultTargetPlatform ==',
         JSON.stringify(sink.map((b) => `${b.line}:${b.kind}`)));
+    }
+
+    // ── S38–S40：嵌套 switch 必须独立判穷尽性（issue #14）──
+    {
+      const arms = ['android', 'fuchsia', 'iOS', 'linux', 'macOS', 'windows']
+        .map((name, i) => `        TargetPlatform.${name} => ${i},`);
+      const innerMissing = ['      return switch (platform) {', ...arms, '      };'];
+      const nestedMissing = [
+        'int ui(bool compact, TargetPlatform platform) {',
+        '  switch (compact) {',
+        '    case true:',
+        ...innerMissing,
+        '    case false:',
+        '      return 0;',
+        '  }',
+        '}',
+      ];
+      const sA = [];
+      pushPlatformBranches({ text: nestedMissing.join('\n'), relFile: 'lib/ui.dart', inLocalDep: false, sink: sA });
+      const compile = sA.filter((x) => x.kind === 'switch (TargetPlatform)');
+      push('S38', '嵌套 switch 缺 ohos 分支仍必须报编译风险，且指向内层所在行',
+        compile.length === 1 && compile[0].line === 4 && sA.length === 1,
+        JSON.stringify(sA.map((x) => `${x.line}:${x.kind}`)));
+
+      // 内层有通配 `_ =>`：内层不再缺分支（负向）
+      const innerWildcard = ['      return switch (platform) {', ...arms, '        _ => 0,', '      };'];
+      const nestedWildcard = [
+        'int ui(bool compact, TargetPlatform platform) {',
+        '  switch (compact) {',
+        '    case true:',
+        ...innerWildcard,
+        '    case false:',
+        '      return 0;',
+        '  }',
+        '}',
+      ];
+      const sB = [];
+      pushPlatformBranches({ text: nestedWildcard.join('\n'), relFile: 'lib/ui.dart', inLocalDep: false, sink: sB });
+      push('S39', '（负向）内层带 _ => 通配时不得报编译风险',
+        sB.length === 0, JSON.stringify(sB.map((x) => `${x.line}:${x.kind}`)));
+
+      // 外层有 default，不代表内层穷尽；内层仍须报，外层 default 也不得把内层记成软提示
+      const outerDefault = [
+        'int ui(bool compact, TargetPlatform platform) {',
+        '  switch (compact) {',
+        '    case true:',
+        ...innerMissing,
+        '    case false:',
+        '      return 0;',
+        '    default:',
+        '      return 1;',
+        '  }',
+        '}',
+      ];
+      const sC = [];
+      pushPlatformBranches({ text: outerDefault.join('\n'), relFile: 'lib/ui.dart', inLocalDep: false, sink: sC });
+      const cCompile = sC.filter((x) => x.kind === 'switch (TargetPlatform)');
+      push('S40', '外层 default 不得豁免内层：内层缺分支仍需报，且不降级成软提示',
+        cCompile.length === 1 && cCompile[0].line === 4 && sC.length === 1,
+        JSON.stringify(sC.map((x) => `${x.line}:${x.kind}`)));
     }
 
     {

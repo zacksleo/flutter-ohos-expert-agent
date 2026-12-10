@@ -178,7 +178,7 @@ export function patchTargetPlatformSwitches(text) {
       // ★ lhs 前加负向后行断言（issue #7）：`tmp.platform` 的后缀 `p.platform` 会命中
       //   `p.platform == TargetPlatform.ohos ||` 的回看，把「尚未修复」误判成「已修过」而跳过；
       //   前缀碰撞下 D 规则静默漏修，且二次执行永远无法自愈。
-      if (new RegExp(`(?<![A-Za-z0-9_$])${escapeRe(lhs)}[ \\t]*==[ \\t]*TargetPlatform\\.ohos[ \\t]*\\|\\|[ \\t]*$`).test(lookback)) continue;
+      if (new RegExp(`(?<![A-Za-z0-9_$.])${escapeRe(lhs)}[ \\t]*==[ \\t]*TargetPlatform\\.ohos[ \\t]*\\|\\|[ \\t]*$`).test(lookback)) continue;
       counts.comparisonInserted += 1;
       pieces.push(out.slice(pos, start), `${lhs} == TargetPlatform.ohos || ${m[0]}`);
       pos = start + m[0].length;
@@ -848,6 +848,31 @@ export async function runSelfTest() {
   check('issue #7 幂等（负向）：碰撞修复后二次执行 0 插入、逐字节不变',
     rclash2.counts.comparisonInserted === 0 && rclash2.text === rclash.text,
     JSON.stringify(rclash2.counts));
+
+  // ★ issue #7 复审补充：`.` 也是前缀碰撞。只排除 [A-Za-z0-9_$] 时，
+  //   `x.p.platform` 的后缀 `p.platform`、`theme.platform` 后面紧跟的裸 `platform`
+  //   都会命中回看锚点，静默漏修。
+  const memberClashSrc = 'final v = x.p.platform == TargetPlatform.ohos || p.platform == TargetPlatform.android || x == TargetPlatform.ios;';
+  const rmember = patchTargetPlatformSwitches(memberClashSrc);
+  const rmember2 = patchTargetPlatformSwitches(rmember.text);
+  check('issue #7：成员访问后缀（x.p.platform / p.platform）也必须插入 ohos 比较',
+    rmember.counts.comparisonInserted === 1
+    && rmember.text.includes('p.platform == TargetPlatform.ohos || p.platform == TargetPlatform.android ||'),
+    rmember.text.replace(/\n/g, '\\n'));
+  check('issue #7 成员访问后缀幂等（负向）：二次执行 0 插入、逐字节不变',
+    rmember2.counts.comparisonInserted === 0 && rmember2.text === rmember.text,
+    JSON.stringify(rmember2.counts));
+
+  const bareClashSrc = 'final v = theme.platform == TargetPlatform.ohos || platform == TargetPlatform.android || x == TargetPlatform.ios;';
+  const rbare = patchTargetPlatformSwitches(bareClashSrc);
+  const rbare2 = patchTargetPlatformSwitches(rbare.text);
+  check('issue #7：成员访问前缀 + 裸变量（theme.platform / platform）也必须插入 ohos 比较',
+    rbare.counts.comparisonInserted === 1
+    && rbare.text.includes('platform == TargetPlatform.ohos || platform == TargetPlatform.android ||'),
+    rbare.text.replace(/\n/g, '\\n'));
+  check('issue #7 裸变量碰撞幂等（负向）：二次执行 0 插入、逐字节不变',
+    rbare2.counts.comparisonInserted === 0 && rbare2.text === rbare.text,
+    JSON.stringify(rbare2.counts));
 
   const exprSrc = 'return switch (p) {\n  TargetPlatform.iOS => 1,\n  TargetPlatform.android => 0,\n};\n';
   const r3 = patchTargetPlatformSwitches(exprSrc);

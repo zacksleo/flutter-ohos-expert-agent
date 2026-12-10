@@ -83,7 +83,7 @@ fvm Flutter `3.50.0+ohos-1.0.0` / `3.50.0+ohos-1.3.2`、官方模拟器 `127.0.0
 | 能力映射 SDK 对照 | 70/70（module / syscap 全命中本地 `api-index`） | `capability_map_audit.mjs --api-index` |
 | 能力族真机验证 | **40/40（100%）**（media.barcode-scan：QRView 生命周期 9/9 PASS、单次扫码取消回传 -1、预览帧按 NV21 被 ScanKit 接受） | `capability_map_audit.mjs` |
 
-| 全量自检 | **1149 条 / 35 脚本，0 失败** | `selftest_all.mjs` |
+| 全量自检 | **1151 条 / 35 脚本，0 失败** | `selftest_all.mjs` |
 
 
 > **两条口径必须说清：**
@@ -192,7 +192,7 @@ node scripts/acceptance_scorecard.mjs
 
 <details>
 
-<summary>1149 条断言的分布（35 个脚本，0 失败）</summary>
+<summary>1151 条断言的分布（35 个脚本，0 失败）</summary>
 
 
 | 脚本 | 条数 |
@@ -204,7 +204,7 @@ node scripts/acceptance_scorecard.mjs
 
 | `benchmark_audit` | 69 |
 | `patch_ohos` | 69 |
-| `patch_enum_dep` | 49 |
+| `patch_enum_dep` | 51 |
 | `build` | 47 |
 
 | `verify_device` | 40 |
@@ -235,7 +235,7 @@ node scripts/acceptance_scorecard.mjs
 | `patch_optional_init` | 4 |
 | `fix_flutter_sdk` | 2 |
 
-| **合计** | **1149** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
+| **合计** | **1151** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
 
 
 </details>

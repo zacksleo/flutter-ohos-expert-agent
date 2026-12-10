@@ -23,7 +23,7 @@
 | `node "$SKILL_DIR"/scripts/patch_ohos.mjs --self-test` | 69 | 纯函数（路径/版本/模块声明/bundleName 至少 3 段）；**P38–P45 适配包轨道**（同代换源、12.x 降 legacy-0x、缺主包不换、并存清理幂等、vibration 整组降轨、>=14 只告警、版本约束解析）；**P46–P48（P-219）** 适配包传递依赖与宿主区间冲突 → 放宽宿主求交集、适配包缺席不动宿主、已兼容区间不改写；**P49（P-220）** YAML 指示符开头的约束必须加引号；**P50–P53（P-221/P-222）** legacy-sdk 适配包删除、同代换源、主包整组前移、无主包不注入；**P54–P55（P-223）** T0 适配包不注入、孤儿 legacy 保留告警；**P56–P58（P-229/P-230）** share_plus_ohos 版本闸门、extended_text_field 前移、4 空格缩进回归；**P61–P63（P-233）** 4 空格工程 allowedAdds 按真实行登记、缩进回读、preferred 已就位仍登记；**P64–P65** har 下限来源与工程内旧 har 按内容替换（负向）；**P66** SDK har 可读时下限只按 SDK 取、不被工程旧 har 抬高，SDK 读不到才兜底（负向）；**issue #9**：带引号版本约束与裸值同判，引号内空格不得截断 |
 | `node "$SKILL_DIR"/scripts/fix_flutter_sdk.mjs --self-test` | 2 | Flutter SDK 自愈：`SemanticsRole.slider` 补齐、`%252B`→`%2B`、`flutter precache --ohos`（幂等 + 负向） |
 | `node "$SKILL_DIR"/scripts/parse_errors.mjs --self-test` | 33 | 指纹稳定性；**P18/P19（P-218）** 命令回显不参与分类、`icon-treeshake` 收紧后仍命中真实错误、AGC 自动签名失败独立归类；**P20（P-237）** `AbiSpecificInteger ... missing mapping for 'ohos_arm64'` 命中 `aot-abi-missing-ohos`，只有 254 / 别的架构 / exit 255 不得误判；**P21（P-244/245/246）** hooks 锁超时（hmfs 无 flock）/ API 26 `MediaSource` 接口漂移 / `path_provider` 缺 `getTemporaryDirectory` 三个指纹各自命中，普通 ArkTS 错与普通 `MissingPluginException` 不得被抢走；**P22（P-248~251）** 适配包 `flutter_lints` 依赖冲突 / 缺 `ohosInfo` 访问器 / `ConnectivityResult` 形状回退三个指纹各自命中，近似错误不得被抢走；**P23（P-252）** `DateTime?` → `DateTime` 命中专用指纹，别的可空类型仍归 `adapter-interface-drift`；**P24（P-253/254）** AVPlayer `prepared` 态 pause 拒绝 / sensors 事件流权限拒绝各自命中，近似日志不被抢走；**P25（P-256）** AOT isolate 回调被裁剪（`No top-level getter`）命中专用指纹，普通 getter 错误不被抢走；**P26（P-258）** systemShare 202 非系统应用命中专用指纹；**P27–P29（P-261~P-263）** geocoding 缺 dartPluginClass / record 未授权麦克风 / 下载器拒绝 `showNotification=false`；**P30–P31（P-265/P-266）** API 26 删除 `print.cancelPrintJob` / 打印服务缺 `PRINT` 权限的 201；**P32（P-267）** 音频采集缺 `MICROPHONE` 权限；**P33（P-264）** gal 方法名错配——均要求近似错误不被抢走 |
-| `node "$SKILL_DIR"/scripts/patch_enum_dep.mjs --self-test` | 49 | enum/or 分支补 OHOS、fork 落盘与 `pubspec_overrides.yaml` 幂等；**P-208** 从 `pubspec.yaml` 继承一级 override 键；**P-223** 版本钉版 helper（建段 / 幂等 / 换版本原地替换 / 与既有 path 覆盖共存 / 同名 path 块 `kept-block` / 嵌套同名段不算顶层）；**P-232** 约束已放行 17.x 但解析停在 16.x 判解析落后（需 pub get）；**P-236** 布尔比较 `x == TargetPlatform.android ||` 必须在**整条比较式**前插 ohos 比较（旧或在枚举锚点前插会写出「枚举当 bool」），含历史坏形态自愈 / `!=` 不动 / `=>` 分支不误抓 / 调用链左操作数；**issue #9**：`findStaleWatched` 剥引号后再判 stale |
+| `node "$SKILL_DIR"/scripts/patch_enum_dep.mjs --self-test` | 51 | enum/or 分支补 OHOS、fork 落盘与 `pubspec_overrides.yaml` 幂等；**P-208** 从 `pubspec.yaml` 继承一级 override 键；**P-223** 版本钉版 helper（建段 / 幂等 / 换版本原地替换 / 与既有 path 覆盖共存 / 同名 path 块 `kept-block` / 嵌套同名段不算顶层）；**P-232** 约束已放行 17.x 但解析停在 16.x 判解析落后（需 pub get）；**P-236** 布尔比较 `x == TargetPlatform.android ||` 必须在**整条比较式**前插 ohos 比较（旧或在枚举锚点前插会写出「枚举当 bool」），含历史坏形态自愈 / `!=` 不动 / `=>` 分支不误抓 / 调用链左操作数；**issue #9**：`findStaleWatched` 剥引号后再判 stale；**issue #7**：D 规则回看锚点加词边界，前缀碰撞不得误判已修复 |
 | `node "$SKILL_DIR"/scripts/patch_abi_mapping.mjs --self-test` | 7 | `AbiSpecificInteger` 缺 `Abi.ohosArm64` 映射的 AOT 修复算子：类名反查声明包、fork 到 `.flutter-ohos/forks/`、按 64 位 ARM 锚点（`linuxArm64`→`androidArm64`）补映射、写 path 覆盖并保留已有 overrides；**无 32 位 ARM 锚点必须拒绝（不得猜 `macosArm64`）**、已存在 `ohosArm64` 幂等不改字节（P-237） |
 | `node "$SKILL_DIR"/scripts/patch_l10n_synthetic.mjs --self-test` | 5 | l10n 合成包移除后的断链修复：`flutter_gen` import 重写 + 生成文件归集（负向：无命中不动） |
 | `node "$SKILL_DIR"/scripts/patch_material_api_rename.mjs --self-test` | 6 | Flutter 3.29+ Material 主题类改名：`BottomAppBarTheme`→`BottomAppBarThemeData`，幂等、只改可解析形状；**issue #8**：掩码字符串/注释后再匹配，字面量与行内尾注释不得改写、计数不虚高 |
@@ -52,12 +52,12 @@
 | `node "$SKILL_DIR"/scripts/run_pipeline.mjs --self-test` | 23 | ★ 退出码双向：eval 未跑时全过必须 0（分段集成测试不假红）、有失败必须 1、failed 非数组按失败处理；**P20–P22** hdc 目标位不得混用 flutter device id、app-probe 空 device 不得拼出 `"null"`、e2e 阶段透传 `--hdc-target`（负向）；**P14–P15（P-192）**：工具链版本必须进账本，`bin/cache/flutter.version.json` 解析缺失/空白一律 null，无真 flutter 时用 fixture 覆盖同一路径（不许因本机没装 flutter 判红） |
 | `node "$SKILL_DIR"/scripts/run_evals.mjs --self-test` | 6 | ★ 未知 expect 键必须判失败（曾静默通过）、ok/断言数/断言 id/字段/检查点各自的正负例 |
 
-**合计 1149 条断言，全绿才算可提交。**
+**合计 1151 条断言，全绿才算可提交。**
 
 > 另有 `scripts/export_templates.mjs`：无 `--self-test`，只做 `assets/templates` 的 `--write` / `--check`；
-> 不进入 `SCRIPT_LIST`，也不计入 1149 条断言。
+> 不进入 `SCRIPT_LIST`，也不计入 1151 条断言。
 
-@note **上表逐行相加正好 1149，与 runner 的 `scripts=35 / totalAssertions=1149` 一致。** `selftest_all.mjs` 自身的 8 条自检不在表内，也不计入 1149。正文一律引用 **1149**。
+@note **上表逐行相加正好 1151，与 runner 的 `scripts=35 / totalAssertions=1151` 一致。** `selftest_all.mjs` 自身的 8 条自检不在表内，也不计入 1151。正文一律引用 **1151**。
 
 > 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值，并由 `selftest_all.mjs` 统一汇总，杜绝手抄漂移。
 > 上表数字也会漂移（本轮就因新增协议断言从 320 涨到 380）。**以 `selftest_all.mjs` 输出为唯一准绳**，本表仅作参考分布。

@@ -175,7 +175,10 @@ export function patchTargetPlatformSwitches(text) {
       const start = m.index;
       const lhs = m[1];
       const lookback = out.slice(Math.max(0, start - 96), start);
-      if (new RegExp(`${escapeRe(lhs)}[ \\t]*==[ \\t]*TargetPlatform\\.ohos[ \\t]*\\|\\|[ \\t]*$`).test(lookback)) continue;
+      // ★ lhs 前加负向后行断言（issue #7）：`tmp.platform` 的后缀 `p.platform` 会命中
+      //   `p.platform == TargetPlatform.ohos ||` 的回看，把「尚未修复」误判成「已修过」而跳过；
+      //   前缀碰撞下 D 规则静默漏修，且二次执行永远无法自愈。
+      if (new RegExp(`(?<![A-Za-z0-9_$])${escapeRe(lhs)}[ \\t]*==[ \\t]*TargetPlatform\\.ohos[ \\t]*\\|\\|[ \\t]*$`).test(lookback)) continue;
       counts.comparisonInserted += 1;
       pieces.push(out.slice(pos, start), `${lhs} == TargetPlatform.ohos || ${m[0]}`);
       pos = start + m[0].length;
@@ -832,6 +835,19 @@ export async function runSelfTest() {
     rcall.counts.comparisonInserted === 1
     && rcall.text.includes('MediaQuery.of(c).platform == TargetPlatform.ohos || MediaQuery.of(c).platform == TargetPlatform.android ||'),
     rcall.text.replace(/\n/g, '\\n'));
+
+  // ★ issue #7：回看锚点缺词边界 → 前缀碰撞（`tmp.platform` 的 `p.platform`）把未修复
+  //   误判成已修复，comparisonInserted=0 且静默漏修。lhs 前必须有 `(?<![A-Za-z0-9_$])`。
+  const prefixClashSrc = 'final v = tmp.platform == TargetPlatform.ohos || p.platform == TargetPlatform.android || rest;';
+  const rclash = patchTargetPlatformSwitches(prefixClashSrc);
+  check('issue #7：回看锚点加词边界，前缀碰撞下仍必须为 p.platform 插入 ohos 比较',
+    rclash.counts.comparisonInserted === 1
+    && rclash.text.includes('p.platform == TargetPlatform.ohos || p.platform == TargetPlatform.android ||'),
+    rclash.text.replace(/\n/g, '\\n'));
+  const rclash2 = patchTargetPlatformSwitches(rclash.text);
+  check('issue #7 幂等（负向）：碰撞修复后二次执行 0 插入、逐字节不变',
+    rclash2.counts.comparisonInserted === 0 && rclash2.text === rclash.text,
+    JSON.stringify(rclash2.counts));
 
   const exprSrc = 'return switch (p) {\n  TargetPlatform.iOS => 1,\n  TargetPlatform.android => 0,\n};\n';
   const r3 = patchTargetPlatformSwitches(exprSrc);

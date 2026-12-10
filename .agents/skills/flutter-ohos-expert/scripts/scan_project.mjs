@@ -63,6 +63,8 @@ export function parsePubspec(text) {
     workspace: [],          // 根 pubspec 声明的成员相对路径
     resolution: null,       // 成员 pubspec 的 `resolution:` 取值
     error: null,
+    // 解析告警（issue #13）：不能静默丢行 —— 依赖漏扫会把 T2 误判成 T1。
+    warnings: [],
   };
   if (!text) { result.error = 'empty'; return result; }
 
@@ -79,6 +81,10 @@ export function parsePubspec(text) {
   let platformIndent = null;
   /** 当前正在读的依赖名 */
   let currentDep = null;
+  /** 依赖区块里「依赖名」的相对缩进（首个一级子行决定，2/4 空格风格都支持，issue #13） */
+  let depEntryIndent = null;
+  /** 每个依赖区块实际读到的子行数（用于「有内容却一个依赖都没解析出来」告警） */
+  const depLineCount = { dependencies: 0, dev_dependencies: 0, dependency_overrides: 0 };
   /** platforms 下当前平台名 */
   let currentPlatform = null;
   /** 缩进基准 */
@@ -119,6 +125,7 @@ export function parsePubspec(text) {
     if (indent === 0) {
       currentDep = null;
       currentPlatform = null;
+      depEntryIndent = null;
       const m = line.match(/^([A-Za-z_][\w-]*):\s*(.*)$/);
       if (m) {
         const [, key, rest] = m;
@@ -148,8 +155,11 @@ export function parsePubspec(text) {
     }
 
     if (section === 'dependencies' || section === 'dev_dependencies' || section === 'dependency_overrides') {
-      // 依赖名（缩进 2），形如 `  shared_preferences: ^2.2.0` 或 `  foo:`（有子块）
-      if (indent <= 2) {
+      // ★ 依赖名缩进不能写死 2（issue #13）：合法 pubspec 也用 4 空格风格。
+      //   以本区块**首个一级子行**的缩进为基准：等于它的才是依赖名，更深的是该依赖的详细配置。
+      depLineCount[section] += 1;
+      if (depEntryIndent == null) depEntryIndent = indent;
+      if (indent === depEntryIndent) {
         const m = line.match(/^([A-Za-z_][\w-]*):\s*(.*)$/);
         if (m) {
           currentDep = m[1];
@@ -158,10 +168,18 @@ export function parsePubspec(text) {
             : section === 'dependency_overrides' ? result.dependencyOverrides
               : result.dependencies;
           bucket[currentDep] = { spec: val || null, kind: val ? 'hosted' : 'block', lines: [i + 1] };
+        } else {
+          result.warnings.push(`${section} 的缩进行无法归属为依赖名：${line}`);
         }
         continue;
       }
-      // 依赖的详细配置（缩进 > 2），识别 path / git / sdk
+      if (indent < depEntryIndent) {
+        // 比已确立的依赖名更浅 —— 缩进风格不一致（在 YAML 里本身就是非法结构），
+        // 不能像旧实现那样静默丢弃。
+        result.warnings.push(`${section} 缩进不一致，已跳过：${line}`);
+        continue;
+      }
+      // 依赖的详细配置（缩进 > 依赖名），识别 path / git / sdk
       if (currentDep) {
         const bucket = section === 'dev_dependencies' ? result.devDependencies
           : section === 'dependency_overrides' ? result.dependencyOverrides
@@ -237,6 +255,17 @@ export function parsePubspec(text) {
           continue;
         }
       }
+    }
+  }
+
+  // 有子行却一个依赖都没解析出来 → 必须告警，不能静默（issue #13 的根因就是静默）
+  for (const [sec, bucket] of [
+    ['dependencies', result.dependencies],
+    ['dev_dependencies', result.devDependencies],
+    ['dependency_overrides', result.dependencyOverrides],
+  ]) {
+    if (depLineCount[sec] > 0 && Object.keys(bucket).length === 0) {
+      result.warnings.push(`${sec} 有 ${depLineCount[sec]} 行子内容，但没有任何依赖被解析出来`);
     }
   }
 
@@ -1502,6 +1531,52 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
         JSON.stringify({ name: p.name, version: p.version, url: p.dependencies.odd?.url }));
     }
 
+    // ── S36–S37：依赖区块缩进自适应（issue #13）──
+    // S36 ★ 4 空格风格的合法 pubspec 必须与 2 空格同解：依赖全量解析、isFlutterApp=true。
+    {
+      const mk = (n) => [
+        'name: app',
+        'environment:',
+        n === '2' ? '  sdk: ^3.6.0' : '    sdk: ^3.6.0',
+        'dependencies:',
+        n === '2' ? '  flutter:' : '    flutter:',
+        n === '2' ? '    sdk: flutter' : '        sdk: flutter',
+        n === '2' ? '  http: ^1.2.0' : '    http: ^1.2.0',
+        'dev_dependencies:',
+        n === '2' ? '  test: ^1.25.0' : '    test: ^1.25.0',
+        '',
+      ].join('\n');
+      const two = parsePubspec(mk('2'));
+      const four = parsePubspec(mk('4'));
+      push('S36', '4 空格缩进的依赖区块与 2 空格同解（全部依赖 + isFlutterApp）',
+        four.dependencies.flutter?.sdk === 'flutter'
+        && four.dependencies.http?.spec === '^1.2.0'
+        && four.devDependencies.test?.spec === '^1.25.0'
+        && four.isFlutterApp === true
+        && four.environment.sdk === '^3.6.0'
+        && JSON.stringify(Object.keys(four.dependencies)) === JSON.stringify(Object.keys(two.dependencies))
+        && (two.warnings ?? []).length === 0 && (four.warnings ?? []).length === 0,
+        JSON.stringify({ four: four.dependencies, isFlutterApp: four.isFlutterApp, warnings: four.warnings }));
+    }
+
+    // S37 负向：缩进层级不一致时不得静默丢弃，必须留下告警。
+    {
+      const p = parsePubspec([
+        'name: app',
+        'dependencies:',
+        '    flutter:',
+        '        sdk: flutter',
+        '  http: ^1.2.0',
+        '',
+      ].join('\n'));
+      push('S37', '（负向）依赖缩进不一致必须告警，不得静默丢弃',
+        (p.warnings ?? []).length > 0
+        && p.warnings.some((w) => w.includes('缩进不一致'))
+        && !('http' in p.dependencies)
+        && p.dependencies.flutter?.sdk === 'flutter',
+        JSON.stringify({ warnings: p.warnings, deps: Object.keys(p.dependencies) }));
+    }
+
     const failed = results.filter((r) => !r.pass);
     // fixture 目录属于临时产物，不允许留在磁盘上（否则每跑一次自检就漏一堆目录）
     await Promise.all(tmpRoots.map((d) => rm(d, { recursive: true, force: true })));
@@ -1875,6 +1950,8 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
       workspaceAmbiguous: layout.ambiguous,
       isPlugin: appPubspec.isPlugin,
       isFlutterApp: appPubspec.isFlutterApp,
+      // issue #13：pubspec 解析告警要能下游可见，不许静默
+      pubspecWarnings: appPubspec.warnings ?? [],
     },
     platform: probePlatform(),
     flutter: {

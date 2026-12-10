@@ -103,7 +103,7 @@ node scripts/export_templates.mjs --check  # assets/templates 与内联模板逐
 node scripts/run_evals.mjs             # 用例集：14/14
 ```
 
-当前合计 1138 条（totalAssertions=1138）：`selftest_all.mjs` 的 `totalAssertions` 必须等于 `FILES.md` 与 `docs/acceptance-baseline.md` 写的断言总数。
+当前合计 1140 条（totalAssertions=1140）：`selftest_all.mjs` 的 `totalAssertions` 必须等于 `FILES.md` 与 `docs/acceptance-baseline.md` 写的断言总数。
 它内部已兼容各脚本不同的输出字段名（`assertions` / `total` / `anchors`）——
 **不要再手工 glob 求和**，那是历史上 199/203/240 三个数互相矛盾的根源。
 

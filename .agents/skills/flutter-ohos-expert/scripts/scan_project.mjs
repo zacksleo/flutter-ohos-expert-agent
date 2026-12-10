@@ -1693,10 +1693,12 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
       await writeFile(path.join(root, 'pubspec.yaml'), 'name: app_c\ndependencies:\n  flutter:\n    sdk: flutter\n', 'utf8');
       await writeFile(path.join(root, 'lib', 'commented.dart'), [
         '/*',
-        " * final ch = MethodChannel('dead/legacy_channel');",
-        " * final resp = await ch.invokeMethod('oldMethod');",
-        " * final ffiLib = DynamicLibrary.open('libdead.so');",
-        ' */',
+        "final ch = MethodChannel('dead/legacy_channel');",
+        "final resp = await ch.invokeMethod('oldMethod');",
+        "final ffiLib = DynamicLibrary.open('libdead.so');",
+        "final deadRoute = GoRoute(path: '/dead/route', builder: (c, s) => DeadPage());",
+        "'/dead_named': (context) => DeadPage(),",
+        '*/',
         'void legacy() {}',
         '',
       ].join('\n'), 'utf8');
@@ -1704,6 +1706,10 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
         "import 'package:flutter/services.dart';",
         "const _ch = MethodChannel('live/channel');",
         "Future<void> ping() => _ch.invokeMethod('liveMethod');",
+        "final liveRoute = GoRoute(path: '/live/route', builder: (c, s) => LivePage());",
+        'final named = <String, WidgetBuilder>{',
+        "  '/live_named': (context) => LivePage(),",
+        '};',
         '',
       ].join('\n'), 'utf8');
       const outPath = path.join(root, 'graph.json');
@@ -1715,13 +1721,17 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
       try { g = JSON.parse(await readText(outPath)); } catch { /* 断言会红并带上 stderr */ }
       const channels = (g?.channels ?? []).map((c) => c.channel);
       const methods = (g?.invoke_sites ?? []).map((c) => c.method);
-      push('S35', '块注释里的通道/invoke/FFI 不得计入（活代码仍必须命中）',
+      const routePaths = (g?.routes ?? []).map((x) => x.path);
+      push('S35', '块注释里的通道/invoke/FFI/路由不得计入（活代码仍必须命中）',
         r.status === 0
         && channels.length === 1 && channels[0] === 'live/channel'
         && !channels.includes('dead/legacy_channel')
         && methods.length === 1 && methods[0] === 'liveMethod' && !methods.includes('oldMethod')
-        && (g?.ffi_sites ?? []).length === 0,
-        JSON.stringify({ status: r.status, channels, methods, ffi: g?.ffi_sites ?? null }));
+        && (g?.ffi_sites ?? []).length === 0
+        && routePaths.length === 2
+        && routePaths.includes('/live/route') && routePaths.includes('/live_named')
+        && !routePaths.includes('/dead/route') && !routePaths.includes('/dead_named'),
+        JSON.stringify({ status: r.status, channels, methods, ffi: g?.ffi_sites ?? null, routes: routePaths }));
     }
 
     const failed = results.filter((r) => !r.pass);
@@ -1863,7 +1873,8 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
     for (const s of findInvokeSites(code)) {
       invokeSites.push({ file: rel, inLocalDep, ...s, text: originalLine(s.line) });
     }
-    for (const r of findRoutes(t)) {
+    // 路由是第 5 条提取线（issue #12 复审）：块注释里的示例路由同样不得入图。
+    for (const r of findRoutes(code)) {
       routes.push({ file: rel, inLocalDep, ...r });
     }
   }

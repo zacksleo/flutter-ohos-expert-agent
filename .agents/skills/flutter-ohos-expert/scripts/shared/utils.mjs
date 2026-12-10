@@ -413,14 +413,39 @@ export async function run(command, args = [], opts = {}) {
     //
     // Windows 的 .cmd/.bat 必须经 ComSpec 才能启动；这里只对包装器做平台必需
     // 的分流，参数仍逐项构造，不拼接调用方提供的整条命令语句。
-    const child = spawn(invocation.command, invocation.args, {
-      cwd,
-      shell: false,
-      env: mergedEnv,
-      windowsHide: true,
-      windowsVerbatimArguments: invocation.windowsVerbatimArguments,
-      detached: process.platform !== 'win32',
-    });
+    // ★ spawn 有两种失败形态（issue #10）：
+    //   ① 命令找不到且 PATH 正常 → 异步 `error` 事件（下面的 child.on('error') 处理）；
+    //   ② PATH 遍历碰到非目录项（ENOTDIR）→ **同步 throw**，会穿透 Promise executor，
+    //      进程直接崩溃，既拿不到 spawnError 也走不到 error 事件。
+    //   这里必须单独兜住同步异常。finish/timer 在其后才定义（TDZ），不能调用 finish，
+    //   直接 resolve 同形状的结构化失败（此时不可能有输出）。
+    let child;
+    try {
+      child = spawn(invocation.command, invocation.args, {
+        cwd,
+        shell: false,
+        env: mergedEnv,
+        windowsHide: true,
+        windowsVerbatimArguments: invocation.windowsVerbatimArguments,
+        detached: process.platform !== 'win32',
+      });
+    } catch (error) {
+      resolve({
+        ok: false,
+        command,
+        argv,
+        code: null,
+        signal: null,
+        stdout: '',
+        stderr: '',
+        durationMs: Date.now() - started,
+        timedOut: false,
+        aborted: false,
+        abortReason: null,
+        spawnError: `${error.code || 'spawn'}: ${error.message}`,
+      });
+      return;
+    }
 
     /** 杀掉整棵进程树。先试进程树，失败再退回单进程。 */
     const killTree = (sig) => {
@@ -2385,6 +2410,31 @@ export async function runUtilsSelfTest() {
       pass: r.ok === false && Boolean(r.spawnError),
       got: `ok=${r.ok} spawnError=${(r.spawnError ?? '').slice(0, 40)}`,
     });
+  }
+
+  // U4b ★ PATH 末尾是普通文件时，spawn 会在调用栈内同步抛 ENOTDIR（issue #10）。
+  //   Promise executor 里的同步异常会直接崩进程 —— 必须返回结构化 spawnError，
+  //   否则 selftest_all / scan_project 的 S14 会在特定 PATH 下先崩，掩盖真正的失败。
+  //   Windows 上同类输入一般走异步 ENOENT，不强制 ENOTDIR 文案，只要求不崩溃。
+  {
+    const tmp = mkdtempSync(path.join(os.tmpdir(), 'foh-enotdir-'));
+    try {
+      const notADir = path.join(tmp, 'not-a-dir');
+      writeFileSync(notADir, '');
+      const r = await run('this-command-does-not-exist-xyz', [], {
+        timeoutMs: 5000,
+        env: { PATH: `/usr/bin:/bin${path.delimiter}${notADir}` },
+      });
+      const expectsEnotdir = process.platform !== 'win32';
+      cases.push({
+        id: 'U4b',
+        name: '（负向）PATH 末尾为普通文件时返回 spawnError（Linux/macOS 含 ENOTDIR），不得崩溃',
+        pass: r.ok === false && Boolean(r.spawnError) && (!expectsEnotdir || /ENOTDIR/.test(r.spawnError)),
+        got: `ok=${r.ok} spawnError=${(r.spawnError ?? '').slice(0, 60)}`,
+      });
+    } finally {
+      try { rmSync(tmp, { recursive: true, force: true }); } catch { /* ignore */ }
+    }
   }
 
   // U5 归一化顺序：时间戳不能被行号规则吃掉（★ 曾导致指纹永远不命中）

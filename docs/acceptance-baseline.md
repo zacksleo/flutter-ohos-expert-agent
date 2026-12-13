@@ -209,7 +209,7 @@ node scripts/acceptance_scorecard.mjs
 
 | `verify_device` | 40 |
 | `parse_errors` | 33 |
-| `scan_project` | 39 |
+| `scan_project` | 40 |
 | `eval_report` | 30 |
 | `e2e_probe` | 29 |
 | `patch_adapter_pin` | 28 |

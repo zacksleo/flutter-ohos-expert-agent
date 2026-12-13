@@ -1685,6 +1685,55 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
         JSON.stringify({ status: r.status, stderr: (r.stderr ?? '').slice(0, 160), channels: g?.channels ?? null }));
     }
 
+    // ── S35：块注释里的历史用法不得成为通道/invoke/FFI 证据（issue #12）──
+    {
+      const root = await mkdtemp(path.join(os.tmpdir(), 'scan-blockcomment-'));
+      tmpRoots.push(root);
+      await mkdir(path.join(root, 'lib'), { recursive: true });
+      await writeFile(path.join(root, 'pubspec.yaml'), 'name: app_c\ndependencies:\n  flutter:\n    sdk: flutter\n', 'utf8');
+      await writeFile(path.join(root, 'lib', 'commented.dart'), [
+        '/*',
+        "final ch = MethodChannel('dead/legacy_channel');",
+        "final resp = await ch.invokeMethod('oldMethod');",
+        "final ffiLib = DynamicLibrary.open('libdead.so');",
+        "final deadRoute = GoRoute(path: '/dead/route', builder: (c, s) => DeadPage());",
+        "'/dead_named': (context) => DeadPage(),",
+        '*/',
+        'void legacy() {}',
+        '',
+      ].join('\n'), 'utf8');
+      await writeFile(path.join(root, 'lib', 'live.dart'), [
+        "import 'package:flutter/services.dart';",
+        "const _ch = MethodChannel('live/channel');",
+        "Future<void> ping() => _ch.invokeMethod('liveMethod');",
+        "final liveRoute = GoRoute(path: '/live/route', builder: (c, s) => LivePage());",
+        'final named = <String, WidgetBuilder>{',
+        "  '/live_named': (context) => LivePage(),",
+        '};',
+        '',
+      ].join('\n'), 'utf8');
+      const outPath = path.join(root, 'graph.json');
+      const { spawnSync } = await import('node:child_process');
+      const r = spawnSync(process.execPath, [
+        fileURLToPath(import.meta.url), '--project', root, '--offline', '--out', outPath,
+      ], { encoding: 'utf8' });
+      let g = null;
+      try { g = JSON.parse(await readText(outPath)); } catch { /* 断言会红并带上 stderr */ }
+      const channels = (g?.channels ?? []).map((c) => c.channel);
+      const methods = (g?.invoke_sites ?? []).map((c) => c.method);
+      const routePaths = (g?.routes ?? []).map((x) => x.path);
+      push('S35', '块注释里的通道/invoke/FFI/路由不得计入（活代码仍必须命中）',
+        r.status === 0
+        && channels.length === 1 && channels[0] === 'live/channel'
+        && !channels.includes('dead/legacy_channel')
+        && methods.length === 1 && methods[0] === 'liveMethod' && !methods.includes('oldMethod')
+        && (g?.ffi_sites ?? []).length === 0
+        && routePaths.length === 2
+        && routePaths.includes('/live/route') && routePaths.includes('/live_named')
+        && !routePaths.includes('/dead/route') && !routePaths.includes('/dead_named'),
+        JSON.stringify({ status: r.status, channels, methods, ffi: g?.ffi_sites ?? null, routes: routePaths }));
+    }
+
     const failed = results.filter((r) => !r.pass);
     // fixture 目录属于临时产物，不允许留在磁盘上（否则每跑一次自检就漏一堆目录）
     await Promise.all(tmpRoots.map((d) => rm(d, { recursive: true, force: true })));
@@ -1786,10 +1835,17 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
     pushPlatformBranches({
       text: t, relFile: rel, inLocalDep, sink: platformBranches,
     });
+    // ★ 通道 / invoke / FFI 三条提取线只认活代码（issue #12）：块注释里的历史示例
+    //   不得成为 graph 里的「事实」（下游会为野通道生成桥接、FFI 虚增误判协议、
+    //   channel_count 污染判型）。blankComments 保留换行与偏移，行号不变；
+    //   证据 text 回填原文（掩码后的注释位是空格）。
+    const code = blankComments(t);
+    const srcLines = t.split(/\r?\n/);
+    const originalLine = (n) => (srcLines[n - 1] ?? '').trim().slice(0, 200);
     for (const p of CHANNEL_PATTERNS) {
-      for (const hit of findMatches(t, p.re, p.kind)) {
+      for (const hit of findMatches(code, p.re, p.kind)) {
         if (hit.kind === 'dart:ffi') {
-          ffiSites.push({ file: rel, line: hit.line, text: hit.text, inLocalDep });
+          ffiSites.push({ file: rel, line: hit.line, text: originalLine(hit.line), inLocalDep });
         } else {
           channelDeclarations.push({
             kind: hit.kind, channel: hit.channel, file: rel, line: hit.line, inLocalDep,
@@ -1798,15 +1854,15 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
       }
     }
     // 常量持通道名的写法（`MethodChannel(_channelName)`）—— 见 findChannelsViaConst 注释
-    for (const ch of findChannelsViaConst(t)) {
+    for (const ch of findChannelsViaConst(code)) {
       channelDeclarations.push({
         kind: ch.kind, channel: ch.channel, file: rel, line: ch.line, inLocalDep,
         resolvedFrom: ch.resolvedFrom,
       });
     }
     // 跨行的构造调用（通道名在下一行）—— 见 findChannelsMultiline 注释（P-67）
-    for (const ch of findChannelsMultiline(t)) {
-      // 去重：同一 (文件, 行, 通道名) 只记一条，防止与上面的行级匹配重复计数
+    for (const ch of findChannelsMultiline(code)) {
+      // 去重：同一 (文件, 行, 通道名) 只记一条，防止与上面的行级匹配重复构造
       const dup = channelDeclarations.some((d) => d.file === rel && d.line === ch.line && d.channel === ch.channel);
       if (dup) continue;
       channelDeclarations.push({
@@ -1814,10 +1870,11 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
         multiline: true,
       });
     }
-    for (const s of findInvokeSites(t)) {
-      invokeSites.push({ file: rel, inLocalDep, ...s });
+    for (const s of findInvokeSites(code)) {
+      invokeSites.push({ file: rel, inLocalDep, ...s, text: originalLine(s.line) });
     }
-    for (const r of findRoutes(t)) {
+    // 路由是第 5 条提取线（issue #12 复审）：块注释里的示例路由同样不得入图。
+    for (const r of findRoutes(code)) {
       routes.push({ file: rel, inLocalDep, ...r });
     }
   }

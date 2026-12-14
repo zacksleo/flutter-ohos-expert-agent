@@ -3708,7 +3708,7 @@
   dart analyze lib   # 期望 0 error
   ```
 - **实测数字**：l10n 88 文件 89 处；rename 2 文件 3 处；analyze 0 error（316 info/warning）。
-- **自动化**：两个算子的 `--self-test`（L1–L5 / M1–M4），并入 `selftest_all`。
+- **自动化**：两个算子的 `--self-test`（L1–L6 / M1–M4），并入 `selftest_all`。
 
 ## P-281 沙箱 AF_UNIX 能力决定 hdc server 能否启动
 
@@ -3987,3 +3987,16 @@
   ```
 - **自动化**：新增 4 空格完整区间、2 空格带引号区间、嵌套同名键负向三条断言；
   原有 `dev_dependencies` 与前缀同名负向继续保留。
+
+## 顶层包名允许行末注释（issue #19 / l10n 合成包修补）
+
+- **一手依据**（代码级契约）：`patch_l10n_synthetic.mjs` 旧正则要求 `name:` 值后直接行尾；
+  合法 pubspec `name: gallery # app` 返回 `null`，`planPatch` 随即报 `NO_PACKAGE_NAME` 并以 exit 2 拒绝。
+- **第二处证据**（工具链行为）：修正后同一输入返回 `gallery`；无顶层 `name` 时，依赖块内的
+  `name: bar` 仍返回 `null`，证明注释放行没有放宽成任意缩进匹配。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/patch_l10n_synthetic.mjs --self-test
+  # 期望 total=6, fail=0
+  ```
+- **自动化**：新增 L6，同时锁住行末注释正例与“仅依赖内 name”负例；L5 继续覆盖顶层/嵌套并存。

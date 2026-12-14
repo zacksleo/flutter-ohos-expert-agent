@@ -58,7 +58,7 @@ export function rewriteFlutterGenImports(source, { packageName, outDir = 'l10n' 
 
 /** 从 pubspec.yaml 里取 name（只认顶层 `name:`，避免撞上依赖里的同名键）。 */
 export function readPackageName(pubspecText) {
-  const m = /^name:\s*([A-Za-z0-9_]+)\s*$/m.exec(String(pubspecText));
+  const m = /^name:[ \t]*([A-Za-z0-9_]+)(?:[ \t]+#[^\n]*)?[ \t]*$/m.exec(String(pubspecText));
   return m ? m[1] : null;
 }
 
@@ -144,6 +144,12 @@ export async function runSelfTest() {
   push('L5', '顶层 name 解析不吃掉依赖里的 name 键',
     readPackageName('name: gallery\n\ndependencies:\n  foo:\n    name: bar\n') === 'gallery',
     readPackageName('name: gallery\n\ndependencies:\n  foo:\n    name: bar\n'));
+
+  const commentedName = readPackageName('name: gallery # app\n\ndependencies:\n  foo:\n    name: bar\n');
+  push('L6', '顶层 name 行末注释不算值；无顶层 name 时依赖内 name 仍不冒充',
+    commentedName === 'gallery'
+    && readPackageName('dependencies:\n  foo:\n    name: bar\n') === null,
+    JSON.stringify({ commentedName, nestedOnly: readPackageName('dependencies:\n  foo:\n    name: bar\n') }));
 
   const failed = results.filter((x) => !x.pass);
   await emit({

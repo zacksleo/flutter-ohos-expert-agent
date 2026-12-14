@@ -178,7 +178,8 @@ export function patchTargetPlatformSwitches(text) {
       // ★ lhs 前加负向后行断言（issue #7）：`tmp.platform` 的后缀 `p.platform` 会命中
       //   `p.platform == TargetPlatform.ohos ||` 的回看，把「尚未修复」误判成「已修过」而跳过；
       //   前缀碰撞下 D 规则静默漏修，且二次执行永远无法自愈。
-      if (new RegExp(`(?<![A-Za-z0-9_$.])${escapeRe(lhs)}[ \\t]*==[ \\t]*TargetPlatform\\.ohos[ \\t]*\\|\\|[ \\t]*$`).test(lookback)) continue;
+      //   issue #15：`||` 后允许换行缩进；只认 `[ \t]*` 会让跨行形态第二次执行重复插入。
+      if (new RegExp(`(?<![A-Za-z0-9_$.])${escapeRe(lhs)}[ \\t]*==[ \\t]*TargetPlatform\\.ohos[ \\t]*\\|\\|\\s*$`).test(lookback)) continue;
       counts.comparisonInserted += 1;
       pieces.push(out.slice(pos, start), `${lhs} == TargetPlatform.ohos || ${m[0]}`);
       pos = start + m[0].length;
@@ -862,6 +863,20 @@ export async function runSelfTest() {
   check('issue #7 成员访问后缀幂等（负向）：二次执行 0 插入、逐字节不变',
     rmember2.counts.comparisonInserted === 0 && rmember2.text === rmember.text,
     JSON.stringify(rmember2.counts));
+
+  // ★ issue #15：`||` 与下一行 lhs 之间有换行，回看锚点必须跨越换行；
+  //   否则第二次执行会把已经存在于上一行的 ohos 比较再插一遍。
+  const multilineCmpSrc = 'p.platform == TargetPlatform.ohos ||\n'
+    + '  p.platform == TargetPlatform.android ||\n'
+    + '  x == TargetPlatform.ios;\n';
+  const multilineCmp = patchTargetPlatformSwitches(multilineCmpSrc);
+  const multilineCmpAgain = patchTargetPlatformSwitches(multilineCmp.text);
+  check('issue #15：跨行比较首跑与第二次执行都必须 0 插入且逐字节不变',
+    multilineCmp.counts.comparisonInserted === 0
+    && multilineCmp.text === multilineCmpSrc
+    && multilineCmpAgain.counts.comparisonInserted === 0
+    && multilineCmpAgain.text === multilineCmpSrc,
+    multilineCmpAgain.text.replace(/\n/g, '\\n'));
 
   const bareClashSrc = 'final v = theme.platform == TargetPlatform.ohos || platform == TargetPlatform.android || x == TargetPlatform.ios;';
   const rbare = patchTargetPlatformSwitches(bareClashSrc);

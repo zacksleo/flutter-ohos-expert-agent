@@ -83,7 +83,7 @@ fvm Flutter `3.50.0+ohos-1.0.0` / `3.50.0+ohos-1.3.2`、官方模拟器 `127.0.0
 | 能力映射 SDK 对照 | 70/70（module / syscap 全命中本地 `api-index`） | `capability_map_audit.mjs --api-index` |
 | 能力族真机验证 | **40/40（100%）**（media.barcode-scan：QRView 生命周期 9/9 PASS、单次扫码取消回传 -1、预览帧按 NV21 被 ScanKit 接受） | `capability_map_audit.mjs` |
 
-| 全量自检 | **1163 条 / 35 脚本，0 失败** | `selftest_all.mjs` |
+| 全量自检 | **1207 条 / 35 脚本，0 失败** | `selftest_all.mjs` |
 
 
 > **两条口径必须说清：**
@@ -192,33 +192,33 @@ node scripts/acceptance_scorecard.mjs
 
 <details>
 
-<summary>1163 条断言的分布（35 个脚本，0 失败）</summary>
+<summary>1207 条断言的分布（35 个脚本，0 失败）</summary>
 
 
 | 脚本 | 条数 |
 |---|---|
-| `triage_plugins` | 117 |
-| `gen_bridge` | 108 |
-| `shared/utils` | 122 |
-| `audit_adapter_surface` | 89 |
+| `triage_plugins` | 125 |
+| `gen_bridge` | 123 |
+| `shared/utils` | 132 |
+| `audit_adapter_surface` | 91 |
 
 | `benchmark_audit` | 70 |
 | `patch_ohos` | 69 |
 | `patch_enum_dep` | 56 |
 | `build` | 47 |
 
-| `verify_device` | 40 |
-| `parse_errors` | 33 |
+| `verify_device` | 42 |
+| `parse_errors` | 34 |
 | `scan_project` | 40 |
 | `eval_report` | 30 |
 | `e2e_probe` | 29 |
 | `patch_adapter_pin` | 31 |
-| `acceptance_scorecard` | 24 |
+| `acceptance_scorecard` | 25 |
 | `run_pipeline` | 23 |
 | `doctor` | 23 |
 | `capability_map_audit` | 22 |
 | `apply_community_override` | 20 |
-| `search_ohos_adaptation` | 20 |
+| `search_ohos_adaptation` | 22 |
 | `patch_arkts_api` | 17 |
 | `audit_ohos_plugins` | 15 |
 | `e2e_app_probe` | 19 |
@@ -226,7 +226,7 @@ node scripts/acceptance_scorecard.mjs
 | `patch_platform_os_alias` | 14 |
 | `apply_adapter_asset` | 11 |
 | `patch_platform_gate` | 11 |
-| `build_api_index` | 10 |
+| `build_api_index` | 13 |
 | `patch_desktop_window` | 9 |
 | `patch_abi_mapping` | 7 |
 | `run_evals` | 6 |
@@ -235,7 +235,7 @@ node scripts/acceptance_scorecard.mjs
 | `patch_optional_init` | 4 |
 | `fix_flutter_sdk` | 2 |
 
-| **合计** | **1163** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
+| **合计** | **1207** | 以 `selftest_all.mjs` 实跑为唯一事实源 |
 
 
 </details>

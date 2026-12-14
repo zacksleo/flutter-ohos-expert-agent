@@ -84,9 +84,9 @@
     {
       "id": "EV-12",
       "topic": "验收实跑证据",
-      "claim": "l1_ollama 从独立基线跑出 accept：编译通过 / 完备度 15-15 / 人工 0 / 四个闸门全开",
-      "check": { "cmd": "node scripts/acceptance_scorecard.mjs", "expect": { "ok": true, "checkpointPass": ["C1", "C2", "C3", "C8", "C9"] } },
-      "source": "benchmarks/results/l1_ollama-accept-20261110/REPORT.md"
+      "claim": "冻结的 10 项目基准在 2026-11-30 的 7 天窗口内有 10 个 accept：编译通过 / 完备度 10-10 / 人工 0 / 四个闸门全开",
+      "check": { "cmd": "node scripts/acceptance_scorecard.mjs --now 2026-11-30T00:00:00Z --fresh-days 7", "expect": { "ok": true, "checkpointPass": ["C1", "C2", "C3", "C8", "C9"] } },
+      "source": "benchmarks/projects.yaml + benchmarks/results/bench-20261128-*/pipeline.json"
     },
     {
       "id": "EV-13",

@@ -60,6 +60,7 @@
  */
 
 import path from 'node:path';
+import crypto from 'node:crypto';
 import os from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { writeFile } from 'node:fs/promises';
@@ -75,7 +76,7 @@ import { detectProtocol, PROTOCOL } from './shared/plugin-protocol.mjs';
 import {
   FFI_CMAKE_PATH, renderFfiBuildProfile, renderFfiOhPackage, renderFfiHvigorfile,
   renderFfiModuleJson5, renderFfiIndexDEts, renderFfiGitignore, renderCmakeLists,
-  checkFfiLayout,
+  checkFfiLayout, discoverFfiNativeSources,
 } from './shared/ffi-gen.mjs';
 import {
   groupPigeonChannels, renderPigeonPlugin, checkPigeonGenerated, isPigeonChannel,
@@ -453,7 +454,7 @@ export const ANCHORS = [
     level: 'L1',
     note: '鸿蒙 preferences 需要 Context；key 长度上限 1024 字节、value 上限 16MB，超限抛 15500000。',
     permission: [],
-    requiresAbility: false,
+    requiresAbility: true,
     code: `        const ctx = this.getUiContext();
         if (ctx == null) {
           result.error('NO_ABILITY_CONTEXT', 'preferences 需要上下文', null);
@@ -676,9 +677,22 @@ export function collectGlobalConsts(texts) {
  *   Android 侧的 when(call.method) 只是实现，可能漏分支。
  *   以 Dart 为准，能保证生成的方法集合**完整覆盖 Dart 的调用面**。
  */
+const dartChannelKey = (kind, name) => `${kind}::${name}`;
+
 export function extractDartSurface(text, extraConsts = null) {
   const chans = [];
-  const methods = new Map(); // channelName -> Set(methodName)
+  // 兼容旧调用：裸通道名 -> 方法集。同名不同 kind 时这里只能是并集，
+  // 下游 extractSurface 必须使用 methodsByChannel 才能保留 kind 身份。
+  const methods = new Map();
+  const methodsByChannel = new Map(); // kind::channelName -> Set(methodName)
+  const addMethod = (chan, method) => {
+    if (!chan || !method) return;
+    if (!methods.has(chan.name)) methods.set(chan.name, new Set());
+    methods.get(chan.name).add(method);
+    const key = dartChannelKey(chan.kind, chan.name);
+    if (!methodsByChannel.has(key)) methodsByChannel.set(key, new Set());
+    methodsByChannel.get(key).add(method);
+  };
 
   // ── 第 0 步：字符串常量表 ──
   // ★ 这一步是必需的，不是优化。被 torch_light 1.1.0 实测打脸：
@@ -937,20 +951,13 @@ export function extractDartSurface(text, extraConsts = null) {
   // 方法调用：`_ch.invokeMethod<T>('name'` / `_ch.invokeMethod('name'`
   const callRe = /([A-Za-z_$][\w$]*)\s*\.\s*invokeMethod\s*(?:<[^>]*>)?\s*\(\s*['"]([^'"]+)['"]/g;
   while ((m = callRe.exec(text)) !== null) {
-    const chan = varToChan.get(m[1]);
-    if (!chan) continue;
-    if (!methods.has(chan.name)) methods.set(chan.name, new Set());
-    methods.get(chan.name).add(m[2]);
+    addMethod(varToChan.get(m[1]), m[2]);
   }
 
   // 方法名在常量里：`_channel.invokeMethod(_nativeEventEnableTorch)`
   const callIdentRe = /([A-Za-z_$][\w$]*)\s*\.\s*invokeMethod\s*(?:<[^>]*>)?\s*\(\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?)\s*[,)]/g;
   while ((m = callIdentRe.exec(text)) !== null) {
-    const chan = varToChan.get(m[1]);
-    const meth = resolveConst(m[2]);
-    if (!chan || !meth) continue;
-    if (!methods.has(chan.name)) methods.set(chan.name, new Set());
-    methods.get(chan.name).add(meth);
+    addMethod(varToChan.get(m[1]), resolveConst(m[2]));
   }
 
   // 链式一次性写法：`MethodChannel('x').invokeMethod('y')` —— 补充捕获
@@ -958,8 +965,7 @@ export function extractDartSurface(text, extraConsts = null) {
     `(${CHAN_CLASS})\\s*\\(\\s*['"]([^'"]+)['"]\\s*\\)\\s*\\.\\s*invokeMethod\\s*(?:<[^>]*>)?\\s*\\(\\s*['"]([^'"]+)['"]`, 'g',
   );
   while ((m = inlineRe.exec(text)) !== null) {
-    if (!methods.has(m[2])) methods.set(m[2], new Set());
-    methods.get(m[2]).add(m[3]);
+    addMethod({ kind: normalizeChanKind(m[1]), name: m[2] }, m[3]);
   }
 
   // ★★★ Pigeon 根本不调 invokeMethod —— 上面三条规则对 Pigeon 一条都命中不了。
@@ -1021,14 +1027,13 @@ export function extractDartSurface(text, extraConsts = null) {
 
     const lastSeg = String(owner.name).split('.').pop();
     if (!lastSeg) continue;
-    if (!methods.has(owner.name)) methods.set(owner.name, new Set());
-    methods.get(owner.name).add(lastSeg);
+    addMethod(owner, lastSeg);
   }
   // pigeonChans 参与排序只是为了确认顺序口径；它本身不写 pairs，
   // 真正的配对必须逐 send 回溯（上方）。留 void 防 unused 告警。
   void pigeonChans;
 
-  return { chans, varToChan, methods };
+  return { chans, varToChan, methods, methodsByChannel };
 }
 
 /** 从 AndroidManifest.xml 提取 uses-permission。 */
@@ -1092,14 +1097,15 @@ export async function extractSurface(pkgDir) {
   // ★ 先汇总全包的字符串常量，再逐文件提取：常量与构造可能分属两个文件
   //   （volume_controller 的 constants.dart / volume_controller.dart）。
   const globalConsts = collectGlobalConsts(dartTexts.map((d) => d.text ?? ''));
-  const channels = new Map(); // name -> {name, kind, file, line, methods:Set}
+  const channels = new Map(); // kind::name -> {name, kind, file, line, methods:Set}
   for (const { f, text } of dartTexts) {
     if (text == null) continue;
-    const { chans, methods } = extractDartSurface(text, globalConsts);
+    const { chans, methodsByChannel } = extractDartSurface(text, globalConsts);
     for (const c of chans) {
-      if (!channels.has(c.name)) {
+      const key = dartChannelKey(c.kind, c.name);
+      if (!channels.has(key)) {
         const line = text.slice(0, c.index).split('\n').length;
-        channels.set(c.name, {
+        channels.set(key, {
           name: c.name,
           kind: c.kind,
           // ★ 原始构造类名也要带出去（P-67）：kind 已归一化成三值，
@@ -1121,11 +1127,15 @@ export async function extractSurface(pkgDir) {
         });
       }
     }
-    for (const [name, set] of methods) {
-      if (!channels.has(name)) {
-        channels.set(name, { name, kind: 'MethodChannel', file: path.relative(relBase, f), line: null, methods: new Set() });
+    // methodsByChannel 保留 kind；裸 methods 只作为旧接口/无 kind 信息的兜底。
+    for (const [key, set] of methodsByChannel) {
+      if (!channels.has(key)) {
+        const sep = key.indexOf('::');
+        const kind = key.slice(0, sep);
+        const name = key.slice(sep + 2);
+        channels.set(key, { name, kind, file: path.relative(relBase, f), line: null, methods: new Set() });
       }
-      for (const mm of set) channels.get(name).methods.add(mm);
+      for (const mm of set) channels.get(key).methods.add(mm);
     }
   }
 
@@ -1440,8 +1450,10 @@ export function renderPlugin(cfg) {
     pluginClass, moduleName, channels, mappings, needsAbility, packageName, degraded = false,
   } = cfg;
 
-  const methodChannels = channels.filter((c) => c.kind !== 'EventChannel');
+  const methodChannels = channels.filter((c) => c.kind === 'MethodChannel');
   const eventChannels = channels.filter((c) => c.kind === 'EventChannel');
+  const basicChannels = channels.filter((c) => c.kind === 'BasicMessageChannel');
+  const chField = (c) => fieldOf(c.name, c.kind);
 
   // ── import 收集 ──
   // ★ 只导入真正用到的名字。ArkTS 对未使用的 import 会告警，而告警在 CI 里
@@ -1453,12 +1465,22 @@ export function renderPlugin(cfg) {
   //   这是类型错误不是语法错误，Gate 3 的 C9（DevEco TS parser 语法校验）
   //   完全看不见它，只在 `hvigorw assembleHap` 时才炸。
   //   口径：凡是写进 impls 的名字，必须同时进 core。两者由同一处生成，别分开维护。
-  const implsPlanned = ['FlutterPlugin', 'MethodCallHandler'];
+  const implsPlanned = ['FlutterPlugin'];
+  if (methodChannels.length) implsPlanned.push('MethodCallHandler');
   if (needsAbility) implsPlanned.push('AbilityAware');
   if (eventChannels.length) implsPlanned.push('StreamHandler');
 
-  const core = new Set(['FlutterPlugin', 'FlutterPluginBinding', 'MethodCall', 'MethodResult', 'MethodChannel']);
-  if (eventChannels.length) { core.add('EventChannel'); core.add('EventSink'); core.add('StreamHandler'); core.add('Any'); }
+  const core = new Set(['FlutterPlugin', 'FlutterPluginBinding']);
+  if (methodChannels.length) {
+    core.add('MethodCallHandler'); core.add('MethodCall'); core.add('MethodResult'); core.add('MethodChannel');
+  }
+  if (eventChannels.length) {
+    core.add('EventChannel'); core.add('EventSink'); core.add('StreamHandler'); core.add('Any');
+  }
+  if (basicChannels.length) {
+    core.add('Any'); core.add('BasicMessageChannel'); core.add('MessageHandler');
+    core.add('Reply'); core.add('StandardMessageCodec');
+  }
   if (needsAbility) { core.add('AbilityAware'); core.add('AbilityPluginBinding'); }
   // 与 impls 对齐：实现了就必须导入
   for (const n of implsPlanned) core.add(n);
@@ -1488,6 +1510,26 @@ export function renderPlugin(cfg) {
   if (needsAbility) {
     importLines.push(`import { common } from '@kit.AbilityKit';`);
   }
+  // renderBody 的异步包装会逐字写出 BusinessError 类型；只有**真正渲染进产物**的
+  // 分支含 await 才导入。此前按 `mappings.some(code含await)` 粗判：映射来自其它
+  // 通道/未绑定方法时也会 import，ArkTS 把未使用 import 当告警，CI 往往当错误。
+  const renderedCodeParts = [];
+  for (const c of methodChannels) {
+    for (const meth of c.methods ?? []) {
+      const mp = mappings.find((x) => x.methodHint === meth) ?? null;
+      if (!mp || mp.level === 'L3') continue;
+      const bodyCode = resolveAnchorCode(mp, meth);
+      if (bodyCode) renderedCodeParts.push(bodyCode);
+    }
+  }
+  if (eventChannels.length) {
+    const evtMapForImport = mappings.find((x) => x.streamHint && x.level !== 'L3' && x.code);
+    if (evtMapForImport) renderedCodeParts.push(evtMapForImport.code);
+  }
+  const hasAwaitBody = renderedCodeParts.some((code) => /\bawait\b/.test(String(code)));
+  if (hasAwaitBody) {
+    importLines.push(`import { BusinessError } from '@kit.BasicServicesKit';`);
+  }
 
   // ── 类声明 ──
   // ★ 必须与上面的 implsPlanned 完全一致（含 import），改一处要改两处
@@ -1503,12 +1545,34 @@ export function renderPlugin(cfg) {
   L.push('');
   L.push(importLines.join('\n'));
   L.push('');
+  if (basicChannels.length) {
+    L.push(`/** 非 Pigeon BasicMessageChannel 的可诊断 handler（没有方法名，不能套 onMethodCall）。 */`);
+    L.push(`class BasicBridgeHandler implements MessageHandler<Any> {`);
+    L.push(`  private readonly capability: string;`);
+    L.push('');
+    L.push(`  constructor(capability: string) {`);
+    L.push(`    this.capability = capability;`);
+    L.push(`  }`);
+    L.push('');
+    L.push(`  onMessage(message: Any, reply: Reply<Any>): void {`);
+    L.push(`    // 自研 BasicMessageChannel 没有统一的方法语义；这里保证 reply 恰好一次，`);
+    L.push(`    // 避免 Dart 侧 Future 永久 pending，同时把未迁移能力名带回业务层。`);
+    L.push(`    const payload = new Map<string, Any>();`);
+    L.push(`    payload.set('error', '${UNIMPLEMENTED_ERROR}');`);
+    L.push(`    payload.set('capability', this.capability);`);
+    L.push(`    payload.set('message', 'BasicMessageChannel capability not migrated: ' + this.capability);`);
+    L.push(`    reply.reply(payload);`);
+    L.push(`  }`);
+    L.push(`}`);
+    L.push('');
+  }
   L.push(`/** ${pluginClass} — 鸿蒙侧桥接实现 */`);
   L.push(`export default class ${pluginClass} implements ${impls.join(', ')} {`);
 
   // ── 字段 ──
-  for (const c of methodChannels) L.push(`  private ${fieldOf(c.name)}: MethodChannel | null = null;`);
-  for (const c of eventChannels) L.push(`  private ${fieldOf(c.name)}: EventChannel | null = null;`);
+  for (const c of methodChannels) L.push(`  private ${chField(c)}: MethodChannel | null = null;`);
+  for (const c of basicChannels) L.push(`  private ${chField(c)}: BasicMessageChannel<Any> | null = null;`);
+  for (const c of eventChannels) L.push(`  private ${chField(c)}: EventChannel | null = null;`);
   if (needsAbility) L.push(`  private abilityContext: common.UIAbilityContext | null = null;`);
   L.push('');
 
@@ -1545,13 +1609,21 @@ export function renderPlugin(cfg) {
   // ── onAttachedToEngine ──
   L.push(`  onAttachedToEngine(binding: FlutterPluginBinding): void {`);
   for (const c of methodChannels) {
-    L.push(`    this.${fieldOf(c.name)} = new MethodChannel(binding.getBinaryMessenger(), '${c.name}');`);
+    L.push(`    this.${chField(c)} = new MethodChannel(binding.getBinaryMessenger(), '${c.name}');`);
     // ★ 传 this，不传 this.bind 包装 —— 包装后 getUniqueClassName 在 handler 上失效
-    L.push(`    this.${fieldOf(c.name)}.setMethodCallHandler(this);`);
+    L.push(`    this.${chField(c)}.setMethodCallHandler(this);`);
+  }
+  for (const c of basicChannels) {
+    L.push(`    this.${chField(c)} = new BasicMessageChannel<Any>(`);
+    L.push(`      binding.getBinaryMessenger(),`);
+    L.push(`      '${c.name}',`);
+    L.push(`      StandardMessageCodec.INSTANCE,`);
+    L.push(`    );`);
+    L.push(`    this.${chField(c)}.setMessageHandler(new BasicBridgeHandler('${c.name}'));`);
   }
   for (const c of eventChannels) {
-    L.push(`    this.${fieldOf(c.name)} = new EventChannel(binding.getBinaryMessenger(), '${c.name}');`);
-    L.push(`    this.${fieldOf(c.name)}.setStreamHandler(this);`);
+    L.push(`    this.${chField(c)} = new EventChannel(binding.getBinaryMessenger(), '${c.name}');`);
+    L.push(`    this.${chField(c)}.setStreamHandler(this);`);
   }
   L.push(`  }`);
   L.push('');
@@ -1559,17 +1631,24 @@ export function renderPlugin(cfg) {
   // ── onDetachedFromEngine ──
   L.push(`  onDetachedFromEngine(binding: FlutterPluginBinding): void {`);
   for (const c of methodChannels) {
-    L.push(`    if (this.${fieldOf(c.name)} != null) {`);
+    L.push(`    if (this.${chField(c)} != null) {`);
     L.push(`      // ★ 必须解绑。不置 null 的话引擎重建后旧 handler 仍挂在 messenger 上，`);
     L.push(`      //   表现是"热重载后同一方法被处理两次"。`);
-    L.push(`      this.${fieldOf(c.name)}.setMethodCallHandler(null);`);
-    L.push(`      this.${fieldOf(c.name)} = null;`);
+    L.push(`      this.${chField(c)}.setMethodCallHandler(null);`);
+    L.push(`      this.${chField(c)} = null;`);
+    L.push(`    }`);
+  }
+  for (const c of basicChannels) {
+    L.push(`    if (this.${chField(c)} != null) {`);
+    L.push(`      // BasicMessageChannel 使用 setMessageHandler，null 表示解绑。`);
+    L.push(`      this.${chField(c)}.setMessageHandler(null);`);
+    L.push(`      this.${chField(c)} = null;`);
     L.push(`    }`);
   }
   for (const c of eventChannels) {
-    L.push(`    if (this.${fieldOf(c.name)} != null) {`);
-    L.push(`      this.${fieldOf(c.name)}.setStreamHandler(null);`);
-    L.push(`      this.${fieldOf(c.name)} = null;`);
+    L.push(`    if (this.${chField(c)} != null) {`);
+    L.push(`      this.${chField(c)}.setStreamHandler(null);`);
+    L.push(`      this.${chField(c)} = null;`);
     L.push(`    }`);
   }
   L.push(`  }`);
@@ -1589,13 +1668,14 @@ export function renderPlugin(cfg) {
     L.push('');
   }
 
-  // ── onMethodCall ──
+  // ── onMethodCall（只有真的存在 MethodChannel 时才生成/导入）──
   // 收集所有方法名（Dart 侧 invokeMethod 的字面量，权威）
   const allMethods = [];
   for (const c of methodChannels) {
     for (const meth of c.methods ?? []) allMethods.push({ channel: c.name, method: meth });
   }
 
+  if (methodChannels.length) {
   L.push(`  onMethodCall(call: MethodCall, result: MethodResult): void {`);
   L.push(`    // ★ 参数取值纪律：call.argument(key) 只接受 Map / 普通 Object。`);
   L.push(`    //   传其他类型会抛 ClassCastException（MethodCall.ets:56，未文档化）。`);
@@ -1636,6 +1716,7 @@ export function renderPlugin(cfg) {
     L.push(`    }`);
   }
   L.push(`  }`);
+  }
 
   // ── StreamHandler（EventChannel）──
   if (eventChannels.length) {
@@ -1724,10 +1805,15 @@ export function renderBody(code, { baseIndent = 6 } = {}) {
   return body.join('\n');
 }
 
-/** 通道名 → 合法 ArkTS 字段名（去斜杠点号，保证唯一）。 */
-export function fieldOf(channelName) {
-  const clean = String(channelName).replace(/[^A-Za-z0-9_$]/g, '_');
-  return `ch_${clean}`.replace(/__+/g, '_');
+/** 通道名 + kind → 合法且确定性的 ArkTS 字段名（不同原名不共享字段）。 */
+export function fieldOf(channelName, kind = '') {
+  const clean = String(channelName).replace(/[^A-Za-z0-9_$]/g, '_').replace(/__+/g, '_');
+  const digest = crypto
+    .createHash('sha256')
+    .update(`${String(kind)}\0${String(channelName)}`, 'utf8')
+    .digest('hex')
+    .slice(0, 8);
+  return `ch_${clean}_${digest}`;
 }
 
 /** Kit 名 → import 别名（Kit 导入形如 `import { camera } from '@kit.CameraKit'`）。 */
@@ -1819,11 +1905,36 @@ export function renderModuleJson5(moduleName) {
  *   · L2 缺 TODO 标记 → 报告写了但代码没写，真机验证无从下手
  *   · 有映射没 confidence → 结论不可复核
  */
-export function checkGate3({ generated, pluginClass, mappings, surface }) {
+/**
+ * 从生成物中抽出所有 `new XxxChannel(...)` 构造点。
+ * kind 只认三种封闭取值，构造参数必须包含字面量通道名。
+ */
+export function generatedChannelConstructors(ets) {
+  const out = [];
+  const re = /\bnew\s+(MethodChannel|BasicMessageChannel|EventChannel)\s*(?:<[^>]*>)?\s*\(([\s\S]*?)\)\s*;/g;
+  let m;
+  while ((m = re.exec(ets)) !== null) {
+    const [, ctor, args] = m;
+    const nameMatch = args.match(/['"]([^'"]+)['"]/);
+    if (!nameMatch) continue;
+    out.push({ ctor, name: nameMatch[1], args: args.replace(/\s+/g, ' ').trim() });
+  }
+  return out;
+}
+
+export function checkGate3({ generated, pluginClass, mappings, surface, syntaxChecker = checkArktsSyntax }) {
   const failures = [];
   const checks = [];
 
   const ets = generated.pluginEts;
+
+  // 通道身份以**扫描到的 kind + name** 为准。此前 C3/C4/C5/C10 默认一定存在
+  // MethodChannel，Basic-only / Event-only 插件会被无端判红；#24 之后必须按 kind 分流。
+  const surfaceChannels = surface?.channels ?? [];
+  const methodChannelCount = surfaceChannels.filter((c) => c.kind === 'MethodChannel').length;
+  const generatedCtors = generatedChannelConstructors(ets);
+  const generatedKinds = new Set(generatedCtors.map((c) => c.ctor));
+  const hasMethodChannel = methodChannelCount > 0 || generatedKinds.has('MethodChannel');
 
   // C1 导入包名
   const badPkg = /from\s+['"]@hw\/flutter-bridge['"]/.test(ets);
@@ -1841,21 +1952,24 @@ export function checkGate3({ generated, pluginClass, mappings, surface }) {
   // C3 setMethodCallHandler 传 this，不传 .bind(...)
   const bindCall = /setMethodCallHandler\s*\(\s*this\s*\.\s*bind/.test(ets) || /setMethodCallHandler\s*\(\s*[^)]*\.bind\s*\(/.test(ets);
   const thisCall = /setMethodCallHandler\s*\(\s*this\s*\)/.test(ets);
-  const okC3 = !bindCall && (thisCall || !/MethodChannel/.test(ets));
+  const okC3 = hasMethodChannel ? (!bindCall && thisCall) : !bindCall;
   checks.push({ id: 'C3', name: 'setMethodCallHandler(this) 传实例本身', pass: okC3,
-    detail: bindCall ? '发现 .bind(...) 包装' : (thisCall ? '传 this' : '无 MethodChannel') });
+    detail: !hasMethodChannel
+      ? '无 MethodChannel（Basic/Event-only，不适用）'
+      : (bindCall ? '发现 .bind(...) 包装' : (thisCall ? '传 this' : '缺 setMethodCallHandler(this)')) });
   if (!okC3) failures.push('C3');
 
   // C4 onMethodCall 签名
-  const okC4 = /onMethodCall\s*\(\s*call\s*:\s*MethodCall\s*,\s*result\s*:\s*MethodResult\s*\)\s*:\s*void/.test(ets);
+  const okC4 = !hasMethodChannel
+    || /onMethodCall\s*\(\s*call\s*:\s*MethodCall\s*,\s*result\s*:\s*MethodResult\s*\)\s*:\s*void/.test(ets);
   checks.push({ id: 'C4', name: 'onMethodCall(call: MethodCall, result: MethodResult): void', pass: okC4,
-    detail: okC4 ? '签名正确' : '签名不符（禁止 Promise<any> 形态）' });
+    detail: !hasMethodChannel ? '无 MethodChannel（不适用）' : (okC4 ? '签名正确' : '签名不符（禁止 Promise<any> 形态）') });
   if (!okC4) failures.push('C4');
 
   // C5 解绑
-  const okC5 = /setMethodCallHandler\s*\(\s*null\s*\)/.test(ets);
+  const okC5 = !hasMethodChannel || /setMethodCallHandler\s*\(\s*null\s*\)/.test(ets);
   checks.push({ id: 'C5', name: 'onDetachedFromEngine 里 setMethodCallHandler(null)', pass: okC5,
-    detail: okC5 ? '已解绑' : '缺少解绑，引擎重建后 handler 悬挂' });
+    detail: !hasMethodChannel ? '无 MethodChannel（不适用）' : (okC5 ? '已解绑' : '缺少解绑，引擎重建后 handler 悬挂') });
   if (!okC5) failures.push('C5');
 
   // C6 每条 L2 映射必须在代码里留下 TODO(bridge)
@@ -1914,9 +2028,11 @@ export function checkGate3({ generated, pluginClass, mappings, surface }) {
   //
   // 只做语法层（createSourceFile 的 parseDiagnostics），不做类型解析：
   // 类型解析需要完整的 oh_modules 与 Kit 声明，那一步交给 hvigor，不在这里重复。
-  const syntax = checkArktsSyntax(ets);
+  const syntax = syntaxChecker(ets);
   checks.push({ id: 'C9', name: 'ArkTS 语法可被解析（DevEco 内置 TS parser）', pass: syntax.ok,
-    detail: syntax.ok ? `${syntax.statements} 个顶层语句，0 个语法错误` : `${syntax.count} 个语法错误：${syntax.errors.map((e) => `L${e.line} ${e.message}`).join(' | ')}` });
+    detail: syntax.ok
+      ? `${syntax.statements} 个顶层语句，0 个语法错误`
+      : `${syntax.count} 个语法错误：${syntax.errors.map((e) => `L${e.line} ${e.message}`).join(' | ')}` });
   if (!syntax.ok) failures.push('C9');
 
   // C10 提取到通道 ≠ 生成了能用的通道处理
@@ -1928,19 +2044,59 @@ export function checkGate3({ generated, pluginClass, mappings, surface }) {
   //   判据：**提取到通道就必须有方法级映射**。0 映射只有一种合法解释 ——
   //   这个包的协议不是 MethodChannel 能表达的（Pigeon / FFI / 自研 codec），
   //   此时应该报告"需专门处理"，而不是给通过。
-  const channelCount = (surface?.channels ?? []).length;
-  const pigeonChannels = (surface?.channels ?? []).filter((c) => c.kind === 'BasicMessageChannel');
-  const okC10 = channelCount === 0 || mappings.length > 0;
+  //
+  //   ★ #24 起 BasicMessageChannel / EventChannel 有各自的可诊断 handler：
+  //     Basic 由 BasicBridgeHandler 恰好回一次错、Event 由 StreamHandler 回 error，
+  //     不再依赖"方法级映射"兜底。因此 C10 只对**实际 MethodChannel** 要求映射非空。
+  const channelCount = surfaceChannels.length;
+  const basicChannels = surfaceChannels.filter((c) => c.kind === 'BasicMessageChannel');
+  const okC10 = methodChannelCount === 0 || mappings.length > 0;
   checks.push({
     id: 'C10',
-    name: '提取到通道时，方法级映射不得为空',
+    name: '存在 MethodChannel 时，方法级映射不得为空',
     pass: okC10,
-    detail: okC10
-      ? (channelCount === 0 ? '未提取到通道（T3 空实现路径）' : `${channelCount} 个通道 / ${mappings.length} 条映射`)
-      : `提取到 ${channelCount} 个通道但 0 条方法映射`
-        + (pigeonChannels.length ? `；其中 ${pigeonChannels.length} 个是 Pigeon(BasicMessageChannel)，需 StandardMessageCodec 的 ArkTS 实现，不能套 MethodChannel 模板` : ''),
+    detail: methodChannelCount === 0
+      ? (channelCount === 0
+        ? '未提取到通道（T3 空实现路径）'
+        : `无 MethodChannel（${channelCount} 个通道为 Basic/Event，由各自 handler 兜底）`)
+      : (okC10
+        ? `${methodChannelCount} 个 MethodChannel / ${mappings.length} 条映射`
+        : `提取到 ${methodChannelCount} 个 MethodChannel 但 0 条方法映射`
+          + (basicChannels.length ? `；另有 ${basicChannels.length} 个 BasicMessageChannel` : '')),
   });
   if (!okC10) failures.push('C10');
+
+  // C11 生成通道构造类型必须与 Dart 扫描 kind 一致
+  //
+  // ★ #24 的根因：BasicMessageChannel 被 `kind !== 'EventChannel'` 归入方法通道，
+  //   生成 `new MethodChannel(...)` + `setMethodCallHandler`，Dart 侧 send 永久 pending。
+  //   仅靠 renderPlugin 分流还不够 —— 模板/门禁必须直接核对产物里的构造类名，
+  //   否则将来任何"顺手合并分支"都会重新引入同一错配而无人发现。
+  const expectedKeys = surfaceChannels.map((c) => `${c.kind}::${c.name}`);
+  const actualKeys = generatedCtors.map((c) => `${c.ctor}::${c.name}`);
+  const expectedSet = new Set(expectedKeys);
+  const actualSet = new Set(actualKeys);
+  const missingCtors = [...expectedSet].filter((k) => !actualSet.has(k));
+  const unexpectedCtors = [...actualSet].filter((k) => !expectedSet.has(k));
+  const badBasicCodec = generatedCtors
+    .filter((c) => c.ctor === 'BasicMessageChannel' && !/StandardMessageCodec\.INSTANCE/.test(c.args))
+    .map((c) => c.name);
+  const okC11 = missingCtors.length === 0 && unexpectedCtors.length === 0 && badBasicCodec.length === 0;
+  checks.push({
+    id: 'C11',
+    name: '生成通道构造类型/Codec 与 Dart 扫描 kind 一致',
+    pass: okC11,
+    detail: okC11
+      ? (channelCount === 0
+        ? '无通道（不适用）'
+        : `${channelCount} 个通道均按扫描 kind 生成（Method/Basic+StandardMessageCodec/Event）`)
+      : [
+        missingCtors.length ? `缺少或类型不匹配：${missingCtors.join(', ')}` : '',
+        unexpectedCtors.length ? `产物多出未扫描通道：${unexpectedCtors.join(', ')}` : '',
+        badBasicCodec.length ? `BasicMessageChannel 缺 StandardMessageCodec.INSTANCE：${badBasicCodec.join(', ')}` : '',
+      ].filter(Boolean).join('；'),
+  });
+  if (!okC11) failures.push('C11');
 
   return { open: failures.length === 0, checks, failures };
 }
@@ -1948,18 +2104,53 @@ export function checkGate3({ generated, pluginClass, mappings, surface }) {
 /**
  * 用 DevEco Studio 内置的 TypeScript 编译器做 ArkTS 语法解析。
  *
- * 环境相关，所以做成"找不到就 skip 而不是 fail"：
- *   · 装了 DevEco 的机器 → 真校验
- *   · CI / 无 DevEco 的机器 → skip，并在 detail 里写明原因
- * 这不是放水：语法错误在阶段 4 的 hvigor 构建里必然暴露，
- * 这里只是把发现时机提前到生成后第 0 轮。
+ * ★ 找不到 parser 必须判失败（skipped=true 但 ok=false），不能伪装成通过：
+ *   C9 是生成阶段唯一能抓括号不配平/async 包装错位的门禁；在 Windows
+ *   主战场静默 skip 等于把语法错误全部推迟到 hvigor。候选路径覆盖
+ *   Windows/macOS/Linux + DEVECO(_STUDIO)_HOME 自定义安装目录。
  */
-export function checkArktsSyntax(code) {
-  const candidates = [
-    '/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor/node_modules/',
-    '/Applications/DevEco-Studio.app/Contents/tools/ohpm/node_modules/',
-    '/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor-ohos-plugin/node_modules/',
+export function arktsTypescriptCandidates({ platform = process.platform, env = process.env } = {}) {
+  const join = platform === 'win32' ? path.win32.join : path.posix.join;
+  const roots = [];
+  if (platform === 'darwin') roots.push('/Applications/DevEco-Studio.app/Contents');
+  if (platform === 'win32') {
+    roots.push(
+      'C:\\Program Files\\Huawei\\DevEco Studio',
+      'C:\\Program Files\\Huawei\\DevEco Studio 5.0',
+      'C:\\Program Files\\Huawei\\DevEco Studio 6.0',
+    );
+    for (const key of ['DEVECO_HOME', 'DEVECO_STUDIO_HOME']) {
+      if (env[key]) roots.push(env[key]);
+    }
+  }
+  if (platform === 'linux') {
+    roots.push('/opt/DevEco-Studio', '/opt/deveco-studio', '/usr/local/DevEco-Studio');
+    for (const key of ['DEVECO_HOME', 'DEVECO_STUDIO_HOME']) {
+      if (env[key]) roots.push(env[key]);
+    }
+  }
+  const suffixes = [
+    join('tools', 'hvigor', 'hvigor', 'node_modules'),
+    join('tools', 'ohpm', 'node_modules'),
+    join('tools', 'hvigor', 'hvigor-ohos-plugin', 'node_modules'),
+    join('tools', 'node', 'node_modules'),
   ];
+  return [...new Set(roots.flatMap((root) => suffixes.map((suffix) => join(root, suffix))))];
+}
+
+/** 语法校验器缺失时的统一失败结果：不能再伪装成 skipped+ok。 */
+export function arktsSyntaxUnavailable(reason) {
+  return {
+    ok: false,
+    skipped: true,
+    statements: 0,
+    count: 1,
+    reason,
+    errors: [{ line: 0, message: reason }],
+  };
+}
+
+export function checkArktsSyntax(code, { candidates = arktsTypescriptCandidates(), allowBareRequire = true } = {}) {
   const req = createRequire(import.meta.url);
   let ts = null;
   let usedPath = null;
@@ -1971,12 +2162,12 @@ export function checkArktsSyntax(code) {
       break;
     } catch { /* 下一个 */ }
   }
-  if (!ts) {
+  if (!ts && allowBareRequire) {
     // 尝试普通 require（可能装了全局 typescript）
     try { ts = req('typescript'); usedPath = 'node_modules'; } catch { /* ignore */ }
   }
   if (!ts) {
-    return { ok: true, skipped: true, statements: 0, reason: '未找到 typescript（未装 DevEco Studio）。语法校验跳过，由阶段 4 的 hvigor 构建兜底。' };
+    return arktsSyntaxUnavailable('未找到 typescript（未装 DevEco Studio，且环境没有可用的 TypeScript parser）；C9 不能跳过。');
   }
   try {
     const sf = ts.createSourceFile('generated.ets', code, ts.ScriptTarget.ES2021, true, ts.ScriptKind.ETS ?? ts.ScriptKind.TS);
@@ -2527,6 +2718,36 @@ async function mainFn() {
           actual: mem?.value ?? null,
         });
       }
+    }
+    // ── A-PREFERENCES：#22 的锚点声明必须与代码依赖一致 ──
+    // 负向复现：同一份 A-PREFERENCES 映射若按 needsAbility=false 渲染，
+    // 会得到 this.getUiContext() 调用但没有 private getUiContext() 定义。
+    // 正向修复：mapCall 必须给出 requiresAbility=true，渲染时补齐定义与 AbilityAware。
+    {
+      const prefMapping = { ...(await mapCall('getSharedPreferences(', index)), methodHint: 'getValue' };
+      const channels = [{ name: 'shared_preferences', kind: 'MethodChannel', methods: ['getValue'] }];
+      const broken = renderPlugin({
+        pluginClass: 'PreferencesPlugin', moduleName: 'shared_preferences',
+        needsAbility: false, packageName: 'com.example.preferences', channels, mappings: [prefMapping],
+      });
+      const fixed = renderPlugin({
+        pluginClass: 'PreferencesPlugin', moduleName: 'shared_preferences',
+        needsAbility: prefMapping.requiresAbility === true, packageName: 'com.example.preferences', channels, mappings: [prefMapping],
+      });
+      const brokenCallWithoutDefinition = broken.includes('this.getUiContext()')
+        && !broken.includes('private getUiContext()');
+      const ok = prefMapping.requiresAbility === true
+        && brokenCallWithoutDefinition
+        && fixed.includes('AbilityAware')
+        && fixed.includes('private getUiContext()');
+      if (!ok) bad += 1;
+      results.push({
+        anchor: 'A-PREFERENCES',
+        target: 'ability-context',
+        ok,
+        detail: `requiresAbility=${prefMapping.requiresAbility} brokenCallWithoutDefinition=${brokenCallWithoutDefinition}`
+          + ` fixedHasDefinition=${fixed.includes('private getUiContext()')}`,
+      });
     }
     // ── OAID 锚点（device_identity_plus 实测纠正）──
     {
@@ -3151,6 +3372,288 @@ class DynamicColorPlugin {
     }
     bad += runtimeCases.filter((c) => !c.pass).length;
 
+    // ── GATE：Gate3 kind 分流 / 门禁注入 / C11 / #28 同名通道回归锁 ──
+    //
+    // ★ #24：BasicMessageChannel 曾被 `kind !== 'EventChannel'` 归入方法通道，
+    //   产物是 MethodChannel + setMethodCallHandler，Dart send 永久 pending。
+    // ★ #25：BusinessError 只 import 不落盘的映射 → 未使用 import。
+    // ★ #26：C9 之前只在 macOS 找 parser，Windows 恒 skip。
+    // ★ #28：Map 以通道名做键，同名 Method/Event 后者整条丢失。
+    const gateCases = [];
+    {
+      const stubSyntax = () => ({ ok: true, skipped: false, statements: 1, count: 0, errors: [] });
+      const failSyntax = () => ({ ok: false, skipped: false, statements: 0, count: 1, errors: [{ line: 3, message: 'stub parse error' }] });
+      const mkL3 = (method) => ({ methodHint: method, method, level: 'L3', confidence: 'none', code: null, targets: [] });
+      const mkGate = ({ channels, mappings = [], pluginEts = null, syntaxChecker = stubSyntax }) => {
+        const ets = pluginEts ?? renderPlugin({
+          pluginClass: 'GatePlugin', moduleName: 'gate', needsAbility: false,
+          packageName: 'gate', channels, mappings,
+        });
+        const gate = checkGate3({
+          generated: { pluginEts: ets }, pluginClass: 'GatePlugin', mappings,
+          surface: { channels }, syntaxChecker,
+        });
+        return { ets, gate };
+      };
+
+      // G1 MethodChannel 正例：C3/C4/C5/C10/C11 必须全绿
+      {
+        const ch = { name: 'gate/method', kind: 'MethodChannel', methods: ['bar'] };
+        const { ets, gate } = mkGate({ channels: [ch], mappings: [mkL3('bar')] });
+        gateCases.push({
+          id: 'G1',
+          name: 'MethodChannel 正例：C3/C4/C5/C10/C11 全绿',
+          pass: gate.open && ['C3', 'C4', 'C5', 'C10', 'C11'].every((id) => gate.checks.find((c) => c.id === id)?.pass),
+          got: `open=${gate.open} failures=${gate.failures.join(',') || 'none'} etsMethod=${ets.includes('new MethodChannel(')}`,
+        });
+      }
+
+      // G2 BasicMessageChannel-only：#24 核心正例
+      {
+        const ch = { name: 'gate/basic', kind: 'BasicMessageChannel', methods: [] };
+        const { ets, gate } = mkGate({ channels: [ch] });
+        gateCases.push({
+          id: 'G2',
+          name: 'BasicMessageChannel-only：生成 BasicMessageChannel + StandardMessageCodec + setMessageHandler，且 C3/C4/C5/C10/C11 不误红',
+          pass: gate.open
+            && /new BasicMessageChannel<Any>\(/.test(ets)
+            && ets.includes("'gate/basic'")
+            && ets.includes('StandardMessageCodec.INSTANCE')
+            && ets.includes('.setMessageHandler(new BasicBridgeHandler(')
+            && ets.includes('.setMessageHandler(null)')
+            && !ets.includes('new MethodChannel(')
+            && !ets.includes('setMethodCallHandler'),
+          got: `open=${gate.open} failures=${gate.failures.join(',') || 'none'}`,
+        });
+      }
+
+      // G3 EventChannel-only：C3/C4/C5/C10 不适用，C11 仍需 Event 构造
+      {
+        const ch = { name: 'gate/event', kind: 'EventChannel', methods: [] };
+        const { ets, gate } = mkGate({ channels: [ch] });
+        gateCases.push({
+          id: 'G3',
+          name: 'EventChannel-only：生成 EventChannel + StreamHandler，且 C3/C4/C5/C10 不误红',
+          pass: gate.open
+            && ets.includes('new EventChannel(')
+            && ets.includes('.setStreamHandler(this)')
+            && ets.includes('.setStreamHandler(null)')
+            && ets.includes('implements FlutterPlugin, StreamHandler')
+            && !ets.includes('new MethodChannel('),
+          got: `open=${gate.open} failures=${gate.failures.join(',') || 'none'}`,
+        });
+      }
+
+      // G4 负向：扫描为 Basic，产物却是 Method → C11 必须红
+      {
+        const ch = { name: 'gate/basic', kind: 'BasicMessageChannel', methods: [] };
+        const good = renderPlugin({
+          pluginClass: 'GatePlugin', moduleName: 'gate', needsAbility: false,
+          packageName: 'gate', channels: [ch], mappings: [],
+        });
+        const wrong = good.replace(/new BasicMessageChannel<Any>\(/, 'new MethodChannel(');
+        const { gate } = mkGate({ channels: [ch], pluginEts: wrong });
+        gateCases.push({
+          id: 'G4',
+          name: '反证：BasicMessageChannel 被生成成 MethodChannel 时 C11 必须判红',
+          pass: gate.open === false && gate.failures.includes('C11'),
+          got: `open=${gate.open} failures=${gate.failures.join(',') || 'none'}`,
+        });
+      }
+
+      // G5 负向：扫描到的通道没有出现在产物里 → C11 必须红
+      {
+        const ch = { name: 'gate/event', kind: 'EventChannel', methods: [] };
+        const good = renderPlugin({
+          pluginClass: 'GatePlugin', moduleName: 'gate', needsAbility: false,
+          packageName: 'gate', channels: [ch], mappings: [],
+        });
+        const missing = good.replace(/new EventChannel\([\s\S]*?\);/, '');
+        const { gate } = mkGate({ channels: [ch], pluginEts: missing });
+        gateCases.push({
+          id: 'G5',
+          name: '反证：产物缺少扫描到的 EventChannel 构造时 C11 必须判红',
+          pass: gate.open === false && gate.failures.includes('C11'),
+          got: `open=${gate.open} failures=${gate.failures.join(',') || 'none'}`,
+        });
+      }
+
+      // G6 C9 可注入：stub parser 判红即可让 C9 红，不依赖本机 TypeScript
+      {
+        const ch = { name: 'gate/method', kind: 'MethodChannel', methods: ['bar'] };
+        const { gate } = mkGate({ channels: [ch], mappings: [mkL3('bar')], syntaxChecker: failSyntax });
+        gateCases.push({
+          id: 'G6',
+          name: 'C9 使用注入的 syntaxChecker（stub 判红 → C9 红，不依赖本机 TS）',
+          pass: gate.open === false && gate.failures.includes('C9')
+            && gate.checks.find((c) => c.id === 'C9')?.detail.includes('stub parse error'),
+          got: `open=${gate.open} failures=${gate.failures.join(',') || 'none'}`,
+        });
+      }
+
+      // G7 #28 端到端：extractDartSurface → renderPlugin，同名 Method/Event 都保留
+      {
+        const dart = `
+final methodCh = MethodChannel('gate/same');
+final eventCh = EventChannel('gate/same');
+Future<void> trigger() => methodCh.invokeMethod('bar');
+`;
+        const parsed = extractDartSurface(dart);
+        const channels = parsed.chans.map((c) => ({
+          name: c.name,
+          kind: c.kind,
+          methods: [...(parsed.methodsByChannel.get(dartChannelKey(c.kind, c.name)) ?? [])],
+        }));
+        const methodEntry = channels.find((c) => c.kind === 'MethodChannel');
+        const eventEntry = channels.find((c) => c.kind === 'EventChannel');
+        const { ets, gate } = mkGate({ channels, mappings: [mkL3('bar')] });
+        gateCases.push({
+          id: 'G7',
+          name: '#23/#28 端到端：fieldOf 不因 / 与 . 归一化重名，同名 Method/Event 同时保留，bar 只挂 Method 分支',
+          pass: parsed.chans.length === 2
+            && methodEntry?.methods.join(',') === 'bar'
+            && eventEntry?.methods.length === 0
+            && ets.includes("new MethodChannel(binding.getBinaryMessenger(), 'gate/same')")
+            && ets.includes("new EventChannel(binding.getBinaryMessenger(), 'gate/same')")
+            && (ets.match(/call\.method === 'bar'/g) ?? []).length === 1
+            && fieldOf('gate/same', 'MethodChannel') !== fieldOf('gate/same', 'EventChannel')
+            && fieldOf('gate/a/b') !== fieldOf('gate/a.b')
+            && gate.open,
+          got: `chans=${parsed.chans.length} methodMethods=${methodEntry?.methods.join(',') ?? 'missing'} `
+            + `eventMethods=${eventEntry?.methods.length ?? 'missing'} barBranches=${(ets.match(/call\.method === 'bar'/g) ?? []).length} open=${gate.open}`,
+        });
+      }
+
+      // G8 #25 正例：实际渲染的分支含 await → 必须 import BusinessError
+      {
+        const ch = { name: 'gate/method', kind: 'MethodChannel', methods: ['bar'] };
+        const mappings = [{
+          methodHint: 'bar', method: 'bar', level: 'L1', confidence: 'high',
+          code: 'await someAsync();\nresult.success(null);', targets: [],
+        }];
+        const { ets } = mkGate({ channels: [ch], mappings });
+        gateCases.push({
+          id: 'G8',
+          name: '#25 实际渲染的 await 分支必须 import BusinessError（且 catch 使用该类型）',
+          pass: ets.includes("import { BusinessError } from '@kit.BasicServicesKit';")
+            && ets.includes('(err: BusinessError)'),
+          got: `import=${ets.includes("import { BusinessError } from '@kit.BasicServicesKit';")} catch=${ets.includes('(err: BusinessError)')}`,
+        });
+      }
+
+      // G9 #25 负向：await 只存在于未渲染映射中 → 不得 import 未使用的 BusinessError
+      {
+        const ch = { name: 'gate/method', kind: 'MethodChannel', methods: ['bar'] };
+        const mappings = [{
+          methodHint: 'not-bound-anywhere', method: 'not-bound-anywhere', level: 'L1', confidence: 'high',
+          code: 'await someAsync();\nresult.success(null);', targets: [],
+        }];
+        const { ets, gate } = mkGate({ channels: [ch], mappings });
+        gateCases.push({
+          id: 'G9',
+          name: '#25 反证：await 只出现在未渲染映射时不得 import BusinessError',
+          pass: !ets.includes('BusinessError') && gate.open,
+          got: `hasBusinessError=${ets.includes('BusinessError')} open=${gate.open}`,
+        });
+      }
+
+      // G10 #26 Windows 固定安装路径
+      {
+        const cands = arktsTypescriptCandidates({ platform: 'win32', env: {} });
+        const ok = cands.length > 0
+          && cands.some((p) => /^C:\\Program Files\\Huawei\\DevEco Studio[^]*\\tools\\hvigor\\hvigor\\node_modules$/.test(p))
+          && cands.some((p) => /\\tools\\ohpm\\node_modules$/.test(p))
+          && cands.every((p) => p.startsWith('C:\\Program Files\\Huawei\\DevEco Studio'));
+        gateCases.push({
+          id: 'G10',
+          name: '#26 Windows 候选路径覆盖 Program Files 下的 hvigor/ohpm node_modules',
+          pass: ok,
+          got: cands.slice(0, 3).join(' | '),
+        });
+      }
+
+      // G11 #26 macOS 路径保持
+      {
+        const cands = arktsTypescriptCandidates({ platform: 'darwin', env: {} });
+        gateCases.push({
+          id: 'G11',
+          name: '#26 macOS 候选路径保持 /Applications/DevEco-Studio.app/Contents/...',
+          pass: cands.length > 0 && cands.every((p) => p.startsWith('/Applications/DevEco-Studio.app/Contents/tools/')),
+          got: cands.slice(0, 3).join(' | '),
+        });
+      }
+
+      // G12 #26 Linux + 自定义安装目录（DEVECO_HOME / DEVECO_STUDIO_HOME）
+      {
+        const def = arktsTypescriptCandidates({ platform: 'linux', env: {} });
+        const custom = arktsTypescriptCandidates({ platform: 'linux', env: { DEVECO_STUDIO_HOME: '/custom/deveco' } });
+        const winCustom = arktsTypescriptCandidates({ platform: 'win32', env: { DEVECO_HOME: 'D:\\DevEco' } });
+        gateCases.push({
+          id: 'G12',
+          name: '#26 Linux 默认路径与 DEVECO(_STUDIO)_HOME 自定义路径均进入候选',
+          pass: def.some((p) => p.startsWith('/opt/DevEco-Studio/tools/'))
+            && custom.some((p) => p.startsWith('/custom/deveco/tools/'))
+            && winCustom.some((p) => p.startsWith('D:\\DevEco\\tools\\')),
+          got: `linux=${def.length} custom=${custom.filter((p) => p.startsWith('/custom/deveco/')).length} winCustom=${winCustom.filter((p) => p.startsWith('D:\\DevEco\\')).length}`,
+        });
+      }
+
+      // G13 #26 负向：parser 缺失必须 ok=false（skipped 只能解释原因，不能算通过）
+      {
+        const missing = checkArktsSyntax('const x = 1;', { candidates: [], allowBareRequire: false });
+        gateCases.push({
+          id: 'G13',
+          name: '#26 反证：parser 缺失时 C9 结果必须 ok=false（不许 skipped+ok）',
+          pass: missing.ok === false && missing.skipped === true && missing.count === 1,
+          got: `ok=${missing.ok} skipped=${missing.skipped} reason=${missing.reason ?? ''}`,
+        });
+      }
+
+      // G14 #21/#27 生产链路回归：extractDartSurface → bindMethodsToMappings
+      // → renderPigeonPlugin。普通 MethodChannel 映射即使被绑定到同名 Pigeon
+      // 方法，也绝不能把 result.success(...) 粘进无参 Pigeon lambda；生成器必须
+      // fail-closed 为 L3 可诊断错误，并让 P19 保持红色。
+      {
+        const dart = `
+final pigeonVar_channelName = 'dev.flutter.pigeon.gate.GateApi.pickImages';
+final pigeonVar_channel = BasicMessageChannel<Object?>(pigeonVar_channelName, codec);
+pigeonVar_channel.send(<Object?>[1]);
+`;
+        const parsed = extractDartSurface(dart);
+        const groups = groupPigeonChannels(parsed.chans).groups;
+        const dartMethods = parsed.chans.flatMap((c) => [...(parsed.methodsByChannel.get(dartChannelKey(c.kind, c.name)) ?? [])]
+          .map((method) => ({ channel: c.name, method })));
+        const rawMappings = [{
+          method: 'pickImages', anchorId: 'A-IMAGE-PICKER', api: 'pickImages',
+          level: 'L1', confidence: 'high', code: 'result.success(true);', targets: [],
+        }];
+        const bound = bindMethodsToMappings(dartMethods, rawMappings);
+        const mappings = bound.map((b) => ({ ...b.mapping, methodHint: b.method }));
+        const ets = renderPigeonPlugin({
+          pluginClass: 'GatePlugin', moduleName: 'gate', groups, mappings, packageName: 'gate',
+        });
+        const gate = checkPigeonGenerated({
+          ets, pluginClass: 'GatePlugin', groups, mappings, pubspecText: '  pluginClass: GatePlugin\n',
+        });
+        gateCases.push({
+          id: 'G14',
+          name: '#21/#27 生产链路：绑定后的 MethodChannel 映射不得进入 Pigeon lambda，必须 fail-closed 且 P19 判红',
+          pass: parsed.chans.length === 1
+            && groups.length === 1
+            && bound.length === 1
+            && !ets.includes('result.success(true)')
+            && !/(?:result|call)/.test(ets)
+            && ets.includes('capability not migrated:')
+            && gate.failures.includes('P19')
+            && !gate.failures.includes('P20'),
+          got: `chans=${parsed.chans.length} groups=${groups.length} bound=${bound.length} `
+            + `leaked=${ets.includes('result.success(true)') || /\b(?:result|call)\b/.test(ets)} `
+            + `failures=${gate.failures.join(',') || 'none'}`,
+        });
+      }
+    }
+    bad += gateCases.filter((c) => !c.pass).length;
+
     // ── PATH：默认 api-index 路径解析（P-68 回归锁）──
     // 旧实现 `path.dirname(new URL(import.meta.url).pathname)` 在含空格/中文的
     // 安装路径下会拿到 percent-encoded 形态。PATH1 直接构造这种 URL，
@@ -3281,7 +3784,7 @@ class DynamicColorPlugin {
     //   它让人以为覆盖面很小，而实际保护面被低估的部分恰好是最关键的。
     const allChecks = results.length
       + bindCases.length + variantCases.length + codeCases.length + surfaceCases.length
-      + runtimeCases.length
+      + runtimeCases.length + gateCases.length
       + pathCases.length + provCases.length + pubCases.length;
 
     await emit({
@@ -3297,6 +3800,7 @@ class DynamicColorPlugin {
         code: codeCases.length,
         surface: surfaceCases.length,
         runtime: runtimeCases.length,
+        gate: gateCases.length,
         path: pathCases.length,
         provenance: provCases.length,
         pubspec: pubCases.length,
@@ -3330,6 +3834,11 @@ class DynamicColorPlugin {
         pass: runtimeCases.filter((c) => c.pass).length,
         total: runtimeCases.length,
         failures: runtimeCases.filter((c) => !c.pass),
+      },
+      gateSelfTest: {
+        pass: gateCases.filter((c) => c.pass).length,
+        total: gateCases.length,
+        failures: gateCases.filter((c) => !c.pass),
       },
       pathSelfTest: {
         pass: pathCases.filter((c) => c.pass).length,
@@ -3506,7 +4015,9 @@ class DynamicColorPlugin {
       },
       {
         pigeonChannels: pigeonProbe,
-        methodChannels: surface.channels.filter((c) => c.kind === 'MethodChannel'),
+        // detectProtocol 的 methodChannels 同时承载普通 MethodChannel 与自研 BasicMessageChannel；
+        // 只有 EventChannel 不参与该判定。Pigeon 已在上一步由通道名前缀先行识别。
+        methodChannels: surface.channels.filter((c) => c.kind !== 'EventChannel'),
         allChannels: surface.channels,
       },
     );
@@ -3542,7 +4053,9 @@ class DynamicColorPlugin {
       // CMakeLists 只在**目标位置不存在**时补：真实 FFI 包（如 jni）自带一份更复杂的，
       // 覆盖它等于毁掉原生构建。生成器的职责是补缺失接线，不是重写原生工程。
       if (!hasCmake) {
-        generated['src/CMakeLists.txt'] = renderCmakeLists({ libName, headerName: `${libName}.h` });
+        const { sources, headerName } = await discoverFfiNativeSources(srcDir, libName);
+        generated['src/CMakeLists.txt'] = renderCmakeLists({ libName, sources, headerName });
+        ffiNote = { sources, headerName };
       }
       // FFI 的 pubspec 段：只有 ffiPlugin: true
       const ffiPubPreview = patchPubspec(
@@ -3557,6 +4070,7 @@ class DynamicColorPlugin {
       // FFI 的"映射"概念不同：没有方法级映射，只有 symbol 级的 FFI 调用点。
       // 这里如实记录数量，不伪造 mappings。
       ffiNote = {
+        ...(ffiNote ?? {}),
         libName,
         cmakeProvidedByPackage: hasCmake,
         evidence: protocolInfo.evidence,

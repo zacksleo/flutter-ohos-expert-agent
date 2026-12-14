@@ -3572,7 +3572,7 @@ if (isCliEntry(import.meta.url)) {
     const cases = [
       ...(await runUtilsSelfTest()),
       ...runPluginProtocolSelfTest(),
-      ...runFfiGenSelfTest(),
+      ...(await runFfiGenSelfTest()),
       ...runPigeonGenSelfTest(),
     ];
     const failed = cases.filter((c) => !c.pass);

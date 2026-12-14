@@ -92,7 +92,11 @@ export function parseJsdoc(doc) {
   };
   if (!doc) return meta;
 
-  const lines = doc.split('\n');
+  // ★ 必须先剥掉 JSDoc 的外壳：单行 `/** Torch is on. */` 若只按行清洗，
+  //   首行会保留 `/**` 前缀，被下面的 `/^\/\*\*/` 误当成"文档标记行"丢掉。
+  //   多行文档剥壳后与逐行清洗的结果一致，不改变既有行号语义。
+  const cleaned = String(doc).replace(/^\s*\/\*\*/, '').replace(/\*\/\s*$/, '');
+  const lines = cleaned.split('\n');
   // 描述：第一个 @tag 之前的文本
   const descLines = [];
   for (const l of lines) {
@@ -154,6 +158,380 @@ export function parseJsdoc(doc) {
 // 声明提取
 // ─────────────────────────────────────────────────────────────
 
+/** 跳过字符串/模板字符串字面量，返回闭引号之后的位置；未闭合时返回 -1。 */
+function skipStringLiteral(src, start) {
+  const quote = src[start];
+  for (let i = start + 1; i < src.length; i += 1) {
+    if (src[i] === '\\') { i += 1; continue; }
+    if (src[i] === quote) return i + 1;
+  }
+  return -1;
+}
+
+/** 跳过 // 或 /* *\/ 注释，返回注释之后的位置。 */
+function skipComment(src, start) {
+  if (src[start] !== '/') return start;
+  if (src[start + 1] === '/') {
+    const nl = src.indexOf('\n', start + 2);
+    return nl < 0 ? src.length : nl;
+  }
+  if (src[start + 1] === '*') {
+    const end = src.indexOf('*/', start + 2);
+    return end < 0 ? src.length : end + 2;
+  }
+  return start;
+}
+
+/**
+ * 从 open 位置的左括号找到配对右括号（跳过字符串与注释）。
+ * 只配合同一种括号；用于方法参数、枚举块等局部扫描。
+ */
+export function matchingDelimiter(src, open, left = '(', right = ')') {
+  if (src[open] !== left) return -1;
+  let depth = 0;
+  for (let i = open; i < src.length; i += 1) {
+    const ch = src[i];
+    if (ch === "'" || ch === '"' || ch === '`') {
+      const next = skipStringLiteral(src, i);
+      if (next < 0) return -1;
+      i = next - 1;
+      continue;
+    }
+    if (ch === '/') {
+      const next = skipComment(src, i);
+      if (next !== i) { i = next - 1; continue; }
+    }
+    if (ch === left) depth += 1;
+    else if (ch === right) {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+/** 去掉注释，但保留换行，便于用原始行号回溯枚举成员。 */
+function stripCommentsPreserveLines(text) {
+  let out = '';
+  let i = 0;
+  let quote = null;
+  while (i < text.length) {
+    const ch = text[i];
+    if (quote) {
+      out += ch;
+      if (ch === '\\') { out += text[i + 1] ?? ''; i += 2; continue; }
+      if (ch === quote) quote = null;
+      i += 1;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') { quote = ch; out += ch; i += 1; continue; }
+    if (ch === '/' && text[i + 1] === '/') {
+      while (i < text.length && text[i] !== '\n') i += 1;
+      continue;
+    }
+    if (ch === '/' && text[i + 1] === '*') {
+      i += 2;
+      while (i < text.length && !(text[i] === '*' && text[i + 1] === '/')) {
+        if (text[i] === '\n') out += '\n';
+        i += 1;
+      }
+      i += 2;
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+
+/** 按顶层分隔符切分（忽略字符串与所有括号内部的分隔符）。 */
+function splitTopLevel(text, separator = ',') {
+  const out = [];
+  let start = 0;
+  let round = 0;
+  let square = 0;
+  let curly = 0;
+  let quote = null;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (quote) {
+      if (ch === '\\') { i += 1; continue; }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') { quote = ch; continue; }
+    if (ch === '(') round += 1;
+    else if (ch === ')') round -= 1;
+    else if (ch === '[') square += 1;
+    else if (ch === ']') square -= 1;
+    else if (ch === '{') curly += 1;
+    else if (ch === '}') curly -= 1;
+    else if (ch === separator && round === 0 && square === 0 && curly === 0) {
+      out.push(text.slice(start, i));
+      start = i + 1;
+    }
+  }
+  if (start <= text.length) out.push(text.slice(start));
+  return out;
+}
+
+/** 解码单/双引号字符串字面量；无法解码时返回 null。 */
+function decodeStringLiteral(expr) {
+  const src = String(expr ?? '').trim();
+  if (src.length < 2 || !((src[0] === "'" && src.at(-1) === "'") || (src[0] === '"' && src.at(-1) === '"'))) {
+    return null;
+  }
+  let out = '';
+  for (let i = 1; i < src.length - 1; i += 1) {
+    const ch = src[i];
+    if (ch !== '\\') { out += ch; continue; }
+    const next = src[++i];
+    if (next === undefined) return null;
+    const simple = { n: '\n', r: '\r', t: '\t', b: '\b', f: '\f', v: '\v', 0: '\0' };
+    if (Object.hasOwn(simple, next)) { out += simple[next]; continue; }
+    if (next === 'x') {
+      const hex = src.slice(i + 1, i + 3);
+      if (!/^[0-9a-fA-F]{2}$/.test(hex)) return null;
+      out += String.fromCharCode(Number.parseInt(hex, 16));
+      i += 2;
+      continue;
+    }
+    if (next === 'u') {
+      const hex = src.slice(i + 1, i + 5);
+      if (!/^[0-9a-fA-F]{4}$/.test(hex)) return null;
+      out += String.fromCharCode(Number.parseInt(hex, 16));
+      i += 4;
+      continue;
+    }
+    out += next;
+  }
+  return out;
+}
+
+/** 受限枚举表达式求值器：只接受数字、括号、成员引用与位/算术运算，不执行任意代码。 */
+function evaluateEnumExpression(expr, prior = new Map()) {
+  const src = String(expr ?? '').trim();
+  const tokens = [];
+  for (let i = 0; i < src.length;) {
+    if (/\s/.test(src[i])) { i += 1; continue; }
+    const multi = ['>>>', '>>', '<<'].find((op) => src.startsWith(op, i));
+    if (multi) { tokens.push({ type: 'op', value: multi }); i += multi.length; continue; }
+    const ch = src[i];
+    if ('()+-~*/%|&^'.includes(ch)) { tokens.push({ type: 'op', value: ch }); i += 1; continue; }
+    if (/\d/.test(ch) || (ch === '.' && /\d/.test(src[i + 1] ?? ''))) {
+      let end = i + 1;
+      while (end < src.length && /[0-9A-Za-z_.]/.test(src[end])) end += 1;
+      const raw = src.slice(i, end);
+      const normalized = raw.replace(/_/g, '');
+      const n = Number(normalized);
+      if (!Number.isFinite(n)) return null;
+      tokens.push({ type: 'number', value: n });
+      i = end;
+      continue;
+    }
+    if (/[A-Za-z_$]/.test(ch)) {
+      let end = i + 1;
+      while (end < src.length && /[A-Za-z0-9_$.[\]]/.test(src[end])) end += 1;
+      tokens.push({ type: 'ident', value: src.slice(i, end) });
+      i = end;
+      continue;
+    }
+    return null;
+  }
+
+  let at = 0;
+  const peek = (value) => tokens[at]?.type === 'op' && tokens[at].value === value;
+  const take = (value) => {
+    if (!peek(value)) return false;
+    at += 1;
+    return true;
+  };
+  let parseOr;
+  const parsePrimary = () => {
+    const token = tokens[at++];
+    if (!token) return null;
+    if (token.type === 'number') return token.value;
+    if (token.type === 'ident') {
+      const simple = token.value.split('.').at(-1);
+      const value = prior.get(token.value) ?? prior.get(simple);
+      return Number.isFinite(value) ? value : null;
+    }
+    if (token.type === 'op' && token.value === '(') {
+      const value = parseOr();
+      if (value === null || !take(')')) return null;
+      return value;
+    }
+    return null;
+  };
+  const parseUnary = () => {
+    if (take('+')) return parseUnary();
+    if (take('-')) { const v = parseUnary(); return v === null ? null : -v; }
+    if (take('~')) { const v = parseUnary(); return v === null ? null : ~v; }
+    return parsePrimary();
+  };
+  const parseMul = () => {
+    let value = parseUnary();
+    while (value !== null && (peek('*') || peek('/') || peek('%'))) {
+      const op = tokens[at++].value;
+      const rhs = parseUnary();
+      if (rhs === null || ((op === '/' || op === '%') && rhs === 0)) return null;
+      if (op === '*') value *= rhs;
+      else if (op === '/') value /= rhs;
+      else value %= rhs;
+    }
+    return value;
+  };
+  const parseAdd = () => {
+    let value = parseMul();
+    while (value !== null && (peek('+') || peek('-'))) {
+      const op = tokens[at++].value;
+      const rhs = parseMul();
+      if (rhs === null) return null;
+      value = op === '+' ? value + rhs : value - rhs;
+    }
+    return value;
+  };
+  const parseShift = () => {
+    let value = parseAdd();
+    while (value !== null && (peek('<<') || peek('>>') || peek('>>>'))) {
+      const op = tokens[at++].value;
+      const rhs = parseAdd();
+      if (rhs === null) return null;
+      if (op === '<<') value <<= rhs;
+      else if (op === '>>') value >>= rhs;
+      else value >>>= rhs;
+    }
+    return value;
+  };
+  const parseAnd = () => {
+    let value = parseShift();
+    while (value !== null && peek('&')) { at += 1; const rhs = parseShift(); if (rhs === null) return null; value &= rhs; }
+    return value;
+  };
+  const parseXor = () => {
+    let value = parseAnd();
+    while (value !== null && peek('^')) { at += 1; const rhs = parseAnd(); if (rhs === null) return null; value ^= rhs; }
+    return value;
+  };
+  parseOr = () => {
+    let value = parseXor();
+    while (value !== null && peek('|')) { at += 1; const rhs = parseXor(); if (rhs === null) return null; value |= rhs; }
+    return value;
+  };
+  const value = parseOr();
+  return at === tokens.length && Number.isFinite(value) ? value : null;
+}
+
+/**
+ * 解析 enum 块内容；无法求值的初始化式仍保留 expression，绝不丢成员。
+ *
+ * ★ 每个成员的 JSDoc 必须保留到 `description`：枚举成员的业务含义
+ *   （如 FLASH_MODE_CLOSE / CLOSE 的差异）只存在于注释里，丢了注释，
+ *   下游只能看到数字，等于把"语义可核"退化成"猜数字"。
+ *   `stripCommentsPreserveLines` 保留换行，因此清理后的行号与原始块一一对应；
+ *   先用清理文本定位声明行，再回到原始文本取 precedingJsdoc。
+ */
+function enumMembersFromBlock(block) {
+  const clean = stripCommentsPreserveLines(block);
+  const cleanLines = clean.split(/\r?\n/);
+  const blockLines = block.split(/\r?\n/);
+  const pieces = [];
+  for (const commaPart of splitTopLevel(clean, ',')) {
+    const trimmed = commaPart.trim();
+    if (!trimmed) continue;
+    // 兼容没有逗号的逐行声明；有逗号时一段通常只含一个成员。
+    const lines = trimmed.split(/\r?\n/);
+    const memberLike = lines.length > 1 && lines.every((l) => /^\s*[A-Za-z_$][\w$]*(?:\s*=.*)?\s*$/.test(l));
+    if (memberLike) pieces.push(...lines.filter((l) => l.trim()));
+    else pieces.push(trimmed);
+  }
+  const members = [];
+  const prior = new Map();
+  let searchLine = 0;
+  for (const piece of pieces) {
+    const m = /^([A-Za-z_$][\w$]*)\s*(?:=\s*([\s\S]*))?$/.exec(piece.trim());
+    if (!m) continue;
+    const name = m[1];
+    const namePattern = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    let declLine = -1;
+    for (let ln = searchLine; ln < cleanLines.length; ln += 1) {
+      if (new RegExp(`^\\s*${namePattern}\\s*(?:=|$)`).test(cleanLines[ln])) { declLine = ln; break; }
+    }
+    if (declLine >= 0) searchLine = declLine + 1;
+    const memberMeta = parseJsdoc(declLine >= 0 ? precedingJsdoc(blockLines, declLine).doc : '');
+    const expression = m[2]?.trim() ?? null;
+    let value = null;
+    let valueKind = 'none';
+    if (expression !== null) {
+      const stringValue = decodeStringLiteral(expression);
+      if (stringValue !== null) {
+        value = stringValue;
+        valueKind = 'string';
+      } else {
+        const numeric = evaluateEnumExpression(expression, prior);
+        if (numeric !== null) {
+          value = numeric;
+          valueKind = 'number';
+          prior.set(name, numeric);
+        } else {
+          valueKind = 'expression';
+        }
+      }
+    }
+    members.push({
+      name,
+      value,
+      valueKind,
+      ...(expression !== null ? { expression } : {}),
+      description: memberMeta.description,
+    });
+  }
+  return members;
+}
+
+/** 从接口/类成员行提取方法签名，参数与返回类型均按真实括号/分号边界截取。 */
+function methodSignatureAt(lines, startLine) {
+  const window = lines.slice(startLine, Math.min(lines.length, startLine + 80)).join('\n');
+  const head = /^\s{4,}([A-Za-z_$][\w$]*)\s*\(/.exec(window);
+  if (!head) return null;
+  const name = head[1];
+  const open = window.indexOf('(', head[0].indexOf(name) + name.length);
+  const close = matchingDelimiter(window, open, '(', ')');
+  if (close < 0) return null;
+  const after = window.slice(close + 1);
+  const colon = /^\s*:\s*/.exec(after);
+  if (!colon) return null;
+  const returnStart = close + 1 + colon[0].length;
+  let round = 0;
+  let square = 0;
+  let curly = 0;
+  let quote = null;
+  let semicolon = -1;
+  for (let i = returnStart; i < window.length; i += 1) {
+    const ch = window[i];
+    if (quote) {
+      if (ch === '\\') { i += 1; continue; }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') { quote = ch; continue; }
+    if (ch === '(') round += 1;
+    else if (ch === ')') round -= 1;
+    else if (ch === '[') square += 1;
+    else if (ch === ']') square -= 1;
+    else if (ch === '{') curly += 1;
+    else if (ch === '}') curly -= 1;
+    else if (ch === ';' && round === 0 && square === 0 && curly === 0) { semicolon = i; break; }
+  }
+  if (semicolon < 0) return null;
+  const params = window.slice(open + 1, close).trim();
+  const returns = window.slice(returnStart, semicolon).trim();
+  if (!returns) return null;
+  const lineSpan = window.slice(0, semicolon + 1).split('\n').length;
+  return { name, params, returns, lineSpan };
+}
+
+
 /**
  * 从 .d.ts 里提取顶层导出符号。
  *
@@ -214,31 +592,13 @@ export function extractSymbols(text, moduleName) {
       description: meta.description,
     };
 
-    // enum：收集成员与数值（闪光灯语义陷阱就在这里被发现）
+    // enum：收集成员与数值（闪光灯语义陷阱就在这里被发现）。
+    // 使用括号配平而不是逐行简单正则，十六进制、位移与位运算表达式都不能漏。
     if (kind === 'enum') {
-      const members = [];
-      let depth = 0;
-      let started = false;
-      for (let j = i; j < Math.min(i + 400, lines.length); j += 1) {
-        const l = lines[j];
-        if (!started) { if (l.includes('{')) { started = true; depth = 1; } continue; }
-        depth += (l.match(/\{/g) ?? []).length;
-        depth -= (l.match(/\}/g) ?? []).length;
-        // 成员形如 `        FLASH_MODE_CLOSE = 0,`
-        const mm = l.match(/^\s*([A-Za-z_$][\w$]*)\s*=\s*(-?\d+|'[^']*'|"[^"]*")\s*,?\s*$/);
-        if (mm) {
-          const memberLine = j;
-          const mdoc = precedingJsdoc(lines, memberLine);
-          const mmeta = parseJsdoc(mdoc.doc);
-          members.push({
-            name: mm[1],
-            value: /^['"]/.test(mm[2]) ? mm[2].slice(1, -1) : Number(mm[2]),
-            description: mmeta.description,
-          });
-        }
-        if (depth <= 0) break;
-      }
-      sym.members = members;
+      const tail = lines.slice(i, Math.min(lines.length, i + 400)).join('\n');
+      const open = tail.indexOf('{');
+      const close = open >= 0 ? matchingDelimiter(tail, open, '{', '}') : -1;
+      sym.members = close > open ? enumMembersFromBlock(tail.slice(open + 1, close)) : [];
     }
 
     // interface / class：收集方法签名
@@ -251,21 +611,23 @@ export function extractSymbols(text, moduleName) {
         if (!started) { if (l.includes('{')) { started = true; depth = 1; } continue; }
         depth += (l.match(/\{/g) ?? []).length;
         depth -= (l.match(/\}/g) ?? []).length;
-        // 方法形如 `        setFlashMode(flashMode: FlashMode): void;`
-        const mm = l.match(/^\s{4,}([A-Za-z_$][\w$]*)\s*\(([^)]*)\)\s*:\s*([^;]+);/);
-        if (mm && mm[1] !== 'constructor') {
+        // 方法形如 `        setFlashMode(flashMode: FlashMode): void;`。
+        // 参数里可能嵌套函数类型 `(err: Error) => void`，必须扫描到配对右括号。
+        const mm = methodSignatureAt(lines, j);
+        if (mm && mm.name !== 'constructor') {
           const mdoc = precedingJsdoc(lines, j);
           const mmeta = parseJsdoc(mdoc.doc);
           methods.push({
-            name: mm[1],
-            params: mm[2].trim(),
-            returns: mm[3].trim(),
+            name: mm.name,
+            params: mm.params,
+            returns: mm.returns,
             since: mmeta.since,
             throws: mmeta.throws,
             permission: mmeta.permission,
             description: mmeta.description,
             line: j + 1,
           });
+          j += mm.lineSpan - 1;
         }
         if (depth <= 0) break;
       }
@@ -548,6 +910,84 @@ async function mainFn() {
       push('A10', '反证：无 sdk-pkg.json 时退回 oh-uni-package.json，API 20 → 6.0.0(20)',
         id?.apiVersion === '20' && id?.compatibleSdkVersion === '6.0.0(20)' && id?.buildVersion === '6.0.0.47',
         JSON.stringify(id));
+    }
+
+    // A11 ★★ 正例：回调参数中的嵌套括号不得截断签名；紧邻的普通签名也必须保持正确
+    {
+      const src = [
+        'declare namespace testNs {',
+        '  interface Camera {',
+        '    setCallback(cb: (err: Error, data: string) => void): void;',
+        '    open(): Promise<void>;',
+        '  }',
+        '}',
+      ].join('\n');
+      const m = extractSymbols(src, '@ohos.test').find((x) => x.kind === 'interface')?.methods ?? [];
+      const nested = m.find((x) => x.name === 'setCallback');
+      const plain = m.find((x) => x.name === 'open');
+      const ok = nested?.params === 'cb: (err: Error, data: string) => void'
+        && nested?.returns === 'void'
+        && plain?.params === '' && plain?.returns === 'Promise<void>';
+      push('A11', '方法参数嵌套回调括号按配平提取，普通签名不回退', ok, JSON.stringify(m));
+    }
+
+    // A12 ★★ 正例：十六进制/位移/位运算求值；反例：不可求值与字符串表达式不得漏索引
+    {
+      const src = [
+        'declare namespace testNs {',
+        '  enum FlashMode {',
+        '    FLASH_MODE_OFF = 0x00,',
+        '    FLASH_MODE_ON = 0x01,',
+        '    FLAG_READ = 1 << 0,',
+        '    FLAG_WRITE = (1 << 1) | (1 << 3),',
+        '    FLAG_MASK = FLAG_READ | FLAG_WRITE,',
+        '    EXTERNAL = computeMode(),',
+        '    LITERAL = "1 << 0"',
+        '  }',
+        '}',
+      ].join('\n');
+      const e = extractSymbols(src, '@ohos.test').find((x) => x.kind === 'enum');
+      const byName = new Map((e?.members ?? []).map((m) => [m.name, m]));
+      const ok = byName.size === 7
+        && byName.get('FLASH_MODE_OFF')?.value === 0
+        && byName.get('FLASH_MODE_ON')?.value === 1
+        && byName.get('FLAG_READ')?.value === 1
+        && byName.get('FLAG_WRITE')?.value === 10
+        && byName.get('FLAG_MASK')?.value === 11
+        && byName.get('EXTERNAL')?.value === null
+        && byName.get('EXTERNAL')?.valueKind === 'expression'
+        && byName.get('EXTERNAL')?.expression === 'computeMode()'
+        && byName.get('LITERAL')?.value === '1 << 0'
+        && byName.get('LITERAL')?.valueKind === 'string';
+      push('A12', '枚举十六进制/位移/位运算可求值，未知表达式保留成员与原文', ok,
+        JSON.stringify(e?.members ?? []));
+    }
+
+    // A13 ★★ 正例：枚举成员 JSDoc 必须保留为 description（成员含义只存在于注释里）
+    {
+      const src = [
+        'declare namespace testNs {',
+        '  enum TorchMode {',
+        '    /**',
+        '     * Torch is off.',
+        '     * @since 11',
+        '     */',
+        '    TORCH_MODE_OFF = 0,',
+        '    /** Torch is on. */',
+        '    TORCH_MODE_ON = 1,',
+        '    // 普通行注释不参与 description',
+        '    TORCH_MODE_UNKNOWN = 2,',
+        '  }',
+        '}',
+      ].join('\n');
+      const e = extractSymbols(src, '@ohos.test').find((x) => x.kind === 'enum');
+      const byName = new Map((e?.members ?? []).map((m) => [m.name, m]));
+      const ok = byName.size === 3
+        && byName.get('TORCH_MODE_OFF')?.description === 'Torch is off.'
+        && byName.get('TORCH_MODE_ON')?.description === 'Torch is on.'
+        && byName.get('TORCH_MODE_UNKNOWN')?.description === '';
+      push('A13', '枚举成员 JSDoc 保留为 description（普通行注释不冒充文档）', ok,
+        JSON.stringify(e?.members ?? []));
     }
 
     const failed = results.filter((r) => !r.pass);

@@ -23,8 +23,8 @@ import { common } from '@kit.AbilityKit';
 
 /** ExamplePlugin — 鸿蒙侧桥接实现 */
 export default class ExamplePlugin implements FlutterPlugin, MethodCallHandler, AbilityAware, StreamHandler {
-  private ch_example_plugin: MethodChannel | null = null;
-  private ch_example_plugin_events: EventChannel | null = null;
+  private ch_example_plugin_a72eba51: MethodChannel | null = null;
+  private ch_example_plugin_events_182ab27b: EventChannel | null = null;
   private abilityContext: common.UIAbilityContext | null = null;
 
   getUniqueClassName(): string {
@@ -47,22 +47,22 @@ export default class ExamplePlugin implements FlutterPlugin, MethodCallHandler, 
   }
 
   onAttachedToEngine(binding: FlutterPluginBinding): void {
-    this.ch_example_plugin = new MethodChannel(binding.getBinaryMessenger(), 'example/plugin');
-    this.ch_example_plugin.setMethodCallHandler(this);
-    this.ch_example_plugin_events = new EventChannel(binding.getBinaryMessenger(), 'example/plugin/events');
-    this.ch_example_plugin_events.setStreamHandler(this);
+    this.ch_example_plugin_a72eba51 = new MethodChannel(binding.getBinaryMessenger(), 'example/plugin');
+    this.ch_example_plugin_a72eba51.setMethodCallHandler(this);
+    this.ch_example_plugin_events_182ab27b = new EventChannel(binding.getBinaryMessenger(), 'example/plugin/events');
+    this.ch_example_plugin_events_182ab27b.setStreamHandler(this);
   }
 
   onDetachedFromEngine(binding: FlutterPluginBinding): void {
-    if (this.ch_example_plugin != null) {
+    if (this.ch_example_plugin_a72eba51 != null) {
       // ★ 必须解绑。不置 null 的话引擎重建后旧 handler 仍挂在 messenger 上，
       //   表现是"热重载后同一方法被处理两次"。
-      this.ch_example_plugin.setMethodCallHandler(null);
-      this.ch_example_plugin = null;
+      this.ch_example_plugin_a72eba51.setMethodCallHandler(null);
+      this.ch_example_plugin_a72eba51 = null;
     }
-    if (this.ch_example_plugin_events != null) {
-      this.ch_example_plugin_events.setStreamHandler(null);
-      this.ch_example_plugin_events = null;
+    if (this.ch_example_plugin_events_182ab27b != null) {
+      this.ch_example_plugin_events_182ab27b.setStreamHandler(null);
+      this.ch_example_plugin_events_182ab27b = null;
     }
   }
 

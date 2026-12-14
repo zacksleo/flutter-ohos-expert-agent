@@ -360,6 +360,125 @@ export function hasNotImplementedFallback(text) {
  * 避免把业务里 `switch (scanMode)` 之类的枚举分支算进来。
  * 内层 switch / 嵌套块不参与切分：用括号深度守住顶层。
  */
+/** 解码 case 字符串标签；失败时返回去引号的原文，保证缺陷至少可定位。 */
+function decodeCaseLabel(literal) {
+  const src = String(literal ?? '');
+  if (src.length < 2) return src;
+  try {
+    if (src[0] === '"') return JSON.parse(src);
+  } catch { /* 非法 JSON 转义退回手工解码 */ }
+  let out = '';
+  for (let i = 1; i < src.length - 1; i += 1) {
+    if (src[i] !== '\\') { out += src[i]; continue; }
+    const next = src[++i];
+    if (next === undefined) break;
+    if (next === 'n') out += '\n';
+    else if (next === 'r') out += '\r';
+    else if (next === 't') out += '\t';
+    else out += next;
+  }
+  return out;
+}
+
+/**
+ * 读取 switch 顶层的一个 case/default 标签。
+ * 支持单双引号字符串、十进制/十六进制数字、标识符与 `Methods.RESUME` 这类枚举成员。
+ * 返回的 label 保留原始表达式文本，name 是供缺陷描述使用的可读值。
+ */
+function readSwitchCaseLabel(body, at) {
+  const rest = body.slice(at);
+  const dm = /^default\s*:/.exec(rest);
+  if (dm) return { name: 'default', label: 'default', len: dm[0].length };
+  const cm = /^case\b/.exec(rest);
+  if (!cm) return null;
+  let i = cm[0].length;
+  while (i < rest.length && /\s/.test(rest[i])) i += 1;
+  const exprStart = i;
+  let quote = null;
+  for (; i < rest.length; i += 1) {
+    const ch = rest[i];
+    if (quote) {
+      if (ch === '\\') { i += 1; continue; }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"') { quote = ch; continue; }
+    if (ch === ':') break;
+    if (ch === '\n') return null;
+  }
+  if (i >= rest.length || rest[i] !== ':') return null;
+  const label = rest.slice(exprStart, i).trim();
+  if (!label) return null;
+  const isString = /^(?:\'(?:\\.|[^'\\\n])*\'|"(?:\\.|[^"\\\n])*")$/.test(label);
+  const isNumber = /^-?(?:0[xX][0-9a-fA-F](?:_?[0-9a-fA-F])*|0[bB][01](?:_?[01])*|0[oO][0-7](?:_?[0-7])*|\d[\d_]*(?:\.\d[\d_]*)?)$/.test(label);
+  const isIdentifier = /^[A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*$/.test(label);
+  if (!isString && !isNumber && !isIdentifier) return null;
+  return {
+    name: isString ? decodeCaseLabel(label) : label.replace(/\s+/g, ''),
+    label,
+    len: i + 1,
+  };
+}
+
+/** 如果整个 case body 被一对花括号包住，剥掉该包装块。 */
+function stripOuterCaseBlock(body) {
+  let text = String(body ?? '').trim();
+  while (text.startsWith('{')) {
+    const inner = sliceBalancedBody(text, 1);
+    if (inner === null) break;
+    const closeAt = 1 + inner.length;
+    if (text.slice(closeAt + 1).trim() !== '') break;
+    text = inner.trim();
+  }
+  return text;
+}
+
+/**
+ * case 顶层是否以 break/return/throw 结束。
+ * `if (x) { return; }` 的 return 位于嵌套块内，不算执行路径终止；
+ * `if (x) return;` 这种无花括号条件语句也不算。
+ */
+function hasUnconditionalCaseExit(body) {
+  const text = stripOuterCaseBlock(body);
+  if (!text) return false;
+  let round = 0;
+  let square = 0;
+  let curly = 0;
+  let quote = null;
+  let segmentStart = 0;
+  const segments = [];
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (quote) {
+      if (ch === '\\') i += 1;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') { quote = ch; continue; }
+    if (ch === '(') { round += 1; continue; }
+    if (ch === ')') { round -= 1; continue; }
+    if (ch === '[') { square += 1; continue; }
+    if (ch === ']') { square -= 1; continue; }
+    if (ch === '{') { curly += 1; continue; }
+    if (ch === '}') {
+      curly -= 1;
+      if (curly === 0 && round === 0 && square === 0) {
+        const before = text.slice(segmentStart, i + 1).trimStart();
+        if (/^(?:if|for|while|switch|try|catch|finally|else)\b/.test(before)) segmentStart = i + 1;
+      }
+      continue;
+    }
+    if (ch === ';' && round === 0 && square === 0 && curly === 0) {
+      segments.push(text.slice(segmentStart, i + 1).trim());
+      segmentStart = i + 1;
+    }
+  }
+  const tail = text.slice(segmentStart).trim();
+  if (tail) segments.push(tail);
+  const last = [...segments].reverse().find(Boolean);
+  return Boolean(last && /^(?:break|return|throw)\b/.test(last));
+}
+
 export function splitMethodSwitchCases(text) {
   const src = stripComments(String(text ?? ''));
   const out = [];
@@ -394,13 +513,13 @@ export function splitMethodSwitchCases(text) {
       if (c === '{' || c === '(' || c === '[') { d += 1; continue; }
       if (c === '}' || c === ')' || c === ']') { d -= 1; continue; }
       if (d !== 0) continue;
-      const cm = /^(?:case\s+(['"])([^'"\n]+)\1\s*:|default\s*:)/.exec(body.slice(k));
-      if (cm) labels.push({ name: cm[2] ?? 'default', at: k, len: cm[0].length });
+      const cm = readSwitchCaseLabel(body, k);
+      if (cm) labels.push({ name: cm.name, label: cm.label, at: k, len: cm.len });
     }
     for (let j = 0; j < labels.length; j += 1) {
       const start = labels[j].at + labels[j].len;
       const end = j + 1 < labels.length ? labels[j + 1].at : body.length;
-      out.push({ name: labels[j].name, body: body.slice(start, end) });
+      out.push({ name: labels[j].name, label: labels[j].label, body: body.slice(start, end) });
     }
   }
   return out;
@@ -455,10 +574,13 @@ export function detectCaseFallthrough(text) {
     const body = c.body.trim();
     if (!body) continue;
     if (i + 1 >= cases.length) continue;
-    const terminatedAtTail = /(?:break|return|throw)\b[^;]*;\s*$/.test(body);
-    const closedBlockWithExit = /\}\s*$/.test(body) && /\b(?:break|return|throw)\b/.test(body);
-    if (!terminatedAtTail && !closedBlockWithExit) {
-      out.push({ from: c.name, to: cases[i + 1].name });
+    if (!hasUnconditionalCaseExit(body)) {
+      out.push({
+        from: c.name,
+        to: cases[i + 1].name,
+        fromLabel: c.label,
+        toLabel: cases[i + 1].label,
+      });
     }
   }
   return out;
@@ -3295,7 +3417,63 @@ export function selfTestCases() {
       '  }',
       '}',
     ].join('\n')),
-    [{ from: 'getFlashInfo', to: 'getCameraInfo' }]);
+    [{
+      from: 'getFlashInfo', to: 'getCameraInfo',
+      fromLabel: '"getFlashInfo"', toLabel: '"getCameraInfo"',
+    }]);
+
+  // A89 ★★ 负向：条件块里的 return 不能让 case 视为终止；顶层 return 仍应放行
+  {
+    const got = detectCaseFallthrough([
+      'switch (call.method) {',
+      '  case "conditional":',
+      '    if (cap) { return; }',
+      '  case "next":',
+      '    result.success(true);',
+      '    break;',
+      '  case "terminal":',
+      '    result.success(false);',
+      '    return;',
+      '  case "last":',
+      '    result.success(true);',
+      '}',
+    ].join('\n')).map((i) => [i.from, i.to]);
+    push('A89', '条件分支 return 仍判 fallthrough；case 顶层 return 不误报',
+      got, [['conditional', 'next']]);
+  }
+
+  // A90 ★★ 正例：数字/十六进制/枚举成员 case 全部进入审计，并保留原始标签
+  {
+    const source = [
+      'switch (call.method) {',
+      "  case 'single':",
+      '    result.success(1);',
+      '    break;',
+      '  case "double":',
+      '    result.success(2);',
+      '    break;',
+      '  case 3:',
+      '    result.success(3);',
+      '    break;',
+      '  case 0x04:',
+      '    result.success(4);',
+      '    break;',
+      '  case Methods.RESUME:',
+      '    result.success(5);',
+      '  case Methods.PAUSE:',
+      '    result.success(6);',
+      '    break;',
+      '  default:',
+      '    result.notImplemented();',
+      '}',
+    ].join('\n');
+    const labels = splitMethodSwitchCases(source).map((c) => c.label);
+    const fall = detectCaseFallthrough(source);
+    push('A90', '字符串/数字/十六进制/枚举 case 均被解析，枚举 fallthrough 保留原始标签',
+      [labels, fall.map((i) => [i.fromLabel, i.toLabel])],
+      [["'single'", '"double"', '3', '0x04', 'Methods.RESUME', 'Methods.PAUSE', 'default'],
+       [['Methods.RESUME', 'Methods.PAUSE']]]);
+  }
 
   // A86 ★ 负向：回调直接回包不报；回调转给永不回包的 helper 才报（P-183）
   {

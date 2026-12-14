@@ -447,7 +447,7 @@ async function selfTest() {
     const actualPass = formulas > 0
       && formulaMismatches.length === 0
       && utilsFormula != null
-      && utilsFormula.terms.join(',') === '58,14,19,31';
+      && utilsFormula.terms.join(',') === '58,14,25,35';
     cases.push({
       id: 'SA9',
       name: 'FILES.md 行内分解公式必须与表格列一致，且只对括号外顶层数字求和（负向：121 vs 122）',

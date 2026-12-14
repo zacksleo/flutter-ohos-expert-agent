@@ -3954,3 +3954,19 @@
   ```
 - **自动化**：SA9；负向用例已内联在断言中，若把公式改回 `121` 或把加数和改小，
   `selftest_all.mjs --self-test` 必须变红。
+
+## YAML 列表项 `-` 后多空格的缩进基准（issue #17 / CM22）
+
+- **一手依据**（代码级契约）：`shared/simple-yaml.mjs` 旧实现把内联 map 的
+  `itemIndent` 写死为 `indent + 2`；`capability_map_audit.mjs` 的最小输入
+  `capabilities:\n-   name: camera\n    since: 20` 实际解析为
+  `{"capabilities":null}`，合法 YAML 的两个字段都丢失。
+- **第二处证据**（工具链行为）：Node 实跑 `parseSimpleYaml` 后，修正版对同一输入
+  返回 `{"capabilities":[{"name":"camera","since":20}]}`；同时以
+  `  since: 20` 的错位输入做负向，确认字段不会被旧的 `indent + 2` 误归属。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/capability_map_audit.mjs --self-test
+  # 期望 total=22, fail=0；CM22 的 got 同时显示 wide 与 misaligned
+  ```
+- **自动化**：CM22，正例锁多空格解析，负例锁错误缩进不误归属。

@@ -43,7 +43,7 @@
 | `node "$SKILL_DIR"/scripts/doctor.mjs --self-test` | 23 | 九类全覆盖、★ 恰好 6 项、evidence 齐全、id 唯一、gate 与 critical 一致；**D7–D13**：`devecocli` 必须是独立检查项、缺了不得阻塞 Gate 1（build hap 不依赖它）、`inferChannel` 分 stable/latest/prerelease/unknown、**全局目录不可写时拒绝自动安装且绝不 sudo 提权**（`_forceUnwritable` 注入）、已安装时版本走 `package.json` 而非 `--version`（后者固定 4.8s，启动即联网）、**自动安装默认超时 ≥240s**（实测冷装 138s / 252 个包，180s 会撞线）、**任何检查项不得以"抛出异常"收场**（`isCrashedCheck` 正负例 + 合成崩溃项；实测抓出 `walk` 未导入导致 ★ 判据恒失败）；**D14–D17 缺环境指引**：引用的文档与 §9 章节必须真实存在 / nextActions 穿过 `ProbeReport.guarded` 与 `add` 两层白名单 / 明确本 Skill 不自动装 SDK / `--fix` 可安装白名单只含 devecocli；**D18–D20 主机判据**：主机形态四分法（native-ohos/emulator/cross-build/unsupported，Linux x64 交叉构建放行，Linux arm64 / macOS-x86 / Windows-arm64 负例）/ df 只有表头时必须回退 `statfsSync` / E2 只认 `flutter_tools/pubspec.yaml` 里的 SSH 依赖，SSH remote + 干净 pubspec 不得阻塞 Gate 1；**D21–D23 Gate 1 与 PATH 遮蔽**：OHOS 引擎工件缺失必须 fail+critical / `SemanticsRole.slider` 缺分支与旧版补错均 fail / Linux 上 `env.tool.path_shadow` 必须真实执行、evidence 含 `which hvigorw` 原始输出（非 Linux skip） |
 | `node "$SKILL_DIR"/scripts/build.mjs --self-test` | 47 | 产物判定、签名状态、`nextAction` 必须与证据一致、S2b 预检（SDK 版本折算/冲突/har 存在性/隐式 flutter_ohos 依赖/lib 相对 import 目标存在性/未知方法伪装/交互式授权无兜底/根工程 SDK 上界）；**B28–B30（P-214）** pub get 超时/网络失败回退 `--offline` 的准入（求解冲突/冷缓存不得回退）、锁探测四态（`LOCK_UNSUPPORTED` 不算故障）；**B31–B32（P-218）** AGC 自动签名网络层瞬态可重试一次、编译错误/签名缺配置不重试；**P-234** 冲突点名注入包时撤注入重解、撤过不撤/未点名不撤、`removeDependency` 只动 dependencies 与 overrides；**B37–B38（P-238）** 显式 Dart 入口必须透传 `-t`、未给入口不得凭空加 `-t`；**B39–B40（P-291）** S1b codegen 顺序、首建 har 三态；**B41–B46（P-292…P-296）** `--no-codesign`、AGC 登录快速中止、AOT 产物架构（arm64-v8a 必须是 aarch64，x86-64 快照必须红）、陈旧 x86-64 app.so 不得被 mtime 过滤漏检、失败时 nextAction 不得指向 parse_errors |
 | `node "$SKILL_DIR"/scripts/audit_ohos_plugins.mjs --self-test` | 15 | Pigeon 通道差集审计：死代码命中、反向差集、clean、非构造调用不算注册、非 Pigeon 排除、跨行匹配、platforms.ohos 声明解析、插值后缀、动态注册、跨包 Pigeon 声明归类 |
-| `node "$SKILL_DIR"/scripts/capability_map_audit.mjs --self-test` | 21 | 结构 + 质量下限：40 个能力族可解析、6/6 canonical 覆盖、每条映射必须有 module/syscap/kit/evidence、high 置信度不得低于 8；**CM15–CM18**：`--api-index` 对照真实 SDK 的负向用例（module/syscap/kit 拼错必须点名）；**CM19**：high 置信度下限断言；**CM20/CM21**：`evidence.runtime` 必须同时有 device/probe/observed，缺 observed 即红，并统计真机验证覆盖率。未提供 `--api-index` 时显式告警「尚未与真实 SDK 对照」，不静默通过 |
+| `node "$SKILL_DIR"/scripts/capability_map_audit.mjs --self-test` | 22 | 结构 + 质量下限：40 个能力族可解析、6/6 canonical 覆盖、每条映射必须有 module/syscap/kit/evidence、high 置信度不得低于 8；**CM15–CM18**：`--api-index` 对照真实 SDK 的负向用例（module/syscap/kit 拼错必须点名）；**CM19**：high 置信度下限断言；**CM20/CM21**：`evidence.runtime` 必须同时有 device/probe/observed，缺 observed 即红，并统计真机验证覆盖率；**CM22**：`-` 后多空格的列表项按实际内容列解析，错误缩进不得误归属。未提供 `--api-index` 时显式告警「尚未与真实 SDK 对照」，不静默通过 |
 | `node "$SKILL_DIR"/scripts/benchmark_audit.mjs --self-test` | 69 | (覆盖重点见脚本 `--self-test` 输出) |
 | `node "$SKILL_DIR"/scripts/runtime_matrix.mjs --self-test` | 13 | 运行时矩阵：flutter --version 输出解析（版本/rev 缺失即 null）、pubspec SDK 约束对矩阵求交集、换运行时 vs 换库判定、版本比较与范围匹配正负例 |
 | `node "$SKILL_DIR"/scripts/acceptance_scorecard.mjs --self-test` | 24 | 零分母返回 null、未完成检查点计 0、同项目取最新；**S6：Skill 根只取 scripts/ 父目录**（换任一宿主布局都成立，不许硬编码 `.deveco/skills`）；**S13–S14（P-179）**：skipped 的 build 阶段不算已跑；构建前受阻单列且五类之和等于分母；**S15–S17（P-181）**：人工修复区分「测了 0 处」与「没测」、归档补读取同项目最新数值、补读不得污染严格口径；**S18–S19（P-181/P-185）**：逐项目矩阵首个阻塞阶段优先级固定；构建覆盖 2 尝试 0 成功必须是 0%（字段拼错不得变 NaN）；**S20–S22**：准入结论进矩阵归因、运行时声明/实测漂移必红、**非基准集项目跑通不得进任何分子**（含 triage 计数）；**S23**：上游不兼容占比过高时分母不可达必须点名（上限算术）；**S24**：`allAchieved` 严格口径 —— 人工修复必须测满分母才算 0，不能因"已测项目都是 0"判全达成 |
@@ -53,12 +53,12 @@
 | `node "$SKILL_DIR"/scripts/run_pipeline.mjs --self-test` | 23 | ★ 退出码双向：eval 未跑时全过必须 0（分段集成测试不假红）、有失败必须 1、failed 非数组按失败处理；**P20–P22** hdc 目标位不得混用 flutter device id、app-probe 空 device 不得拼出 `"null"`、e2e 阶段透传 `--hdc-target`（负向）；**P14–P15（P-192）**：工具链版本必须进账本，`bin/cache/flutter.version.json` 解析缺失/空白一律 null，无真 flutter 时用 fixture 覆盖同一路径（不许因本机没装 flutter 判红） |
 | `node "$SKILL_DIR"/scripts/run_evals.mjs --self-test` | 6 | ★ 未知 expect 键必须判失败（曾静默通过）、ok/断言数/断言 id/字段/检查点各自的正负例 |
 
-**合计 1157 条断言，全绿才算可提交。**
+**合计 1158 条断言，全绿才算可提交。**
 
 > 另有 `scripts/export_templates.mjs`：无 `--self-test`，只做 `assets/templates` 的 `--write` / `--check`；
-> 不进入 `SCRIPT_LIST`，也不计入 1157 条断言。
+> 不进入 `SCRIPT_LIST`，也不计入 1158 条断言。
 
-@note **上表逐行相加正好 1157，与 runner 的 `scripts=35 / totalAssertions=1157` 一致。** `selftest_all.mjs` 自身的 9 条自检不在表内，也不计入 1157。正文一律引用 **1157**。
+@note **上表逐行相加正好 1158，与 runner 的 `scripts=35 / totalAssertions=1158` 一致。** `selftest_all.mjs` 自身的 9 条自检不在表内，也不计入 1158。正文一律引用 **1158**。
 
 > 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值，并由 `selftest_all.mjs` 统一汇总，杜绝手抄漂移。
 > 上表数字也会漂移（本轮就因新增协议断言从 320 涨到 380）。**以 `selftest_all.mjs` 输出为唯一准绳**，本表仅作参考分布。

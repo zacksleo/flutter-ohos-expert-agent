@@ -32,7 +32,7 @@ import { readFile, stat, writeFile } from 'node:fs/promises';
 import {
   isDir, isFile, readText, walk, emit, parseArgs, main, run, ensureDir,
 } from './shared/utils.mjs';
-import { parseSimpleYaml } from './shared/simple-yaml.mjs';
+import { parseSimpleYaml, tokenizeYaml } from './shared/simple-yaml.mjs';
 import { assessRuntimeAdmission } from './shared/runtime-match.mjs';
 
 // ─────────────────────────────────────────────────────────────
@@ -1297,6 +1297,18 @@ export function runSelfTest() {
     push('Y6', '列表项后续字段缩进对齐正确，且第二项能正确开始',
       t.projects?.length === 2 && t.projects[0].tier === 'L1' && t.projects[0].plugins?.[0] === 'x' && t.projects[1].id === 'b',
       JSON.stringify(t.projects));
+  }
+
+  {
+    // issue #20：转义引号不得提前关闭字符串；引号内 # 保留，引号外注释剥掉。
+    const t = tokenizeYaml([
+      'desc: "a\\"b" # note',
+      'key: "x # y" # tail',
+      '',
+    ].join('\n'));
+    push('Y7', '双引号内 \" 转义不翻转状态；引号外注释剥除、引号内 # 保留',
+      t[0]?.text === 'desc: "a\\"b"' && t[1]?.text === 'key: "x # y"',
+      JSON.stringify(t));
   }
 
   // ── commit 引用 ──

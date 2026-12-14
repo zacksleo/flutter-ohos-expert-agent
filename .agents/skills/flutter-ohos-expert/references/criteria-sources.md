@@ -4000,3 +4000,18 @@
   # 期望 total=6, fail=0
   ```
 - **自动化**：新增 L6，同时锁住行末注释正例与“仅依赖内 name”负例；L5 继续覆盖顶层/嵌套并存。
+
+## YAML 双引号内反斜杠转义（issue #20 / Y7）
+
+- **一手依据**（代码级契约）：`shared/simple-yaml.mjs` 的 `tokenizeYaml` 旧状态机对引号
+  无条件翻转；`desc: "a\"b" # note` 被解析成整行含 `# note`，
+  与 `scan_project.mjs` 的 `stripInlineComment`（双引号内反斜杠跳过下一字符）分叉。
+- **第二处证据**（工具链行为）：修正后 `tokenizeYaml` 对
+  `desc: "a\"b" # note` + `key: "x # y" # tail` 输出两个 token，
+  分别为 `desc: "a\"b"` 与 `key: "x # y"`；引号外注释消失、引号内 `#` 保留。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/benchmark_audit.mjs --self-test
+  # 期望 total=70, fail=0；Y7 的 got 显示两个 token
+  ```
+- **自动化**：新增 Y7；Y5 继续作为“引号内 `#` 不是注释”的负向/回归断言。

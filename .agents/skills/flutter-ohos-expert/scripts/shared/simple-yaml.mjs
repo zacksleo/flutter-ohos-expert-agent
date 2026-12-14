@@ -24,6 +24,12 @@ export function tokenizeYaml(text) {
     let cut = trimmedEnd.length;
     for (let k = 0; k < trimmedEnd.length; k += 1) {
       const ch = trimmedEnd[k];
+      // 双引号字符串里的反斜杠转义下一个字符（issue #20）：
+      // `"` 不能翻转引号状态，否则行尾注释会被误判为仍在引号内。
+      if (inDouble && ch === '\\') {
+        k += 1;
+        continue;
+      }
       if (ch === "'" && !inDouble) inSingle = !inSingle;
       else if (ch === '"' && !inSingle) inDouble = !inDouble;
       else if (ch === '#' && !inSingle && !inDouble && (k === 0 || /\s/.test(trimmedEnd[k - 1]))) {

@@ -24,6 +24,12 @@ export function tokenizeYaml(text) {
     let cut = trimmedEnd.length;
     for (let k = 0; k < trimmedEnd.length; k += 1) {
       const ch = trimmedEnd[k];
+      // 双引号字符串里的反斜杠转义下一个字符（issue #20）：
+      // `"` 不能翻转引号状态，否则行尾注释会被误判为仍在引号内。
+      if (inDouble && ch === '\\') {
+        k += 1;
+        continue;
+      }
       if (ch === "'" && !inDouble) inSingle = !inSingle;
       else if (ch === '"' && !inSingle) inDouble = !inDouble;
       else if (ch === '#' && !inSingle && !inDouble && (k === 0 || /\s/.test(trimmedEnd[k - 1]))) {
@@ -60,11 +66,15 @@ export function parseYamlScalar(raw) {
 }
 
 const KV_RE = /^([A-Za-z_][\w.-]*)\s*:(?:\s+(.*))?$/;
+const isYamlListToken = (t) => t.text === '-' || t.text.startsWith('- ');
+// YAML 允许 block sequence 与父键同列（indentationless sequence）：`key:\n- item`。
+const startsNestedNode = (t, parentIndent) => Boolean(t)
+  && (t.indent > parentIndent || (t.indent === parentIndent && isYamlListToken(t)));
 
 function parseYamlNode(tokens, state) {
   const t = tokens[state.i];
   if (!t) return null;
-  if (t.text === '-' || t.text.startsWith('- ')) return parseYamlList(tokens, state, t.indent);
+  if (isYamlListToken(t)) return parseYamlList(tokens, state, t.indent);
   return parseYamlMap(tokens, state, t.indent);
 }
 
@@ -73,7 +83,7 @@ function parseYamlMap(tokens, state, indent) {
   while (state.i < tokens.length) {
     const t = tokens[state.i];
     if (t.indent !== indent) break;
-    if (t.text === '-' || t.text.startsWith('- ')) break;
+    if (isYamlListToken(t)) break;
     const m = t.text.match(KV_RE);
     if (!m) break;
     state.i += 1;
@@ -82,7 +92,7 @@ function parseYamlMap(tokens, state, indent) {
     if (rest) obj[key] = parseYamlScalar(rest);
     else {
       const next = tokens[state.i];
-      obj[key] = next && next.indent > indent ? parseYamlNode(tokens, state) : null;
+      obj[key] = startsNestedNode(next, indent) ? parseYamlNode(tokens, state) : null;
     }
   }
   return obj;
@@ -93,7 +103,7 @@ function parseYamlList(tokens, state, indent) {
   while (state.i < tokens.length) {
     const t = tokens[state.i];
     if (t.indent !== indent) break;
-    if (!(t.text === '-' || t.text.startsWith('- '))) break;
+    if (!isYamlListToken(t)) break;
     const rest = t.text.slice(1).trim();
     state.i += 1;
     if (!rest) {
@@ -102,15 +112,16 @@ function parseYamlList(tokens, state, indent) {
     }
     const inlineKv = rest.match(KV_RE);
     if (inlineKv) {
-      // `- key: v` 之后，同层字段的缩进 = `- ` 之后内容的列位
-      const itemIndent = indent + 2;
+      // `- key: v` 之后，同层字段的缩进 = `-` 之后**实际内容**的列位。
+      // YAML 允许 `-` 后接多个空格（如 `-   name: camera`），不能写死 `indent + 2`。
+      const itemIndent = indent + t.text.indexOf(rest);
       const item = {};
       const key = inlineKv[1];
       const val = (inlineKv[2] ?? '').trim();
       if (val) item[key] = parseYamlScalar(val);
       else {
         const next = tokens[state.i];
-        item[key] = next && next.indent > itemIndent ? parseYamlNode(tokens, state) : null;
+        item[key] = startsNestedNode(next, itemIndent) ? parseYamlNode(tokens, state) : null;
       }
       while (state.i < tokens.length && tokens[state.i].indent === itemIndent) {
         const tk = tokens[state.i];
@@ -122,7 +133,7 @@ function parseYamlList(tokens, state, indent) {
         if (v2) item[k2] = parseYamlScalar(v2);
         else {
           const nx = tokens[state.i];
-          item[k2] = nx && nx.indent > itemIndent ? parseYamlNode(tokens, state) : null;
+          item[k2] = startsNestedNode(nx, itemIndent) ? parseYamlNode(tokens, state) : null;
         }
       }
       arr.push(item);

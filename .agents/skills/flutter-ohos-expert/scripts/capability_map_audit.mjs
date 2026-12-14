@@ -523,6 +523,26 @@ export function runSelfTest() {
     qRuntime.runtimeVerifiedFamilies === 1 && qRuntime.runtimeVerifiedShare === 0.5,
     JSON.stringify(qRuntime));
 
+  // CM22（issue #17）：合法 YAML 允许 `-` 后接多个空格；后续字段应以实际内容列为准。
+  // 负向同时锁住旧的 `indent + 2`：内容从第 4 列开始时，第 2 列字段不得被误归属到该列表项。
+  const wideList = parseSimpleYaml([
+    'capabilities:',
+    '-   name: camera',
+    '    since: 20',
+    '',
+  ].join('\n'));
+  const misalignedList = parseSimpleYaml([
+    'capabilities:',
+    '-   name: camera',
+    '  since: 20',
+    '',
+  ].join('\n'));
+  push('CM22', '列表项 `-` 后多空格时按实际内容列解析；错误缩进不得误归属',
+    wideList.capabilities?.[0]?.name === 'camera'
+    && wideList.capabilities?.[0]?.since === 20
+    && misalignedList.capabilities?.[0]?.since === undefined,
+    JSON.stringify({ wide: wideList.capabilities, misaligned: misalignedList.capabilities }));
+
   return {
     schema: 'flutter-ohos-expert/capability-map-audit@1/self-test',
     total: results.length,

@@ -3708,7 +3708,7 @@
   dart analyze lib   # 期望 0 error
   ```
 - **实测数字**：l10n 88 文件 89 处；rename 2 文件 3 处；analyze 0 error（316 info/warning）。
-- **自动化**：两个算子的 `--self-test`（L1–L5 / M1–M4），并入 `selftest_all`。
+- **自动化**：两个算子的 `--self-test`（L1–L6 / M1–M4），并入 `selftest_all`。
 
 ## P-281 沙箱 AF_UNIX 能力决定 hdc server 能否启动
 
@@ -3936,3 +3936,82 @@
 - **自动化**：`utils` U41–U49（U41 形态四分法、U47 `classifyPathShadow`、U48 `linuxCliPathEnv`）；
   `doctor` D18 / D23；`build` S4 AOT 架构检查。
 - **边界**：Linux arm64 未验证，仍判 `unsupported`；本机无设备，只验证到构建，不是「全流程通过」。
+
+## FILES.md 行内断言分解公式（SA9）
+
+- **一手依据**（代码级契约 + 历史）：提交 `c66282d` 的 diff 显示，`shared/utils.mjs`
+  表格列已经写成 `122`，同一行公式却仍是 `**121 = 57（U1–U57）+ 14 + 19 + 31**`；
+  当时的 SA8 只核对表格列、合计和实跑总数，因此这类行内自相矛盾不会被发现。
+- **第二处证据**（工具链行为）：`selftest_all.mjs --self-test` 的实际 SA9 用例解析
+  `**122 = 58（U1–U57 + U4b）+ 14 + 19 + 31**`，只累加括号外的
+  `58 + 14 + 19 + 31 = 122`；同时构造 `**121 = 57 + 14 + 19 + 31**`
+  与 `**122 = 57 + 14 + 19 + 31**` 两个负向输入，前者与同行表格列 122 不一致、
+  后者顶层加数和为 121，均必须被拒绝。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/selftest_all.mjs --self-test
+  # 期望 assertions=9, fail=0；SA9 got 含 shared/utils 顶层加数=58+14+19+31
+  ```
+- **自动化**：SA9；负向用例已内联在断言中，若把公式改回 `121` 或把加数和改小，
+  `selftest_all.mjs --self-test` 必须变红。
+
+## YAML 列表项 `-` 后多空格的缩进基准（issue #17 / CM22）
+
+- **一手依据**（代码级契约）：`shared/simple-yaml.mjs` 旧实现把内联 map 的
+  `itemIndent` 写死为 `indent + 2`；`capability_map_audit.mjs` 的最小输入
+  `capabilities:\n-   name: camera\n    since: 20` 实际解析为
+  `{"capabilities":null}`，合法 YAML 的两个字段都丢失。
+- **第二处证据**（工具链行为）：Node 实跑 `parseSimpleYaml` 后，修正版对同一输入
+  返回 `{"capabilities":[{"name":"camera","since":20}]}`；同时以
+  `  since: 20` 的错位输入做负向，确认字段不会被旧的 `indent + 2` 误归属。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/capability_map_audit.mjs --self-test
+  # 期望 total=22, fail=0；CM22 的 got 同时显示 wide 与 misaligned
+  ```
+- **自动化**：CM22，正例锁多空格解析，负例锁错误缩进不误归属。
+
+## 依赖约束解析支持 2/4 空格与完整区间（issue #18 / P-223）
+
+- **一手依据**（代码级契约）：`patch_adapter_pin.mjs` 旧实现用 `^[ \t]{2}` 只认恰好
+  2 空格缩进，并用 `([^\s#]+)` 截断约束；最小输入
+  `dependencies:\n    http: >=1.0.0 <2.0.0 # pin` 返回 `null`，
+  2 空格输入的同一约束只返回 `>=1.0.0`，`constraintRange` 因而把上界误报为 `999.0.0`。
+- **第二处证据**（工具链行为）：修正后复用 `tokenizeYaml` 按 dependencies 的直接子项缩进解析，
+  同一输入返回完整 `>=1.0.0 <2.0.0`，`constraintRange(...).hi` 为 `[2,0,0]`；
+  嵌套配置中的同名键仍返回 `null`，证明不是放宽到任意缩进后误吞。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/patch_adapter_pin.mjs --self-test
+  # 期望 assertions=31, fail=0
+  ```
+- **自动化**：新增 4 空格完整区间、2 空格带引号区间、嵌套同名键负向三条断言；
+  原有 `dev_dependencies` 与前缀同名负向继续保留。
+
+## 顶层包名允许行末注释（issue #19 / l10n 合成包修补）
+
+- **一手依据**（代码级契约）：`patch_l10n_synthetic.mjs` 旧正则要求 `name:` 值后直接行尾；
+  合法 pubspec `name: gallery # app` 返回 `null`，`planPatch` 随即报 `NO_PACKAGE_NAME` 并以 exit 2 拒绝。
+- **第二处证据**（工具链行为）：修正后同一输入返回 `gallery`；无顶层 `name` 时，依赖块内的
+  `name: bar` 仍返回 `null`，证明注释放行没有放宽成任意缩进匹配。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/patch_l10n_synthetic.mjs --self-test
+  # 期望 total=6, fail=0
+  ```
+- **自动化**：新增 L6，同时锁住行末注释正例与“仅依赖内 name”负例；L5 继续覆盖顶层/嵌套并存。
+
+## YAML 双引号内反斜杠转义（issue #20 / Y7）
+
+- **一手依据**（代码级契约）：`shared/simple-yaml.mjs` 的 `tokenizeYaml` 旧状态机对引号
+  无条件翻转；`desc: "a\"b" # note` 被解析成整行含 `# note`，
+  与 `scan_project.mjs` 的 `stripInlineComment`（双引号内反斜杠跳过下一字符）分叉。
+- **第二处证据**（工具链行为）：修正后 `tokenizeYaml` 对
+  `desc: "a\"b" # note` + `key: "x # y" # tail` 输出两个 token，
+  分别为 `desc: "a\"b"` 与 `key: "x # y"`；引号外注释消失、引号内 `#` 保留。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/benchmark_audit.mjs --self-test
+  # 期望 total=70, fail=0；Y7 的 got 显示两个 token
+  ```
+- **自动化**：新增 Y7；Y5 继续作为“引号内 `#` 不是注释”的负向/回归断言。

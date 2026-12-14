@@ -76,6 +76,52 @@ export function normalizeSelfTest(j) {
   return { ok: Boolean(ok), count, pass, fail };
 }
 
+/**
+ * 解析 FILES.md 中的行内分解公式：`**N = a + b + ...**`。
+ *
+ * 只对括号外的顶层数字做加减，括号里的说明（如 `58（U1–U57 + U4b）`）
+ * 不参与求和；否则 U1/U57 等编号会被误当成加数。
+ */
+export function evaluateBreakdownFormula(text) {
+  const m = String(text).match(/\*\*(\d+)\s*=\s*([^*\n]+)\*\*/);
+  if (!m) return null;
+  const stated = Number(m[1]);
+  let depth = 0;
+  let malformed = false;
+  let topLevel = '';
+  for (const ch of m[2]) {
+    if (ch === '(' || ch === '（') {
+      depth += 1;
+      continue;
+    }
+    if (ch === ')' || ch === '）') {
+      if (depth === 0) {
+        malformed = true;
+        break;
+      }
+      depth -= 1;
+      continue;
+    }
+    if (depth === 0) topLevel += ch;
+  }
+  if (malformed || depth !== 0) {
+    return { stated, sum: null, terms: [], pass: false, reason: '括号不配对' };
+  }
+  const compact = topLevel.replace(/\s+/g, '');
+  if (!/^[+-]?\d+(?:[+-]\d+)*$/.test(compact)) {
+    return { stated, sum: null, terms: [], pass: false, reason: `顶层表达式不可解析: ${compact}` };
+  }
+  const terms = compact.match(/[+-]?\d+/g).map(Number);
+  const sum = terms.reduce((a, b) => a + b, 0);
+  return {
+    stated,
+    sum,
+    terms,
+    pass: stated === sum,
+    reason: stated === sum ? '' : `${terms.join(' + ')} = ${sum}，不等于 ${stated}`,
+  };
+}
+
 function runOne(script) {
   return new Promise((resolve) => {
     const file = path.join(HERE, script);
@@ -360,6 +406,55 @@ async function selfTest() {
       got: mismatches.length
         ? `${mismatches.length} 处漂移：${mismatches.join('；')}`
         : `核对 ${checked} 行 + 合计 ${run.totalAssertions} + 踩坑 ${actualCount} 条（P-01…P-${actualMax}），全部一致`,
+    });
+  }
+  // SA9 ★ FILES.md 的行内分解公式也必须与同一行的表格条数一致。
+  //   典型漂移：表格列 122，但正文写 `**121 = 57 + 14 + 19 + 31**`；
+  //   SA8 只核对表格列与实跑总数，抓不到这种「行内公式自相矛盾」。
+  //   这里只累加括号外的顶层数字，括号里的 U1–U57 / U4b 只是解释，不是加数。
+  {
+    const filesText = await readFile(path.join(HERE, '..', 'FILES.md'), 'utf8').catch(() => '');
+    const formulaMismatches = [];
+    let formulas = 0;
+    let utilsFormula = null;
+    for (const line of filesText.split('\n')) {
+      const row = line.match(/^\| `node "\$SKILL_DIR"\/([^`\s]+)\s+--self-test` \| (\d+) \|/);
+      if (!row) continue;
+      const declared = Number(row[2]);
+      for (const m of line.matchAll(/\*\*(\d+)\s*=\s*([^*\n]+)\*\*/g)) {
+        formulas += 1;
+        const parsed = evaluateBreakdownFormula(m[0]);
+        if (!parsed) {
+          formulaMismatches.push(`${row[1]}: 公式不可解析 ${m[0]}`);
+          continue;
+        }
+        if (parsed.stated !== declared) {
+          formulaMismatches.push(`${row[1]}: 表格列 ${declared} / 公式左值 ${parsed.stated}`);
+        }
+        if (!parsed.pass) {
+          formulaMismatches.push(`${row[1]}: ${parsed.reason}`);
+        }
+        if (row[1].endsWith('shared/utils.mjs')) utilsFormula = parsed;
+      }
+    }
+    // 负向单测：121 与表格列 122 的漂移必须被拒绝；即使左值也改成 122，
+    // 顶层加数仍之和为 121 也必须被拒绝。
+    const negativeDeclared = evaluateBreakdownFormula('**121 = 57 + 14 + 19 + 31**');
+    const negativeSum = evaluateBreakdownFormula('**122 = 57 + 14 + 19 + 31**');
+    const negativeRejected = Boolean(negativeDeclared && negativeDeclared.pass
+      && negativeDeclared.stated !== 122)
+      && Boolean(negativeSum && !negativeSum.pass);
+    const actualPass = formulas > 0
+      && formulaMismatches.length === 0
+      && utilsFormula != null
+      && utilsFormula.terms.join(',') === '58,14,19,31';
+    cases.push({
+      id: 'SA9',
+      name: 'FILES.md 行内分解公式必须与表格列一致，且只对括号外顶层数字求和（负向：121 vs 122）',
+      pass: actualPass && negativeRejected,
+      got: formulaMismatches.length
+        ? `${formulaMismatches.length} 处漂移：${formulaMismatches.join('；')}`
+        : `核对 ${formulas} 条公式，shared/utils 顶层加数=${utilsFormula ? utilsFormula.terms.join('+') : '(缺失)'}；负向用例已被拒绝`,
     });
   }
   const failed = cases.filter((c) => !c.pass);

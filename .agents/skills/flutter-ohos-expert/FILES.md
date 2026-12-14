@@ -25,11 +25,11 @@
 | `node "$SKILL_DIR"/scripts/parse_errors.mjs --self-test` | 33 | 指纹稳定性；**P18/P19（P-218）** 命令回显不参与分类、`icon-treeshake` 收紧后仍命中真实错误、AGC 自动签名失败独立归类；**P20（P-237）** `AbiSpecificInteger ... missing mapping for 'ohos_arm64'` 命中 `aot-abi-missing-ohos`，只有 254 / 别的架构 / exit 255 不得误判；**P21（P-244/245/246）** hooks 锁超时（hmfs 无 flock）/ API 26 `MediaSource` 接口漂移 / `path_provider` 缺 `getTemporaryDirectory` 三个指纹各自命中，普通 ArkTS 错与普通 `MissingPluginException` 不得被抢走；**P22（P-248~251）** 适配包 `flutter_lints` 依赖冲突 / 缺 `ohosInfo` 访问器 / `ConnectivityResult` 形状回退三个指纹各自命中，近似错误不得被抢走；**P23（P-252）** `DateTime?` → `DateTime` 命中专用指纹，别的可空类型仍归 `adapter-interface-drift`；**P24（P-253/254）** AVPlayer `prepared` 态 pause 拒绝 / sensors 事件流权限拒绝各自命中，近似日志不被抢走；**P25（P-256）** AOT isolate 回调被裁剪（`No top-level getter`）命中专用指纹，普通 getter 错误不被抢走；**P26（P-258）** systemShare 202 非系统应用命中专用指纹；**P27–P29（P-261~P-263）** geocoding 缺 dartPluginClass / record 未授权麦克风 / 下载器拒绝 `showNotification=false`；**P30–P31（P-265/P-266）** API 26 删除 `print.cancelPrintJob` / 打印服务缺 `PRINT` 权限的 201；**P32（P-267）** 音频采集缺 `MICROPHONE` 权限；**P33（P-264）** gal 方法名错配——均要求近似错误不被抢走 |
 | `node "$SKILL_DIR"/scripts/patch_enum_dep.mjs --self-test` | 56 | enum/or 分支补 OHOS、fork 落盘与 `pubspec_overrides.yaml` 幂等；**P-208** 从 `pubspec.yaml` 继承一级 override 键；**P-223** 版本钉版 helper（建段 / 幂等 / 换版本原地替换 / 与既有 path 覆盖共存 / 同名 path 块 `kept-block` / 嵌套同名段不算顶层）；**P-232** 约束已放行 17.x 但解析停在 16.x 判解析落后（需 pub get）；**P-236** 布尔比较 `x == TargetPlatform.android ||` 必须在**整条比较式**前插 ohos 比较（旧或在枚举锚点前插会写出「枚举当 bool」），含历史坏形态自愈 / `!=` 不动 / `=>` 分支不误抓 / 调用链左操作数；**issue #9**：`findStaleWatched` 剥引号后再判 stale；**issue #7**：D 规则回看锚点加词边界，前缀碰撞不得误判已修复；**issue #7 复审**：`.` 也纳入前缀排除集（成员访问后缀 / 前缀+裸变量 / 调用链），四个正反向断言 |
 | `node "$SKILL_DIR"/scripts/patch_abi_mapping.mjs --self-test` | 7 | `AbiSpecificInteger` 缺 `Abi.ohosArm64` 映射的 AOT 修复算子：类名反查声明包、fork 到 `.flutter-ohos/forks/`、按 64 位 ARM 锚点（`linuxArm64`→`androidArm64`）补映射、写 path 覆盖并保留已有 overrides；**无 32 位 ARM 锚点必须拒绝（不得猜 `macosArm64`）**、已存在 `ohosArm64` 幂等不改字节（P-237） |
-| `node "$SKILL_DIR"/scripts/patch_l10n_synthetic.mjs --self-test` | 5 | l10n 合成包移除后的断链修复：`flutter_gen` import 重写 + 生成文件归集（负向：无命中不动） |
+| `node "$SKILL_DIR"/scripts/patch_l10n_synthetic.mjs --self-test` | 6 | l10n 合成包移除后的断链修复：`flutter_gen` import 重写 + 生成文件归集（负向：无命中不动）；**#19**：顶层 `name:` 行末注释不算值，依赖内同名键不得冒充 |
 | `node "$SKILL_DIR"/scripts/patch_material_api_rename.mjs --self-test` | 6 | Flutter 3.29+ Material 主题类改名：`BottomAppBarTheme`→`BottomAppBarThemeData`，幂等、只改可解析形状；**issue #8**：掩码字符串/注释后再匹配，字面量与行内尾注释不得改写、计数不虚高 |
 | `node "$SKILL_DIR"/scripts/patch_optional_init.mjs --self-test` | 4 | 无 OHOS 实现的可选插件在 `runApp()` 前 await 导致白屏：改为可降级初始化 + 证据登记（负向：有实现不误改） |
 | `node "$SKILL_DIR"/scripts/e2e_app_probe.mjs --self-test` | 19 | 应用内自检入口（release/debug 可跑）：把清单编译成 App 入口，进程内遍历 Element 树断言并通过 `[E2E]` 回传；**E9–E12** `--no-codesign` / debug 模式 / 12s 文本等待 / `hdc install` 输出解析（负向：rc=0 但 `install failed` 必须红） |
-| `node "$SKILL_DIR"/scripts/patch_adapter_pin.mjs --self-test` | 28 | 适配包传递依赖钉版：从 `package_config` + 各包 pubspec 实时复算交集作为证据、只写 `pubspec_overrides.yaml`、保留上游 overrides、未登记版本 `refused`、同名 `path` 块 `kept-block`、dry-run 不落盘、幂等（P-223）；**一条规则多枚钉版**（geolocator：主包 11.1.0 + interface 4.1.1 同时钉，只钉 interface 会被 geolocator_web 4.x 的 `^4.2.2` 顶回去） |
+| `node "$SKILL_DIR"/scripts/patch_adapter_pin.mjs --self-test` | 31 | 适配包传递依赖钉版：从 `package_config` + 各包 pubspec 实时复算交集作为证据、只写 `pubspec_overrides.yaml`、保留上游 overrides、未登记版本 `refused`、同名 `path` 块 `kept-block`、dry-run 不落盘、幂等（P-223）；**一条规则多枚钉版**（geolocator：主包 11.1.0 + interface 4.1.1 同时钉，只钉 interface 会被 geolocator_web 4.x 的 `^4.2.2` 顶回去）；**#18**：2/4 空格依赖缩进、完整区间约束与行末 `#` 注释；嵌套/前缀同名不得误命中 |
 | `node "$SKILL_DIR"/scripts/patch_arkts_api.mjs --self-test` | 17 | ArkTS 插件实现落后于 SDK 接口声明：d.ts `interface` 块抽取（含嵌套大括号）、成员差集、SDK 缺失回退登记表、未登记版本拒绝、fork 排除 `oh_modules`/`build`/`.hvigor`、marker + overrides + provenance 落点、幂等（P-224） |
 | `node "$SKILL_DIR"/scripts/patch_platform_gate.mjs --self-test` | 11 | 平台门：`Platform.isOhos` / `defaultTargetPlatform` 裸分支补 OHOS，注释与字符串不算命中 |
 | `node "$SKILL_DIR"/scripts/patch_platform_os_alias.mjs --self-test` | 14 | `Platform.operatingSystem` 别名：`ohos` 字符串映射、幂等、已有分支不重复插入；**S12（P-241）** 未依赖的包（pub-cache 按名命中）不得叉包/写覆盖（负向）；**S13/S14（CWE-22）** `--package`/`--file` 白名单与 fork 目标包含性（`../`、绝对路径必须拒绝） |
@@ -43,8 +43,8 @@
 | `node "$SKILL_DIR"/scripts/doctor.mjs --self-test` | 23 | 九类全覆盖、★ 恰好 6 项、evidence 齐全、id 唯一、gate 与 critical 一致；**D7–D13**：`devecocli` 必须是独立检查项、缺了不得阻塞 Gate 1（build hap 不依赖它）、`inferChannel` 分 stable/latest/prerelease/unknown、**全局目录不可写时拒绝自动安装且绝不 sudo 提权**（`_forceUnwritable` 注入）、已安装时版本走 `package.json` 而非 `--version`（后者固定 4.8s，启动即联网）、**自动安装默认超时 ≥240s**（实测冷装 138s / 252 个包，180s 会撞线）、**任何检查项不得以"抛出异常"收场**（`isCrashedCheck` 正负例 + 合成崩溃项；实测抓出 `walk` 未导入导致 ★ 判据恒失败）；**D14–D17 缺环境指引**：引用的文档与 §9 章节必须真实存在 / nextActions 穿过 `ProbeReport.guarded` 与 `add` 两层白名单 / 明确本 Skill 不自动装 SDK / `--fix` 可安装白名单只含 devecocli；**D18–D20 主机判据**：主机形态四分法（native-ohos/emulator/cross-build/unsupported，Linux x64 交叉构建放行，Linux arm64 / macOS-x86 / Windows-arm64 负例）/ df 只有表头时必须回退 `statfsSync` / E2 只认 `flutter_tools/pubspec.yaml` 里的 SSH 依赖，SSH remote + 干净 pubspec 不得阻塞 Gate 1；**D21–D23 Gate 1 与 PATH 遮蔽**：OHOS 引擎工件缺失必须 fail+critical / `SemanticsRole.slider` 缺分支与旧版补错均 fail / Linux 上 `env.tool.path_shadow` 必须真实执行、evidence 含 `which hvigorw` 原始输出（非 Linux skip） |
 | `node "$SKILL_DIR"/scripts/build.mjs --self-test` | 47 | 产物判定、签名状态、`nextAction` 必须与证据一致、S2b 预检（SDK 版本折算/冲突/har 存在性/隐式 flutter_ohos 依赖/lib 相对 import 目标存在性/未知方法伪装/交互式授权无兜底/根工程 SDK 上界）；**B28–B30（P-214）** pub get 超时/网络失败回退 `--offline` 的准入（求解冲突/冷缓存不得回退）、锁探测四态（`LOCK_UNSUPPORTED` 不算故障）；**B31–B32（P-218）** AGC 自动签名网络层瞬态可重试一次、编译错误/签名缺配置不重试；**P-234** 冲突点名注入包时撤注入重解、撤过不撤/未点名不撤、`removeDependency` 只动 dependencies 与 overrides；**B37–B38（P-238）** 显式 Dart 入口必须透传 `-t`、未给入口不得凭空加 `-t`；**B39–B40（P-291）** S1b codegen 顺序、首建 har 三态；**B41–B46（P-292…P-296）** `--no-codesign`、AGC 登录快速中止、AOT 产物架构（arm64-v8a 必须是 aarch64，x86-64 快照必须红）、陈旧 x86-64 app.so 不得被 mtime 过滤漏检、失败时 nextAction 不得指向 parse_errors |
 | `node "$SKILL_DIR"/scripts/audit_ohos_plugins.mjs --self-test` | 15 | Pigeon 通道差集审计：死代码命中、反向差集、clean、非构造调用不算注册、非 Pigeon 排除、跨行匹配、platforms.ohos 声明解析、插值后缀、动态注册、跨包 Pigeon 声明归类 |
-| `node "$SKILL_DIR"/scripts/capability_map_audit.mjs --self-test` | 21 | 结构 + 质量下限：40 个能力族可解析、6/6 canonical 覆盖、每条映射必须有 module/syscap/kit/evidence、high 置信度不得低于 8；**CM15–CM18**：`--api-index` 对照真实 SDK 的负向用例（module/syscap/kit 拼错必须点名）；**CM19**：high 置信度下限断言；**CM20/CM21**：`evidence.runtime` 必须同时有 device/probe/observed，缺 observed 即红，并统计真机验证覆盖率。未提供 `--api-index` 时显式告警「尚未与真实 SDK 对照」，不静默通过 |
-| `node "$SKILL_DIR"/scripts/benchmark_audit.mjs --self-test` | 69 | (覆盖重点见脚本 `--self-test` 输出) |
+| `node "$SKILL_DIR"/scripts/capability_map_audit.mjs --self-test` | 22 | 结构 + 质量下限：40 个能力族可解析、6/6 canonical 覆盖、每条映射必须有 module/syscap/kit/evidence、high 置信度不得低于 8；**CM15–CM18**：`--api-index` 对照真实 SDK 的负向用例（module/syscap/kit 拼错必须点名）；**CM19**：high 置信度下限断言；**CM20/CM21**：`evidence.runtime` 必须同时有 device/probe/observed，缺 observed 即红，并统计真机验证覆盖率；**CM22**：`-` 后多空格的列表项按实际内容列解析，错误缩进不得误归属。未提供 `--api-index` 时显式告警「尚未与真实 SDK 对照」，不静默通过 |
+| `node "$SKILL_DIR"/scripts/benchmark_audit.mjs --self-test` | 70 | (覆盖重点见脚本 `--self-test` 输出)；**Y7（#20）**：双引号内 `\"` 转义不得翻转引号状态，引号外注释剥除而引号内 `#` 保留 |
 | `node "$SKILL_DIR"/scripts/runtime_matrix.mjs --self-test` | 13 | 运行时矩阵：flutter --version 输出解析（版本/rev 缺失即 null）、pubspec SDK 约束对矩阵求交集、换运行时 vs 换库判定、版本比较与范围匹配正负例 |
 | `node "$SKILL_DIR"/scripts/acceptance_scorecard.mjs --self-test` | 24 | 零分母返回 null、未完成检查点计 0、同项目取最新；**S6：Skill 根只取 scripts/ 父目录**（换任一宿主布局都成立，不许硬编码 `.deveco/skills`）；**S13–S14（P-179）**：skipped 的 build 阶段不算已跑；构建前受阻单列且五类之和等于分母；**S15–S17（P-181）**：人工修复区分「测了 0 处」与「没测」、归档补读取同项目最新数值、补读不得污染严格口径；**S18–S19（P-181/P-185）**：逐项目矩阵首个阻塞阶段优先级固定；构建覆盖 2 尝试 0 成功必须是 0%（字段拼错不得变 NaN）；**S20–S22**：准入结论进矩阵归因、运行时声明/实测漂移必红、**非基准集项目跑通不得进任何分子**（含 triage 计数）；**S23**：上游不兼容占比过高时分母不可达必须点名（上限算术）；**S24**：`allAchieved` 严格口径 —— 人工修复必须测满分母才算 0，不能因"已测项目都是 0"判全达成 |
 | `node "$SKILL_DIR"/scripts/search_ohos_adaptation.mjs --self-test` | 20 | 候选名生成、atomgit 名字匹配（fluttertpc_ 前缀）、N1 核实负向、git 依赖 HTTPS/SHA、排序（优先组织+可 git 换源优先）、决策必须问用户、★ triage 包名字段回归（`package` 非 `name`）、T-PLAT 平台实现包不纳入检索 |
@@ -53,12 +53,12 @@
 | `node "$SKILL_DIR"/scripts/run_pipeline.mjs --self-test` | 23 | ★ 退出码双向：eval 未跑时全过必须 0（分段集成测试不假红）、有失败必须 1、failed 非数组按失败处理；**P20–P22** hdc 目标位不得混用 flutter device id、app-probe 空 device 不得拼出 `"null"`、e2e 阶段透传 `--hdc-target`（负向）；**P14–P15（P-192）**：工具链版本必须进账本，`bin/cache/flutter.version.json` 解析缺失/空白一律 null，无真 flutter 时用 fixture 覆盖同一路径（不许因本机没装 flutter 判红） |
 | `node "$SKILL_DIR"/scripts/run_evals.mjs --self-test` | 6 | ★ 未知 expect 键必须判失败（曾静默通过）、ok/断言数/断言 id/字段/检查点各自的正负例 |
 
-**合计 1157 条断言，全绿才算可提交。**
+**合计 1163 条断言，全绿才算可提交。**
 
 > 另有 `scripts/export_templates.mjs`：无 `--self-test`，只做 `assets/templates` 的 `--write` / `--check`；
-> 不进入 `SCRIPT_LIST`，也不计入 1157 条断言。
+> 不进入 `SCRIPT_LIST`，也不计入 1163 条断言。
 
-@note **上表逐行相加正好 1157，与 runner 的 `scripts=35 / totalAssertions=1157` 一致。** `selftest_all.mjs` 自身的 8 条自检不在表内，也不计入 1157。正文一律引用 **1157**。
+@note **上表逐行相加正好 1163，与 runner 的 `scripts=35 / totalAssertions=1163` 一致。** `selftest_all.mjs` 自身的 9 条自检不在表内，也不计入 1163。正文一律引用 **1163**。
 
 > 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值，并由 `selftest_all.mjs` 统一汇总，杜绝手抄漂移。
 > 上表数字也会漂移（本轮就因新增协议断言从 320 涨到 380）。**以 `selftest_all.mjs` 输出为唯一准绳**，本表仅作参考分布。
@@ -76,7 +76,7 @@
   - `probeGlobalWritable()` —— 全局前缀可写 + 剩余空间 ≥0.5GB 才算可写。
   - `inferChannel(version)` —— stable / latest / prerelease / unknown。
   三条硬规则写进代码也写进断言：**探测只读**、**安装显式**、**绝不 sudo**（root 所有的全局包会让之后普通用户的 `devecocli update` 失败，"装好了但更新不了"比没装更难排查）。对应断言见 `doctor` 的 D7–D11。
-- `scripts/selftest_all.mjs` — 全脚本自检的统一汇总入口：spawn 每个脚本的 `--self-test`、归一化字段后输出合计，是断言总数的唯一事实源，根治手抄数字漂移。
+- `scripts/selftest_all.mjs` — 全脚本自检的统一汇总入口：spawn 每个脚本的 `--self-test`、归一化字段后输出合计，是断言总数的唯一事实源，根治手抄数字漂移；SA9 解析 FILES.md 行内分解公式，只累加括号外顶层数字，并校验公式左值、加数和 = 同行表格列（含 121 vs 122 负向用例）。
 
 ### 阶段 0 · 基准集冻结（验收分母从 0 变 N）
 

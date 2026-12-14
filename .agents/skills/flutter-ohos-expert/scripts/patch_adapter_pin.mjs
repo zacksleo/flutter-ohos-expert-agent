@@ -54,6 +54,7 @@ import {
 import {
   applyVersionOverride, mergeUpstreamOverrides, readExistingVersionOverride, provenanceDir,
 } from './patch_enum_dep.mjs';
+import { parseYamlScalar, tokenizeYaml } from './shared/simple-yaml.mjs';
 
 const SCHEMA = 'flutter-ohos-expert/patch-adapter-pin@1';
 const OVERRIDES_FILE = 'pubspec_overrides.yaml';
@@ -184,14 +185,23 @@ const fmt = (v) => (v ? v.join('.') : '∞');
 
 /** 从 pubspec.yaml 文本取某个包在 dependencies 段里的约束（纯函数；不认 dev_dependencies）。 */
 export function dependencyConstraint(pubspecText, name) {
-  const lines = String(pubspecText ?? '').split(/\r?\n/);
-  let inDeps = false;
-  for (const line of lines) {
-    if (/^dependencies:[ \t]*$/.test(line)) { inDeps = true; continue; }
-    if (/^[A-Za-z_]+:[ \t]*$/.test(line) && !/^dependencies:/.test(line)) inDeps = false;
-    if (!inDeps) continue;
-    const m = new RegExp(`^[ \t]{2}${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:[ \t]*([^\\s#]+)`).exec(line);
-    if (m) return m[1];
+  const tokens = tokenizeYaml(pubspecText);
+  const header = tokens.findIndex((t) => t.indent === 0 && t.text === 'dependencies:');
+  if (header < 0) return null;
+
+  let childIndent = null;
+  for (let i = header + 1; i < tokens.length; i += 1) {
+    const t = tokens[i];
+    if (t.indent === 0) break;
+    if (childIndent === null) childIndent = t.indent;
+    if (t.indent !== childIndent) continue; // dependencies 下的嵌套配置不是直接依赖项
+    const m = /^([A-Za-z_][\w.-]*)\s*:(?:\s+(.*))?$/.exec(t.text);
+    if (!m || m[1] !== name) continue;
+    const raw = (m[2] ?? '').trim();
+    if (!raw) return null;
+    const value = parseYamlScalar(raw);
+    if (value == null || typeof value === 'object') return null;
+    return String(value).trim() || null;
   }
   return null;
 }
@@ -391,6 +401,20 @@ async function runSelfTest() {
     String(dependencyConstraint(pubspec, 'record_platform_interface')));
   check('依赖解析（负向）：前缀相同的包名不误命中',
     dependencyConstraint('name: x\ndependencies:\n  record_ohos_extra: ^1.0.0\n', 'record_ohos') === null, 'record_ohos_extra');
+  const wideDep = dependencyConstraint(
+    'name: x\ndependencies:\n    http: >=1.0.0 <2.0.0 # pin\ndev_dependencies:\n  http: ^9.0.0\n', 'http');
+  const wideRange = constraintRange(wideDep);
+  check('依赖解析：4 空格缩进保留完整区间与裁掉行末注释',
+    wideDep === '>=1.0.0 <2.0.0' && wideRange && fmt(wideRange.hi) === '2.0.0', JSON.stringify({ wideDep, wideRange }));
+  const twoSpaceDep = dependencyConstraint(
+    'dependencies:\n  http: ">=1.0.0 <2.0.0" # pin\n', 'http');
+  const twoSpaceRange = constraintRange(twoSpaceDep);
+  check('依赖解析：2 空格缩进支持带引号区间与行末注释',
+    twoSpaceDep === '>=1.0.0 <2.0.0' && twoSpaceRange && fmt(twoSpaceRange.hi) === '2.0.0',
+    JSON.stringify({ twoSpaceDep, twoSpaceRange }));
+  check('依赖解析（负向）：dependencies 下嵌套配置里的同名键不误命中',
+    dependencyConstraint('dependencies:\n  http_client:\n    http: ^1.0.0\n', 'http') === null,
+    'http_client.http');
 
   const mkPkg = (name, version, constraint) => ({
     name, version, rootDir: `/pc/${name}`,

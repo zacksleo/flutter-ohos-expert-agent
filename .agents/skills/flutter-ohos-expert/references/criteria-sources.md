@@ -3970,3 +3970,20 @@
   # 期望 total=22, fail=0；CM22 的 got 同时显示 wide 与 misaligned
   ```
 - **自动化**：CM22，正例锁多空格解析，负例锁错误缩进不误归属。
+
+## 依赖约束解析支持 2/4 空格与完整区间（issue #18 / P-223）
+
+- **一手依据**（代码级契约）：`patch_adapter_pin.mjs` 旧实现用 `^[ \t]{2}` 只认恰好
+  2 空格缩进，并用 `([^\s#]+)` 截断约束；最小输入
+  `dependencies:\n    http: >=1.0.0 <2.0.0 # pin` 返回 `null`，
+  2 空格输入的同一约束只返回 `>=1.0.0`，`constraintRange` 因而把上界误报为 `999.0.0`。
+- **第二处证据**（工具链行为）：修正后复用 `tokenizeYaml` 按 dependencies 的直接子项缩进解析，
+  同一输入返回完整 `>=1.0.0 <2.0.0`，`constraintRange(...).hi` 为 `[2,0,0]`；
+  嵌套配置中的同名键仍返回 `null`，证明不是放宽到任意缩进后误吞。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/patch_adapter_pin.mjs --self-test
+  # 期望 assertions=31, fail=0
+  ```
+- **自动化**：新增 4 空格完整区间、2 空格带引号区间、嵌套同名键负向三条断言；
+  原有 `dev_dependencies` 与前缀同名负向继续保留。

@@ -3936,3 +3936,21 @@
 - **自动化**：`utils` U41–U49（U41 形态四分法、U47 `classifyPathShadow`、U48 `linuxCliPathEnv`）；
   `doctor` D18 / D23；`build` S4 AOT 架构检查。
 - **边界**：Linux arm64 未验证，仍判 `unsupported`；本机无设备，只验证到构建，不是「全流程通过」。
+
+## FILES.md 行内断言分解公式（SA9）
+
+- **一手依据**（代码级契约 + 历史）：提交 `c66282d` 的 diff 显示，`shared/utils.mjs`
+  表格列已经写成 `122`，同一行公式却仍是 `**121 = 57（U1–U57）+ 14 + 19 + 31**`；
+  当时的 SA8 只核对表格列、合计和实跑总数，因此这类行内自相矛盾不会被发现。
+- **第二处证据**（工具链行为）：`selftest_all.mjs --self-test` 的实际 SA9 用例解析
+  `**122 = 58（U1–U57 + U4b）+ 14 + 19 + 31**`，只累加括号外的
+  `58 + 14 + 19 + 31 = 122`；同时构造 `**121 = 57 + 14 + 19 + 31**`
+  与 `**122 = 57 + 14 + 19 + 31**` 两个负向输入，前者与同行表格列 122 不一致、
+  后者顶层加数和为 121，均必须被拒绝。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/selftest_all.mjs --self-test
+  # 期望 assertions=9, fail=0；SA9 got 含 shared/utils 顶层加数=58+14+19+31
+  ```
+- **自动化**：SA9；负向用例已内联在断言中，若把公式改回 `121` 或把加数和改小，
+  `selftest_all.mjs --self-test` 必须变红。

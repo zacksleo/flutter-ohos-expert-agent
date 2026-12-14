@@ -138,6 +138,7 @@ node scripts/apply_community_override.mjs --self-test  # 20 条
 ```bash
 # 变异 1：utils 自检摘掉 fail 字段 → SA5 必须红（selftest_all --self-test）
 # 变异 2：apply 插入点改成 start+1 → A19 必须红（apply --self-test）
+# 变异 3：FILES.md 公式改成 121 = 57 + 14 + 19 + 31 → SA9 必须红（selftest_all --self-test）
 ```
 
 做法：`cp` 备份 → 用编辑器改一处 → 跑自检看是否红 → `cp` 还原 → 再跑确认绿。

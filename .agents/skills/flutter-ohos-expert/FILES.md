@@ -58,7 +58,7 @@
 > 另有 `scripts/export_templates.mjs`：无 `--self-test`，只做 `assets/templates` 的 `--write` / `--check`；
 > 不进入 `SCRIPT_LIST`，也不计入 1157 条断言。
 
-@note **上表逐行相加正好 1157，与 runner 的 `scripts=35 / totalAssertions=1157` 一致。** `selftest_all.mjs` 自身的 8 条自检不在表内，也不计入 1157。正文一律引用 **1157**。
+@note **上表逐行相加正好 1157，与 runner 的 `scripts=35 / totalAssertions=1157` 一致。** `selftest_all.mjs` 自身的 9 条自检不在表内，也不计入 1157。正文一律引用 **1157**。
 
 > 条数以 `--self-test` 的实跑输出为准，不手抄。此前这份清单和 README 分别写"83 条"和"113 条"，两个数字互相矛盾且都不可复现 —— 现在两处都取实跑值，并由 `selftest_all.mjs` 统一汇总，杜绝手抄漂移。
 > 上表数字也会漂移（本轮就因新增协议断言从 320 涨到 380）。**以 `selftest_all.mjs` 输出为唯一准绳**，本表仅作参考分布。
@@ -76,7 +76,7 @@
   - `probeGlobalWritable()` —— 全局前缀可写 + 剩余空间 ≥0.5GB 才算可写。
   - `inferChannel(version)` —— stable / latest / prerelease / unknown。
   三条硬规则写进代码也写进断言：**探测只读**、**安装显式**、**绝不 sudo**（root 所有的全局包会让之后普通用户的 `devecocli update` 失败，"装好了但更新不了"比没装更难排查）。对应断言见 `doctor` 的 D7–D11。
-- `scripts/selftest_all.mjs` — 全脚本自检的统一汇总入口：spawn 每个脚本的 `--self-test`、归一化字段后输出合计，是断言总数的唯一事实源，根治手抄数字漂移。
+- `scripts/selftest_all.mjs` — 全脚本自检的统一汇总入口：spawn 每个脚本的 `--self-test`、归一化字段后输出合计，是断言总数的唯一事实源，根治手抄数字漂移；SA9 解析 FILES.md 行内分解公式，只累加括号外顶层数字，并校验公式左值、加数和 = 同行表格列（含 121 vs 122 负向用例）。
 
 ### 阶段 0 · 基准集冻结（验收分母从 0 变 N）
 

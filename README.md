@@ -16,6 +16,10 @@
 
 ## 它怎么工作
 
+系统分为五层，只有流水线层会修改工程，其余各层只负责调度或提供资料：
+
+![图 1 系统架构](docs/images/fig1-architecture.png)
+
 四阶段流水线，顺序不可颠倒，任何一步失败都能归因回所属阶段：
 
 ```
@@ -24,6 +28,10 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
    Gate 1            Gate 2              Gate 3            Gate 3             Gate 4
 空工程能装能跑     零"未判定"          骨架全合法        每条映射带置信度    可复现 + 零人工修复
 ```
+
+以 `vernet`（2.17 万行代码、13 个直接插件）为例，19 个阶段一次跑完、全程约 299 秒，无需人工修改：
+
+![图 2 端到端调用链路](docs/images/fig2-pipeline.png)
 
 每个依赖先走一条三级判定链，再决定改不改、怎么改：
 
@@ -40,7 +48,13 @@ doctor.mjs    →   scan + triage    →   patch_ohos    →   gen_bridge    →
    T3 显式降级
 ```
 
+![图 3 三级判定链](docs/images/fig4-triage.png)
+
 实际工程里大部分依赖是纯 Dart，判准 T1 就能省掉一大半工作量。
+
+能力映射与生态数据均来自真实核对，每一个数字都有对应的复算命令：
+
+![图 4 能力映射与生态融合](docs/images/fig3-capability.png)
 
 ---
 
@@ -83,6 +97,16 @@ node "$SKILL_DIR"/scripts/run_pipeline.mjs --project . --results .flutter-ohos/r
 前置条件：Node ≥ 22、DevEco Studio（含 SDK）、ohos 版 Flutter SDK（`flutter --version` 含 `ohos` 标识）。
 
 需要逐阶段控制时，按 `SKILL.md` 的「四个阶段怎么跑」执行；只想先看工程里有什么，可以先跑只读的 `scan_project.mjs` + `triage_plugins.mjs`。
+
+### 实操演示
+
+以下截图来自 DevEco Code 中完成一次真实插件适配的全过程：从工程创建与真机运行，到插件鸿蒙化适配，再到桥接生成与阶段调度。
+
+![图 5 项目创建与真机运行](docs/images/deveco-cli-1.png)
+
+![图 6 插件适配完成与真机播放验证](docs/images/deveco-cli-2.png)
+
+![图 7 桥接生成与阶段调度过程](docs/images/deveco-cli-3.png)
 
 ---
 

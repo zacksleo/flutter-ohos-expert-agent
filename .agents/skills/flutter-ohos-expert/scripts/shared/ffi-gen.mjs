@@ -1,3 +1,7 @@
+import path from 'node:path';
+import os from 'node:os';
+import { access, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+
 /**
  * FFI 插件的鸿蒙化生成（纯函数，零依赖，不读网络）
  *
@@ -163,16 +167,34 @@ export function renderFfiGitignore() {
  * ★ 必须保留 `cmake_minimum_required(VERSION 3.10)`：注释里写明了不能提高该版本，
  *   否则部分下游用户编不过 —— 这是官方给的兼容下限，不是随手写的数字。
  */
-export function renderCmakeLists({ libName, sources = null, headerName = null }) {
-  const srcs = sources?.length ? sources : [`${libName}.c`];
-  const list = srcs.map((s) => `  "${s}"`).join('\n');
+export function renderCmakeLists({ libName, sources, headerName = null }) {
+  if (!Array.isArray(sources) || sources.length === 0) {
+    throw new Error(`renderCmakeLists: ${libName} 缺少真实原生源码（sources 不能为空）`);
+  }
+  const srcs = [...sources].map((s) => String(s ?? '').trim()).filter(Boolean).sort();
+  if (srcs.length !== sources.length) {
+    throw new Error(`renderCmakeLists: ${libName} 的 sources 含空路径`);
+  }
+  const extOf = (s) => {
+    const m = /\.(c|cc|cpp|cxx)$/i.exec(s);
+    return m ? `.${m[1].toLowerCase()}` : null;
+  };
+  const unsupported = srcs.filter((s) => extOf(s) === null);
+  if (unsupported.length) {
+    throw new Error(`renderCmakeLists: ${libName} 含不支持的源码扩展名：${unsupported.join(', ')}`);
+  }
+  const hasC = srcs.some((s) => extOf(s) === '.c');
+  const hasCxx = srcs.some((s) => extOf(s) !== '.c');
+  const languages = hasC && hasCxx ? 'C CXX' : (hasCxx ? 'CXX' : 'C');
+  const quote = (s) => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  const list = srcs.map((s) => `  "${quote(s)}"`).join('\n');
   const out = [
     '# The Flutter tooling requires that developers have CMake 3.10 or later',
     '# installed. You should not increase this version, as doing so will cause',
     '# the plugin to fail to compile for some customers of the plugin.',
     'cmake_minimum_required(VERSION 3.10)',
     '',
-    `project(${libName}_library VERSION 0.0.1 LANGUAGES C)`,
+    `project(${libName}_library VERSION 0.0.1 LANGUAGES ${languages})`,
     '',
     `add_library(${libName} SHARED`,
     list,
@@ -192,6 +214,55 @@ export function renderCmakeLists({ libName, sources = null, headerName = null })
   out.push('endif()');
   out.push('');
   return out.join('\n');
+}
+
+/**
+ * 递归发现 FFI 包的真实原生源码，并只在本包确实提供 `<libName>.h` 时返回 header。
+ *
+ * ★ 不再按库名伪造 `<libName>.c`：插件可能只有 C++ 源码、源码在子目录，
+ *   或根本没有源码（预编译 FFI core）。后一种必须明确失败，不能生成一份引用
+ *   不存在文件的 CMakeLists，把错误推迟到 hvigor configure 阶段。
+ * ★ 不跟随符号链接目录，避免递归进入包外路径；排序固定，产物逐字节确定。
+ */
+export async function discoverFfiNativeSources(srcDir, libName) {
+  const nativeSrcDir = path.join(srcDir, 'src');
+  const sources = [];
+
+  const visit = async (dir) => {
+    let entries;
+    try {
+      entries = await readdir(dir, { withFileTypes: true });
+    } catch (e) {
+      if (e?.code === 'ENOENT') return;
+      throw e;
+    }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        await visit(full);
+      } else if (entry.isFile() && /\.(?:c|cc|cpp|cxx)$/i.test(entry.name)) {
+        sources.push(path.relative(nativeSrcDir, full).split(path.sep).join('/'));
+      }
+    }
+  };
+
+  await visit(nativeSrcDir);
+  sources.sort();
+  if (sources.length === 0) {
+    throw new Error(
+      `FFI 包 ${libName} 缺少 src/CMakeLists.txt，且 src/ 下没有 .c/.cc/.cpp/.cxx 源码；`
+      + '拒绝生成引用不存在源文件的 CMakeLists。',
+    );
+  }
+
+  let headerName = null;
+  try {
+    await access(path.join(nativeSrcDir, `${libName}.h`));
+    headerName = `${libName}.h`;
+  } catch {
+    // header 是可选项，但绝不按库名假设它存在。
+  }
+  return { nativeSrcDir, sources, headerName };
 }
 
 /**
@@ -304,7 +375,7 @@ function mkGoodFfi({ libName = 'demo', withPluginClass = false } = {}) {
     'ohos/src/main/module.json5': renderFfiModuleJson5(libName),
     'ohos/src/main/cpp/index.d.ets': renderFfiIndexDEts(),
     'ohos/.gitignore': renderFfiGitignore(),
-    'src/CMakeLists.txt': renderCmakeLists({ libName, headerName: `${libName}.h` }),
+    'src/CMakeLists.txt': renderCmakeLists({ libName, sources: [`${libName}.c`], headerName: `${libName}.h` }),
   };
   const pubspec = [
     'name: demo',
@@ -319,7 +390,7 @@ function mkGoodFfi({ libName = 'demo', withPluginClass = false } = {}) {
   return { files, pubspecText: pubspec };
 }
 
-export function runFfiGenSelfTest() {
+export async function runFfiGenSelfTest() {
   const cases = [];
   const push = (id, name, pass, got) => cases.push({ id, name, pass: !!pass, got: String(got) });
 
@@ -359,21 +430,21 @@ export function runFfiGenSelfTest() {
   // FF6 ★ 负向：CMake 目标名与 OUTPUT_NAME 不一致 → 产物名对不上，Dart 按名加载失败
   {
     const g = mkGoodFfi();
-    g.files['src/CMakeLists.txt'] = renderCmakeLists({ libName: 'demo' }).replace('OUTPUT_NAME "demo"', 'OUTPUT_NAME "other"');
+    g.files['src/CMakeLists.txt'] = renderCmakeLists({ libName: 'demo', sources: ['demo.c'] }).replace('OUTPUT_NAME "demo"', 'OUTPUT_NAME "other"');
     const r = checkFfiLayout(g);
     push('FF6', 'add_library 与 OUTPUT_NAME 不一致被判失败（负向）', r.failures.includes('F10'), JSON.stringify(r.failures));
   }
   // FF7 ★ 负向：CMakeLists 没有 DART_SHARED_LIB → 必须红
   {
     const g = mkGoodFfi();
-    g.files['src/CMakeLists.txt'] = renderCmakeLists({ libName: 'demo' }).replace('target_compile_definitions(demo PUBLIC DART_SHARED_LIB)\n', '');
+    g.files['src/CMakeLists.txt'] = renderCmakeLists({ libName: 'demo', sources: ['demo.c'] }).replace('target_compile_definitions(demo PUBLIC DART_SHARED_LIB)\n', '');
     const r = checkFfiLayout(g);
     push('FF7', '缺 DART_SHARED_LIB 被判失败（负向）', r.failures.includes('F11'), JSON.stringify(r.failures));
   }
   // FF8 ★ 负向：提高 cmake_minimum_required 版本 → 必须红（官方明确不许）
   {
     const g = mkGoodFfi();
-    g.files['src/CMakeLists.txt'] = renderCmakeLists({ libName: 'demo' }).replace('VERSION 3.10', 'VERSION 3.22');
+    g.files['src/CMakeLists.txt'] = renderCmakeLists({ libName: 'demo', sources: ['demo.c'] }).replace('VERSION 3.10', 'VERSION 3.22');
     const r = checkFfiLayout(g);
     push('FF8', 'cmake_minimum_required 被提高被判失败（负向）', r.failures.includes('F9'), JSON.stringify(r.failures));
   }
@@ -487,6 +558,67 @@ export default {
   {
     const same = renderFfiHvigorfile() === OFFICIAL.hvigorfile;
     push('FF19', 'hvigorfile.ts 与官方产物逐字一致', same, same ? '一致' : '有差异');
+  }
+
+  // ── FF20–FF23：CMake 必须来自真实源码，不能按库名猜 ──
+  {
+    const cm = renderCmakeLists({ libName: 'demo', sources: ['native/demo.cpp'] });
+    push('FF20', '.cpp 源码生成 CXX 工程并保留相对路径',
+      /project\(demo_library VERSION 0\.0\.1 LANGUAGES CXX\)/.test(cm)
+      && cm.includes('  "native/demo.cpp"'), cm);
+  }
+  {
+    const cm = renderCmakeLists({ libName: 'demo', sources: ['b.cc', 'a.c'] });
+    push('FF21', 'C/C++ 混合源码生成 LANGUAGES C CXX，且源码确定性排序',
+      cm.includes('LANGUAGES C CXX')
+      && cm.indexOf('  "a.c"') < cm.indexOf('  "b.cc"'), cm);
+  }
+  {
+    let threw = false;
+    let message = '';
+    try { renderCmakeLists({ libName: 'demo', sources: [] }); } catch (e) { threw = true; message = e.message; }
+    push('FF22', '没有真实源码时明确抛错，不再伪造 demo.c（负向）',
+      threw && message.includes('sources 不能为空'), message || '未抛错');
+  }
+  {
+    const cm = renderCmakeLists({ libName: 'jni', sources: ['jni/jni.cc'] });
+    push('FF23', '嵌套源码 jni/jni.cc 原样进入 add_library',
+      /add_library\(jni SHARED\n  "jni\/jni\.cc"\n\)/.test(cm), cm);
+  }
+
+  // ── FF24–FF25：主流程使用的真实源码发现器，而不只是 CMake 渲染器 ──
+  {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'ffi-gen-src-'));
+    try {
+      await mkdir(path.join(root, 'src', 'nested'), { recursive: true });
+      await writeFile(path.join(root, 'src', 'z.c'), 'int z(void) { return 0; }\n');
+      await writeFile(path.join(root, 'src', 'nested', 'a.cpp'), 'int a() { return 0; }\n');
+      await writeFile(path.join(root, 'src', 'ignored.txt'), 'not source\n');
+      const found = await discoverFfiNativeSources(root, 'demo');
+      const cm = renderCmakeLists({ libName: 'demo', ...found });
+      push('FF24', '递归发现真实 C/C++ 源码并排序；header 不存在时不得按库名伪造',
+        found.sources.join(',') === 'nested/a.cpp,z.c'
+        && found.headerName === null
+        && cm.includes('LANGUAGES C CXX')
+        && cm.includes('  "nested/a.cpp"')
+        && !cm.includes('PUBLIC_HEADER'), `sources=${found.sources.join(',')} header=${found.headerName}`);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }
+  {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'ffi-gen-empty-'));
+    try {
+      await mkdir(path.join(root, 'src'), { recursive: true });
+      await writeFile(path.join(root, 'src', 'README.md'), '# prebuilt only\n');
+      let message = '';
+      try { await discoverFfiNativeSources(root, 'prebuilt_core'); } catch (e) { message = e.message; }
+      push('FF25', '没有真实原生源码时必须明确失败，不得生成引用不存在文件的 CMakeLists（负向）',
+        message.includes('没有 .c/.cc/.cpp/.cxx 源码') && message.includes('prebuilt_core'),
+        message || '未抛错');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   }
 
   return cases;

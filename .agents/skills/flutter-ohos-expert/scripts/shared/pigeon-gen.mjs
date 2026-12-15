@@ -143,6 +143,14 @@ export function groupPigeonChannels(channels = []) {
 }
 
 /**
+ * 只有显式标记为 Pigeon 的映射才允许进入无参 lambda。
+ * MethodChannel 映射的 code 依赖 result/call，直接粘贴会生成 TS2304。
+ */
+export function isPigeonSafeMapping(mapping) {
+  return mapping?.protocol === 'pigeon' || mapping?.pigeonSafe === true;
+}
+
+/**
  * 生成 Pigeon 的 ArkTS 插件类。
  *
  * 结构与 MethodChannel 版保持一致（FlutterPlugin + getUniqueClassName + attach/detach），
@@ -236,11 +244,9 @@ export function renderPigeonPlugin(cfg) {
   L.push(' */');
   L.push('class PigeonHandler implements MessageHandler<Any> {');
   L.push('  private readonly fn: (message: Any) => Any;');
-  L.push('  private readonly capability: string;');
   L.push('');
-  L.push('  constructor(fn: (message: Any) => Any, capability: string) {');
+  L.push('  constructor(fn: (message: Any) => Any) {');
   L.push('    this.fn = fn;');
-  L.push('    this.capability = capability;');
   L.push('  }');
   L.push('');
   L.push('  onMessage(message: Any, reply: Reply<Any>): void {');
@@ -250,7 +256,7 @@ export function renderPigeonPlugin(cfg) {
   // ★ 用字符串拼接而不是模板字面量：生成的是 ArkTS，反引号套在 JS 字符串里
   //   极易写坏（本文件第一版就因此语法错误），而且 ArkTS 对模板字面量的
   //   类型推断在某些 SDK 版本上更严格。拼接口径最不易出错。
-  L.push("      PigeonReply.error(reply, this.capability, 'PigeonError', '' + e);");
+  L.push("      PigeonReply.error(reply, 'PIGEON_ERROR', '' + e, null);");
   L.push('    }');
   L.push('  }');
   L.push('}');
@@ -304,7 +310,7 @@ export function renderPigeonPlugin(cfg) {
     L.push(`      '${m.channel}',`);
     L.push('      StandardMessageCodec.INSTANCE,');
     L.push('    );');
-    const mp = mappings.find((x) => x.methodHint === m.method || x.method === m.method) ?? null;
+    const mp = mappings.find((x) => (x.methodHint === m.method || x.method === m.method) && isPigeonSafeMapping(x)) ?? null;
     const bodyCode = mp ? (mp.code ?? null) : null;
     L.push(`    this.${f}.setMessageHandler(new PigeonHandler((message: Any): Any => {`);
     if (mp && mp.level !== 'L3' && bodyCode) {
@@ -315,14 +321,14 @@ export function renderPigeonPlugin(cfg) {
         L.push(line.trim() ? `      ${line.replace(/^\s{0,4}/, '')}` : '');
       }
     } else {
-      // L3：抛可诊断错误 → 经 PigeonHandler 转成 [capability, 'PigeonError', e]
+      // L3：抛可诊断错误 → 经 PigeonHandler 转成 [PIGEON_ERROR, message, null]
       const cap = mp?.anchorId ?? `${m.className}.${m.method}`;
       L.push(`      // L3 无映射：鸿蒙侧未找到对应能力（capability=${cap}）。`);
       L.push(`      // 故意抛错而不是返回 null：null 会被包成 [null]，Dart 侧看到的是"成功返回 null"，`);
       L.push(`      // 对非空返回类型的方法会在 Dart 侧抛 null-error，能力名彻底丢失。`);
       L.push(`      throw new Error('capability not migrated: ${cap}');`);
     }
-    L.push(`    }, '${m.className}.${m.method}'));`);
+    L.push('    }));');
   }
   L.push('  }');
   L.push('');
@@ -381,6 +387,8 @@ export function checkPigeonGenerated({
     .map((l) => l.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/, ''))
     .join('\n');
   const code = codeOnly(ets);
+  // P20 检查的是标识符引用，不是注释/字符串里恰好出现的文本。
+  const executableOnly = code.replace(/(['"`])(?:\\.|(?!\1)[\s\S])*\1/g, '""');
 
   // P1 ★ 必须是 BasicMessageChannel，不是 MethodChannel
   const hasBasic = /new\s+BasicMessageChannel\s*</.test(code);
@@ -568,16 +576,31 @@ export function checkPigeonGenerated({
   //   判据：有通道就必须有映射。0 映射只有一种合法解释 —— 该包没有可映射的原生调用，
   //   此时应当**如实报告"仅生成骨架、0 条可用实现"**，而不是给一个绿闸门。
   //   与 MethodChannel 分支的 C10 同一口径（那条当初就是为了挡这个假通过而加的）。
-  const mappedCount = (mappings ?? []).filter((m) => m && m.level && m.level !== 'L3').length;
   const totalMethods = allMethodsOf(groups).length;
+  const usableMappings = (mappings ?? []).filter((m) => isPigeonSafeMapping(m)
+    && m.level && m.level !== 'L3' && typeof m.code === 'string' && m.code.trim());
+  const mappedCount = new Set(usableMappings.map((m) => m.methodHint ?? m.method).filter(Boolean)).size;
   const okP19 = totalMethods === 0 || mappedCount > 0;
-  push('P19', '⑥ 提取到通道时，方法级映射不得为空（与 C10 同口径）',
+  push('P19', '⑥ 提取到通道时，Pigeon 专用映射不得为空（与 C10 同口径）',
     okP19,
     totalMethods === 0
       ? '未提取到 Pigeon 方法'
       : (okP19
-        ? `${totalMethods} 个方法 / ${mappedCount} 条可用映射、${totalMethods - mappedCount} 条 L3 缺口`
-        : `${totalMethods} 个方法但 0 条可用映射 → 全部是 L3 空实现，不能算"桥接已生成"`));
+        ? `${totalMethods} 个方法 / ${mappedCount} 条 Pigeon 专用映射、${Math.max(0, totalMethods - mappedCount)} 条 L3 缺口`
+        : `${totalMethods} 个方法但 0 条 Pigeon 专用可用映射 → MethodChannel 形态映射已被拒绝`));
+
+  // P20 ★★ 可执行代码中不得引用 MethodChannel 才有的 result/call/events。
+  // 这不是"扫全文"：注释与字符串里的说明可以有这些词，真正粘贴进 lambda 的代码不行。
+  const channelOnly = ['result', 'call', 'events']
+    .filter((name) => new RegExp(`(^|[^\\w$.])${name}\\s*\\.`, 'm').test(executableOnly));
+  push('P20', '⑦ Pigeon 无参 lambda 不引用 result/call/events（负向：TS2304）',
+    channelOnly.length === 0,
+    channelOnly.length ? `发现未定义标识符引用：${channelOnly.join(', ')}` : '未发现通道专用变量');
+
+  // P21 ★★ PlatformException 的三段参数必须语义正确：code/message/details。
+  const errorShape = "PigeonReply.error(reply, 'PIGEON_ERROR', '' + e, null);";
+  push('P21', "⑧ 异常回包固定为 PIGEON_ERROR / 真实 message / details=null",
+    code.includes(errorShape), code.split('\n').find((l) => l.includes('PigeonReply.error(reply'))?.trim() ?? '(缺)');
 
   return { open: failures.length === 0, checks, failures };
 }
@@ -719,7 +742,7 @@ export function runPigeonGenSelfTest() {
   {
     const groups = mkGroups();
     const mappings = groups[0].methods.map((m) => ({
-      methodHint: m.method, level: 'L1', code: 'return true;',
+      methodHint: m.method, level: 'L1', code: 'return true;', protocol: 'pigeon',
     }));
     const ets = renderPigeonPlugin({
       pluginClass: 'ImagePickerPlugin', moduleName: 'image_picker_android',
@@ -922,7 +945,7 @@ export function runPigeonGenSelfTest() {
 
   // PG28 ★★ 正例：有可用映射 → P19 绿
   {
-    const r = mkGate([{ methodHint: 'pickImages', level: 'L1', code: 'return true;' }]);
+    const r = mkGate([{ methodHint: 'pickImages', level: 'L1', code: 'return true;', protocol: 'pigeon' }]);
     push('PG28', '有可用映射时 P19 通过（正例）',
       !r.failures.includes('P19'), JSON.stringify(r.failures));
   }
@@ -951,7 +974,7 @@ export function runPigeonGenSelfTest() {
   {
     const groups = mkGroups();
     // 全 L1（无缺口）→ P13 必须绿
-    const allMapped = groups[0].methods.map((m) => ({ methodHint: m.method, level: 'L1', code: 'return true;' }));
+    const allMapped = groups[0].methods.map((m) => ({ methodHint: m.method, level: 'L1', code: 'return true;', protocol: 'pigeon' }));
     const r1 = checkPigeonGenerated({
       ets: renderPigeonPlugin({
         pluginClass: 'P', moduleName: 'p', groups, mappings: allMapped, packageName: 'p',
@@ -968,6 +991,55 @@ export function runPigeonGenSelfTest() {
     push('PG31', 'P13 语义：无缺口不判红 + 有缺口且带名判绿（不要求必须有缺口）',
       !r1.failures.includes('P13') && !r2.failures.includes('P13'),
       `全L1=${JSON.stringify(r1.failures)} 全L3=${JSON.stringify(r2.failures)}`);
+  }
+
+  // ── PG32–PG35：Pigeon 专用映射与错误语义回归锁 ──
+  {
+    const mappings = [{ methodHint: 'pickImages', level: 'L1', code: 'return true;', protocol: 'pigeon' }];
+    const ets = renderPigeonPlugin({
+      pluginClass: 'P', moduleName: 'p', groups: mkGroups(), mappings, packageName: 'p',
+    });
+    const r = checkPigeonGenerated({
+      ets, pluginClass: 'P', groups: mkGroups(), mappings, pubspecText: '  pluginClass: P\n',
+    });
+    push('PG32', 'protocol=pigeon 的映射可进入 lambda，P19/P20 均绿（正例）',
+      ets.includes('return true;') && !r.failures.includes('P19') && !r.failures.includes('P20'),
+      JSON.stringify(r.failures));
+  }
+  {
+    const mappings = [{ methodHint: 'pickImages', level: 'L1', code: 'result.success(true);' }];
+    const ets = renderPigeonPlugin({
+      pluginClass: 'P', moduleName: 'p', groups: mkGroups(), mappings, packageName: 'p',
+    });
+    const r = checkPigeonGenerated({
+      ets, pluginClass: 'P', groups: mkGroups(), mappings, pubspecText: '  pluginClass: P\n',
+    });
+    push('PG33', '普通 MethodChannel 映射不得粘贴进 Pigeon lambda，且 P19 判红（负向）',
+      !ets.includes('result.success(true)') && r.failures.includes('P19') && !r.failures.includes('P20'),
+      JSON.stringify(r.failures));
+  }
+  {
+    const mappings = [{ methodHint: 'pickImages', level: 'L1', code: 'return true;', pigeonSafe: true }];
+    const ets = renderPigeonPlugin({
+      pluginClass: 'P', moduleName: 'p', groups: mkGroups(), mappings, packageName: 'p',
+    }).replace('      return true;', '      result.success(true);');
+    const r = checkPigeonGenerated({
+      ets, pluginClass: 'P', groups: mkGroups(), mappings, pubspecText: '  pluginClass: P\n',
+    });
+    push('PG34', '人工注入 result.success 后 P20 必须判红（变异测试）',
+      r.failures.includes('P20'), JSON.stringify(r.failures));
+  }
+  {
+    const errors = renderPigeonPlugin({
+      pluginClass: 'P', moduleName: 'p', groups: mkGroups(), mappings: [], packageName: 'p',
+    });
+    const r = checkPigeonGenerated({
+      ets: errors, pluginClass: 'P', groups: mkGroups(), pubspecText: '  pluginClass: P\n', mappings: [],
+    });
+    push('PG35', "异常回包锁死 PIGEON_ERROR / 真实 message / null details",
+      !r.failures.includes('P21') && errors.includes("'PIGEON_ERROR', '' + e, null")
+      && !/this\.capability/.test(errors),
+      errors.split('\n').find((l) => l.includes('PigeonReply.error(reply'))?.trim() ?? '(缺)');
   }
 
   return cases;

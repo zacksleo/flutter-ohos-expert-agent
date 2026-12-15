@@ -262,7 +262,9 @@ export function describeAllAchieved(a) {
     reasons.push(`编译成功率 ${a.compileRate ?? 'null'} < 0.8（分母=${a.denominator ?? 'null'}）`);
   }
   if (!(typeof a.featureCompleteness === 'number' && a.featureCompleteness >= 0.8)) {
-    reasons.push(`功能完备度 ${a.featureCompleteness ?? 'null'} < 0.8（已测 ${a.featureMeasured ?? 0} 个项目）`);
+    reasons.push(`功能完备度 ${a.featureCompleteness ?? 'null'} < 0.8（已测 ${a.featureMeasured ?? 0}/${a.denominator ?? 'null'} 个项目）`);
+  } else if (a.featureMeasured !== a.denominator) {
+    reasons.push(`功能完备度只测了 ${a.featureMeasured ?? 0}/${a.denominator ?? 'null'} 个项目 —— 未测不得按满分计`);
   }
   if (a.manualEditsMax !== 0) reasons.push(`人工修复最大值 ${a.manualEditsMax ?? 'null'} ≠ 0`);
   else if (a.manualEditsMeasuredProjects !== a.denominator) {
@@ -283,7 +285,11 @@ export function describeAllAchieved(a) {
 export function judgeAllAchieved(a) {
   if (!a || typeof a !== 'object') return false;
   const compileOk = typeof a.compileRate === 'number' && a.compileRate >= 0.8;
-  const featureOk = typeof a.featureCompleteness === 'number' && a.featureCompleteness >= 0.8;
+  // 与人工修复同理：比例只能从已测项目计算。未测满分母时，1/10 个项目为 1.0
+  // 不能代表整个基准集完备；必须同时要求 featureMeasured === denominator。
+  const featureOk = typeof a.featureCompleteness === 'number'
+    && a.featureCompleteness >= 0.8
+    && a.featureMeasured === a.denominator;
   const manualOk = a.manualEditsMax === 0
     && a.denominator > 0
     && a.manualEditsMeasuredProjects === a.denominator;
@@ -880,6 +886,18 @@ async function mainFn() {
         && zero.max === null && zero.reachable === null
         && over.attainable === 0 && over.max === 0,
         JSON.stringify({ blocked3, blocked1: blocked1.reachable, zero: zero.max, over: over.attainable }));
+    }
+
+    // S25 ★ 功能完备度也必须测满分母：10 个项目只测 1 个且比例 1.0，不得全达成。
+    {
+      const base = { denominator: 10, compileRate: 0.8, featureCompleteness: 1,
+        manualEditsMax: 0, manualEditsMeasuredProjects: 10 };
+      const oneMeasured = judgeAllAchieved({ ...base, featureMeasured: 1 });
+      const full = judgeAllAchieved({ ...base, featureMeasured: 10 });
+      const detail = describeAllAchieved({ ...base, featureMeasured: 1 });
+      push('S25', 'allAchieved 要求功能完备度测满分母；1/10 即使比例 1.0 也必须 false 并点名未测（负向）',
+        oneMeasured === false && full === true && detail.some((x) => x.includes('1/10')),
+        JSON.stringify({ oneMeasured, full, detail }));
     }
 
     // S24 ★ 三指标全达成必须"测满分母"：部分项目未审计时不许 allAchieved=true（负向）

@@ -1172,33 +1172,51 @@ export async function triagePackage(pkg, ctx) {
     };
   }
 
-  // ── 前置 0.6：主包自己已经声明 ohos 实现 → T0 整合式，零改动 ──
+  // 该包相关的平台分支（含包内自己的）。必须在 ownOhos 快捷出口之前算好：
+  // 声明了 platforms.ohos 只证明“注册路径存在”，不证明包内平台分支与传递依赖
+  // 已经适配鸿蒙。快捷出口若绕过这两类审计，就会制造假 T0。
+  const pkgBranches = (graph.platform_branches ?? []).filter((b) => {
+    if (!b.inLocalDep) return false;
+    if (!pkg.srcDir) return false;
+    return b.file.includes(path.basename(pkg.srcDir));
+  });
+
+  // ── 前置 0.6：主包自己已经声明 ohos 实现 → 审计后判 T0/T1/T2 ──
   // ★ 实证：flutter_amap_map / flutter_amap_position 的 pubspec 已有 platforms.ohos.pluginClass，
   //   旧逻辑只有"找到候选适配包"时才走 resolveUnionForm，于是继续检索并误判成 T3/T2。
   const ownOhos = pkg.pluginPlatforms?.ohos ?? null;
   if (ownOhos) {
+    const audit = auditOwnOhosShortcut({
+      pkg,
+      graph,
+      packageEdges: packageEdges ?? new Map(),
+      branches: pkgBranches,
+      ownOhos,
+    });
     chain.push({
       step: 'PRE0.6',
       question: '主包是否已声明 ohos 实现？',
       answer: '是',
       reasons: [
         `pubspec 的 flutter.plugin.platforms.ohos 已存在：${JSON.stringify(ownOhos)}`,
-        '加依赖即注册，无需检索候选适配包，也无需生成主包桥接',
+        '注册路径存在，但仍须检查包内平台分支、传递依赖与预编译 FFI core，不能直接判零改动',
+        `审计结论：${audit.type}（${audit.typeLabel}）`,
       ],
     });
+    chain.push(...audit.chain);
     return {
       package: pkg.name,
       version: pkg.version,
-      type: 'T0',
-      typeLabel: '整合式联合插件（主包已声明 ohos）',
+      type: audit.type,
+      typeLabel: audit.typeLabel,
       confidence: 'high',
-      decidedBy: 'main-package-declares-ohos',
+      decidedBy: audit.decidedBy,
       chain,
-      actions: [{ op: 'none', note: '零改动：主包 platforms.ohos 已声明，pub get 后自动注册' }],
-      gap: null,
+      actions: audit.actions,
+      gap: audit.gap,
       blockers: [],
       unresolved: false,
-      summary: `T0 整合式：${pkg.name} 主包已声明 ohos 实现`,
+      summary: audit.summary,
     };
   }
 
@@ -1227,13 +1245,6 @@ export async function triagePackage(pkg, ctx) {
       ],
     });
   }
-
-  // 该包相关的平台分支（含包内自己的）
-  const pkgBranches = graph.platform_branches.filter((b) => {
-    if (!b.inLocalDep) return false;
-    if (!pkg.srcDir) return false;
-    return b.file.includes(path.basename(pkg.srcDir));
-  });
 
   if (!native.hasNative) {
     // ── T1 纯 Dart ──
@@ -3143,6 +3154,91 @@ export function runSelfTest() {
     };
   });
 
+  // ── #30：主包自声明 platforms.ohos 的快捷出口审计（T0AUDIT）──
+  //   声明 ohos 只证明注册路径存在，不证明包内平台分支与传递依赖已适配。
+  //   旧实现直接 return T0 + actions:[{op:'none'}]，于是自带风险分支的包被当成
+  //   零改动；这里把三类审计（分支 / 传递依赖 / FFI core）分别钉成断言。
+  const t0Pkg = (name, extra = {}) => mkPkg(name, {
+    pluginPlatforms: { ohos: { pluginClass: `${name}.OhosPlugin` } },
+    ...extra,
+  });
+  const t0Run = ({ pkg, packages = [pkg], edges = edgesOf({}), branches = [] }) =>
+    auditOwnOhosShortcut({ pkg, graph: { packages }, packageEdges: edges, branches, ownOhos: pkg.pluginPlatforms.ohos });
+
+  const t0RiskySqflite = t0Run({ pkg: t0Pkg('sqflite_common_ffi') });
+  const t0RiskySqlite3 = t0Run({ pkg: t0Pkg('sqlite3') });
+  const t0RiskyIsar = t0Run({ pkg: t0Pkg('isar') });
+  const t0RiskyObjectBox = t0Run({ pkg: t0Pkg('objectbox') });
+
+  const t0AuditCases = [
+    {
+      name: '主包已声明 ohos 且审计干净 → T0，唯一动作 none（正例）',
+      got: (() => {
+        const r = t0Run({ pkg: t0Pkg('flutter_amap_map') });
+        return [r.type, r.actions.map((a) => a.op)];
+      })(),
+      want: ['T0', ['none']],
+    },
+    {
+      name: '声明 ohos 但包内 Platform.isXxx 裸分支 → 不得判 T0（T1 + add-ohos-branch）',
+      got: (() => {
+        const r = t0Run({
+          pkg: t0Pkg('plugin_with_branch'),
+          branches: [{ kind: 'Platform.isAndroid', file: 'lib/branch.dart', line: 7 }],
+        });
+        return [r.type, r.actions.map((a) => a.op)];
+      })(),
+      want: ['T1', ['add-ohos-branch']],
+    },
+    {
+      name: '声明 ohos 但传递依赖缺 ohos 实现 → T1 + add-transitive-ohos-impl（负向）',
+      got: (() => {
+        const pkg = t0Pkg('agg_with_dep');
+        const dep = mkPkg('path_provider', { isPluginAnyPlatform: true, pluginPlatforms: { android: {}, ios: {} } });
+        const r = t0Run({ pkg, packages: [pkg, dep], edges: edgesOf({ agg_with_dep: ['path_provider'], path_provider: [] }) });
+        return [r.type, r.actions.map((a) => a.op), r.gap?.kind];
+      })(),
+      want: ['T1', ['add-transitive-ohos-impl'], 'ohos-declared-but-platform-risk'],
+    },
+    {
+      name: '声明 ohos 但依赖 sqflite_common_ffi（桌面 FFI）→ T2 + replace-desktop-ffi',
+      got: [t0RiskySqflite.type, t0RiskySqflite.actions.map((a) => a.op)],
+      want: ['T2', ['replace-desktop-ffi']],
+    },
+    {
+      name: '声明 ohos 但依赖 sqlite3（桌面 FFI）→ T2（负向，不得 T0）',
+      got: t0RiskySqlite3.type,
+      want: 'T2',
+    },
+    {
+      name: '声明 ohos 但依赖 isar（预编译 FFI core）→ T2 + replace-prebuilt-ffi-core',
+      got: [t0RiskyIsar.type, t0RiskyIsar.actions.map((a) => a.op)],
+      want: ['T2', ['replace-prebuilt-ffi-core']],
+    },
+    {
+      name: '声明 ohos 但依赖 objectbox（预编译 FFI core）→ T2（负向，不得 T0）',
+      got: t0RiskyObjectBox.type,
+      want: 'T2',
+    },
+    {
+      name: '任一侧有风险时不得出现 op:none（负向，防止假 T0 动作）',
+      got: [t0RiskySqflite, t0RiskySqlite3, t0RiskyIsar, t0RiskyObjectBox]
+        .some((r) => r.actions.some((a) => a.op === 'none')),
+      want: false,
+    },
+  ];
+  const t0AuditResults = t0AuditCases.map((c) => {
+    const pass = JSON.stringify(c.got) === JSON.stringify(c.want);
+    return {
+      assertion: 'T0AUDIT',
+      desc: c.name,
+      expectThrow: false,
+      didThrow: false,
+      pass,
+      error: pass ? null : `got=${JSON.stringify(c.got)} want=${JSON.stringify(c.want)}`,
+    };
+  });
+
   const results = cases.map((c) => {
     let threw = false;
     let err = null;
@@ -3163,7 +3259,7 @@ export function runSelfTest() {
     };
   });
 
-  const all = [...results, ...structuralResults, ...candidateResults, ...t1BranchResults, ...t1TransResults, ...t1FfiResults, ...desktopResults, ...hubAuditResults, ...gateResults, ...unreachResults];
+  const all = [...results, ...structuralResults, ...candidateResults, ...t1BranchResults, ...t1TransResults, ...t1FfiResults, ...desktopResults, ...hubAuditResults, ...gateResults, ...unreachResults, ...t0AuditResults];
   return {
     total: all.length,
     pass: all.filter((r) => r.pass).length,
@@ -3644,6 +3740,155 @@ export function detectPrebuiltFfiCore(pkg, { packages = [], edges = new Map() } 
     }
   }
   return [...new Set(hits)].filter((n) => !covered.has(n)).sort();
+}
+
+/**
+ * `platforms.ohos` 只回答“注册路径是否存在”，不回答“这个包是否真的适配完成”。
+ *
+ * T0 快捷出口必须继续跑与 T1 相同的三类审计：
+ *   ① 包内裸平台分支（尤其无 default 的 switch 会直接编译失败）；
+ *   ② 传递依赖里的原生插件是否缺 ohos 实现；
+ *   ③ 包或其依赖是否自带无 ohos_arm64 变体的预编译 FFI core。
+ *
+ * 结论分流：
+ *   · 干净                          → T0，允许唯一动作 `none`
+ *   · 平台分支 / 传递依赖风险        → T1，给出修复动作
+ *   · 桌面 FFI / 预编译 core 风险    → T2，给出替换或交叉编译动作
+ */
+export function auditOwnOhosShortcut({
+  pkg,
+  graph = {},
+  packageEdges = new Map(),
+  branches = [],
+  ownOhos = null,
+} = {}) {
+  const risky = selectRiskyPlatformBranches(branches);
+  const trans = auditPureDartTransitiveDeps(pkg, {
+    packages: graph.packages ?? [],
+    edges: packageEdges,
+  });
+  const ffiCore = detectPrebuiltFfiCore(pkg, {
+    packages: graph.packages ?? [],
+    edges: packageEdges,
+  });
+  const ffiRisks = [...new Set([...trans.desktopFfi, ...ffiCore])].sort();
+  const chain = [];
+
+  if (risky.length) {
+    chain.push({
+      step: 'PRE0.6→BRANCH',
+      question: '声明 ohos 后，包内平台分支是否完整？',
+      answer: `发现 ${risky.length} 处风险分支`,
+      reasons: risky.map((b) => `${b.file}:${b.line} ${b.kind}`),
+    });
+  }
+  if (trans.missingNative.length) {
+    chain.push({
+      step: 'PRE0.6→DEP',
+      question: '声明 ohos 后，传递依赖是否都有 ohos 实现？',
+      answer: `缺：${trans.missingNative.join(', ')}`,
+      reasons: trans.missingNative.map((n) => `${n}：pluginPlatforms 无 ohos，且图中无对应 ohos 实现包`),
+    });
+  }
+  if (trans.desktopFfi.length) {
+    chain.push({
+      step: 'PRE0.6→FFI',
+      question: '传递依赖里有没有桌面 FFI？',
+      answer: `有：${trans.desktopFfi.join(', ')}`,
+      reasons: ['桌面动态库依赖 glibc 加载器，OHOS 不兼容'],
+    });
+  }
+  if (ffiCore.length) {
+    chain.push({
+      step: 'PRE0.6→CORE',
+      question: '包或其传递依赖有没有预编译 FFI core？',
+      answer: `有：${ffiCore.join(', ')}`,
+      reasons: ffiCore.map((n) => `${n}：预编译 core 无 ohos_arm64 变体`),
+    });
+  }
+
+  const branchActions = [];
+  if (risky.length) {
+    branchActions.push({
+      op: 'add-ohos-branch',
+      target: `fork ${pkg.name}：为平台分支补 ohos 路径`,
+      sites: risky.map((b) => ({ file: b.file, line: b.line, kind: b.kind })),
+      note: '仅声明 platforms.ohos 不会修复包内 switch/Platform.isXxx；缺分支仍会在 OHOS SDK 下编译失败或落到错误逻辑',
+    });
+  }
+  if (trans.missingNative.length) {
+    branchActions.push({
+      op: 'add-transitive-ohos-impl',
+      target: `为传递依赖 ${trans.missingNative.join(', ')} 补 ohos 实现`,
+      note: '主包声明 ohos 不代表其传递原生插件自动具备鸿蒙实现，缺实现会在运行时 MissingPluginException 或挂起',
+    });
+  }
+
+  if (ffiRisks.length) {
+    const ffiActions = [];
+    if (trans.desktopFfi.length) {
+      ffiActions.push({
+        op: 'replace-desktop-ffi',
+        target: `移除 ${trans.desktopFfi.join('/')}，改用 OHOS 原生实现`,
+        note: '桌面 FFI 动态库不能直接加载到 OHOS',
+      });
+    }
+    if (ffiCore.length) {
+      ffiActions.push({
+        op: 'replace-prebuilt-ffi-core',
+        target: `交叉编译或替换 ${ffiCore.join(', ')} 的 core`,
+        note: '预编译 core 没有 ohos_arm64 变体，必须自编或换库',
+      });
+    }
+    return {
+      type: 'T2',
+      typeLabel: '主包已声明 ohos · FFI core 仍需处理',
+      decidedBy: 'main-package-ohos-with-ffi-risk',
+      chain,
+      actions: [...ffiActions, ...branchActions],
+      gap: {
+        kind: 'ohos-declared-but-ffi-risk',
+        note: `主包虽有 platforms.ohos，但 FFI 依赖仍不兼容：${ffiRisks.join(', ')}`,
+      },
+      summary: `T2 主包已声明 ohos，但 ${ffiRisks.join(', ')} 的 FFI core 需替换或交叉编译`,
+    };
+  }
+
+  if (risky.length || trans.missingNative.length) {
+    const reasons = [];
+    if (risky.length) reasons.push(`${risky.length} 处平台分支风险`);
+    if (trans.missingNative.length) reasons.push(`传递依赖 ${trans.missingNative.join(', ')} 缺 ohos 实现`);
+    return {
+      type: 'T1',
+      typeLabel: '主包已声明 ohos · 仍需修分支或传递依赖',
+      decidedBy: 'main-package-ohos-with-platform-risk',
+      chain,
+      actions: branchActions,
+      gap: {
+        kind: 'ohos-declared-but-platform-risk',
+        note: reasons.join('；'),
+      },
+      summary: `T1 主包已声明 ohos，但${reasons.join('；')}，不能判零改动`,
+    };
+  }
+
+  return {
+    type: 'T0',
+    typeLabel: '整合式联合插件（主包已声明 ohos，审计通过）',
+    decidedBy: 'main-package-declares-ohos',
+    chain: [{
+      step: 'PRE0.6→AUDIT',
+      question: '注册路径存在后，平台分支与传递依赖是否干净？',
+      answer: '是',
+      reasons: [
+        `platforms.ohos=${JSON.stringify(ownOhos)}`,
+        '未发现包内风险平台分支、缺 ohos 实现的传递插件、桌面 FFI 或预编译 FFI core',
+      ],
+    }],
+    actions: [{ op: 'none', note: '零改动：主包 platforms.ohos 已声明，且平台分支与传递依赖审计通过' }],
+    gap: null,
+    summary: `T0 整合式：${pkg.name} 主包已声明 ohos 实现，审计未发现额外风险`,
+  };
 }
 
 /**

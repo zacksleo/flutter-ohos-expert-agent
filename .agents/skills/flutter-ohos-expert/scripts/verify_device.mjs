@@ -131,7 +131,7 @@ const LOG_PATTERNS = [
 export function filterImmuneLogLines(rawLog, bundleName) {
   return String(rawLog ?? '')
     .split('\n')
-    .filter((l) => !bundleName || l.includes(bundleName) || /\/Flutter\b/.test(l))
+    .filter((l) => !bundleName || l.includes(bundleName) || /\/Flutter[A-Za-z0-9_.-]*/.test(l))
     .filter((l) => !l.includes('[E2E]'))
     .join('\n');
 }
@@ -857,6 +857,36 @@ async function mainFn() {
 
     } finally {
       try { await rm(tmp, { recursive: true, force: true }); } catch { /* 忽略 */ }
+    }
+
+    // S37 ★ Flutter 原生 tag 过滤回归：FlutterJNI/FlutterEngine/FlutterActivity
+    //      后面没有单词边界，旧正则会把不含包名的致命行整条丢掉。
+    {
+      const raw = [
+        'E A0C0F00/FlutterJNI: MissingPluginException: No implementation for getFoo',
+        'E A0C0F00/FlutterEngine: native crash',
+        'E A0C0F00/FlutterActivity: activity failure',
+      ].join('\n');
+      const kept = filterImmuneLogLines(raw, 'com.example.app');
+      const hits = scanFatalHits(raw, 'com.example.app') ?? [];
+      push('S37 FlutterJNI/FlutterEngine/FlutterActivity 标签不被包名过滤器丢弃，MissingPluginException 必须命中（负向）',
+        kept.includes('/FlutterJNI') && kept.includes('/FlutterEngine') && kept.includes('/FlutterActivity')
+        && hits.some((h) => h.id === 'L1'),
+        JSON.stringify({ kept: kept.split('\n'), hits: hits.map((h) => h.id) }));
+    }
+
+    // S38 ★ 空白控件树上的负向断言必须 BLOCKED，不能恒真 PASS；
+    //      非控件树无关的空 expect 仍可按"无待判条件"通过。
+    {
+      const empty = { attributes: { type: 'root', bounds: '[0,0][100,100]' }, children: [] };
+      const noText = evalExpectation(empty, { textNotExists: ['Error'] }, 100, 100);
+      const noType = evalExpectation(empty, { typeNotExists: 'XComponent' }, 100, 100);
+      const neutral = evalExpectation(empty, {}, 100, 100);
+      push('S38 空控件树的 textNotExists/typeNotExists 返回 pass=false / blocked=true（BLOCKED），非控件断言不误伤（负向）',
+        noText.pass === false && noText.blocked === true && noText.detail.includes('控件树为空')
+        && noType.pass === false && noType.blocked === true
+        && neutral.pass === true,
+        JSON.stringify({ noText, noType, neutral }));
     }
 
     const pass = results.filter((r) => r.pass).length;
@@ -1766,6 +1796,21 @@ export function locateNode(nodes, locator, screenW, screenH, originX = 0, origin
  */
 export function evalExpectation(tree, expect, screenW, screenH) {
   const nodes = flattenNodes(tree);
+  // 空白控件树不是"所有负向断言都成立"，而是没有观测证据。Flutter 语义树尚未
+  // 进入 uitest 时，textNotExists/typeNotExists 的 some(...) 必然为 false；
+  // 若不在这里拦住，白屏会被当成功能 PASS。
+  const treeDependent = ['textExists', 'textNotExists', 'typeExists', 'typeNotExists',
+    'nodeCountMin', 'inputValueContains'];
+  const onlyRoot = nodes.length > 0
+    && nodes.every((n) => String(n.attributes?.type ?? '').toLowerCase() === 'root');
+  if ((nodes.length === 0 || onlyRoot) && treeDependent.some((k) => expect?.[k] !== undefined)) {
+    return {
+      pass: false,
+      blocked: true,
+      detail: '控件树为空，无法判定',
+      evidence: `flattenNodes(tree).length=${nodes.length}；只有根节点时负向断言没有可观测内容，不能据此判 PASS`,
+    };
+  }
   const texts = nodes.map((n) => String(n.attributes?.text ?? ''));
   const hasText = (s) => texts.some((t) => t.includes(s));
   const failures = [];

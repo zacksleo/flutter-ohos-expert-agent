@@ -3943,14 +3943,14 @@
   表格列已经写成 `122`，同一行公式却仍是 `**121 = 57（U1–U57）+ 14 + 19 + 31**`；
   当时的 SA8 只核对表格列、合计和实跑总数，因此这类行内自相矛盾不会被发现。
 - **第二处证据**（工具链行为）：`selftest_all.mjs --self-test` 的实际 SA9 用例解析
-  `**122 = 58（U1–U57 + U4b）+ 14 + 19 + 31**`，只累加括号外的
-  `58 + 14 + 19 + 31 = 122`；同时构造 `**121 = 57 + 14 + 19 + 31**`
-  与 `**122 = 57 + 14 + 19 + 31**` 两个负向输入，前者与同行表格列 122 不一致、
-  后者顶层加数和为 121，均必须被拒绝。
+  当前 `**132 = 58（U1–U57 + U4b）+ 14 + 25 + 35**`，只累加括号外的
+  `58 + 14 + 25 + 35 = 132`；同时构造 `**121 = 57 + 14 + 19 + 31**`
+  与 `**122 = 57 + 14 + 19 + 31**` 两个历史负向输入，前者与同行表格列 122 不一致、
+  后者顶层加数和为 121，均必须被拒绝。当前全量合计为 **1207**。
 - **复现**：
   ```bash
   node "$SKILL_DIR"/scripts/selftest_all.mjs --self-test
-  # 期望 assertions=9, fail=0；SA9 got 含 shared/utils 顶层加数=58+14+19+31
+  # 期望 assertions=9, fail=0；SA9 got 含 shared/utils 顶层加数=58+14+25+35
   ```
 - **自动化**：SA9；负向用例已内联在断言中，若把公式改回 `121` 或把加数和改小，
   `selftest_all.mjs --self-test` 必须变红。
@@ -4015,3 +4015,230 @@
   # 期望 total=70, fail=0；Y7 的 got 显示两个 token
   ```
 - **自动化**：新增 Y7；Y5 继续作为“引号内 `#` 不是注释”的负向/回归断言。
+
+## Pigeon 映射协议与错误回包（issue #21 / #27）
+
+- **一手依据**（代码级契约）：Pigeon 生成的是 `BasicMessageChannel` handler，
+  回调只有 `reply`，没有 MethodChannel 的 `result` / `call` / `events`；
+  `PigeonReply.error` 的首参是回复对象，第二参是错误码，第三参是真实错误消息，
+  第四参是 details。把能力名塞进第二参、把 `String(e)` 塞进 details 会破坏
+  `PlatformException(code, message, details)` 语义。
+- **第二处证据**（工具链行为）：`shared/utils.mjs --self-test` 的 PG32 让
+  `protocol=pigeon` 映射进入 lambda 并通过 P19/P20；PG33 证明普通 MethodChannel
+  映射会被拒绝且 P19 判红；PG34 人工注入 `result.success(true)` 后 P20 必红；
+  PG35 逐字锁定 `PigeonReply.error(reply, 'PIGEON_ERROR', '' + e, null)`。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/shared/utils.mjs --self-test
+  # 期望 ok=true, assertions=132；PG32–PG35 全绿
+  ```
+- **自动化**：PG32–PG35、P20/P21；正例、协议拒绝、变异回注和错误形状四类都有断言。
+
+## A-PREFERENCES 的 Ability 上下文声明（issue #22）
+
+- **一手依据**（代码级契约）：`A-PREFERENCES` 的 `mapCall` 会渲染
+  `this.getUiContext()`。该方法不是 FlutterPlugin 基类自带的，只有
+  `requiresAbility=true` 触发 `AbilityAware` 与私有方法模板时才会被定义；
+  声明为 false 会生成“有调用、无定义”的 ArkTS。
+- **第二处证据**（工具链行为）：`gen_bridge.mjs --self-test` 的锚表用同一份映射
+  做正反两跑：`needsAbility=false` 时必须出现调用而不出现定义，
+  `requiresAbility=true` 时必须生成 `AbilityAware` 和 `private getUiContext()`。
+  这不是对真实设备能力的声明，只是生成器模板契约的可执行反证。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/gen_bridge.mjs --self-test
+  # 期望 ok=true, assertions=123；锚表 40 条，A-PREFERENCES 的 ok=true
+  ```
+- **自动化**：`A-PREFERENCES / ability-context`，同时锁声明值、负向缺定义和正向补齐。
+
+## 通道字段名碰撞（issue #23）
+
+- **一手依据**（代码级契约）：ArkTS 同一类中不允许重复成员变量；
+  旧 `fieldOf` 只把 `/`、`.` 等字符统一替换成 `_`，
+  `a/b` 与 `a.b` 会生成同一个字段名，后续两个通道必有一个无法注册。
+- **第二处证据**（工具链行为）：现实现把 `kind + NUL + 原始通道名` 的 SHA-256
+  前 8 位附加到合法前缀后；G7 同时验证同一通道名在 Method/Event 两种 kind 下
+  不同，以及 `gate/a/b` 与 `gate/a.b` 不再碰撞。把旧 `fieldOf` 变异回纯字符归一化，
+  G7 必红。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/gen_bridge.mjs --self-test
+  # 期望 G7 通过，且 fieldOf 结果确定性、含稳定短哈希
+  ```
+- **自动化**：G7（#23/#28 联合回归）；旧归一化实现无法通过该断言。
+
+## BasicMessageChannel 与同名 Method/Event 分流（issue #24 / #28）
+
+- **一手依据**（代码级契约）：`BasicMessageChannel` 没有 `setMethodCallHandler`，
+  必须用 `StandardMessageCodec.INSTANCE` 和 `setMessageHandler`；
+  `MethodChannel` 与 `EventChannel` 的注册/解绑 API 也不同。通道身份不能只用
+  通道名做 Map key，否则同名 Method/Event 的后一个会覆盖前一个。
+- **第二处证据**（工具链行为）：G1–G3 分别生成 Method-only、Basic-only、Event-only
+  产物；G4/G5 把正确构造替换成错误协议或删掉构造，C11 必须判红；
+  G7 让同名 Method/Event 走完 `extractDartSurface → renderPlugin`，要求两个构造
+  同时存在、方法只挂 Method 分支，且 Gate3 仍开启。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/gen_bridge.mjs --self-test
+  # 期望 G1–G7 全绿；Basic 产物含 StandardMessageCodec.INSTANCE 和 setMessageHandler
+  ```
+- **自动化**：G1–G7、C11；包含协议误生成与同名覆盖两类负向反证。
+
+## BusinessError 导入按实际产物决定（issue #25）
+
+- **一手依据**（代码级契约）：模板只有在实际渲染出
+  `(err: BusinessError)` 的异步 catch 时才依赖
+  `BusinessError`；如果仅扫描到未渲染映射中的 `await` 就无条件 import，
+  会产生未使用导入，扫描遗漏则会产生 `Cannot find name 'BusinessError'`。
+- **第二处证据**（工具链行为）：G8 用实际渲染的 `await` 断言 import 和 catch 类型
+  同时存在；G9 让 `await` 只存在于未渲染映射，断言产物完全不出现
+  `BusinessError` 且 Gate3 仍 open。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/gen_bridge.mjs --self-test
+  # 期望 G8/G9 全绿
+  ```
+- **自动化**：G8（正例）、G9（未渲染不 import 的负向）。
+
+## DevEco ArkTS parser 候选路径（issue #26）
+
+- **一手依据**（代码级契约）：C9 需要调用 DevEco 自带的 TypeScript parser；
+  该 parser 的安装落点随 Windows、macOS、Linux 和自定义 `DEVECO_HOME` /
+  `DEVECO_STUDIO_HOME` 变化。找不到 parser 是“无法验证”，不能让
+  `skipped=true` 同时携带 `ok=true` 洗白门禁。
+- **第二处证据**（工具链行为）：G10 断言 Windows Program Files 候选、G11 断言
+  macOS `/Applications/DevEco-Studio.app/...`、G12 断言 Linux 默认路径与两个
+  自定义环境变量路径都进入候选；G13 构造 parser 缺失并要求 `ok=false`。
+  本轮只验证候选生成和缺失判红，**没有声称在 Windows 实机运行过 parser**。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/gen_bridge.mjs --self-test
+  # 期望 G10–G13 全绿
+  ```
+- **自动化**：G10–G13；负向用例禁止“skipped 即通过”。
+
+## FFI CMake 必须来自真实源码（issue #29）
+
+- **一手依据**（代码级契约）：CMake 的 `LANGUAGES` 必须覆盖实际源码扩展名，
+  `.cpp/.cc/.cxx` 不能写死成 C；源码可以在 `src/` 子目录，header 也不保证
+  与库名同名。没有原生源码的预编译 FFI core 不能伪造 `<libName>.c`。
+- **第二处证据**（工具链行为）：FF20/FF21 验证 C++ 与 C/C++ 混合语言选择；
+  FF22 空源码列表明确抛错；FF23 验证嵌套源码原样进入 `add_library`；
+  FF24 在临时目录递归发现并排序真实 `.c/.cpp`、header 不存在时不生成
+  `PUBLIC_HEADER`；FF25 在只有 README 的 `src/` 上明确失败。
+  本轮是 CMake 文本/发现器 fixture，**没有声称执行过真实 C++ configure**。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/shared/utils.mjs --self-test
+  # 期望 FF20–FF25 全绿，总 assertions=132
+  ```
+- **自动化**：FF20–FF25；无源码、错误语言和伪造 header 都有负向断言。
+
+## 主包自声明 ohos 后的 T0 审计（issue #30）
+
+- **一手依据**（代码级契约）：包内 `flutter.plugin.platforms.ohos` 只证明注册路径
+  存在，不能证明 Dart 平台分支已覆盖 OHOS，也不能证明传递原生插件和桌面/预编译
+  FFI core 可用；因此快捷出口仍必须执行分支/依赖/FFI 审计。
+- **第二处证据**（工具链行为）：T0AUDIT 的 8 个 fixture 覆盖干净主包、
+  `Platform.isXxx` 风险分支、缺 ohos 实现传递依赖、`sqflite_common_ffi` /
+  `sqlite3` 桌面 FFI、`isar` / `objectbox` 预编译 core，以及“任一风险时
+  动作列表不得出现 `none`”的负向。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/triage_plugins.mjs --self-test
+  # 期望 ok=true, assertions=125；T0AUDIT 8/8
+  ```
+- **自动化**：T0AUDIT（8 条）；风险时必须为 T1/T2，不能退回 T0+none。
+
+## Flutter 日志过滤与空控件树（issue #31 / #37）
+
+- **一手依据**（代码级契约）：HarmonyOS hilog tag 可能是
+  `FlutterJNI`、`FlutterEngine`、`FlutterActivity`，`Flutter` 后没有单词边界；
+  过滤 `\/Flutter\b` 会把这些含崩溃证据的行整条丢掉。空白控件树也没有可观测节点，
+  `textNotExists/typeNotExists` 的 `some(...)` 为空不能证明页面正常。
+- **第二处证据**（工具链行为）：S37 用三条无包名的 Flutter 原生 tag 日志断言
+  过滤后仍保留，并让 `MissingPluginException` 命中 L1；S38 用空树/仅根节点
+  验证控件相关负向断言返回 `pass=false, blocked=true`，同时空 expect 不误伤。
+  本轮是纯函数 fixture，**没有声称做过真机日志或设备控件树验证**。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/verify_device.mjs --self-test
+  # 期望 ok=true, assertions=42；S37/S38 全绿
+  ```
+- **自动化**：S37、S38；日志漏滤和空树假 PASS 都是负向断言。
+
+## 功能完备度必须测满分母（issue #32）
+
+- **一手依据**（代码级契约）：`featureCompleteness` 只有在
+  `featureMeasured === denominator` 时才能代表整个基准集的完备度；
+  只测 1/10 个项目即使已测项目全为可用，也不能让 `allAchieved=true`。
+- **第二处证据**（工具链行为）：S25 固定 `denominator=10`，令
+  `featureMeasured=1`、`featureCompleteness=1.0`，要求 `judgeAllAchieved=false`
+  且说明中包含 `1/10`；同一 fixture 把 `featureMeasured` 改为 10 后必须为 true。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/acceptance_scorecard.mjs --self-test
+  # 期望 ok=true, assertions=25；S25 通过
+  ```
+- **自动化**：S25；同时锁 false/true 两侧和诊断文本。
+
+## case 条件 return 与标签类型（issue #33 / #34）
+
+- **一手依据**（代码级契约）：`if (...) { return; }` 只在条件成立时退出，
+  不能把整个 case 视为无条件终止；`if (...) return;` 同样不能。case 标签还可能是
+  单双引号字符串、十进制/十六进制数字、`Methods.RESUME` 枚举成员或 `default`。
+- **第二处证据**（工具链行为）：A89 用条件块内 `return` 切断 case，要求仍报
+  `conditional → next`，同时顶层 `return` 的 terminal case 不误报；
+  A90 的 fixture 同时包含单双引号、`3`、`0x04`、两个枚举标签和 `default`，
+  既要求全部被切出，也要求枚举 fallthrough 保留原始标签。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/audit_adapter_surface.mjs --self-test
+  # 期望 ok=true, assertions=91；A89/A90 通过
+  ```
+- **自动化**：A89（条件退出负向）、A90（标签覆盖负向/正例）。
+
+## API 签名括号配平与枚举表达式（issue #35 / #39）
+
+- **一手依据**（代码级契约）：方法参数可含嵌套函数类型
+  `(err: Error, data: string) => void`，不能用 `[^)]*` 截断；枚举成员除十进制外
+  还可能是十六进制、位移、位运算、成员引用、未知调用表达式或字符串字面量。
+- **第二处证据**（工具链行为）：A11 用嵌套 callback 参数和紧邻普通方法验证
+  参数与返回类型不串位；A12 验证 `0x01`、`1 << 0`、位或、成员引用可求值，
+  未知表达式保留成员和原文、字符串不被当成表达式；A13 验证枚举成员 JSDoc
+  进入 `description`，普通行注释不冒充。未声称对真实 SDK 全量重跑。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/build_api_index.mjs --self-test
+  # 期望 ok=true, assertions=13；A11–A13 通过
+  ```
+- **自动化**：A11–A13；嵌套括号、表达式边界和文档归属均有负向约束。
+
+## 每个错误块统一行数上限（issue #36）
+
+- **一手依据**（代码级契约）：错误块必须有稳定上限；只截最后一块时，首个关键错误
+  带长堆栈会把后续诊断并入同一块，分类和指纹仍可能生成不了。
+- **第二处证据**（工具链行为）：P34 分别构造“首块超长”和“末块超长”两份输入，
+  要求都切出两个块，且首块/末块行数都不超过 60 行。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/parse_errors.mjs --self-test
+  # 期望 ok=true, assertions=34；P34 通过
+  ```
+- **自动化**：P34；首块与末块两侧负向都覆盖。
+
+## 2 空格缩进的 ohos 段（issue #38）
+
+- **一手依据**（代码级契约）：pubspec 的 YAML 结构是相对缩进，不是固定 6 格；
+  `ohos:` 的字段可因文件使用 2 空格或 4 空格而出现在不同绝对缩进，
+  且遇到同级的 `android:` / `ios:` 必须结束 ohos 段，不能把相邻平台字段串过来。
+- **第二处证据**（工具链行为）：S21 用 2 空格风格解析出
+  `pluginClass: TwoSpacePlugin`；S22 让 ohos 块只有 `flutterPlugin`，
+  紧随其后的 android 块含 `pluginClass: WrongAndroidPlugin`，要求
+  `declared=false, pluginClass=null`。
+- **复现**：
+  ```bash
+  node "$SKILL_DIR"/scripts/search_ohos_adaptation.mjs --self-test
+  # 期望 ok=true, assertions=22；S21/S22 通过
+  ```
+- **自动化**：S21、S22；2 空格正例与同级平台越界负向。

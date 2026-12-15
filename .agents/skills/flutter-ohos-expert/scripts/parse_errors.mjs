@@ -423,7 +423,7 @@ export function stripCommandEcho(text) {
     .trim();
 }
 
-function splitErrorBlocks(text) {
+export function splitErrorBlocks(text) {
   if (!text) return [];
   const lines = text.split(/\r?\n/);
   const starts = [];
@@ -449,7 +449,12 @@ function splitErrorBlocks(text) {
   const blocks = [];
   for (let k = 0; k < starts.length; k += 1) {
     const start = starts[k];
-    const end = k + 1 < starts.length ? starts[k + 1] : Math.min(lines.length, start + 30);
+    // 每个块统一限制 60 行。此前只有最后一块有上限，首个关键错误若带长堆栈，
+    // 后续行会全部并进同一块并挤掉分类/指纹所需的首屏正文。
+    const end = Math.min(
+      k + 1 < starts.length ? starts[k + 1] : lines.length,
+      start + 60,
+    );
     const chunk = lines.slice(start, end).join('\n').trim();
     if (chunk) blocks.push({ text: chunk, startLine: start + 1, anonymous: false });
   }
@@ -1439,6 +1444,24 @@ export function runSelfTest() {
       pass: ids.real === 'runtime-audio-streamer-missing-mic-permission'
         && ids.noise !== 'runtime-audio-streamer-missing-mic-permission',
       got: Object.entries(ids).map(([k, v]) => `${k}=${v ?? '(未分类)'}`).join(' '),
+    });
+  }
+
+  // P34 ★ 全量块上限：首个与最后一个错误块都必须限制在 60 行内。
+  //      旧实现只截最后一块，首个关键错误带长堆栈时会吞掉后续诊断正文。
+  {
+    const longBody = Array.from({ length: 80 }, (_, i) => `stack frame ${i + 1}`);
+    const firstLong = ['ArkTS:ERROR File: demo.ets:12:3', ...longBody, 'ArkTS:ERROR File: demo.ets:99:1', 'second'].join('\n');
+    const lastLong = ['ArkTS:ERROR File: first.ets:1:1', 'first', 'ArkTS:ERROR File: demo.ets:20:4', ...longBody].join('\n');
+    const firstBlocks = splitErrorBlocks(firstLong);
+    const lastBlocks = splitErrorBlocks(lastLong);
+    const lineCount = (b) => b.text.split('\n').length;
+    cases.push({
+      id: 'P34',
+      name: '首块与末块长错误都按 60 行封顶，关键分类正文不会无限膨胀',
+      pass: firstBlocks.length === 2 && lineCount(firstBlocks[0]) <= 60
+        && lastBlocks.length === 2 && lineCount(lastBlocks[1]) <= 60,
+      got: `first=${firstBlocks.map(lineCount).join(',')} last=${lastBlocks.map(lineCount).join(',')}`,
     });
   }
 

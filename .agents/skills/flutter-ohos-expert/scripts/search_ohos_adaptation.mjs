@@ -135,12 +135,44 @@ export function matchRepoToPlugin(repoPath, pluginName) {
  */
 export function detectOhosPlatform(pubspecText) {
   const t = String(pubspecText ?? '');
-  // 定位 flutter: plugin: platforms: 段里的 ohos: 块（容忍缩进/引号差异）
-  const ohosBlock = t.match(/platforms\s*:[\s\S]*?\bohos\s*:\s*\n([\s\S]*?)(?=\n\s{0,6}\w|\n\s*[a-z_]+\s*:|$)/i);
-  const seg = ohosBlock ? ohosBlock[1] : '';
-  const pluginClass = seg.match(/pluginClass\s*:\s*['"]?([A-Za-z0-9_]+)/)?.[1] ?? null;
-  const dartPluginClass = seg.match(/dartPluginClass\s*:\s*['"]?([A-Za-z0-9_]+)/)?.[1] ?? null;
-  // 兜底：整篇里出现 ohos: 且紧跟 pluginClass（有些 pubspec 缩进不规则）
+  const lines = t.split(/\r?\n/);
+  const indentOf = (line) => (line.match(/^\s*/)?.[0].length ?? 0);
+  const isContent = (line) => line.trim() !== '' && !line.trim().startsWith('#');
+
+  // 收集某个 YAML 键之后、缩进更深的子块。不能用固定 {0,6} 前瞻：
+  // 2 空格风格的合法 pubspec 中 pluginClass 往往在 ohos: 下 2 格（总共 8 格）。
+  const childBlock = (parentIndex) => {
+    const base = indentOf(lines[parentIndex]);
+    const out = [];
+    for (let i = parentIndex + 1; i < lines.length; i += 1) {
+      if (isContent(lines[i]) && indentOf(lines[i]) <= base) break;
+      out.push(lines[i]);
+    }
+    return out;
+  };
+
+  let pluginClass = null;
+  let dartPluginClass = null;
+  for (let i = 0; i < lines.length; i += 1) {
+    if (!/^\s*ohos\s*:\s*(?:#.*)?$/.test(lines[i])) continue;
+    // ohos: 必须位于某个 platforms: 子树内，避免把依赖名或其他同名键误当平台段。
+    const ohosIndent = indentOf(lines[i]);
+    const underPlatforms = lines.slice(0, i).some((line, j) => {
+      if (!/^\s*platforms\s*:\s*(?:#.*)?$/.test(line)) return false;
+      const pIndent = indentOf(lines[j]);
+      if (ohosIndent <= pIndent) return false;
+      return !lines.slice(j + 1, i).some((mid) => isContent(mid) && indentOf(mid) <= pIndent);
+    });
+    if (!underPlatforms) continue;
+    const seg = childBlock(i).join('\n');
+    const pc = seg.match(/pluginClass\s*:\s*['"]?([A-Za-z0-9_]+)/)?.[1] ?? null;
+    const dpc = seg.match(/dartPluginClass\s*:\s*['"]?([A-Za-z0-9_]+)/)?.[1] ?? null;
+    if (pc || dpc) {
+      pluginClass = pc;
+      dartPluginClass = dpc;
+      break;
+    }
+  }
   const declared = Boolean(pluginClass || dartPluginClass);
   return {
     declared,
@@ -577,6 +609,22 @@ export function runSearchSelfTest() {
     const ps = 'flutter:\n  plugin:\n    platforms:\n      ohos:\n        dartPluginClass: UrlLauncherOhos\n';
     const d = detectOhosPlatform(ps);
     push('S8', 'dartPluginClass 型判 declared', d.declared === true && d.dartPluginClass === 'UrlLauncherOhos', JSON.stringify(d));
+  }
+
+  // S21 ★ 2 空格缩进风格：pluginClass 在 ohos: 下更深两层，不能因固定 6 格前瞻截断。
+  {
+    const ps = 'flutter:\n  plugin:\n    platforms:\n      ohos:\n        pluginClass: TwoSpacePlugin\n      android:\n        package: x\n';
+    const d = detectOhosPlatform(ps);
+    push('S21', '2 空格缩进 pubspec 的 ohos.pluginClass 必须解析成功',
+      d.declared === true && d.pluginClass === 'TwoSpacePlugin', JSON.stringify(d));
+  }
+
+  // S22 ★ 同级下一个平台必须终止 ohos 段，不能把 android 的字段串进 ohos。
+  {
+    const ps = 'flutter:\n  plugin:\n    platforms:\n      ohos:\n        flutterPlugin: true\n      android:\n        pluginClass: WrongAndroidPlugin\n';
+    const d = detectOhosPlatform(ps);
+    push('S22', 'ohos 段在下一个同级平台处终止，不误取 android.pluginClass（负向）',
+      d.declared === false && d.pluginClass === null, JSON.stringify(d));
   }
 
   // S9 git 依赖：https + commit SHA 优先

@@ -882,7 +882,7 @@ async function mainFn() {
       const noText = evalExpectation(empty, { textNotExists: ['Error'] }, 100, 100);
       const noType = evalExpectation(empty, { typeNotExists: 'XComponent' }, 100, 100);
       const neutral = evalExpectation(empty, {}, 100, 100);
-      push('S38 空控件树的 textNotExists/typeNotExists 返回 blocked=false PASS，非控件断言不误伤（负向）',
+      push('S38 空控件树的 textNotExists/typeNotExists 返回 pass=false / blocked=true（BLOCKED），非控件断言不误伤（负向）',
         noText.pass === false && noText.blocked === true && noText.detail.includes('控件树为空')
         && noType.pass === false && noType.blocked === true
         && neutral.pass === true,

@@ -4047,7 +4047,7 @@
 - **复现**：
   ```bash
   node "$SKILL_DIR"/scripts/gen_bridge.mjs --self-test
-  # 期望 ok=true, assertions=122；锚表 40 条，A-PREFERENCES 的 ok=true
+  # 期望 ok=true, assertions=123；锚表 40 条，A-PREFERENCES 的 ok=true
   ```
 - **自动化**：`A-PREFERENCES / ability-context`，同时锁声明值、负向缺定义和正向补齐。
 

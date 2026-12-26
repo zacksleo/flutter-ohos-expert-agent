@@ -293,7 +293,7 @@ async function mainFn() {
       evidence: `读 ${pubspecPath} 的 environment（sdk=${env.sdk ?? '未声明'} flutter=${env.flutter ?? '未声明'}）`
         + `；当前 Dart ${current.dartVersion ?? '?'} / Flutter ${current.frameworkVersion ?? '?'}`
         + `；对 ${doc.runtimes.length} 行矩阵求解 → ${a.decision}`,
-    }, { exitCode: 0 });
+    }, { exitCode: a.decision === 'unknown' ? 1 : 0 });
     return;
   }
 

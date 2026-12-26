@@ -60,6 +60,9 @@
  */
 
 import path from 'node:path';
+import { parseYamlScalar } from './shared/simple-yaml.mjs';
+import { blankComments, skipNonCode } from './scan_project.mjs';
+import { matchingDelimiter } from './build_api_index.mjs';
 import crypto from 'node:crypto';
 import os from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -679,7 +682,26 @@ export function collectGlobalConsts(texts) {
  */
 const dartChannelKey = (kind, name) => `${kind}::${name}`;
 
+const DART_LITERAL = String.raw`(?:'(?:\\.|[^'\\\r\n])*'|"(?:\\.|[^"\\\r\n])*")`;
+const DART_ID = String.raw`[A-Za-z_$][\w$]*`;
+const arkString = (value) => "'" + String(value).replace(/\\/g, '\\\\')
+  .replace(/'/g, "\\'").replace(/\r/g, '\\r').replace(/\n/g, '\\n') + "'";
+
+function dartLiteralText(literal) {
+  return literal.slice(1, -1).replace(/\\(['"\\$])/g, '$1');
+}
+
 export function extractDartSurface(text, extraConsts = null) {
+  text = blankComments(text);
+  const unresolvedCalls = [];
+  const classes = [];
+  for (const match of text.matchAll(/\bclass\s+([A-Za-z_$][\w$]*)[^;{}]*\{/g)) {
+    const open = match.index + match[0].length - 1;
+    const end = matchingDelimiter(text, open, '{', '}');
+    if (end > open) classes.push({ name: match[1], open, end });
+  }
+  const scopeAt = (index) => classes.findLast((c) => c.open < index && index < c.end)?.name ?? '';
+
   const chans = [];
   // 兼容旧调用：裸通道名 -> 方法集。同名不同 kind 时这里只能是并集，
   // 下游 extractSurface 必须使用 methodsByChannel 才能保留 kind 身份。
@@ -733,9 +755,13 @@ export function extractDartSurface(text, extraConsts = null) {
   //   注意这里只收「右边是**裸标识符**」的赋值。`final ch = MethodChannel(x)`
   //   右边是构造调用，不属于别名，由下面的 varToChan 负责，不能混。
   const aliasMap = new Map();
+  const channelAliases = new Map();
   const aliasRe = /(?:^|[;{}\n])\s*(?:static\s+)?(?:late\s+)?(?:final|const|var)\s+(?:String\s+)?([A-Za-z_$][\w$]*)\s*=\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?)\s*;/g;
   while ((m = aliasRe.exec(text)) !== null) {
-    if (m[1] !== m[2]) aliasMap.set(m[1], m[2]);
+    if (m[1] !== m[2]) {
+      aliasMap.set(m[1], m[2]);
+      channelAliases.set(`${scopeAt(m.index)}.${m[1]}`, m[2]);
+    }
   }
 
   const resolveConst = (tok) => {
@@ -751,6 +777,19 @@ export function extractDartSurface(text, extraConsts = null) {
       cur = next;
     }
     return null; // 成环
+  };
+
+  const resolveChannel = (value, index) => {
+    if (isPigeonChannel(value)) return value;
+    let unknown = false;
+    const name = value.replace(/\$\{([A-Za-z_$][\w$.]*)\}|\$([A-Za-z_][\w]*)/g, (match, braced, bare) => {
+      const id = braced ?? bare;
+      const resolved = resolveConst(`${scopeAt(index)}.${id}`) ?? resolveConst(id);
+      if (resolved !== null) return resolved;
+      unknown = true;
+      return match;
+    });
+    return unknown || name.includes('${') ? null : name;
   };
 
   // ★★ Pigeon 生成代码的真实形态（实跑 pub-cache/image_picker_android-0.8.13+25 逐字）：
@@ -780,7 +819,7 @@ export function extractDartSurface(text, extraConsts = null) {
     `\\b(${CHAN_CLASS})\\s*(?:<[^<>()]*>)?\\s*\\(\\s*(['"])([^'"]+)\\2`, 'g',
   );
   while ((m = chRe.exec(text)) !== null) {
-    chans.push({ kind: normalizeChanKind(m[1]), chanClass: m[1], name: m[3], index: m.index });
+    chans.push({ kind: normalizeChanKind(m[1]), chanClass: m[1], name: resolveChannel(m[3], m.index), index: m.index });
   }
 
   // ③ 构造实参是标识符：把标识符解析回字符串常量
@@ -791,7 +830,7 @@ export function extractDartSurface(text, extraConsts = null) {
     const resolved = resolveConst(m[2]);
     if (!resolved) continue; // 解析不到就不猜，留给人工
     chans.push({
-      kind: normalizeChanKind(m[1]), chanClass: m[1], name: resolved, index: m.index, viaIdent: m[2],
+      kind: normalizeChanKind(m[1]), chanClass: m[1], name: resolveChannel(resolved, m.index), index: m.index, viaIdent: m[2],
     });
   }
 
@@ -838,24 +877,29 @@ export function extractDartSurface(text, extraConsts = null) {
 
   // 变量名 → 通道名（`static const _ch = MethodChannel('a/b')`）
   const varToChan = new Map();
+  const setChannel = (key, channel, index) => {
+    const scope = scopeAt(index);
+    const name = resolveChannel(channel.name, index);
+    if (name !== null) varToChan.set(scope ? `${scope}.${key}` : key, { ...channel, name });
+  };
   const varRe = new RegExp(
-    `(?:final|const|var|late\\s+final)?\\s*(?:static\\s+)?(?:final\\s+)?([A-Za-z_$][\\w$]*)\\s*=\\s*(?:const\\s+)?(${CHAN_CLASS})\\s*\\(\\s*['"]([^'"]+)['"]`, 'g',
+    `(?:final|const|var|late\\s+final)?\\s*(?:static\\s+)?(?:final\\s+)?([A-Za-z_$][\\w$]*)\\s*=\\s*(?:const\\s+)?(?:${DART_ID}\\.)?(${CHAN_CLASS})\\s*\\(\\s*['"]([^'"]+)['"]`, 'g',
   );
   while ((m = varRe.exec(text)) !== null) {
-    varToChan.set(m[1], { kind: normalizeChanKind(m[2]), chanClass: m[2], name: m[3] });
+    setChannel(m[1], { kind: normalizeChanKind(m[2]), chanClass: m[2], name: m[3] }, m.index);
   }
 
   // ── 标识符形态（通道名在常量里）──
   // (a) 变量 = 通道(标识符)：`static const MethodChannel _channel = MethodChannel(_channelName)`
   const varIdentRe = new RegExp(
-    `([A-Za-z_$][\\w$]*)\\s*=\\s*(?:const\\s+)?(${CHAN_CLASS})\\s*(?:<[^>]*>)?\\s*\\(\\s*([A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)?)\\s*[,)]`, 'g',
+    `([A-Za-z_$][\\w$]*)\\s*=\\s*(?:const\\s+)?(?:${DART_ID}\\.)?(${CHAN_CLASS})\\s*(?:<[^>]*>)?\\s*\\(\\s*([A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)?)\\s*[,)]`, 'g',
   );
   while ((m = varIdentRe.exec(text)) !== null) {
     const name = resolveConst(m[3]);
     if (!name) continue; // 解析不到常量就不猜，留给人工
-    varToChan.set(m[1], { kind: normalizeChanKind(m[2]), chanClass: m[2], name });
+    setChannel(m[1], { kind: normalizeChanKind(m[2]), chanClass: m[2], name }, m.index);
     chans.push({
-      kind: normalizeChanKind(m[2]), chanClass: m[2], name, index: m.index, viaConst: m[3],
+      kind: normalizeChanKind(m[2]), chanClass: m[2], name: resolveChannel(name, m.index), index: m.index, viaConst: m[3],
     });
   }
 
@@ -867,7 +911,7 @@ export function extractDartSurface(text, extraConsts = null) {
     const name = resolveConst(m[2]);
     if (!name) continue;
     chans.push({
-      kind: normalizeChanKind(m[1]), chanClass: m[1], name, index: m.index, viaConst: m[2],
+      kind: normalizeChanKind(m[1]), chanClass: m[1], name: resolveChannel(name, m.index), index: m.index, viaConst: m[2],
     });
   }
 
@@ -883,8 +927,9 @@ export function extractDartSurface(text, extraConsts = null) {
   const seen = new Set();
   const dedupChans = [];
   for (const c of chans) {
+    if (!c.name) { unresolvedCalls.push({ index: c.index, reason: '通道名称含未解析插值' }); continue; }
     const raw = String(c.name);
-    let base = raw.split('$')[0];
+    let base = isPigeonChannel(raw) ? raw.split('$')[0] : raw;
     if (!base) base = raw;
     if (base !== raw) {
       c.dartInterpolatedSuffix = raw.slice(base.length);
@@ -944,28 +989,50 @@ export function extractDartSurface(text, extraConsts = null) {
   //   凡是另有出口（varToChan / methods 的键 / varIdent 分支），都必须过同一把尺子。
   for (const [, v] of varToChan) {
     const raw = String(v.name);
-    const base = raw.split('$')[0] || raw;
+    const base = isPigeonChannel(raw) ? raw.split('$')[0] || raw : raw;
     if (base !== raw) v.name = base;
   }
 
-  // 方法调用：`_ch.invokeMethod<T>('name'` / `_ch.invokeMethod('name'`
-  const callRe = /([A-Za-z_$][\w$]*)\s*\.\s*invokeMethod\s*(?:<[^>]*>)?\s*\(\s*['"]([^'"]+)['"]/g;
-  while ((m = callRe.exec(text)) !== null) {
-    addMethod(varToChan.get(m[1]), m[2]);
+  const resolveReceiver = (receiver, index) => {
+    const scope = scopeAt(index);
+    let current = receiver.replace(/^this\s*\.\s*/, '');
+    const visited = new Set();
+    while (current && !visited.has(current)) {
+      visited.add(current);
+      const channel = varToChan.get(`${scope}.${current}`) ?? varToChan.get(current);
+      if (channel) return channel;
+      current = channelAliases.get(`${scope}.${current}`) ?? channelAliases.get(`.${current}`);
+    }
+    return null;
+  };
+  const whitespaceEnd = (index) => index + /^\s*/.exec(text.slice(index))[0].length;
+  const literalArg = new RegExp(`^(${DART_LITERAL})|^(${DART_ID}(?:\\.${DART_ID})*)`);
+  const inlineCtor = new RegExp(`(?:${DART_ID}\\.)?(${CHAN_CLASS})\\s*\\(\\s*(${DART_LITERAL})\\s*\\)\\s*$`);
+  const codePositions = new Set();
+  for (let i = 0; i < text.length; i += 1) {
+    const skipped = skipNonCode(text, i);
+    if (skipped !== null) { i = skipped - 1; continue; }
+    if (text[i] === '.') codePositions.add(i);
   }
-
-  // 方法名在常量里：`_channel.invokeMethod(_nativeEventEnableTorch)`
-  const callIdentRe = /([A-Za-z_$][\w$]*)\s*\.\s*invokeMethod\s*(?:<[^>]*>)?\s*\(\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?)\s*[,)]/g;
-  while ((m = callIdentRe.exec(text)) !== null) {
-    addMethod(varToChan.get(m[1]), resolveConst(m[2]));
-  }
-
-  // 链式一次性写法：`MethodChannel('x').invokeMethod('y')` —— 补充捕获
-  const inlineRe = new RegExp(
-    `(${CHAN_CLASS})\\s*\\(\\s*['"]([^'"]+)['"]\\s*\\)\\s*\\.\\s*invokeMethod\\s*(?:<[^>]*>)?\\s*\\(\\s*['"]([^'"]+)['"]`, 'g',
-  );
-  while ((m = inlineRe.exec(text)) !== null) {
-    addMethod({ kind: normalizeChanKind(m[1]), name: m[2] }, m[3]);
+  for (const call of text.matchAll(/\.\s*invokeMethod\b/g)) {
+    if (!codePositions.has(call.index)) continue;
+    let open = whitespaceEnd(call.index + call[0].length);
+    if (text[open] === '<') {
+      const end = matchingDelimiter(text, open, '<', '>');
+      if (end < 0) continue;
+      open = whitespaceEnd(end + 1);
+    }
+    if (text[open] !== '(') continue;
+    const arg = literalArg.exec(text.slice(whitespaceEnd(open + 1)));
+    const method = arg?.[1] ? dartLiteralText(arg[1]) : resolveConst(arg?.[2]);
+    const before = text.slice(Math.max(0, call.index - 400), call.index);
+    const inline = inlineCtor.exec(before);
+    const receiver = /([A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)?)\s*$/.exec(before)?.[1];
+    const channel = inline
+      ? { kind: normalizeChanKind(inline[1]), name: resolveChannel(dartLiteralText(inline[2]), call.index) }
+      : receiver ? resolveReceiver(receiver.replace(/\s+/g, ''), call.index) : null;
+    if (channel?.name && method != null) addMethod(channel, method);
+    else unresolvedCalls.push({ index: call.index, receiver: receiver ?? null, method, reason: '无法确定通道或方法' });
   }
 
   // ★★★ Pigeon 根本不调 invokeMethod —— 上面三条规则对 Pigeon 一条都命中不了。
@@ -1033,7 +1100,7 @@ export function extractDartSurface(text, extraConsts = null) {
   // 真正的配对必须逐 send 回溯（上方）。留 void 防 unused 告警。
   void pigeonChans;
 
-  return { chans, varToChan, methods, methodsByChannel };
+  return { chans, varToChan, methods, methodsByChannel, unresolvedCalls };
 }
 
 /** 从 AndroidManifest.xml 提取 uses-permission。 */
@@ -1097,10 +1164,15 @@ export async function extractSurface(pkgDir) {
   // ★ 先汇总全包的字符串常量，再逐文件提取：常量与构造可能分属两个文件
   //   （volume_controller 的 constants.dart / volume_controller.dart）。
   const globalConsts = collectGlobalConsts(dartTexts.map((d) => d.text ?? ''));
+  const unresolvedCalls = [];
   const channels = new Map(); // kind::name -> {name, kind, file, line, methods:Set}
   for (const { f, text } of dartTexts) {
     if (text == null) continue;
-    const { chans, methodsByChannel } = extractDartSurface(text, globalConsts);
+    const parsed = extractDartSurface(text, globalConsts);
+    const { chans, methodsByChannel } = parsed;
+    unresolvedCalls.push(...parsed.unresolvedCalls.map((call) => ({
+      ...call, file: path.relative(relBase, f), line: text.slice(0, call.index).split('\n').length,
+    })));
     for (const c of chans) {
       const key = dartChannelKey(c.kind, c.name);
       if (!channels.has(key)) {
@@ -1173,6 +1245,7 @@ export async function extractSurface(pkgDir) {
     roots,
     channels: [...channels.values()].map((c) => ({ ...c, methods: [...c.methods] })),
     nativeCalls,
+    unresolvedCalls,
     permissions: [...permissions].sort(),
     filesScanned: { dart: dartFiles.length, native: nativeFiles.length },
   };
@@ -1451,9 +1524,16 @@ export function renderPlugin(cfg) {
   } = cfg;
 
   const methodChannels = channels.filter((c) => c.kind === 'MethodChannel');
+  const dispatchByChannel = !degraded && methodChannels.length > 1;
   const eventChannels = channels.filter((c) => c.kind === 'EventChannel');
   const basicChannels = channels.filter((c) => c.kind === 'BasicMessageChannel');
   const chField = (c) => fieldOf(c.name, c.kind);
+  const methodOccurrences = new Map();
+  for (const c of methodChannels) {
+    for (const method of c.methods ?? []) methodOccurrences.set(method, (methodOccurrences.get(method) ?? 0) + 1);
+  }
+  const mappingFor = (channel, method) => mappings.find((mapping) => mapping.methodHint === method
+    && (mapping.channel === channel || (!mapping.channel && methodOccurrences.get(method) === 1))) ?? null;
 
   // ── import 收集 ──
   // ★ 只导入真正用到的名字。ArkTS 对未使用的 import 会告警，而告警在 CI 里
@@ -1466,7 +1546,7 @@ export function renderPlugin(cfg) {
   //   完全看不见它，只在 `hvigorw assembleHap` 时才炸。
   //   口径：凡是写进 impls 的名字，必须同时进 core。两者由同一处生成，别分开维护。
   const implsPlanned = ['FlutterPlugin'];
-  if (methodChannels.length) implsPlanned.push('MethodCallHandler');
+  if (methodChannels.length && !dispatchByChannel) implsPlanned.push('MethodCallHandler');
   if (needsAbility) implsPlanned.push('AbilityAware');
   if (eventChannels.length) implsPlanned.push('StreamHandler');
 
@@ -1516,7 +1596,7 @@ export function renderPlugin(cfg) {
   const renderedCodeParts = [];
   for (const c of methodChannels) {
     for (const meth of c.methods ?? []) {
-      const mp = mappings.find((x) => x.methodHint === meth) ?? null;
+      const mp = mappingFor(c.name, meth);
       if (!mp || mp.level === 'L3') continue;
       const bodyCode = resolveAnchorCode(mp, meth);
       if (bodyCode) renderedCodeParts.push(bodyCode);
@@ -1564,6 +1644,23 @@ export function renderPlugin(cfg) {
     L.push(`    reply.reply(payload);`);
     L.push(`  }`);
     L.push(`}`);
+  if (dispatchByChannel) {
+    L.push('');
+    L.push(`class ${pluginClass}ChannelHandler implements MethodCallHandler {`);
+    L.push(`  private owner: ${pluginClass};`);
+    L.push('  private channel: string;');
+    L.push(`  constructor(owner: ${pluginClass}, channel: string) {`);
+    L.push('    this.owner = owner;');
+    L.push('    this.channel = channel;');
+    L.push('  }');
+    L.push('  getUniqueClassName(): string {');
+    L.push('    return this.owner.getUniqueClassName();');
+    L.push('  }');
+    L.push('  onMethodCall(call: MethodCall, result: MethodResult): void {');
+    L.push('    this.owner.dispatchMethod(this.channel, call, result);');
+    L.push('  }');
+    L.push('}');
+  }
     L.push('');
   }
   L.push(`/** ${pluginClass} — 鸿蒙侧桥接实现 */`);
@@ -1609,9 +1706,11 @@ export function renderPlugin(cfg) {
   // ── onAttachedToEngine ──
   L.push(`  onAttachedToEngine(binding: FlutterPluginBinding): void {`);
   for (const c of methodChannels) {
-    L.push(`    this.${chField(c)} = new MethodChannel(binding.getBinaryMessenger(), '${c.name}');`);
+    L.push(`    this.${chField(c)} = new MethodChannel(binding.getBinaryMessenger(), ${arkString(c.name)});`);
     // ★ 传 this，不传 this.bind 包装 —— 包装后 getUniqueClassName 在 handler 上失效
-    L.push(`    this.${chField(c)}.setMethodCallHandler(this);`);
+    L.push(dispatchByChannel
+      ? `    this.${chField(c)}.setMethodCallHandler(new ${pluginClass}ChannelHandler(this, ${arkString(c.name)}));`
+      : `    this.${chField(c)}.setMethodCallHandler(this);`);
   }
   for (const c of basicChannels) {
     L.push(`    this.${chField(c)} = new BasicMessageChannel<Any>(`);
@@ -1676,7 +1775,9 @@ export function renderPlugin(cfg) {
   }
 
   if (methodChannels.length) {
-  L.push(`  onMethodCall(call: MethodCall, result: MethodResult): void {`);
+  L.push(dispatchByChannel
+    ? `  dispatchMethod(channel: string, call: MethodCall, result: MethodResult): void {`
+    : `  onMethodCall(call: MethodCall, result: MethodResult): void {`);
   L.push(`    // ★ 参数取值纪律：call.argument(key) 只接受 Map / 普通 Object。`);
   L.push(`    //   传其他类型会抛 ClassCastException（MethodCall.ets:56，未文档化）。`);
   if (degraded) {
@@ -1689,9 +1790,10 @@ export function renderPlugin(cfg) {
     L.push(`    result.notImplemented();`);
   } else {
     let first = true;
-    for (const { method } of allMethods) {
-      const mp = mappings.find((x) => x.methodHint === method) ?? null;
-      L.push(`    ${first ? 'if' : '} else if'} (call.method === '${method}') {`);
+    for (const { channel, method } of allMethods) {
+      const mp = mappingFor(channel, method);
+      const channelGuard = dispatchByChannel ? `channel === ${arkString(channel)} && ` : '';
+      L.push(`    ${first ? 'if' : '} else if'} (${channelGuard}call.method === ${arkString(method)}) {`);
       first = false;
       // ★ 用按方法意图挑出来的代码，而不是映射里那一份通用 code
       const bodyCode = resolveAnchorCode(mp, method);
@@ -1708,7 +1810,7 @@ export function renderPlugin(cfg) {
         L.push(`      // 这里**故意**抛可诊断错误而不是 return notImplemented()：`);
         L.push(`      // notImplemented 在 Dart 侧表现为 MissingPluginException，无法带能力名；`);
         L.push(`      // 抛 UnimplementedError 能把"哪个能力没迁"直接带到业务层。`);
-        L.push(`      result.error('${UNIMPLEMENTED_ERROR}', 'capability not migrated: ${cap}', { capability: '${cap}', method: '${method}' });`);
+        L.push(`      result.error('${UNIMPLEMENTED_ERROR}', ${arkString('capability not migrated: ' + cap)}, { capability: ${arkString(cap)}, method: ${arkString(method)} });`);
       }
     }
     L.push(`    } else {`);
@@ -1951,9 +2053,10 @@ export function checkGate3({ generated, pluginClass, mappings, surface, syntaxCh
 
   // C3 setMethodCallHandler 传 this，不传 .bind(...)
   const bindCall = /setMethodCallHandler\s*\(\s*this\s*\.\s*bind/.test(ets) || /setMethodCallHandler\s*\(\s*[^)]*\.bind\s*\(/.test(ets);
-  const thisCall = /setMethodCallHandler\s*\(\s*this\s*\)/.test(ets);
+  const thisCall = /setMethodCallHandler\s*\(\s*this\s*\)/.test(ets)
+    || /setMethodCallHandler\s*\(\s*new\s+\w+ChannelHandler\(this,/.test(ets);
   const okC3 = hasMethodChannel ? (!bindCall && thisCall) : !bindCall;
-  checks.push({ id: 'C3', name: 'setMethodCallHandler(this) 传实例本身', pass: okC3,
+  checks.push({ id: 'C3', name: 'setMethodCallHandler 传处理器实例', pass: okC3,
     detail: !hasMethodChannel
       ? '无 MethodChannel（Basic/Event-only，不适用）'
       : (bindCall ? '发现 .bind(...) 包装' : (thisCall ? '传 this' : '缺 setMethodCallHandler(this)')) });
@@ -2098,6 +2201,27 @@ export function checkGate3({ generated, pluginClass, mappings, surface, syntaxCh
   });
   if (!okC11) failures.push('C11');
 
+  const unresolvedCalls = surface?.unresolvedCalls ?? [];
+  const methodSurfaces = surfaceChannels.filter((c) => c.kind === 'MethodChannel');
+  const unboundMethods = methodSurfaces.flatMap((channel) => (channel.methods ?? [])
+    .filter((method) => !ets.includes(methodSurfaces.length > 1
+      ? `channel === ${arkString(channel.name)} && call.method === ${arkString(method)}`
+      : `call.method === ${arkString(method)}`))
+    .map((method) => `${channel.name}/${method}`));
+  const missingHandlers = methodSurfaces.length < 2 ? [] : methodSurfaces.filter((channel) =>
+    !ets.includes(`setMethodCallHandler(new ${pluginClass}ChannelHandler(this, ${arkString(channel.name)}))`));
+  const mappedAmbiguities = mappings.filter((mapping) => !mapping.channel
+    && methodSurfaces.filter((channel) => channel.methods?.includes(mapping.method)).length > 1);
+  const okSurface = !unresolvedCalls.length && !unboundMethods.length
+    && !missingHandlers.length && !mappedAmbiguities.length;
+  checks.push({
+    id: 'C12', name: 'MethodChannel、方法和实际注册的处理器一致', pass: okSurface,
+    detail: JSON.stringify({ unresolvedCalls, unboundMethods,
+      missingHandlers: missingHandlers.map((c) => c.name),
+      ambiguousMethods: mappedAmbiguities.map((m) => m.method) }),
+  });
+  if (!okSurface) failures.push('C12');
+
   return { open: failures.length === 0, checks, failures };
 }
 
@@ -2234,7 +2358,7 @@ export function patchPubspec(text, { pluginClass, packageName, protocol = null }
     const base = indentOf(lines[start]);
     for (let i = start + 1; i < lines.length; i += 1) {
       if (lines[i].trim() === '') continue;
-      if (indentOf(lines[i]) <= base) return i;
+      if (!lines[i].trimStart().startsWith('#') && indentOf(lines[i]) <= base) return i;
     }
     return lines.length;
   };
@@ -2246,12 +2370,12 @@ export function patchPubspec(text, { pluginClass, packageName, protocol = null }
       const line = lines[i];
       if (line.trim() === '') continue;
       if (indentOf(line) <= parentIndent) break;
-      const m = line.match(/^(\s*)([A-Za-z0-9_.-]+)\s*:/);
+      const m = line.trim().match(/^(['"]?)([A-Za-z0-9_.-]+)\1\s*:/);
       if (m && m[2] === key) return i;
     }
     return -1;
   };
-  const flutterIdx = lines.findIndex((l) => /^flutter\s*:(?:\s*#.*)?$/.test(l));
+  const flutterIdx = lines.findIndex((l) => /^(['"]?)flutter\1\s*:(?:\s*#.*)?$/.test(l));
   const pluginIdx = flutterIdx >= 0 ? findChildKey(flutterIdx, 'plugin') : -1;
   const platformsStart = pluginIdx >= 0 ? findChildKey(pluginIdx, 'platforms') : -1;
   if (platformsStart < 0) {
@@ -2268,8 +2392,18 @@ export function patchPubspec(text, { pluginClass, packageName, protocol = null }
     if (indentOf(lines[i]) <= platformsIndent) { platformsEnd = i; break; }
   }
 
-  const childIndent = platformsIndent + 2;
-  const fieldIndent = childIndent + 2;
+  const platformRows = lines.slice(platformsStart + 1, platformsEnd)
+    .filter((line) => line.trim() && !line.trimStart().startsWith('#'));
+  const childIndent = platformRows.length ? Math.min(...platformRows.map(indentOf)) : platformsIndent + 2;
+  const fieldIndent = childIndent + Math.max(2, childIndent - platformsIndent);
+  const inlinePlatforms = lines[platformsStart].match(/:\s*(\{.*\})\s*(?:#.*)?$/)?.[1];
+  if (inlinePlatforms) {
+    const parsed = parseYamlScalar(inlinePlatforms);
+    lines[platformsStart] = `${' '.repeat(platformsIndent)}platforms:`;
+    const block = Object.entries(parsed).map(([key, value]) => `${' '.repeat(childIndent)}${key}: ${JSON.stringify(value)}`);
+    lines.splice(platformsStart + 1, 0, ...block);
+    platformsEnd += block.length;
+  }
 
   // ── 3) 把 platforms 子键切块 ──
   // ★ 这是被 B9/B10 两条单测推翻后重写的版本。
@@ -2286,7 +2420,7 @@ export function patchPubspec(text, { pluginClass, packageName, protocol = null }
       continue;
     }
     if (indentOf(line) === childIndent) {
-      const key = line.trim().match(/^([A-Za-z0-9_-]+)\s*:/)?.[1] ?? null;
+      const key = line.trim().match(/^(['"]?)([A-Za-z0-9_-]+)\1\s*:/)?.[2] ?? null;
       blocks.push({ key, start: i, end: i + 1, head: line });
       continue;
     }
@@ -2300,9 +2434,13 @@ export function patchPubspec(text, { pluginClass, packageName, protocol = null }
     let wroteClass = false;
     let wroteFfi = false;
     if (src) {
-      for (let i = src.start + 1; i < src.end; i += 1) {
-        const line = lines[i];
-        const trimmed = line.trim();
+      const inline = src.head.match(/:\s*(\{.*\})\s*(?:#.*)?$/)?.[1];
+      const fields = inline
+        ? Object.entries(parseYamlScalar(inline)).map(([key, value]) =>
+          `${' '.repeat(fieldIndent)}${key}: ${JSON.stringify(value)}`)
+        : lines.slice(src.start + 1, src.end);
+      for (const line of fields) {
+        const trimmed = line.trim().replace(/^(['"])([\w]+)\1(?=\s*:)/, '$2');
         if (trimmed === '') continue; // 段内空行不留，避免补齐字段落到空行之后
         const ind = indentOf(line);
         // ★ FFI 分支：主动**删除** package / pluginClass。
@@ -4011,7 +4149,9 @@ pigeonVar_channel.send(<Object?>[1]);
     const protocolInfo = detectProtocol(
       {
         pluginPlatforms: selfNode?.pluginPlatforms ?? {},
-        ffiSites: (graph?.ffi_sites ?? []).filter((s) => pkg.srcDir && s.file.includes(path.basename(pkg.srcDir))),
+        ffiSites: (graph?.ffi_sites ?? []).filter((s) => s.package !== undefined
+          ? s.package === pkg.package
+          : s.inLocalDep && s.file.split(/[\\/]/).includes(path.basename(srcDir))),
       },
       {
         pigeonChannels: pigeonProbe,
@@ -4039,8 +4179,19 @@ pigeonVar_channel.send(<Object?>[1]);
       //   （flutter_plugins.dart:939 → _filterMethodChannelPlugins），
       //   FFI 插件 hasMethodChannel() === false → 生成的类永远不会被 new。
       //   留着它只会让人误以为"这就是桥接"，并在排查时把人引向错误方向。
-      const libName = toArktsModuleName(pkg.package);
-      const hasCmake = await isFile(path.join(srcDir, 'src/CMakeLists.txt'));
+      const libFiles = await walk(path.join(srcDir, 'lib'), { filter: (file) => file.endsWith('.dart') });
+      const libNames = new Set();
+      for (const file of libFiles) {
+        const source = blankComments((await readText(file)) ?? '');
+        for (const match of source.matchAll(/\bDynamicLibrary\.open\s*\(\s*['"]lib([\w-]+)\.so['"]/g)) {
+          libNames.add(match[1]);
+        }
+      }
+      const explicitLibName = libNames.size === 1 ? [...libNames][0] : null;
+      const libName = explicitLibName ?? toArktsModuleName(pkg.package);
+      const cmakeRelative = path.posix.normalize(path.posix.join('ohos', FFI_CMAKE_PATH));
+      const existingCmake = await readText(path.join(srcDir, cmakeRelative));
+      const hasCmake = existingCmake != null;
       generated = {
         ffi: true,
         'ohos/build-profile.json5': renderFfiBuildProfile(),
@@ -4053,8 +4204,8 @@ pigeonVar_channel.send(<Object?>[1]);
       // CMakeLists 只在**目标位置不存在**时补：真实 FFI 包（如 jni）自带一份更复杂的，
       // 覆盖它等于毁掉原生构建。生成器的职责是补缺失接线，不是重写原生工程。
       if (!hasCmake) {
-        const { sources, headerName } = await discoverFfiNativeSources(srcDir, libName);
-        generated['src/CMakeLists.txt'] = renderCmakeLists({ libName, sources, headerName });
+        const { sources, headerName } = await discoverFfiNativeSources(srcDir, toArktsModuleName(pkg.package));
+        generated[cmakeRelative] = renderCmakeLists({ libName, sources, headerName });
         ffiNote = { sources, headerName };
       }
       // FFI 的 pubspec 段：只有 ffiPlugin: true
@@ -4063,8 +4214,9 @@ pigeonVar_channel.send(<Object?>[1]);
         { protocol: PROTOCOL.FFI, pluginClass: null, packageName: null },
       );
       gate = checkFfiLayout({
-        files: generated,
+        files: hasCmake ? { ...generated, [cmakeRelative]: existingCmake } : generated,
         pubspecText: ffiPubPreview.text ?? '',
+        expectedLibName: explicitLibName,
         cmakePath: FFI_CMAKE_PATH,
       });
       // FFI 的"映射"概念不同：没有方法级映射，只有 symbol 级的 FFI 调用点。
@@ -4142,8 +4294,7 @@ pigeonVar_channel.send(<Object?>[1]);
     if (writeTo) {
       const ohosDir = path.join(srcDir, 'ohos');
       const put = async (rel, content) => {
-        // rel 可能带 ohos/ 前缀（FFI 分支用统一前缀写），也可能不带（原路径按 ohosDir 拼）
-        const full = rel.startsWith('ohos/')
+        const full = protocol === PROTOCOL.FFI
           ? path.join(srcDir, rel)
           : path.join(ohosDir, rel);
         await ensureDir(path.dirname(full));
@@ -4188,7 +4339,12 @@ pigeonVar_channel.send(<Object?>[1]);
       //     不是 srcDir —— srcDir 是插件源码目录（如 plugins/torch_light），
       //     写到那儿评测脚本永远看不见，等于没记。
       try {
-        await recordProvenance(path.resolve(outDir), 'gen_bridge', outFiles);
+        const root = projectDir ?? process.cwd();
+        const relativePlugin = path.relative(root, srcDir);
+        if (!path.isAbsolute(relativePlugin) && relativePlugin.split(path.sep)[0] !== '..') {
+          await recordProvenance(path.resolve(outDir), 'gen_bridge',
+            outFiles.map((file) => path.join(relativePlugin, file)));
+        }
       } catch { /* provenance 是旁证，写失败不该让生成失败 */ }
     }
 
@@ -4374,7 +4530,12 @@ pigeonVar_channel.send(<Object?>[1]);
         }
       }
       try {
-        await recordProvenance(path.resolve(outDir), 'gen_bridge', outFiles);
+        const root = projectDir ?? process.cwd();
+        const relativePlugin = path.relative(root, srcDir);
+        if (!path.isAbsolute(relativePlugin) && relativePlugin.split(path.sep)[0] !== '..') {
+          await recordProvenance(path.resolve(outDir), 'gen_bridge',
+            outFiles.map((file) => path.join(relativePlugin, file)));
+        }
       } catch { /* provenance 写失败不阻塞生成 */ }
     }
 

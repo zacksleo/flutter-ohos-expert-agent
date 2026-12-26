@@ -430,6 +430,7 @@ export function splitErrorBlocks(text) {
 
   for (let i = 0; i < lines.length; i += 1) {
     const l = lines[i];
+    if (/\bwarning\s*:/i.test(l) && !/(?:ArkTS:ERROR|\berror:)/i.test(l)) continue;
     if (
       /ERROR:|error:|Error:/.test(l)
       || /ArkTS:ERROR/.test(l)
@@ -463,7 +464,7 @@ export function splitErrorBlocks(text) {
 
 /** 提取 file:line:col，用于 filePattern 与定位。 */
 function extractLocation(blockText) {
-  const m = blockText.match(/([^\s()]+\.(?:ets|ts|dart|json5?|yaml|har)):(\d+):(\d+)/);
+  const m = blockText.match(/((?:[A-Za-z]:[\\/]|\/)[^\r\n()]*?\.(?:ets|ts|dart|json5?|yaml|har)|[^\s()]+\.(?:ets|ts|dart|json5?|yaml|har)):(\d+):(\d+)/);
   if (m) return { file: m[1], line: Number(m[2]), col: Number(m[3]) };
   const m2 = blockText.match(/([^\s()]+\.(?:ets|ts|dart|json5?|yaml|har))/);
   return m2 ? { file: m2[1], line: null, col: null } : null;
@@ -480,7 +481,6 @@ function filePatternOf(file) {
   if (!file) return '';
   const m = file.match(/\.(ets|ts|dart|json5|json|yaml|har)$/);
   if (m) return `.${m[1]}`;
-  if (/oh-package\.json5$/.test(file)) return 'oh-package.json5';
   return '';
 }
 
@@ -488,7 +488,8 @@ function filePatternOf(file) {
 function classify(blockText, loc) {
   const norm = normalizeMessage(blockText);
   for (const p of PATTERNS) {
-    if (p.re.test(norm) || p.re.test(blockText)) {
+    if (p.re.test(norm.replace(/\bArkTS:ERROR\b:?/gi, ''))
+      || p.re.test(blockText.replace(/\bArkTS:ERROR\b:?/gi, ''))) {
       return {
         pattern: p,
         code: extractCode(blockText) || (p.code ? (blockText.match(p.code)?.[1] ?? '') : ''),
@@ -629,13 +630,14 @@ async function mainFn() {
     return;
   }
 
+  const logPath = typeof args.log === 'string' ? args.log : null;
   const buildPath = args.build ?? args._[0];
   const outDir = path.resolve(args.out ?? '.flutter-ohos');
   const libPath = path.resolve(args.lib ?? path.join(HERE, '..', 'references', 'error-fingerprints.jsonl'));
   const append = args.append === true;
   const dryRun = args['dry-run'] === true;
 
-  if (!buildPath) {
+  if (!buildPath && !logPath) {
     await emit({
       schema: 'flutter-ohos-expert/parse-errors@1',
       ok: false,
@@ -645,9 +647,12 @@ async function mainFn() {
     return;
   }
 
-  const buildRes = await readJson(buildPath);
+  const log = logPath ? await readText(logPath) : null;
+  const buildRes = logPath
+    ? { value: log == null ? null : { checks: [{ id: 'log', status: 'fail', evidence: log }] }, error: logPath }
+    : await readJson(buildPath);
   if (!buildRes.value) {
-    await emit({ schema: 'flutter-ohos-expert/parse-errors@1', ok: false, error: `读不到 build.json：${buildRes.error}` }, { exitCode: 2 });
+    await emit({ schema: 'flutter-ohos-expert/parse-errors@1', ok: false, error: `读不到 ${logPath ? '构建日志' : 'build.json'}：${buildRes.error}` }, { exitCode: 2 });
     return;
   }
   const build = buildRes.value;
@@ -657,20 +662,9 @@ async function mainFn() {
   const rawChunks = failedChecks.map((c) => ({
     stepId: c.id,
     title: c.title,
-    text: c.evidence ?? c.detail ?? '',
+    text: [c.evidence, c.detail].find((value) => typeof value === 'string' && value.trim())
+      ?? `步骤 ${c.id} 失败，构建报告未提供诊断文本`,
   }));
-
-  if (rawChunks.length === 0) {
-    await emit({
-      schema: 'flutter-ohos-expert/parse-errors@1',
-      ok: true,
-      project: build.project ?? null,
-      errors: [],
-      summary: { total: 0, matched: 0, unknown: 0, known: 0, new: 0 },
-      note: 'build.json 里没有失败的检测项 —— 构建是通的，无需解析。',
-    }, { exitCode: 0 });
-    return;
-  }
 
   const lib = await loadFingerprintLib(libPath);
   const { byFp: libIndex, byPattern: libPatternIndex } = indexFingerprintLib(lib.entries);
@@ -679,7 +673,8 @@ async function mainFn() {
   const seen = new Set();
 
   for (const chunk of rawChunks) {
-    const blocks = splitErrorBlocks(stripCommandEcho(chunk.text));
+    const text = stripCommandEcho(chunk.text) || `步骤 ${chunk.stepId} 失败，构建报告未提供诊断文本`;
+    const blocks = splitErrorBlocks(text);
     for (const b of blocks) {
       const loc = extractLocation(b.text);
       const { pattern, code } = classify(b.text, loc);
@@ -695,11 +690,12 @@ async function mainFn() {
       if (seen.has(fp)) continue;
       seen.add(fp);
 
-      const fpPatternKey = pattern
-        ? `${pattern.id}|${filePatternOf(loc?.file ?? '')}|${code ?? ''}`
-        : null;
       const knownByFp = libIndex.get(fp) ?? null;
-      const known = knownByFp ?? (fpPatternKey ? libPatternIndex.get(fpPatternKey) ?? null : null);
+      const file = loc?.file?.split(/[\\/]/).at(-1) ?? '';
+      const seed = pattern && [file, filePatternOf(file)]
+        .map((key) => libPatternIndex.get(`${pattern.id}|${key}|${code}`)
+          ?? libPatternIndex.get(`${pattern.id}|${key}|`)).find(Boolean);
+      const known = knownByFp ?? seed;
       errors.push({
         fp,
         stage,
@@ -765,7 +761,11 @@ async function mainFn() {
       }));
       appended += 1;
     }
-    if (lines.length) await appendFile(libPath, `${lines.join('\n')}\n`, 'utf8');
+    if (lines.length) {
+      const previous = await readText(libPath);
+      const separator = previous && !previous.endsWith('\n') ? '\n' : '';
+      await appendFile(libPath, `${separator}${lines.join('\n')}\n`, 'utf8');
+    }
   }
 
   // 库命中统计：这是"越用越快"是否成立的唯一证据
@@ -785,7 +785,8 @@ async function mainFn() {
     ok: true,
     generatedAt: new Date().toISOString(),
     project: build.project ?? null,
-    buildPath,
+    buildPath: buildPath ?? null,
+    logPath,
     mode: build.mode ?? null,
     errors,
     summary,

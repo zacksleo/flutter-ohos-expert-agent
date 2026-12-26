@@ -21,10 +21,13 @@
  */
 
 import path from 'node:path';
+import { blankComments, skipNonCode } from './scan_project.mjs';
+import { matchingDelimiter } from './build_api_index.mjs';
 import os from 'node:os';
 import { mkdir, mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import {
+  isCliEntry,
   ARTIFACTS,
   ProbeReport,
   emit,
@@ -238,12 +241,12 @@ export function judgeHarPresence({ found = [], moduleHits = [] } = {}) {
 }
 
 async function findHapArtifacts(dirs, relBase) {
-  const { walk } = await import('./shared/utils.mjs');
+  const { walk, HAP_WALK_SKIP } = await import('./shared/utils.mjs');
   const seen = new Set();
   const out = [];
   for (const dir of [].concat(dirs)) {
     if (!(await isDir(dir))) continue;
-    const all = await walk(dir, { maxDepth: 8 });
+    const all = await walk(dir, { maxDepth: 8, skip: HAP_WALK_SKIP });
     for (const f of all) {
       if (!f.endsWith('.hap') || seen.has(f)) continue;
       seen.add(f);
@@ -740,21 +743,48 @@ export function findMissingRelativeDartImports(files, available) {
   const out = [];
   for (const f of files ?? []) {
     const file = String(f.file ?? '').replace(/\\/g, '/');
-    const re = /(?:import|export|part)\s+['"]([^'"]+)['"]/g;
-    let m;
-    while ((m = re.exec(String(f.source ?? ''))) !== null) {
-      const rel = m[1];
-      if (rel.includes(':')) { // package: / dart: / http:
-        if (re.lastIndex === m.index) re.lastIndex += 1;
-        continue;
-      }
-      const target = path.posix.normalize(
-        path.posix.join(path.posix.dirname(file), rel));
+    const code = blankComments(String(f.source ?? ''));
+    const directive = /(?:import|export|part)\s+(['"])([^\r\n]+?)\1/y;
+    for (let i = 0; i < code.length; i += 1) {
+      const skipped = skipNonCode(code, i);
+      if (skipped !== null) { i = skipped - 1; continue; }
+      if (/[\w$.]/.test(code[i - 1] ?? '')) continue;
+      directive.lastIndex = i;
+      const m = directive.exec(code);
+      if (!m) continue;
+      i = directive.lastIndex - 1;
+      const uri = m[2];
+      if (/^[A-Za-z][\w+.-]*:/.test(uri)) continue;
+      let relative;
+      try { relative = decodeURIComponent(uri); } catch { relative = uri; }
+      const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), relative));
       if (!have.has(target)) out.push({ file, target });
-      if (re.lastIndex === m.index) re.lastIndex += 1;
     }
   }
   return out;
+}
+
+export function flutterHarDependency(text) {
+  const code = blankComments(text);
+  const property = /(?:^|[{,])\s*(?:dependencies|['"]dependencies['"])\s*:\s*\{/.exec(code);
+  if (!property) return null;
+  const open = property.index + property[0].length - 1;
+  const end = matchingDelimiter(code, open, '{', '}');
+  return end < 0 ? null
+    : /(?:^|,)\s*(['"])@ohos\/flutter_ohos\1\s*:\s*(['"])([^'"\r\n]+)\2/.exec(code.slice(open + 1, end))?.[3] ?? null;
+}
+
+function importsFlutterHar(source) {
+  const code = blankComments(source);
+  const decl = /import\s+(?:[^;'"]*?\bfrom\s*)?(['"])@ohos\/flutter_ohos(?:\/[^'"\r\n]+)?\1/y;
+  for (let i = 0; i < code.length; i += 1) {
+    const skipped = skipNonCode(code, i);
+    if (skipped !== null) { i = skipped - 1; continue; }
+    if (/[\w$.]/.test(code[i - 1] ?? '')) continue;
+    decl.lastIndex = i;
+    if (decl.test(code)) return true;
+  }
+  return false;
 }
 
 /**
@@ -1904,7 +1934,8 @@ async function mainFn() {
               const ohPkg = await readText(ohPkgPath);
               if (!ohPkg) continue;
               // P-27：ArkTS 源码引用了 @ohos/flutter_ohos 却没在 oh-package 声明依赖。
-              const declaresDep = /"@ohos\/flutter_ohos"\s*:/.test(ohPkg);
+              const declaredFlutterHar = flutterHarDependency(ohPkg);
+              const declaresDep = declaredFlutterHar !== null;
               const etsDir = path.join(pkg.dir, 'ohos', 'src', 'main', 'ets');
               let importsFlutterOhos = false;
               if (await isDir(etsDir)) {
@@ -1914,8 +1945,7 @@ async function mainFn() {
                   file: path.relative(pkg.dir, p).split(path.sep).join('/'),
                   source: (await readText(p)) ?? '',
                 })));
-                importsFlutterOhos = etsPairs.some(
-                  (x) => /from\s+['"]@ohos\/flutter_ohos/.test(x.source));
+                importsFlutterOhos = etsPairs.some((x) => importsFlutterHar(x.source));
                 // 第九轮（P-31/P-32）：arkTS 回复契约风险在 S4 之前显式列出，
                 // 不拉闸门，但必须由 E2E 负向/超时用例去证实或证伪。
                 for (const r of findUnsafeMethodChannelHandlers(etsPairs)) {
@@ -1939,15 +1969,12 @@ async function mainFn() {
                     + ' —— 多半是接线时按目录名裁掉了 lib/ 下的生产源码子目录（P-28）');
                 }
               }
-              const depRe = /"@ohos\/flutter_ohos"\s*:\s*"([^"]+)"/g;
-              let dm;
-              while ((dm = depRe.exec(ohPkg)) !== null) {
-                const spec = dm[1];
-                if (!/^file:/i.test(spec) || !/\.har$/i.test(spec)) continue;
-                const rel = spec.slice('file:'.length);
-                const harPath = path.resolve(path.dirname(ohPkgPath), rel.replace(/^\.\//, ''));
-                entries.push({ plugin: pkg.name, spec, harPath, harExists: await isFile(harPath) });
-                if (await isFile(harPath)) pluginHarPaths.push(harPath);
+              if (/^file:.*\.har$/i.test(declaredFlutterHar ?? '')) {
+                const spec = declaredFlutterHar;
+                const harPath = path.resolve(path.dirname(ohPkgPath), spec.slice('file:'.length));
+                const harExists = await isFile(harPath);
+                entries.push({ plugin: pkg.name, spec, harPath, harExists });
+                if (harExists) pluginHarPaths.push(harPath);
               }
             }
             const harJudgement = judgePluginHarDeps(entries, { rootProvider, rootHarPresent });
@@ -2381,7 +2408,7 @@ async function mainFn() {
   await emit(payload, { exitCode: summary.gateOpen ? 0 : 1 });
 }
 
-mainFn().catch(async (e) => {
+if (isCliEntry(import.meta.url)) mainFn().catch(async (e) => {
   await emit({
     schema: 'flutter-ohos-expert/build@1',
     ok: false,

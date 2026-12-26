@@ -28,10 +28,12 @@ import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import {
   ARTIFACTS, isDir, isFile, readText, readJson, walk, emit, parseArgs, main,
   run, probePlatform, resolveOhosPlatformDir,
-  isCliEntry,
+  isCliEntry, parsePackageConfigMap,
 } from './shared/utils.mjs';
 import { readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { parseYamlScalar } from './shared/simple-yaml.mjs';
+import { compareVersions, satisfies } from './shared/runtime-match.mjs';
 
 // ─────────────────────────────────────────────────────────────
 // pubspec 解析（极简 YAML 子集，不引第三方依赖）
@@ -123,7 +125,7 @@ export function parsePubspec(text) {
     const line = raw.trim();
 
     // 顶层区块（缩进 0 且以 key: 结尾）
-    if (indent === 0) {
+    if (indent === 0 && !(section === 'workspace' && /^-\s/.test(line))) {
       currentDep = null;
       currentPlatform = null;
       depEntryIndent = null;
@@ -133,6 +135,10 @@ export function parsePubspec(text) {
         section = ['dependencies', 'dev_dependencies', 'dependency_overrides', 'flutter', 'environment', 'workspace'].includes(key)
           ? key
           : null;
+        if (key === 'workspace' && rest) {
+          const items = parseYamlScalar(stripInlineComment(rest));
+          if (Array.isArray(items)) result.workspace = items.filter((item) => typeof item === 'string');
+        }
         if (key === 'name' && rest) result.name = scalar(rest);
         if (key === 'version' && rest) result.version = scalar(rest);
         // `resolution: workspace` 说明本包是某个 workspace 的成员
@@ -143,7 +149,7 @@ export function parsePubspec(text) {
     }
 
     // workspace 成员列表：`workspace:` 下一行起是 `  - app` 形态
-    if (section === 'workspace' && indent > 0) {
+    if (section === 'workspace') {
       const m = line.match(/^-\s*(.+)$/);
       if (m) result.workspace.push(scalar(m[1]));
       continue;
@@ -161,14 +167,22 @@ export function parsePubspec(text) {
       depLineCount[section] += 1;
       if (depEntryIndent == null) depEntryIndent = indent;
       if (indent === depEntryIndent) {
-        const m = line.match(/^([A-Za-z_][\w-]*):\s*(.*)$/);
+        const m = line.match(/^(['"]?)([A-Za-z_][\w-]*)\1:\s*(.*)$/);
         if (m) {
-          currentDep = m[1];
-          const val = scalar(m[2]);
+          currentDep = m[2];
+          const val = scalar(m[3]);
+          const flow = m[3].trimStart().startsWith('{') ? parseYamlScalar(stripInlineComment(m[3])) : null;
           const bucket = section === 'dev_dependencies' ? result.devDependencies
             : section === 'dependency_overrides' ? result.dependencyOverrides
               : result.dependencies;
-          bucket[currentDep] = { spec: val || null, kind: val ? 'hosted' : 'block', lines: [i + 1] };
+          const dep = { spec: val || null, kind: val ? 'hosted' : 'block', lines: [i + 1] };
+          if (flow && typeof flow === 'object') {
+            dep.spec = flow.version == null ? null : String(flow.version);
+            if (flow.git) Object.assign(dep, { kind: 'git', url: flow.git.url ?? flow.git, gitPath: flow.git.path });
+            else if (flow.path) Object.assign(dep, { kind: 'path', path: String(flow.path) });
+            else if (flow.sdk) Object.assign(dep, { kind: 'sdk', sdk: String(flow.sdk) });
+          }
+          bucket[currentDep] = dep;
         } else {
           result.warnings.push(`${section} 的缩进行无法归属为依赖名：${line}`);
         }
@@ -187,8 +201,16 @@ export function parsePubspec(text) {
             : result.dependencies;
         const d = bucket[currentDep];
         if (!d) continue;
-        if (/^path:\s*/.test(line)) { d.kind = 'path'; d.path = scalar(line.replace(/^path:\s*/, '')); }
-        else if (/^git:\s*$/.test(line)) { d.kind = 'git'; }
+        if (/^path:\s*/.test(line)) {
+          const value = scalar(line.replace(/^path:\s*/, ''));
+          if (d.kind === 'git') d.gitPath = value;
+          else { d.kind = 'path'; d.path = value; }
+        } else if (/^git:\s*/.test(line)) {
+          d.kind = 'git';
+          const spec = parseYamlScalar(stripInlineComment(line.replace(/^git:\s*/, '')));
+          if (spec && typeof spec === 'object') Object.assign(d, { url: spec.url, gitPath: spec.path });
+          else if (spec) d.url = String(spec);
+        }
         else if (/^url:\s*/.test(line) && d.kind === 'git') { d.url = scalar(line.replace(/^url:\s*/, '')); }
         else if (/^sdk:\s*/.test(line)) { d.kind = 'sdk'; d.sdk = scalar(line.replace(/^sdk:\s*/, '')); }
         else if (/^version:\s*/.test(line)) { d.spec = scalar(line.replace(/^version:\s*/, '')); }
@@ -374,14 +396,8 @@ function findChannelsViaConst(text) {
 //   rootUri 两种形态都要吃：file:/// 绝对 URI（pub 对 workspace 外包的写法）
 //   与相对路径（pub 对同 workspace 内包的写法，相对 package_config.json 所在目录）。
 function parsePackageConfigDirs(cfgRaw, cfgDir, out = new Map()) {
-  const cfg = JSON.parse(cfgRaw);
-  for (const pkg of cfg.packages ?? []) {
-    if (!pkg?.name || !pkg?.rootUri) continue;
-    const uri = String(pkg.rootUri);
-    const abs = uri.startsWith('file://')
-      ? decodeURIComponent(uri.slice('file://'.length))
-      : path.resolve(cfgDir, uri);
-    out.set(pkg.name, abs);
+  for (const [name, dir] of parsePackageConfigMap(cfgRaw, cfgDir)) {
+    if (!out.has(name)) out.set(name, dir);
   }
   return out;
 }
@@ -479,7 +495,7 @@ function lineOfOffset(starts, offset) {
 }
 
 /** 若 i 处是注释或字符串，返回跳过后下标；否则返回 null。 */
-function skipNonCode(code, i) {
+export function skipNonCode(code, i) {
   const ch = code[i];
   if (ch === '/' && code[i + 1] === '/') {
     const nl = code.indexOf('\n', i);
@@ -511,35 +527,45 @@ function skipNonCode(code, i) {
  * hasTargetPlatformCase：第一层出现 TargetPlatform 枚举 case（含 case X: 与 X => 两种）。
  */
 export function analyzeSwitchBody(code, openIdx) {
-  let depth = 0;
-  let i = openIdx;
   let endIdx = -1;
+  const stack = [];
+  let expressionStart = true;
   let hasDefault = false;
   let hasOhos = false;
+  let hasOhosString = false;
   let hasTargetPlatformCase = false;
-  while (i < code.length) {
-    const skipped = skipNonCode(code, i);
-    if (skipped !== null) { i = skipped; continue; }
-    const ch = code[i];
-    if (ch === '{') { depth += 1; i += 1; continue; }
-    if (ch === '}') {
-      depth -= 1;
-      if (depth === 0) { endIdx = i; break; }
-      i += 1;
-      continue;
-    }
-    if (depth === 1) {
-      const slice = code.slice(i, i + 64);
-      if (!hasDefault && /^default\s*:/.test(slice)) hasDefault = true;
-      if (!hasDefault && code[i] === '_' && /^_\s*=>/.test(slice)) hasDefault = true;
-      if (/^(?:case\s+)?TargetPlatform\.ohos\b/.test(slice)) hasOhos = true;
-      if (/^(?:case\s+)?TargetPlatform\.[A-Za-z0-9_]+\s*(?:\|\||=>|,|:|\|)/.test(slice)) {
-        hasTargetPlatformCase = true;
+  for (let i = openIdx; i < code.length; i += 1) {
+    const char = code[i];
+    if (stack.length === 1) {
+      const tail = code.slice(i);
+      const statement = /^(?:case\s+|default\s*:)/.exec(tail);
+      const startsStatement = statement && !/[\w$]/.test(code[i - 1] ?? '');
+      const startsExpression = expressionStart && /[^\s]/.test(char)
+        && !tail.startsWith('//') && !tail.startsWith('/*');
+      if (startsStatement || startsExpression) {
+        if (/^default\s*:/.test(tail) || /^(?:_|(?:var|final)\s+[\w$]+)\s*=>/.test(tail)) {
+          hasDefault = true;
+        }
+        const pattern = tail.match(/^(?:case\s+)?((?:TargetPlatform\.\w+|['"][\w-]+['"])(?:\s*\|\|\s*(?:TargetPlatform\.\w+|['"][\w-]+['"]))*)\s*(?=:|=>|when\b)/)?.[1];
+        if (pattern) {
+          const guarded = /\bwhen\b/.test(tail.slice((statement?.[0].length ?? 0) + pattern.length).trimStart().split(/:|=>/, 1)[0]);
+          if (/\bTargetPlatform\./.test(pattern)) hasTargetPlatformCase = true;
+          if (!guarded && /\bTargetPlatform\.ohos\b/.test(pattern)) hasOhos = true;
+          if (!guarded && /['"]ohos['"]/.test(pattern)) hasOhosString = true;
+        }
+        expressionStart = false;
       }
+      if (char === ',') expressionStart = true;
     }
-    i += 1;
+    const skipped = skipNonCode(code, i);
+    if (skipped !== null) { i = skipped - 1; continue; }
+    if ('({['.includes(char)) stack.push(char);
+    else if (')}]'.includes(char)) {
+      stack.pop();
+      if (!stack.length) { endIdx = i; break; }
+    }
   }
-  return { hasDefault, hasOhos, hasTargetPlatformCase, endIdx };
+  return { hasDefault, hasOhos, hasOhosString, hasTargetPlatformCase, endIdx };
 }
 
 /**
@@ -579,6 +605,7 @@ export function findSwitchBlocks(code) {
       if (info.endIdx < 0) { i = b + 1; continue; }
       out.push({
         selector: code.slice(j + 1, close).trim(),
+        openIdx: b,
         startLine: lineOfOffset(starts, i),
         endLine: lineOfOffset(starts, info.endIdx),
         ...info,
@@ -639,6 +666,7 @@ export function pushPlatformBranches({ text, relFile, inLocalDep, sink }) {
     // 同一行多次出现（如三元表达式里两次 Platform.operatingSystem）只记一条
     let risk;
     if (hit.kind === 'switch (Platform.operatingSystem)') {
+      if (switchBlocks.some((b) => b.startLine === hit.line && b.hasOhosString)) continue;
       risk = 'ohos 不是 switch 的任何 case → 落 default（常见为抛 UnsupportedError，整包不可用）';
     } else if (hit.kind === 'Platform.operatingSystem') {
       risk = 'kIsWeb / Platform.operatingSystem 需确认 else 分支在 ohos 上的语义';
@@ -1793,91 +1821,12 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
     ? await walk(libDir, { maxDepth: 12, filter: (p) => p.endsWith('.dart') })
     : [];
 
-  // path 依赖的 lib 目录（先粗扫出来，稍后与 pubspec 的 path 依赖对上）
-  // 相对路径一律相对**应用包目录**解析 —— workspace 里成员包的 path 依赖是相对成员写的。
-  // ★ 清单必须与下面的 localPathDeps 同口径（issue #11）：vendor 化插件是
-  //   `dependencies: torch_light: ^1.1.0` + `dependency_overrides: torch_light: {path: ...}`。
-  //   只看 dependencies/devDependencies 时 srcDir 能定位（localPathDeps 含 overrides），
-  //   但插件 lib/ 从未进入 dartFiles —— 通道/invoke/FFI 静默归零，下游把 T2 误判成 T1。
-  const pathDepLibs = [];
-  for (const [, d] of Object.entries({
-    ...appPubspec.dependencies,
-    ...appPubspec.devDependencies,
-    ...(appPubspec.dependencyOverrides ?? {}),
-  })) {
-    if (d.kind === 'path' && d.path) {
-      const depLib = path.resolve(appDir, d.path, 'lib');
-      if (await isDir(depLib)) pathDepLibs.push(depLib);
-    }
-  }
-
-  const dartFiles = [...ownDartFiles];
-  for (const depLib of pathDepLibs) {
-    const extra = await walk(depLib, { maxDepth: 12, filter: (p) => p.endsWith('.dart') });
-    dartFiles.push(...extra);
-  }
-
   let dartLoc = 0;
   const platformBranches = [];
   const channelDeclarations = [];
   const invokeSites = [];
   const routes = [];
   const ffiSites = [];
-
-  for (const f of dartFiles) {
-    const t = await readText(f);
-    if (!t) continue;
-    dartLoc += t.split(/\r?\n/).length;
-    const rel = path.relative(projectDir, f);
-    // 标记来源：应用自身 / path 依赖
-    const inLocalDep = pathDepLibs.some((d) => f.startsWith(d));
-
-    pushPlatformBranches({
-      text: t, relFile: rel, inLocalDep, sink: platformBranches,
-    });
-    // ★ 通道 / invoke / FFI 三条提取线只认活代码（issue #12）：块注释里的历史示例
-    //   不得成为 graph 里的「事实」（下游会为野通道生成桥接、FFI 虚增误判协议、
-    //   channel_count 污染判型）。blankComments 保留换行与偏移，行号不变；
-    //   证据 text 回填原文（掩码后的注释位是空格）。
-    const code = blankComments(t);
-    const srcLines = t.split(/\r?\n/);
-    const originalLine = (n) => (srcLines[n - 1] ?? '').trim().slice(0, 200);
-    for (const p of CHANNEL_PATTERNS) {
-      for (const hit of findMatches(code, p.re, p.kind)) {
-        if (hit.kind === 'dart:ffi') {
-          ffiSites.push({ file: rel, line: hit.line, text: originalLine(hit.line), inLocalDep });
-        } else {
-          channelDeclarations.push({
-            kind: hit.kind, channel: hit.channel, file: rel, line: hit.line, inLocalDep,
-          });
-        }
-      }
-    }
-    // 常量持通道名的写法（`MethodChannel(_channelName)`）—— 见 findChannelsViaConst 注释
-    for (const ch of findChannelsViaConst(code)) {
-      channelDeclarations.push({
-        kind: ch.kind, channel: ch.channel, file: rel, line: ch.line, inLocalDep,
-        resolvedFrom: ch.resolvedFrom,
-      });
-    }
-    // 跨行的构造调用（通道名在下一行）—— 见 findChannelsMultiline 注释（P-67）
-    for (const ch of findChannelsMultiline(code)) {
-      // 去重：同一 (文件, 行, 通道名) 只记一条，防止与上面的行级匹配重复构造
-      const dup = channelDeclarations.some((d) => d.file === rel && d.line === ch.line && d.channel === ch.channel);
-      if (dup) continue;
-      channelDeclarations.push({
-        kind: ch.kind, channel: ch.channel, file: rel, line: ch.line, inLocalDep,
-        multiline: true,
-      });
-    }
-    for (const s of findInvokeSites(code)) {
-      invokeSites.push({ file: rel, inLocalDep, ...s, text: originalLine(s.line) });
-    }
-    // 路由是第 5 条提取线（issue #12 复审）：块注释里的示例路由同样不得入图。
-    for (const r of findRoutes(code)) {
-      routes.push({ file: rel, inLocalDep, ...r });
-    }
-  }
 
   // ── 依赖解析（需要 flutter，失败则降级为 pubspec 声明） ──
   const doctorPath = path.join(projectDir, '.flutter-ohos', ARTIFACTS.doctor);
@@ -1958,48 +1907,38 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
       if (cand && await isDir(cand)) { srcDir = cand; srcDirSource = 'package-config'; }
     }
 
-    if (!srcDir && p.source === 'hosted') {
-      // 关键：用 pub deps 给出的**解析后版本**（p.version），不是 pubspec 里的约束（^2.2.0）
-      // 用约束去拼目录名永远拼不出来，会静默退化成"无原生实现"→ 假 T1
-      if (p.version && !/^[\^~<>=]/.test(String(p.version))) {
-        for (const host of ['pub.dev', 'pub.flutter-io.cn', 'pub.dartlang.org']) {
-          const cand = path.join(pubCacheHint, 'hosted', host, `${p.name}-${p.version}`);
-          if (await isDir(cand)) { srcDir = cand; srcDirSource = `pub-cache:${host}`; break; }
-        }
-      }
-      // 兜底：该 host 下按名字前缀找（版本可能取到相邻的兼容版）
-      if (!srcDir) {
-        for (const host of ['pub.dev', 'pub.flutter-io.cn']) {
-          const hostDir = path.join(pubCacheHint, 'hosted', host);
-          if (!(await isDir(hostDir))) continue;
-          // ★ 这里曾有一行 `await walk(hostDir, {maxDepth:1, filter:()=>false})` —— 纯死代码：
-          //   walk 只返回**文件**，filter 恒 false 于是结果必为空数组且被丢弃，紧接着又用
-          //   readdir 重新列一遍。代价是每个依赖包都对 pub-cache 的 hosted 目录做一次
-          //   完整遍历（实测本机 538+473 个包目录），真实工程 263MB 时 scan 静默卡死
-          //   60 秒以上、零输出，被 run_pipeline 判超时 —— 而单元测试用的是合成小目录，
-          //   永远不会暴露这个问题。已删除。
-          let entries = [];
-          try {
-            entries = (await readdir(hostDir, { withFileTypes: true }))
-              .filter((d) => d.isDirectory() && d.name.startsWith(`${p.name}-`))
-              .map((d) => d.name);
-          } catch { /* 无权限 */ }
-          if (entries.length) {
-            // 取版本号最高者
-            entries.sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
-            srcDir = path.join(hostDir, entries[0]);
-            srcDirSource = `pub-cache:${host}(by-name)`;
-            break;
-          }
-        }
-      }
-    }
-
-    // 读该包自己的 pubspec，拿到它的 plugin.platforms
+    const constraint = p.version ?? 'any';
     let pkgPubspec = null;
-    if (srcDir) {
-      const t = await readText(path.join(srcDir, 'pubspec.yaml'));
-      if (t) pkgPubspec = parsePubspec(t);
+    const usable = async (candidate) => {
+      const spec = parsePubspec(await readText(path.join(candidate, 'pubspec.yaml')));
+      if (spec.name !== p.name) return false;
+      if (p.source === 'hosted' && satisfies(spec.version, constraint) !== true) return false;
+      pkgPubspec = spec;
+      return true;
+    };
+    if (srcDir && !(await usable(srcDir))) pkgPubspec = null;
+    if (srcDir && !pkgPubspec) {
+      srcDir = null;
+      srcDirSource = null;
+    }
+    if (!srcDir && p.source === 'hosted') {
+      for (const host of ['pub.dev', 'pub.flutter-io.cn', 'pub.dartlang.org']) {
+        const hostDir = path.join(pubCacheHint, 'hosted', host);
+        const prefix = `${p.name}-`;
+        const entries = (await readdir(hostDir, { withFileTypes: true }).catch(() => []))
+          .filter((d) => d.isDirectory() && d.name.startsWith(prefix))
+          .map((d) => d.name.slice(prefix.length))
+          .filter((v) => satisfies(v, constraint) === true)
+          .sort((a, b) => compareVersions(b, a));
+        for (const version of entries) {
+          const candidate = path.join(hostDir, prefix + version);
+          if (!(await usable(candidate))) continue;
+          srcDir = candidate;
+          srcDirSource = `pub-cache:${host}`;
+          break;
+        }
+        if (srcDir) break;
+      }
     }
 
     const hasAndroid = srcDir ? await isDir(path.join(srcDir, 'android')) : false;
@@ -2009,11 +1948,11 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
     // ── ★ 假 T1 防线 ──
     // 源码目录没找到 = **什么都不能断定**，不能等于"没有原生实现"。
     // 这是最危险的一类误判：判成 T1 就不做任何处理，但真机上会 MissingPluginException。
-    const evidenceIncomplete = !srcDir;
+    const evidenceIncomplete = !pkgPubspec || !srcDir || !(await isDir(path.join(srcDir, 'lib')));
 
     packages.push({
       name: p.name,
-      version: p.version ?? null,
+      version: pkgPubspec?.version ?? p.version ?? null,
       source: p.source ?? null,
       isDirect,
       isOverride,
@@ -2037,44 +1976,86 @@ GoRoute(path: '/detail', builder: (c, s) => DetailPage()),
   for (const p of depResult.packages) await addPackage(p);
   // pub deps 失败时，至少把 pubspec 声明的依赖列出来（标注未解析）
   if (!depResult.ok) {
-    for (const [name, d] of Object.entries({ ...appPubspec.dependencies, ...appPubspec.devDependencies })) {
+    for (const [name, declared] of Object.entries({ ...appPubspec.dependencies, ...appPubspec.devDependencies })) {
       if (name === 'flutter' || name === 'flutter_test') continue;
-      await addPackage({ name, version: d.spec ?? null, source: d.kind === 'path' ? 'path' : 'hosted' });
+      const d = appPubspec.dependencyOverrides[name] ?? declared;
+      await addPackage({ name, version: d.spec ?? null, source: d.kind });
     }
   }
 
-  // ── 纯 Dart 候选包的平台分支扫描（P-152）──
-  //
-  // ★ 上面的 platformBranches 只覆盖应用 lib 与 path 依赖。hosted 包 —— 尤其是
-  //   被判"纯 Dart 免适配"的那一类 —— 一行都没看过，于是 triage 的 T1 必查项
-  //   永远输出"未发现裸分支"。真机实测 system_info2 4.2.0 就是被这条漏掉的：
-  //   19 处 `switch (Platform.operatingSystem)` 全在 hosted 包里，
-  //   判型说"纯 Dart · 不需鸿蒙化"，真机直接 `UnsupportedError`。
-  //
-  //   范围限定：无 android/ios/ohos 目录、非 SDK、非 path（path 依赖上一轮已扫）。
-  //   量级：49 包工程里 48 个候选、1340 个 .dart、8MB —— 读一遍代价可接受。
-  const pureDartBranchScan = [];
-  for (const p of packages) {
-    if (!p.srcDir || p.source === 'sdk' || p.source === 'path') continue;
-    if (p.dirs?.android || p.dirs?.ios || p.dirs?.ohos) continue;
-    const depLib = path.join(p.srcDir, 'lib');
-    if (!(await isDir(depLib))) continue;
-    const files = await walk(depLib, { maxDepth: 12, filter: (x) => x.endsWith('.dart') });
-    let sites = 0;
-    for (const f of files) {
-      const t = await readText(f);
-      if (!t) continue;
-      const before = platformBranches.length;
-      pushPlatformBranches({
-        text: t,
-        relFile: path.relative(projectDir, f),
-        inLocalDep: true,
-        sink: platformBranches,
-      });
-      sites += platformBranches.length - before;
+  const sourceFiles = new Map(ownDartFiles.map((file) => [file, null]));
+  for (const pkg of packages) {
+    if (pkg.source === 'root' || pkg.source === 'sdk' || !pkg.srcDir) continue;
+    const files = await walk(path.join(pkg.srcDir, 'lib'), { filter: (file) => file.endsWith('.dart') });
+    if (!files.length) {
+      pkg.evidenceIncomplete = true;
+      pkg.evidenceNote ??= `${pkg.srcDir} 的 lib/ 未找到 Dart 源码`;
     }
-    if (sites) pureDartBranchScan.push({ package: p.name, sites });
+    for (const file of files) if (!sourceFiles.has(file)) sourceFiles.set(file, pkg);
   }
+  const dartFiles = [...sourceFiles].filter(([, owner]) => !owner || owner.source === 'path');
+  const pureDartSites = new Map();
+  for (const [f, owner] of sourceFiles) {
+    const t = await readText(f);
+    if (!t) continue;
+    if (!owner || owner.source === 'path') dartLoc += t.split(/\r?\n/).length;
+    const rel = path.relative(projectDir, f);
+    // 标记来源：应用自身 / path 依赖
+    const inLocalDep = owner != null;
+    const packageName = owner?.name ?? null;
+
+    if (!owner || owner.source === 'path' || !Object.values(owner.dirs).some(Boolean)) {
+      const before = platformBranches.length;
+      pushPlatformBranches({ text: t, relFile: rel, inLocalDep, sink: platformBranches });
+      if (owner && owner.source !== 'path' && platformBranches.length > before) {
+        pureDartSites.set(owner.name, (pureDartSites.get(owner.name) ?? 0) + platformBranches.length - before);
+      }
+    }
+    // ★ 通道 / invoke / FFI 三条提取线只认活代码（issue #12）：块注释里的历史示例
+    //   不得成为 graph 里的「事实」（下游会为野通道生成桥接、FFI 虚增误判协议、
+    //   channel_count 污染判型）。blankComments 保留换行与偏移，行号不变；
+    //   证据 text 回填原文（掩码后的注释位是空格）。
+    const code = blankComments(t);
+    const srcLines = t.split(/\r?\n/);
+    const originalLine = (n) => (srcLines[n - 1] ?? '').trim().slice(0, 200);
+    for (const p of CHANNEL_PATTERNS) {
+      for (const hit of findMatches(code, p.re, p.kind)) {
+        if (hit.kind === 'dart:ffi') {
+          ffiSites.push({ file: rel, line: hit.line, text: originalLine(hit.line), inLocalDep, package: packageName });
+        } else {
+          channelDeclarations.push({
+            kind: hit.kind, channel: hit.channel, file: rel, line: hit.line, inLocalDep, package: packageName,
+          });
+        }
+      }
+    }
+    // 常量持通道名的写法（`MethodChannel(_channelName)`）—— 见 findChannelsViaConst 注释
+    for (const ch of findChannelsViaConst(code)) {
+      channelDeclarations.push({
+        kind: ch.kind, channel: ch.channel, file: rel, line: ch.line, inLocalDep, package: packageName,
+        resolvedFrom: ch.resolvedFrom,
+      });
+    }
+    // 跨行的构造调用（通道名在下一行）—— 见 findChannelsMultiline 注释（P-67）
+    for (const ch of findChannelsMultiline(code)) {
+      // 去重：同一 (文件, 行, 通道名) 只记一条，防止与上面的行级匹配重复构造
+      const dup = channelDeclarations.some((d) => d.file === rel && d.line === ch.line && d.channel === ch.channel);
+      if (dup) continue;
+      channelDeclarations.push({
+        kind: ch.kind, channel: ch.channel, file: rel, line: ch.line, inLocalDep, package: packageName,
+        multiline: true,
+      });
+    }
+    for (const s of findInvokeSites(code)) {
+      invokeSites.push({ file: rel, inLocalDep, package: packageName, ...s, text: originalLine(s.line) });
+    }
+    // 路由是第 5 条提取线（issue #12 复审）：块注释里的示例路由同样不得入图。
+    for (const r of findRoutes(code)) {
+      routes.push({ file: rel, inLocalDep, ...r });
+    }
+  }
+
+  const pureDartBranchScan = [...pureDartSites].map(([pkg, sites]) => ({ package: pkg, sites }));
 
   // ── 阻塞项 ──
   const blockers = [];

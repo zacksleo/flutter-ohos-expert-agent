@@ -30,10 +30,11 @@ import path from 'node:path';
 import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises';
 import {
   emit, main, parseArgs, readText, readJson, writeJson,
-  isDir, ensureDir, recordProvenance, isCliEntry,
+  isDir, ensureDir, isCliEntry,
   parsePackageConfigMap, safeWriteFile, isPathInside,
 } from './shared/utils.mjs';
 import { patchPubspec } from './gen_bridge.mjs';
+import { recordProvenance } from './patch_ohos.mjs';
 
 import {
   SCHEMA, DEFAULT_ASSET_DIR, sha256Of, validateManifest,
@@ -237,14 +238,16 @@ async function mainFn() {
     entry.status = installed.written.length ? 'applied' : 'unchanged';
     // 工程内插件：把写盘归属记进工程 provenance，eval 才不会把它误判成人工修复。
     try {
-      const rel = path.relative(projectDir, pluginDir);
-      if (!rel.startsWith('..') && !path.isAbsolute(rel)) {
-        await recordProvenance(projectDir, path.join(projectDir, '.flutter-ohos'), [{
-          path: path.join(rel, 'ohos'),
-          by: `adapter-asset/${name}@${version}`,
-          reason: `安装已实测适配资产（${installed.written.length} 个文件）`,
-          allowedAdds: installed.written.map((p) => path.join(rel, p)),
-        }]);
+      if (path.resolve(pluginDir) === projectDir || isPathInside(projectDir, pluginDir)) {
+        const records = await Promise.all(installed.written.map(async (file) => {
+          const absolute = path.join(pluginDir, file);
+          return {
+            path: path.relative(projectDir, absolute).replace(/\\/g, '/'),
+            by: `adapter-asset/${name}@${version}`,
+            sha256: sha256Of(await readFile(absolute)),
+          };
+        }));
+        if (records.length) await recordProvenance(projectDir, '.flutter-ohos', records);
       } else {
         entry.evidence.push(`external-patch: ${pluginDir}（工程外，不参与项目 git 归属统计）`);
       }

@@ -85,7 +85,7 @@ export function applyRenames(source, rules = RENAME_RULES) {
 
 export async function planPatch(projectDir) {
   const libDir = path.join(projectDir, 'lib');
-  if (!isDir(libDir)) return { ok: false, error: { code: 'NO_LIB', message: `${libDir} 不存在` } };
+  if (!(await isDir(libDir))) return { ok: false, error: { code: 'NO_LIB', message: `${libDir} 不存在` } };
   const files = [];
   for (const f of await walk(libDir)) {
     if (!f.endsWith('.dart')) continue;

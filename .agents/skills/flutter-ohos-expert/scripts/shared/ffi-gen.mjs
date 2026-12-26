@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { parseSimpleYaml } from './simple-yaml.mjs';
 import os from 'node:os';
 import { access, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 
@@ -283,7 +284,7 @@ export function ohosPlatformFieldsFor(protocol) {
  *
  * 每一条都对应一个**编译通过、真机崩**的具体失败模式，不是形式主义。
  */
-export function checkFfiLayout({ files = {}, pubspecText = '', cmakePath = FFI_CMAKE_PATH } = {}) {
+export function checkFfiLayout({ files = {}, pubspecText = '', cmakePath = FFI_CMAKE_PATH, expectedLibName = null } = {}) {
   const checks = [];
   const failures = [];
   const push = (id, name, pass, detail) => {
@@ -334,25 +335,26 @@ export function checkFfiLayout({ files = {}, pubspecText = '', cmakePath = FFI_C
   // F8 ★★ pubspec 硬约束：必须有 ffiPlugin，**必须没有** pluginClass。
   //    这是本次实现最重要的一条 —— 现有 patchPubspec 无条件补 pluginClass，
   //    对 FFI 包会直接产出官方模板中不存在的非法组合。
-  const hasFfi = /(^|\n)\s*ffiPlugin\s*:\s*true\s*$/m.test(pubspecText);
-  const ohosBlock = (pubspecText.match(/(^|\n)(\s*)ohos\s*:\s*\n((?:\2\s+.*\n|\s*\n)*)/) ?? [])[0] ?? '';
-  const hasPluginClassInOhos = /(^|\n)\s+pluginClass\s*:/.test(ohosBlock);
+  const platform = parseSimpleYaml(pubspecText)?.flutter?.plugin?.platforms?.ohos;
+  const hasFfi = platform?.ffiPlugin === true;
+  const hasPluginClassInOhos = platform != null && Object.hasOwn(platform, 'pluginClass');
   push('F8', 'pubspec ohos 段含 ffiPlugin: true 且不含 pluginClass', hasFfi && !hasPluginClassInOhos,
     `ffiPlugin=${hasFfi} pluginClass=${hasPluginClassInOhos}`
     + (hasFfi && hasPluginClassInOhos ? ' ← 非法组合：官方模板中二者互斥' : ''));
 
   // F9 CMakeLists 版本下限
-  const cm = files['src/CMakeLists.txt'] ?? '';
+  const cm = files[path.posix.normalize(path.posix.join('ohos', cmakePath))] ?? '';
   const verOk = /cmake_minimum_required\s*\(\s*VERSION\s+3\.10\s*\)/.test(cm);
   push('F9', 'CMakeLists 的 cmake_minimum_required 为 3.10', verOk,
     verOk ? '3.10' : (cm ? '版本下限不对（官方注释明确不许提高）' : '未提供 CMakeLists'));
 
   // F10 输出名必须是 lib<name>.so 的 <name>
-  const addLib = cm.match(/add_library\s*\(\s*([A-Za-z0-9_]+)\s+SHARED/);
-  const outName = cm.match(/OUTPUT_NAME\s+"?([A-Za-z0-9_]+)"?/);
-  const nameOk = !!addLib && !!outName && addLib[1] === outName[1];
+  const addLib = cm.match(/add_library\s*\(\s*([A-Za-z0-9_-]+)\s+SHARED/);
+  const outName = cm.match(/OUTPUT_NAME\s+"?([A-Za-z0-9_-]+)"?/);
+  const nameOk = !!addLib && !!outName && addLib[1] === outName[1]
+    && (!expectedLibName || expectedLibName === outName[1]);
   push('F10', 'add_library 目标名与 OUTPUT_NAME 一致（产物 lib<name>.so 可被按名加载）', nameOk,
-    addLib ? `add_library=${addLib[1]} OUTPUT_NAME=${outName?.[1] ?? '(缺)'}` : '没有 add_library(... SHARED ...)');
+    addLib ? `add_library=${addLib[1]} OUTPUT_NAME=${outName?.[1] ?? '(缺)'}${expectedLibName ? ` Dart=${expectedLibName}` : ''}` : '没有 add_library(... SHARED ...)');
 
   // F11 DART_SHARED_LIB 宏 —— 缺了它导出的符号不会被 Dart 侧识别
   const dartLib = /target_compile_definitions\s*\(\s*\w+\s+PUBLIC\s+DART_SHARED_LIB\s*\)/.test(cm);

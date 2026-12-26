@@ -64,7 +64,7 @@ export function readPackageName(pubspecText) {
 
 export async function planPatch(projectDir, { packageName = null, outDir = 'l10n' } = {}) {
   const pubspecPath = path.join(projectDir, 'pubspec.yaml');
-  if (!isFile(pubspecPath)) {
+  if (!(await isFile(pubspecPath))) {
     return { ok: false, error: { code: 'NO_PUBSPEC', message: `${pubspecPath} 不存在` } };
   }
   const pkg = packageName ?? readPackageName(await readText(pubspecPath));
@@ -72,7 +72,7 @@ export async function planPatch(projectDir, { packageName = null, outDir = 'l10n
     return { ok: false, error: { code: 'NO_PACKAGE_NAME', message: 'pubspec.yaml 里找不到顶层 name' } };
   }
   const libDir = path.join(projectDir, 'lib');
-  if (!isDir(libDir)) {
+  if (!(await isDir(libDir))) {
     return { ok: false, error: { code: 'NO_LIB', message: `${libDir} 不存在` } };
   }
   const files = [];

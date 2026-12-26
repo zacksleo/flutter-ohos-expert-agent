@@ -271,7 +271,14 @@ export function selectRiskyPlatformBranches(branches) {
   return (branches ?? []).filter((b) => RISKY_BRANCH_RE.test(String(b?.kind ?? '')));
 }
 
-export function hasNativeImplementation(pkg, channels) {
+function siteBelongsToPackage(site, pkg) {
+  if (site.package !== undefined) return site.package === pkg.name;
+  if (!site.inLocalDep || !pkg.srcDir) return false;
+  const subdir = path.basename(pkg.srcDir);
+  return String(site.file ?? '').split(/[\\/]/).some((segment) => segment === subdir);
+}
+
+export function hasNativeImplementation(pkg, channels = []) {
   const reasons = [];
   const platforms = pkg.pluginPlatforms ?? {};
   const nativePlatforms = Object.keys(platforms).filter((k) => ['android', 'ios', 'macos', 'windows', 'linux'].includes(k));
@@ -280,7 +287,7 @@ export function hasNativeImplementation(pkg, channels) {
   }
   if (pkg.dirs?.android) reasons.push({ site: 'dir.android', hit: true });
   if (pkg.dirs?.ios) reasons.push({ site: 'dir.ios', hit: true });
-  const pkgChannels = channels.filter((c) => c.inLocalDep && pkg.srcDir && c.file.includes(path.basename(pkg.srcDir)));
+  const pkgChannels = channels.filter((c) => siteBelongsToPackage(c, pkg));
   if (pkgChannels.length) {
     reasons.push({ site: 'dart.channels', hit: pkgChannels.map((c) => `${c.kind}:${c.channel ?? ''}`) });
   }
@@ -1246,6 +1253,18 @@ export async function triagePackage(pkg, ctx) {
     });
   }
 
+  const ffi = (graph.ffi_sites ?? []).filter((site) => siteBelongsToPackage(site, pkg));
+  if (ffi.length && !native.reasons.some((r) => r.site === 'dart.channels') && !fedA.isHub) {
+    chain.push({ step: 'A→FFI', question: '需要目标平台的动态库吗？', answer: '是', reasons: ffi });
+    return {
+      package: pkg.name, version: pkg.version, type: 'T2', typeLabel: 'FFI 动态库需适配',
+      confidence: 'high', decidedBy: 'ffi-native-library', chain, unresolved: false,
+      actions: [{ op: 'cross-compile-ffi', target: pkg.name, note: '核对鸿蒙 ABI 与动态库产物' }],
+      gap: null, blockers: [], ffiEvidence: ffi,
+      summary: 'T2 FFI 动态库需为鸿蒙构建',
+    };
+  }
+
   if (!native.hasNative) {
     // ── T1 纯 Dart ──
     // T1 必须查一件事：Platform.isXxx 裸分支。这是"编译通过、行为错误"的头号成因。
@@ -1777,9 +1796,8 @@ export async function triagePackage(pkg, ctx) {
   if (canMap) {
     // ★ 通道必须在**生成 summary 之前**填好 —— 否则摘要会印出 "0 通道"，
     // 与实际 surface 矛盾。这是"结论与事实必须同源"的纪律。
-    const base = pkg.srcDir ? path.basename(pkg.srcDir) : null;
     surface.channels = (graph.channels ?? [])
-      .filter((c) => base && c.inLocalDep && c.file.includes(base))
+      .filter((c) => siteBelongsToPackage(c, pkg))
       .map((c) => ({ name: c.channel, kind: c.kind, file: c.file, line: c.line }));
 
     const channelDesc = surface.channels.length

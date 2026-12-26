@@ -1,7 +1,7 @@
 /**
  * 极简 YAML 子集解析（map / list / 标量 / 注释）。
  *
- * 只服务本仓库的清单与能力族文件：不支持多行字符串、锚点、流式 map。
+ * 只服务本仓库的清单与能力族文件：不支持多行字符串、锚点、多行流式集合。
  * 单独放在 shared/ 是为了让 benchmark_audit 与 capability_map_audit 共用同一份实现，
  * 避免两边各抄一份后在缩进 / 注释处理上分叉。
  */
@@ -45,6 +45,28 @@ export function tokenizeYaml(text) {
   return out;
 }
 
+function splitFlow(text, separator) {
+  const items = [];
+  let start = 0;
+  let depth = 0;
+  let quote = null;
+  for (let i = 0; i < text.length; i += 1) {
+    const c = text[i];
+    if (quote === '"' && c === '\\') { i += 1; continue; }
+    if (quote) {
+      if (c === quote) quote = null;
+    } else if (c === '"' || c === "'") quote = c;
+    else if (c === '[' || c === '{') depth += 1;
+    else if (c === ']' || c === '}') depth -= 1;
+    else if (c === separator && depth === 0) {
+      items.push(text.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  items.push(text.slice(start).trim());
+  return items;
+}
+
 /** 标量：引号 / bool / null / 数字 / 内联数组 / 裸字符串。 */
 export function parseYamlScalar(raw) {
   const s = String(raw).trim();
@@ -60,12 +82,18 @@ export function parseYamlScalar(raw) {
   if (s.startsWith('[') && s.endsWith(']')) {
     const inner = s.slice(1, -1).trim();
     if (!inner) return [];
-    return inner.split(',').map((x) => parseYamlScalar(x));
+    return splitFlow(inner, ',').filter(Boolean).map(parseYamlScalar);
+  }
+  if (s.startsWith('{') && s.endsWith('}')) {
+    return Object.fromEntries(splitFlow(s.slice(1, -1), ',').filter(Boolean).flatMap((entry) => {
+      const [key, ...rest] = splitFlow(entry, ':');
+      return rest.length ? [[parseYamlScalar(key), parseYamlScalar(rest.join(':'))]] : [];
+    }));
   }
   return s;
 }
 
-const KV_RE = /^([A-Za-z_][\w.-]*)\s*:(?:\s+(.*))?$/;
+const KV_RE = /^([A-Za-z_][\w.-]*|"[^"]+"|'[^']+')\s*:(?:\s+(.*))?$/;
 const isYamlListToken = (t) => t.text === '-' || t.text.startsWith('- ');
 // YAML 允许 block sequence 与父键同列（indentationless sequence）：`key:\n- item`。
 const startsNestedNode = (t, parentIndent) => Boolean(t)
@@ -79,7 +107,7 @@ function parseYamlNode(tokens, state) {
 }
 
 function parseYamlMap(tokens, state, indent) {
-  const obj = {};
+  const obj = Object.create(null);
   while (state.i < tokens.length) {
     const t = tokens[state.i];
     if (t.indent !== indent) break;
@@ -87,7 +115,7 @@ function parseYamlMap(tokens, state, indent) {
     const m = t.text.match(KV_RE);
     if (!m) break;
     state.i += 1;
-    const key = m[1];
+    const key = parseYamlScalar(m[1]);
     const rest = (m[2] ?? '').trim();
     if (rest) obj[key] = parseYamlScalar(rest);
     else {
@@ -95,7 +123,7 @@ function parseYamlMap(tokens, state, indent) {
       obj[key] = startsNestedNode(next, indent) ? parseYamlNode(tokens, state) : null;
     }
   }
-  return obj;
+  return { ...obj };
 }
 
 function parseYamlList(tokens, state, indent) {
@@ -115,8 +143,8 @@ function parseYamlList(tokens, state, indent) {
       // `- key: v` 之后，同层字段的缩进 = `-` 之后**实际内容**的列位。
       // YAML 允许 `-` 后接多个空格（如 `-   name: camera`），不能写死 `indent + 2`。
       const itemIndent = indent + t.text.indexOf(rest);
-      const item = {};
-      const key = inlineKv[1];
+      const item = Object.create(null);
+      const key = parseYamlScalar(inlineKv[1]);
       const val = (inlineKv[2] ?? '').trim();
       if (val) item[key] = parseYamlScalar(val);
       else {
@@ -136,7 +164,7 @@ function parseYamlList(tokens, state, indent) {
           item[k2] = startsNestedNode(nx, itemIndent) ? parseYamlNode(tokens, state) : null;
         }
       }
-      arr.push(item);
+      arr.push({ ...item });
     } else {
       arr.push(parseYamlScalar(rest));
     }

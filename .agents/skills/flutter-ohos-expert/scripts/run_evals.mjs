@@ -111,7 +111,7 @@ async function mainFn() {
     failures: failed.map((r) => r.id),
     results,
   }, { exitCode: failed.length === 0 ? 0 : 1 });
-  return 0;
+  return failed.length === 0 ? 0 : 1;
 }
 
 /** 用例集执行器自检（纯函数，不跑子进程、不读 evals.json）。 */

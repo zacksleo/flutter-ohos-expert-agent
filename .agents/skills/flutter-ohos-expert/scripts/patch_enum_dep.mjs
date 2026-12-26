@@ -45,12 +45,15 @@
  */
 
 import path from 'node:path';
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { createHash } from 'node:crypto';
+import { blankComments, findSwitchBlocks } from './scan_project.mjs';
+import { parseSimpleYaml, parseYamlScalar, tokenizeYaml } from './shared/simple-yaml.mjs';
 import { existsSync } from 'node:fs';
 import {
   emit, main, parseArgs, readJson, readText, recordProvenance, writeJson, isFile, isCliEntry, sha1,
-  run, resolveFlutter,
+  run, resolveFlutter, walk, isDir, isPathInside, safeWriteFile,
 } from './shared/utils.mjs';
 // 只借一个纯函数：判断版本约束是否放行某个版本。重复实现会让两边的语义漂移。
 import { constraintAdmits, stripYamlQuotes } from './patch_ohos.mjs';
@@ -140,7 +143,7 @@ const CASE_RE = /^([ \t]*)case TargetPlatform\.android:/gm;
 const OR_RE = /TargetPlatform\.android([ \t]*\|\|)/g;
 const EXPR_RE = /^([ \t]*)TargetPlatform\.android([ \t]*=>[ \t]*)(.+),(?=[ \t]*$)/gm;
 /** 布尔比较的左操作数：只认标识符链（`defaultTargetPlatform` / `p.platform` / `f()`）。 */
-const CMP_LHS = '([A-Za-z_$][\\w$]*(?:\\([^()]*\\))?(?:\\.[A-Za-z_$][\\w$]*(?:\\([^()]*\\))?)*)';
+const CMP_LHS = '([A-Za-z_$][\\w$]*(?:\\([^()]*\\))?(?:(?:\\?\\.|\\.)[A-Za-z_$][\\w$]*(?:\\([^()]*\\))?)*)';
 /** D-修复：已经被旧版算子写坏的形态 `x == TargetPlatform.ohos || TargetPlatform.android`。 */
 const CMP_BROKEN_RE = new RegExp(`${CMP_LHS}[ \\t]*==[ \\t]*TargetPlatform\\.ohos[ \\t]*\\|\\|[ \\t]*TargetPlatform\\.android`, 'g');
 /** D-正常：`x == TargetPlatform.android ||`，在整条比较式前插入 ohos 比较。 */
@@ -162,9 +165,10 @@ export function patchTargetPlatformSwitches(text) {
 
   // D-修复：`x == TargetPlatform.ohos || TargetPlatform.android` → `x == TargetPlatform.ohos || x == TargetPlatform.android`
   // 这是旧版 B 规则写出来的非法形态；修复后与 D-正常 的输出逐字节一致，故第二次跑不再命中。
-  let out = src.replace(CMP_BROKEN_RE, (m, lhs) => {
+  let out = src.replace(CMP_BROKEN_RE, (m, lhs, offset) => {
     counts.comparisonRepaired += 1;
-    return `${lhs} == TargetPlatform.ohos || ${lhs} == TargetPlatform.android`;
+    const comparison = `${lhs} == TargetPlatform.ohos || ${lhs} == TargetPlatform.android`;
+    return /&&\s*$/.test(src.slice(0, offset)) ? `(${comparison})` : comparison;
   });
 
   // D-正常：在整条比较式前插入 ohos 比较（幂等：紧邻前文已是同一 lhs 的 ohos 比较就跳过）
@@ -181,7 +185,9 @@ export function patchTargetPlatformSwitches(text) {
       //   issue #15：`||` 后允许换行缩进；只认 `[ \t]*` 会让跨行形态第二次执行重复插入。
       if (new RegExp(`(?<![A-Za-z0-9_$.])${escapeRe(lhs)}[ \\t]*==[ \\t]*TargetPlatform\\.ohos[ \\t]*\\|\\|\\s*$`).test(lookback)) continue;
       counts.comparisonInserted += 1;
-      pieces.push(out.slice(pos, start), `${lhs} == TargetPlatform.ohos || ${m[0]}`);
+      const comparison = `${lhs} == TargetPlatform.ohos || ${m[0].slice(0, -m[2].length)}`;
+      const grouped = /&&\s*$/.test(lookback) ? `(${comparison})` : comparison;
+      pieces.push(out.slice(pos, start), grouped + m[2]);
       pos = start + m[0].length;
     }
     if (pieces.length) {
@@ -191,15 +197,21 @@ export function patchTargetPlatformSwitches(text) {
   }
 
   // A：case 标签前置（幂等：上一行已经是 ohos 就跳过）
+  const alreadyCoversOhos = (source) => {
+    const scopes = findSwitchBlocks(blankComments(source));
+    return (offset) => scopes.filter((b) => b.openIdx < offset && b.endIdx >= offset).at(-1)?.hasOhos;
+  };
+  let coversOhos = alreadyCoversOhos(out);
   out = out.replace(CASE_RE, (m, indent, offset, whole) => {
-    if (prevLineOf(whole, offset) === 'case TargetPlatform.ohos:') return m;
+    if (coversOhos(offset) || prevLineOf(whole, offset) === 'case TargetPlatform.ohos:') return m;
     counts.caseInserted += 1;
     return `${indent}case TargetPlatform.ohos:\n${indent}case TargetPlatform.android:`;
   });
 
   // C：switch 表达式单行分支复制（幂等：上一行已是同一 RHS 的 ohos 分支就跳过）
+  coversOhos = alreadyCoversOhos(out);
   out = out.replace(EXPR_RE, (m, indent, sep, rhs, offset, whole) => {
-    if (prevLineOf(whole, offset) === `TargetPlatform.ohos${sep}${rhs},`) return m;
+    if (coversOhos(offset) || prevLineOf(whole, offset) === `TargetPlatform.ohos${sep}${rhs},`) return m;
     counts.exprDuplicated += 1;
     return `${indent}TargetPlatform.ohos${sep}${rhs},\n${indent}TargetPlatform.android${sep}${rhs},`;
   });
@@ -250,8 +262,19 @@ export function addCounts(acc, c) {
 }
 
 /** 渲染一条 path 覆盖（两行，固定缩进；路径统一 posix 分隔符）。 */
-export function renderPathOverride(name, relPath) {
-  return [`  ${name}:`, `    path: ${relPath}`];
+export function renderPathOverride(name, relPath, indent = 2) {
+  return [`${' '.repeat(indent)}${name}:`, `${' '.repeat(indent + 2)}path: ${relPath}`];
+}
+
+function expandFlowOverrides(text) {
+  const flow = tokenizeYaml(text).find((line) => line.indent === 0
+    && /^(['"]?)dependency_overrides\1:\s*\{/.test(line.text));
+  if (!flow) return text;
+  const values = parseYamlScalar(flow.text.slice(flow.text.indexOf(':') + 1));
+  const lines = String(text).split(/\r?\n/);
+  lines.splice(flow.line - 1, 1, 'dependency_overrides:',
+    ...Object.entries(values).map(([key, value]) => `  ${key}: ${JSON.stringify(value)}`));
+  return lines.join('\n');
 }
 
 /** 找到顶层 dependency_overrides 段（只认行首无缩进的键）。 */
@@ -261,11 +284,11 @@ export function findOverridesSection(text) {
   let start = -1;
   let childIndent = 2;
   for (let i = 0; i < lines.length; i += 1) {
-    if (/^dependency_overrides:[ \t]*$/.test(lines[i])) {
+    if (/^(['"]?)dependency_overrides\1:[ \t]*(?:#.*)?$/.test(lines[i])) {
       start = i;
       for (let j = i + 1; j < lines.length; j += 1) {
         if (lines[j].trim() === '' || lines[j].trim().startsWith('#')) continue;
-        childIndent = indentOf(lines[j]);
+        childIndent = indentOf(lines[j]) || 2;
         break;
       }
       break;
@@ -281,18 +304,13 @@ export function findOverridesSection(text) {
 
 /** 读一条已存在的 path 覆盖：返回 { found, path, blockStart, blockEnd }。 */
 export function readExistingPathOverride(text, name) {
-  const { lines, start, end } = findOverridesSection(text);
-  if (start < 0) return { found: false };
-  const keyRe = new RegExp(`^\\s{1,4}${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:[ \\t]*$`);
-  for (let i = start + 1; i < end; i += 1) {
-    if (!keyRe.test(lines[i])) continue;
-    let blockEnd = i + 1;
-    while (blockEnd < end && (/^\s{4,}/.test(lines[blockEnd]) || lines[blockEnd].trim() === '')) blockEnd += 1;
-    const block = lines.slice(i, blockEnd).join('\n');
-    const p = block.match(/path\s*:\s*['"]?([^'"\n#]+)['"]?/)?.[1]?.trim() ?? null;
-    return { found: true, path: p, blockStart: i, blockEnd };
-  }
-  return { found: false };
+  const entry = readExistingVersionOverride(text, name);
+  if (!entry.found) return entry;
+  const { lines } = findOverridesSection(text);
+  const block = lines.slice(entry.blockStart, entry.blockEnd);
+  const indent = block[0].length - block[0].trimStart().length;
+  const spec = parseSimpleYaml(block.map((line) => line.slice(indent)).join('\n'))?.[name];
+  return { ...entry, path: typeof spec?.path === 'string' ? spec.path : null };
 }
 
 /**
@@ -337,7 +355,13 @@ export function removePathOverride(text, name, expectedPath = null) {
  */
 export function upstreamOverrideBlocks(pubspecText) {
   const lines = String(pubspecText ?? '').split(/\r?\n/);
-  const start = lines.findIndex((l) => /^dependency_overrides:[ \t]*(#.*)?$/.test(l));
+  const flow = tokenizeYaml(pubspecText).find((line) => line.indent === 0
+    && /^(['"]?)dependency_overrides\1:\s*\{/.test(line.text));
+  if (flow) {
+    const values = parseYamlScalar(flow.text.slice(flow.text.indexOf(':') + 1));
+    return new Map(Object.entries(values).map(([key, val]) => [key, [`  ${key}: ${JSON.stringify(val)}`]]));
+  }
+  const start = findOverridesSection(pubspecText).start;
   if (start < 0) return new Map();
   let end = lines.length;
   for (let i = start + 1; i < lines.length; i += 1) {
@@ -364,9 +388,9 @@ export function upstreamOverrideBlocks(pubspecText) {
     // 注释行挂到**下一个**键上（它描述的是下面那条 override），不挂在已开头的块尾
     if (t.startsWith('#')) { pending.push(line); continue; }
     const indent = indentOf(line);
-    const m = indent === baseIndent ? line.match(/^[ \t]*([A-Za-z0-9_]+):/) : null;
+    const m = indent === baseIndent ? line.match(/^[ \t]*(['"]?)([A-Za-z0-9_]+)\1:/) : null;
     if (m) {
-      key = m[1];
+      key = m[2];
       blocks.set(key, [...pending, line]);
       pending = [];
       continue;
@@ -384,20 +408,19 @@ export function upstreamOverrideBlocks(pubspecText) {
  * 返回 { text, added }，added 是补进去的包名列表（空数组 = 无需改动）。
  */
 export function mergeUpstreamOverrides(yamlText, pubspecText) {
-  const text = String(yamlText ?? '');
+  const text = expandFlowOverrides(String(yamlText ?? ''));
   const blocks = upstreamOverrideBlocks(pubspecText);
   if (!blocks.size) return { text, added: [] };
   const sec = findOverridesSection(text);
-  const existing = new Set();
-  if (sec.start >= 0) {
-    for (let i = sec.start + 1; i < sec.end; i += 1) {
-      const m = sec.lines[i].match(/^[ \t]+([A-Za-z0-9_]+):/);
-      if (m) existing.add(m[1]);
-    }
-  }
+  const existing = upstreamOverrideBlocks(text);
   const added = [...blocks.keys()].filter((k) => !existing.has(k));
   if (!added.length) return { text, added: [] };
-  const blockLines = added.flatMap((k) => blocks.get(k));
+  const blockLines = added.flatMap((key) => {
+    const block = blocks.get(key);
+    const head = block.find((line) => !line.trimStart().startsWith('#'));
+    const indent = head.length - head.trimStart().length;
+    return block.map((line) => ' '.repeat(sec.childIndent) + line.slice(indent));
+  });
   if (sec.start < 0) {
     const head = text.length === 0 ? '' : (text.endsWith('\n') ? '\n' : '\n\n');
     return { text: `${text}${head}dependency_overrides:\n${blockLines.join('\n')}\n`, added };
@@ -414,8 +437,9 @@ export function mergeUpstreamOverrides(yamlText, pubspecText) {
  * 幂等：同路径 → unchanged，一个字符都不动；路径不同 → 原地整块替换。
  */
 export function applyPathOverride(text, name, relPath) {
-  const src = String(text ?? '');
-  const rendered = renderPathOverride(name, relPath);
+  const src = expandFlowOverrides(String(text ?? ''));
+  const { childIndent } = findOverridesSection(src);
+  const rendered = renderPathOverride(name, relPath, childIndent);
   const existing = readExistingPathOverride(src, name);
   if (existing.found) {
     if (existing.path === relPath) return { text: src, action: 'unchanged' };
@@ -447,20 +471,22 @@ export function renderVersionOverride(name, version) {
  * 那是另一个算子（或使用者）写的，覆盖掉等于毁掉别人的修复。
  */
 export function readExistingVersionOverride(text, name) {
-  const { lines, start, end } = findOverridesSection(text);
+  const { lines, start, end, childIndent } = findOverridesSection(text);
   if (start < 0) return { found: false };
-  const keyRe = new RegExp(`^(\\s{1,8})${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:[ \\t]*(.*)$`);
+  const keyRe = new RegExp(`^ {${childIndent}}(['"]?)${escapeRe(name)}\\1:[ \\t]*(.*)$`);
   for (let i = start + 1; i < end; i += 1) {
     const m = keyRe.exec(lines[i]);
     if (!m) continue;
-    const raw = m[2].trim();
-    const value = raw.replace(/\s+#.*$/, '').trim();
-    if (value === '') {
-      let blockEnd = i + 1;
-      while (blockEnd < end && (/^\s{4,}/.test(lines[blockEnd]) || lines[blockEnd].trim() === '')) blockEnd += 1;
-      return { found: true, value: null, isBlock: true, blockStart: i, blockEnd };
+    const raw = m[2].replace(/\s+#.*$/, '').trim();
+    let blockEnd = i + 1;
+    if (!raw) {
+      while (blockEnd < end) {
+        const line = lines[blockEnd];
+        if (line.trim() && line.length - line.trimStart().length <= childIndent) break;
+        blockEnd += 1;
+      }
     }
-    return { found: true, value, isBlock: false, blockStart: i, blockEnd: i + 1 };
+    return { found: true, value: raw || null, isBlock: !raw || raw.startsWith('{'), blockStart: i, blockEnd };
   }
   return { found: false };
 }
@@ -473,16 +499,17 @@ export function readExistingVersionOverride(text, name) {
  *   · 其余情况原地换值或插入到段尾，保留段内其它键与顺序。
  */
 export function applyVersionOverride(text, name, version) {
-  const src = String(text ?? '');
+  const src = expandFlowOverrides(String(text ?? ''));
+  const { childIndent } = findOverridesSection(src);
   const existing = readExistingVersionOverride(src, name);
   if (existing.found) {
     if (existing.isBlock) return { text: src, action: 'kept-block' };
     if (existing.value === version) return { text: src, action: 'unchanged' };
     const { lines } = findOverridesSection(src);
-    const next = [...lines.slice(0, existing.blockStart), `  ${name}: ${version}`, ...lines.slice(existing.blockEnd)];
+    const next = [...lines.slice(0, existing.blockStart), `${' '.repeat(childIndent)}${name}: ${version}`, ...lines.slice(existing.blockEnd)];
     return { text: next.join('\n'), action: 'updated' };
   }
-  const rendered = renderVersionOverride(name, version);
+  const rendered = [`${' '.repeat(childIndent)}${name}: ${version}`];
   const { start, end, lines } = findOverridesSection(src);
   if (start < 0) {
     const sep = src.length === 0 || src.endsWith('\n') ? '' : '\n';
@@ -625,16 +652,47 @@ async function applyToPackage({ projectDir, pkg, includeList }) {
 
   let markerData = null;
   if (existsSync(marker)) markerData = (await readJson(marker)).value ?? null;
-  const sameSource = markerData && markerData.upstreamVersion === pkg.version;
+  const projectSpec = parseSimpleYaml(await readText(path.join(pkg.rootDir, 'pubspec.yaml')) ?? '');
+  const flutter = projectSpec?.flutter;
+  const asList = (value) => Array.isArray(value) ? value : [];
+  const assets = [
+    ...asList(flutter?.assets).map((item) => typeof item === 'string' ? item : item?.path),
+    ...asList(flutter?.shaders),
+    ...asList(flutter?.fonts).flatMap((family) => asList(family?.fonts).map((font) => font?.asset)),
+  ].filter((item) => typeof item === 'string' && item);
+  const inputs = new Set();
+  for (const entry of [...FORK_COPY, ...assets]) {
+    const source = path.resolve(pkg.rootDir, entry);
+    if (source === pkg.rootDir || !isPathInside(pkg.rootDir, source)) continue;
+    if (await isFile(source)) inputs.add(path.relative(pkg.rootDir, source));
+    else if (await isDir(source)) {
+      for (const file of await walk(source, { maxDepth: Infinity })) inputs.add(path.relative(pkg.rootDir, file));
+    }
+  }
+  const sourceHash = createHash('sha256');
+  for (const relative of [...inputs].sort()) {
+    const content = await readFile(path.join(pkg.rootDir, relative));
+    sourceHash.update(JSON.stringify([relative, createHash('sha256').update(content).digest('hex')]));
+  }
+  const sourceDigest = sourceHash.digest('hex');
+  const sameSource = markerData?.upstreamVersion === pkg.version
+    && markerData.upstreamSource === pkg.rootDir && markerData.sourceDigest === sourceDigest;
 
   if (!sameSource) {
-    // 只复制编译必需的部分：lib/ + 元数据。test/example/test_apps 会带来 30MB+ 的
-    // 无关文件，且失败时日志里出现的都是噪音 —— fork 的目的是能编过，不是镜像上游。
-    await mkdir(forkDir, { recursive: true });
-    for (const entry of FORK_COPY) {
-      const from = path.join(pkg.rootDir, entry);
-      if (!existsSync(from)) continue;
-      await cp(from, path.join(forkDir, entry), { recursive: true, force: true });
+    for (const relative of inputs) {
+      const target = path.join(forkDir, relative);
+      await mkdir(path.dirname(target), { recursive: true });
+      await safeWriteFile(target, await readFile(path.join(pkg.rootDir, relative)), { root: projectDir });
+    }
+    for (const relative of markerData?.managedFiles ?? []) {
+      const target = path.resolve(forkDir, relative);
+      if (inputs.has(relative) || !isPathInside(forkDir, target)) continue;
+      const actualParent = await realpath(path.dirname(target)).catch(() => null);
+      const actualFork = await realpath(forkDir).catch(() => null);
+      if (actualParent && actualFork && isPathInside(projectDir, actualFork)
+        && (actualParent === actualFork || isPathInside(actualFork, actualParent))) {
+        await rm(target, { force: true });
+      }
     }
   }
 
@@ -657,13 +715,15 @@ async function applyToPackage({ projectDir, pkg, includeList }) {
       }
     }
   };
-  if (!sameSource) await visit(libDir);
+  if (!sameSource && await isDir(libDir)) await visit(libDir);
 
   const manifest = {
     schema: 'flutter-ohos-expert/enum-patch-fork@1',
     package: pkg.name,
     upstreamVersion: pkg.version,
     upstreamSource: pkg.rootDir,
+    sourceDigest,
+    managedFiles: [...inputs].sort(),
     patchedAt: markerData?.patchedAt ?? new Date().toISOString(),
     insertions: sameSource ? (markerData?.insertions ?? counts) : counts,
     filesChanged: sameSource ? (markerData?.filesChanged ?? changed) : changed,

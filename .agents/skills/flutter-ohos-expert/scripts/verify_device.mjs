@@ -35,6 +35,7 @@ import os from 'node:os';
 import { readdir, mkdtemp, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import {
+  isCliEntry,
   ARTIFACTS,
   ProbeReport,
   emit,
@@ -129,9 +130,11 @@ const LOG_PATTERNS = [
  * 这些行由 V9 解析四态结果；重复喂给 V6 会把一条 PASS 的负向用例判成致命。
  */
 export function filterImmuneLogLines(rawLog, bundleName) {
+  const bundle = bundleName?.split('.').join('\\.');
+  const packagePattern = bundle ? new RegExp(`(?<![\\w.])${bundle}(?![\\w.])`) : null;
   return String(rawLog ?? '')
     .split('\n')
-    .filter((l) => !bundleName || l.includes(bundleName) || /\/Flutter[A-Za-z0-9_.-]*/.test(l))
+    .filter((l) => !packagePattern || packagePattern.test(l) || /\/Flutter[A-Za-z0-9_.-]*/.test(l))
     .filter((l) => !l.includes('[E2E]'))
     .join('\n');
 }
@@ -1684,15 +1687,9 @@ export function semanticTextCount(tree) {
  * Flutter 的业务文本只可能出现在 XComponent 之内。
  */
 export function flutterContentTextCount(tree) {
-  let xc = null;
-  const find = (n) => {
-    if (!n || xc) return;
-    if (/^XComponent$/i.test(String(n?.attributes?.type ?? ''))) { xc = n; return; }
-    for (const c of n.children ?? []) find(c);
-  };
-  find(tree);
-  if (!xc) return 0;
-  return semanticTextCount(xc);
+  if (!tree) return 0;
+  if (/^XComponent$/i.test(String(tree.attributes?.type ?? ''))) return semanticTextCount(tree);
+  return (tree.children ?? []).reduce((sum, child) => sum + flutterContentTextCount(child), 0);
 }
 
 /**
@@ -1716,9 +1713,10 @@ export function blockerStillVisible(tree, dismissLabels) {
 /** 功能清单是否依赖文本选择器（textExists / locator.text）。 */
 export function manifestUsesText(manifest) {
   const walk = (steps) => (steps ?? []).some((st) => {
-    if (st?.locator?.text != null) return true;
+    if (st?.locator?.text != null || st?.locator?.textContains != null) return true;
     const ex = st?.expect ?? {};
-    return Array.isArray(ex.textExists) && ex.textExists.length > 0;
+    return ['textExists', 'textNotExists', 'textContains', 'inputValueContains']
+      .some((key) => Boolean(ex[key]?.length));
   });
   return (manifest?.features ?? []).some((f) => walk(f.steps));
 }
@@ -1796,11 +1794,16 @@ export function locateNode(nodes, locator, screenW, screenH, originX = 0, origin
  */
 export function evalExpectation(tree, expect, screenW, screenH) {
   const nodes = flattenNodes(tree);
+  expect ??= {};
   // 空白控件树不是"所有负向断言都成立"，而是没有观测证据。Flutter 语义树尚未
   // 进入 uitest 时，textNotExists/typeNotExists 的 some(...) 必然为 false；
   // 若不在这里拦住，白屏会被当成功能 PASS。
   const treeDependent = ['textExists', 'textNotExists', 'typeExists', 'typeNotExists',
-    'nodeCountMin', 'inputValueContains'];
+    'nodeCountMin', 'inputValueContains', 'textContains'];
+  const unsupported = Object.keys(expect).filter((key) => !treeDependent.includes(key));
+  if (unsupported.length) {
+    return { pass: false, detail: `断言包含未支持的条件：${unsupported.join('、')}` };
+  }
   const onlyRoot = nodes.length > 0
     && nodes.every((n) => String(n.attributes?.type ?? '').toLowerCase() === 'root');
   if ((nodes.length === 0 || onlyRoot) && treeDependent.some((k) => expect?.[k] !== undefined)) {
@@ -1815,6 +1818,9 @@ export function evalExpectation(tree, expect, screenW, screenH) {
   const hasText = (s) => texts.some((t) => t.includes(s));
   const failures = [];
 
+  if (expect.textContains !== undefined && !hasText(expect.textContains)) {
+    failures.push(`控件树缺少文本「${expect.textContains}」`);
+  }
   for (const s of expect.textExists ?? []) {
     if (!hasText(s)) failures.push(`控件树缺少文本「${s}」`);
   }
@@ -2100,21 +2106,26 @@ async function goHome(hdc, projectDir, manifest = null, bundle = null) {
   for (let i = 0; i < 4; i += 1) {
     const tree = await captureLayout(hdc, projectDir);
     if (!tree) return false;
-    const screen = classifyScreen(tree, home);
+    const scoped = scopeTreeToBundle(tree, bundle);
+    if (!scoped.matched) return false;
+    const screen = classifyScreen(scoped.tree, home);
     if (!shouldPressBack(screen, hasHomeMarker)) return true;
-    await run(hdc, ['shell', 'uitest', 'uiInput', 'keyEvent', 'Back'],
+    const back = await run(hdc, ['shell', 'uitest', 'uiInput', 'keyEvent', 'Back'],
       { cwd: projectDir, timeoutMs: 30_000 });
+    if (!back.ok) return false;
     await sleep(900);
   }
-  const finalTree = await captureLayout(hdc, projectDir);
-  return finalTree ? !shouldPressBack(classifyScreen(finalTree, home), hasHomeMarker) : false;
+  const finalTree = scopeTreeToBundle(await captureLayout(hdc, projectDir), bundle);
+  return finalTree.matched && !shouldPressBack(classifyScreen(finalTree.tree, home), hasHomeMarker);
 }
 
 /**
  * 外部探针主执行：按功能清单逐 feature 驱动 uitest，结合 hilog 给出四态结果。
  * 每个 feature 开始前回到主界面并清空 hilog，使功能点独立可重入、日志可精确归因。
  */
-export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
+export async function runExternalProbe(hdc, manifest, projectDir, bundle, {
+  command = run, layout = captureLayout, pause = sleep, raise = raiseApp, home = goHome,
+} = {}) {
   const results = [];
   // 阻断页处置轨迹：无论 SKIP 还是正常执行都要落进结果，否则复核时看不到
   // "为什么这次能进首页"。数组额外挂一个同名属性，随 features.json 一起归档。
@@ -2130,16 +2141,16 @@ export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
   //   并在 detail 里指明要改用应用内 [E2E] 探针。
   const skipAll = (reason) => {
     const rows = (manifest.features ?? []).map((f) => ({
-      id: f.id, name: f.name, category: f.category,
-      status: 'SKIP', logClean: true, ms: 0, detail: reason, steps: withTrail([]),
+      id: f.id, name: f.name, category: f.category, capability: f.capability,
+      status: 'SKIP', logClean: null, ms: 0, detail: reason, steps: withTrail([]),
     }));
     rows.dismissTrail = [...dismissTrail];
     return rows;
   };
 
   // ★ 探针入口先置顶一次：V9 的 aa start 之后到探针开始之间可能被别的窗口抢焦点。
-  await raiseApp(hdc, projectDir, bundle);
-  const preTree = await captureLayout(hdc, projectDir);
+  await raise(hdc, projectDir, bundle);
+  const preTree = await layout(hdc, projectDir);
   if (!preTree) return skipAll('控件树抓取失败（dumpLayout 无返回）—— 无法执行外部探针，不计入分母');
   const preScope = scopeTreeToBundle(preTree, bundle);
   if (!preScope.matched) {
@@ -2162,11 +2173,11 @@ export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
     if (!hit) break;
     const b = parseBounds(hit.node.attributes.bounds);
     if (!b) break;
-    const r = await run(hdc, ['shell', 'uitest', 'uiInput', 'click', String(b.cx), String(b.cy)],
+    const r = await command(hdc, ['shell', 'uitest', 'uiInput', 'click', String(b.cx), String(b.cy)],
       { cwd: projectDir, timeoutMs: 30_000 });
     dismissTrail.push(`click(${hit.label},${b.cx},${b.cy}) rc=${r.code}`);
-    await sleep(900);
-    const fresh = await captureLayout(hdc, projectDir);
+    await pause(900);
+    const fresh = await layout(hdc, projectDir);
     if (!fresh) { dismissTrail.push('redump-failed'); break; }
     const sc = scopeTreeToBundle(fresh, bundle);
     if (!sc.matched) { dismissTrail.push('scope-lost'); break; }
@@ -2189,28 +2200,28 @@ export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
     const t0 = Date.now();
     let status = 'PASS';
     let failDetail = '';
-    let logClean = true;
+    let logClean = null;
     const stepLog = [];
 
     // 每个功能点先回到主界面，保证独立可重入（F15 等显式声明 reset=false 的除外）
     if (feature.reset !== false) {
-      const homed = await goHome(hdc, projectDir, manifest, bundle);
+      const homed = await home(hdc, projectDir, manifest, bundle);
       stepLog.push(`goHome=${homed}`);
       if (!homed) {
         results.push({
-          id: feature.id, name: feature.name, category: feature.category,
-          status: 'FAIL', logClean: true, ms: Date.now() - t0,
+          id: feature.id, name: feature.name, category: feature.category, capability: feature.capability,
+          status: 'FAIL', logClean: null, ms: Date.now() - t0,
           detail: '无法回到主界面（goHome 失败）', steps: stepLog,
         });
         continue;
       }
     }
 
-    await run(hdc, ['shell', 'hilog', '-r'], { cwd: projectDir, timeoutMs: 20_000 });
+    const resetLog = await command(hdc, ['shell', 'hilog', '-r'], { cwd: projectDir, timeoutMs: 20_000 });
 
     try {
       for (const step of feature.steps ?? []) {
-        const raw = await captureLayout(hdc, projectDir);
+        const raw = await layout(hdc, projectDir);
         if (!raw) { status = 'FAIL'; failDetail = '控件树抓取失败（dumpLayout 无返回）'; break; }
         const sc = scopeTreeToBundle(raw, bundle);
         if (!sc.matched) {
@@ -2227,10 +2238,11 @@ export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
           const node = locateNode(flat, step.locator, w, h, screen.x1, screen.y1);
           if (!node) { status = 'FAIL'; failDetail = `点击定位失败：${JSON.stringify(step.locator)}`; break; }
           const c = node._coords ?? (() => { const b = parseBounds(node.attributes.bounds); return [b.cx, b.cy]; })();
-          const r = await run(hdc, ['shell', 'uitest', 'uiInput', 'click', String(c[0]), String(c[1])],
+          const r = await command(hdc, ['shell', 'uitest', 'uiInput', 'click', String(c[0]), String(c[1])],
             { cwd: projectDir, timeoutMs: 30_000 });
           stepLog.push(`click(${c[0]},${c[1]}) rc=${r.code}`);
-          await sleep(900);
+          if (!r.ok) { status = 'FAIL'; failDetail = `点击失败（rc=${r.code}）`; break; }
+          await pause(900);
         } else if (step.action === 'inputText') {
           // ★ inputText 是唯一"命令成功但字没进去"的动作：
           //   `uitest uiInput inputText` 在焦点/软键盘就绪前会 rc=0 却丢字。
@@ -2240,20 +2252,25 @@ export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
           //   最多重发 3 次；命令返回码只进日志，不作为成功依据。
           let typed = false;
           let lastRc = null;
+          const locator = { type: 'TextInput', nth: step.index ?? 0, ...step.locator };
           for (let attempt = 1; attempt <= 3 && !typed; attempt += 1) {
-            const treeNow = await captureLayout(hdc, projectDir);
+            const treeNow = await layout(hdc, projectDir);
             if (!treeNow) { lastRc = 'dump-failed'; break; }
-            const nodeNow = locateNode(flattenNodes(treeNow), step.locator, w, h, screen.x1, screen.y1);
-            if (!nodeNow) { lastRc = 'locate-failed'; break; }
+            const current = scopeTreeToBundle(treeNow, bundle);
+            const nodeNow = current.matched
+              ? locateNode(flattenNodes(current.tree), locator, w, h, screen.x1, screen.y1)
+              : null;
+            if (!nodeNow || nodeNow.attributes?.type !== 'TextInput') { lastRc = 'locate-failed'; break; }
             const b = parseBounds(nodeNow.attributes.bounds);
-            const r = await run(hdc, ['shell', 'uitest', 'uiInput', 'inputText',
+            if (!b) { lastRc = 'invalid-bounds'; break; }
+            const r = await command(hdc, ['shell', 'uitest', 'uiInput', 'inputText',
               String(b.cx), String(b.cy), step.text], { cwd: projectDir, timeoutMs: 30_000 });
             lastRc = r.code;
-            await sleep(700);
-            const after = await captureLayout(hdc, projectDir);
-            typed = after
-              ? flattenNodes(after).some((n) => String(n.attributes?.text ?? '').includes(step.text))
-              : false;
+            await pause(700);
+            const after = scopeTreeToBundle(await layout(hdc, projectDir), bundle);
+            typed = r.ok && after.matched && flattenNodes(after.tree).some((n) =>
+              n.attributes?.type === 'TextInput' && n.attributes.bounds === nodeNow.attributes.bounds
+              && String(n.attributes.text ?? '').includes(step.text));
             stepLog.push(`inputText@(${b.cx},${b.cy}) attempt=${attempt} rc=${r.code} readback=${typed}`);
           }
           if (!typed) {
@@ -2262,18 +2279,21 @@ export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
             break;
           }
         } else if (step.action === 'back') {
-          await run(hdc, ['shell', 'uitest', 'uiInput', 'keyEvent', 'Back'],
+          const back = await command(hdc, ['shell', 'uitest', 'uiInput', 'keyEvent', 'Back'],
             { cwd: projectDir, timeoutMs: 30_000 });
-          stepLog.push('back');
-          await sleep(900);
+          stepLog.push(`back rc=${back.code}`);
+          if (!back.ok) { status = 'FAIL'; failDetail = `返回失败（rc=${back.code}）`; break; }
+          await pause(900);
         } else if (step.action === 'restart') {
           if (bundle) {
-            await run(hdc, ['shell', 'aa', 'force-stop', bundle], { cwd: projectDir, timeoutMs: 20_000 });
-            await run(hdc, ['shell', 'aa', 'start', '-a', 'EntryAbility', '-b', bundle],
+            const stop = await command(hdc, ['shell', 'aa', 'force-stop', bundle], { cwd: projectDir, timeoutMs: 20_000 });
+            if (!stop.ok) { status = 'FAIL'; failDetail = `停止应用失败（rc=${stop.code}）`; break; }
+            const start = await command(hdc, ['shell', 'aa', 'start', '-a', 'EntryAbility', '-b', bundle],
               { cwd: projectDir, timeoutMs: 20_000 });
+            if (!start.ok) { status = 'FAIL'; failDetail = `启动应用失败（rc=${start.code}）`; break; }
           }
           stepLog.push('restart');
-          await sleep(4500);
+          await pause(4500);
         } else if (step.action === 'assert') {
           const ev = evalExpectation(tree, step.expect, w, h);
           stepLog.push(`assert: ${ev.detail}`);
@@ -2286,8 +2306,14 @@ export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
     }
 
     // 该功能点期间的致命日志检查
-    const logR = await run(hdc, ['shell', 'hilog', '-x'], { cwd: projectDir, timeoutMs: 30_000 });
-    const fatal = scanFatalHits(`${logR.stdout}\n${logR.stderr}`, bundle);
+    const logR = await command(hdc, ['shell', 'hilog', '-x'], { cwd: projectDir, timeoutMs: 30_000 });
+    const fatal = logR.ok && scanFatalHits(`${logR.stdout}\n${logR.stderr}`, bundle);
+    stepLog.push(`hilog -r rc=${resetLog.code}; -x rc=${logR.code}`);
+    if (resetLog.ok && logR.ok) logClean = !fatal;
+    else if (status === 'PASS') {
+      status = 'FAIL';
+      failDetail = '未能获取本轮可归属的 hilog';
+    }
     if (fatal) {
       logClean = false;
       if (status === 'PASS') {
@@ -2300,6 +2326,7 @@ export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
       id: feature.id,
       name: feature.name,
       category: feature.category,
+      capability: feature.capability,
       status,
       logClean,
       ms: Date.now() - t0,
@@ -2320,14 +2347,14 @@ export async function runExternalProbe(hdc, manifest, projectDir, bundle) {
  *   而不是 ohos/ 里。第一版只 walk(ohos)，于是构建明明成功，
  *   V3（安装）却因为"找不到 hap"判失败、V2b 与 V5 连带 skip —— 一次误判连坐三项。
  */
-async function guessHapPath(projectDir) {
-  const { walk } = await import('./shared/utils.mjs');
+export async function guessHapPath(projectDir) {
+  const { walk, HAP_WALK_SKIP } = await import('./shared/utils.mjs');
   // P-242：module 的第二根是 `.ohos/`（hvigor 输出在 `.ohos/entry/build/...`）
   const roots = [path.join(projectDir, 'build'), path.join(projectDir, 'ohos'), path.join(projectDir, '.ohos')];
   const haps = [];
   for (const root of roots) {
     if (!(await isDir(root))) continue;
-    haps.push(...(await walk(root, { maxDepth: 8 })).filter((f) => f.endsWith('.hap')));
+    haps.push(...(await walk(root, { maxDepth: 8, skip: HAP_WALK_SKIP })).filter((f) => f.endsWith('.hap')));
   }
   if (haps.length === 0) return null;
   const { stat } = await import('node:fs/promises');
@@ -2500,7 +2527,7 @@ async function finish(report, outDir, extra) {
   await emit(payload, { exitCode: summary.gateOpen ? 0 : 1 });
 }
 
-mainFn().catch(async (e) => {
+if (isCliEntry(import.meta.url)) mainFn().catch(async (e) => {
   await emit({
     schema: 'flutter-ohos-expert/verify-device@1',
     ok: false,

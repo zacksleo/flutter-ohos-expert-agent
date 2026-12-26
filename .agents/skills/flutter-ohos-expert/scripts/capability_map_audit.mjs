@@ -109,8 +109,8 @@ export function validateFamilyDoc(doc, file = '<memory>') {
   }
   // high 不能只靠"索引里查到了模块"：索引只能证明能力存在，不能证明用法正确。
   // 要么有适配包源码行号（code），要么有文档 + 索引两处独立证据（doc-and-api-index）。
-  if (doc.confidence === 'high' && doc.evidence?.kind === 'api-index-only') {
-    problems.push(`${file}: confidence=high 不能只用 api-index-only 证据（最多 medium）`);
+  if (doc.confidence === 'high' && ['api-index', 'api-index-only'].includes(doc.evidence?.kind)) {
+    problems.push(`${file}: confidence=high 不能只用 api-index-only / api-index 证据（最多 medium）`);
   }
   if (!Array.isArray(doc.gaps) || !doc.gaps.every(nonEmptyString)) {
     problems.push(`${file}: gaps 必须是字符串数组（没有缺口写 []，不能省略）`);
@@ -160,7 +160,7 @@ export function checkIndexDoc(text, rows) {
     if (!new RegExp(`\\|\\s*${family}\\s*\\|`).test(text.replace(/`/g, ''))) problems.push(`_index.md 未列出 canonical=${family}`);
   }
   for (const row of rows) {
-    if (!text.includes(row.file)) problems.push(`_index.md 未列出文件 ${row.file}`);
+    if (!text.includes('`' + row.file + '`')) problems.push(`_index.md 未列出文件 ${row.file}`);
   }
   const count = text.match(/共\s*(\d+)\s*个能力族文件/);
   if (!count) problems.push('_index.md 找不到「共 N 个能力族文件」');
@@ -206,7 +206,8 @@ export function summarizeQuality(rows) {
     const k = r.doc?.evidence?.kind;
     if (k) byEvidenceKind[k] = (byEvidenceKind[k] ?? 0) + 1;
   }
-  const high = rows.filter((r) => r.doc?.confidence === 'high');
+  const high = rows.filter((r) => r.doc?.confidence === 'high'
+    && ['code', 'doc-and-api-index'].includes(r.doc?.evidence?.kind));
   const highCanonicals = new Set(high.map((r) => r.doc?.canonical));
   const canonicalWithoutHigh = CANONICAL_FAMILIES.filter((f) => !highCanonicals.has(f));
   const highWithThinEvidence = high
@@ -238,6 +239,7 @@ export function summarizeQuality(rows) {
  */
 export function checkApiIndex(rows, index) {
   const problems = [];
+  const warns = [];
   const modules = index?.modules;
   const capabilities = index?.capabilities;
   if (!modules || typeof modules !== 'object') return { problems: ['api-index 缺少 by-module.modules'], stats: { entries: 0, modules: 0, syscaps: 0 } };
@@ -264,12 +266,14 @@ export function checkApiIndex(rows, index) {
       if (!actual.includes(o.syscap)) {
         problems.push(`${row.file}: module=${o.module} 实际 syscap=[${actual.join(', ')}]，不包含声明的 ${o.syscap}`);
       }
-      if (nonEmptyString(o.kit) && nonEmptyString(mod.kit) && o.kit !== mod.kit) {
+      if (nonEmptyString(o.kit) && !nonEmptyString(mod.kit)) {
+        warns.push(`${row.file}: module=${o.module} 声明 kit=${o.kit}，SDK 索引未提供 kit，无法核实`);
+      } else if (nonEmptyString(o.kit) && o.kit !== mod.kit) {
         problems.push(`${row.file}: module=${o.module} kit 声明 ${o.kit}，SDK 索引为 ${mod.kit}`);
       }
     }
   }
-  return { problems, stats: { entries, modules: moduleHits, syscaps: syscapHits } };
+  return { problems, warns, stats: { entries, modules: moduleHits, syscaps: syscapHits } };
 }
 
 /** 质量下限单独成函数，便于负向单测直接喂一个低于下限的分布。 */
@@ -338,6 +342,7 @@ export async function auditCapabilityMap(dir, options = {}) {
     ? checkApiIndex(rows, options.apiIndex)
     : { problems: [], stats: null };
   problems.push(...apiIndexCheck.problems);
+  warns.push(...(apiIndexCheck.warns ?? []));
   if (!options.apiIndex) {
     warns.push('未提供 --api-index：module/syscap/kit 尚未与真实 SDK 索引对照（结构审计不能替代映射审计）');
   }
@@ -376,7 +381,7 @@ export async function auditCapabilityMap(dir, options = {}) {
       canonical: r.doc?.canonical ?? null,
       confidence: r.doc?.confidence ?? null,
       flutterPackages: r.doc?.flutter_packages ?? [],
-      syscaps: (r.doc?.ohos ?? []).map((o) => o?.syscap).filter(nonEmptyString),
+      syscaps: (Array.isArray(r.doc?.ohos) ? r.doc.ohos : []).map((o) => o?.syscap).filter(nonEmptyString),
       evidenceKind: r.doc?.evidence?.kind ?? null,
       evidenceCount: Array.isArray(r.doc?.evidence?.detail) ? r.doc.evidence.detail.length : 0,
       gaps: Array.isArray(r.doc?.gaps) ? r.doc.gaps.length : null,

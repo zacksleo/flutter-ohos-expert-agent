@@ -1412,6 +1412,10 @@ async function runProbe(args) {
   if (manifest.features.some((f) => !Array.isArray(f.steps))) {
     throw new Error('功能清单里有 feature 缺 steps —— 这是期望清单，不能直接执行');
   }
+  const ids = manifest.features.map((f) => f.id);
+  if (ids.some((id) => typeof id !== 'string' || !id.trim()) || new Set(ids).size !== ids.length) {
+    throw new Error('功能清单里的 ID 必须非空且唯一: ' + featPath);
+  }
   const pubspecPath = path.join(projectDir, 'pubspec.yaml');
   const pubspec = await readFile(pubspecPath, 'utf8');
   const importUri = entrypointOf(pubspec, s(args.target) || 'lib/main.dart');
@@ -1524,8 +1528,10 @@ async function runProbe(args) {
     const parsed = parseE2E(fullText);
     const devHint = deviceResolutionHint(fullText);
     unknownStatus = unknownStatus.concat(parsed.unknownStatus);
-    for (const f of parsed.features) resultsById.set(f.id, f);
-    const done = new Set(parsed.features.map((f) => f.id));
+    const requested = new Set(pending.map((f) => f.id));
+    const recorded = parsed.features.filter((f) => requested.has(f.id));
+    for (const f of recorded) resultsById.set(f.id, f);
+    const done = new Set(recorded.map((f) => f.id));
     const missing = pending.filter((f) => !done.has(f.id));
     attempts.push({
       attempt: n + 1,
@@ -1579,17 +1585,16 @@ async function runProbe(args) {
   // 恢复完整清单源码，保证磁盘上的探针与 provenance 登记的 sha256 一致。
   if (args.apply) await writeFile(probePath, fullSource, 'utf8');
 
-  const byId = new Map(manifest.features.map((f) => [f.id, f]));
   const features = manifest.features
     .map((f) => {
       const got = resultsById.get(f.id);
       if (!got) return null;
-      return { ...got, name: f.name ?? got.name, category: f.category ?? 'ui' };
+      return { ...got, name: f.name ?? got.name, category: f.category ?? 'ui', capability: f.capability };
     })
     .filter(Boolean);
   const unmeasured = manifest.features.filter((f) => !resultsById.has(f.id)).map((f) => f.id);
   const sum = summarize(features);
-  const ok = unmeasured.length === 0 && unknownStatus.length === 0;
+  const ok = last?.ok === true && unmeasured.length === 0 && unknownStatus.length === 0;
   const generatedAt = new Date().toISOString();
 
   const payload = {
@@ -1612,6 +1617,7 @@ async function runProbe(args) {
       },
       ok,
       attempts: attempts.length,
+      exitCode: last?.code ?? null,
       unmeasured,
       manifest: featPath,
       generatedSourceSha256: sha256(fullSource),

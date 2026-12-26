@@ -357,7 +357,7 @@ Future<void> _main() async {
  */
 export function parseProbeLines(text, manifest) {
   const feats = ((manifest?.features) ?? []).map((f) => ({
-    id: String(f.id), name: String(f.name ?? ''), category: String(f.category ?? ''),
+    id: String(f.id), name: String(f.name ?? ''), category: String(f.category ?? ''), capability: f.capability,
   }));
   const byId = new Map(feats.map((f) => [f.id, f]));
   const seen = new Map();
@@ -365,12 +365,12 @@ export function parseProbeLines(text, manifest) {
   let done = false;
   for (const raw of String(text ?? '').split(/\r?\n/)) {
     const m = /\[E2E\]\s+([A-Za-z0-9_-]+)\s+(PASS|FAIL|SKIP)\s+(\d+)ms\s*::\s*(.*)$/.exec(raw);
-    if (m) {
+    if (m && !done) {
       const [, id, status, ms, rest] = m;
       const f = byId.get(id);
       if (f) {
         seen.set(id, {
-          id, name: f.name, category: f.category, status,
+          id, name: f.name, category: f.category, capability: f.capability, status,
           durationMs: Number(ms),
           detail: rest.trim(),
           reason: (/reason=([^\s|]+)/.exec(rest) ?? [])[1] ?? '',
@@ -378,11 +378,15 @@ export function parseProbeLines(text, manifest) {
       }
       continue;
     }
-    if (/\[E2E\]\s+START\b/.test(raw)) started = true;
-    if (/\[E2E\]\s+DONE\b/.test(raw)) done = true;
+    if (/\[E2E\]\s+START\b/.test(raw)) {
+      seen.clear();
+      started = true;
+      done = false;
+    }
+    if (started && /\[E2E\]\s+DONE\b/.test(raw)) done = true;
   }
   const features = feats.map((f) => seen.get(f.id) ?? {
-    id: f.id, name: f.name, category: f.category,
+    id: f.id, name: f.name, category: f.category, capability: f.capability,
     status: 'FAIL', durationMs: null,
     detail: '未收到该功能的 [E2E] 结果（探针中断/页面阻塞）',
     reason: 'E_PROBE_TIMEOUT',
@@ -702,7 +706,7 @@ export async function runProbe({
   const result = parsed ?? parseProbeLines(log, manifest);
   // 停滞时未产出的功能点保持 E_PROBE_TIMEOUT（parseProbeLines 的默认），
   // 但首因写进 evidence，避免和「App 没起来」混为一谈。
-  const ok = !stalled && result.done
+  const ok = !stalled && result.started && result.done
     && result.features.every((f) => !(f.status === 'FAIL' && f.reason === 'E_PROBE_TIMEOUT'));
   return {
     ok, bundle, installMode, evidence, ...result, stalled,
@@ -863,12 +867,26 @@ if (isCliEntry(import.meta.url)) {
       const args = parseArgs();
       const projectDir = path.resolve(args.project ?? '.');
       const manifestPath = args.features ? path.resolve(args.features) : null;
-      if (!manifestPath || !isFile(manifestPath)) {
+      if (!manifestPath || !(await isFile(manifestPath))) {
         await emit({ schema: SCHEMA, ok: false, error: '需要 --features <manifest.json>' }, { exitCode: 2 });
         return 2;
       }
       const manifest = await readJson(manifestPath);
-      const src = renderAppProbe(manifest.value ?? manifest);
+      const m = manifest.value;
+      if (!Array.isArray(m?.features) || !m.features.length
+        || m.features.some((f) => !f || typeof f.id !== 'string' || !f.id.trim())) {
+        await emit({
+          schema: SCHEMA, ok: false,
+          error: manifest.error ?? '功能清单必须包含非空 features 数组，每项需有 ID',
+          evidence: { file: manifestPath },
+        }, { exitCode: 2 });
+        return 2;
+      }
+      if (new Set(m.features.map((f) => f.id)).size !== m.features.length) {
+        await emit({ schema: SCHEMA, ok: false, error: '功能清单存在重复 ID', evidence: { file: manifestPath } }, { exitCode: 2 });
+        return 2;
+      }
+      const src = renderAppProbe(m);
       const outPath = path.join(projectDir, PROBE_REL);
       const apply = args.apply === true;
       if (apply) {
@@ -882,12 +900,11 @@ if (isCliEntry(import.meta.url)) {
           sha256: createHash('sha256').update(src, 'utf8').digest('hex'),
         }]);
       }
-      const m = manifest.value ?? manifest;
       let runResult = null;
       if (apply && args.run === true) {
         const build = args.build === true;
         const hap = args.hap ? path.resolve(args.hap) : null;
-        if (!build && (!hap || !isFile(hap))) {
+        if (!build && (!hap || !(await isFile(hap)))) {
           await emit({ schema: SCHEMA, ok: false, error: '--run 需要 --hap <.hap>，或 --build --flutter <flutter-bin>' }, { exitCode: 2 });
           return 2;
         }

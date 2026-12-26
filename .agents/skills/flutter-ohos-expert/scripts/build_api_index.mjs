@@ -82,6 +82,7 @@ export function parseJsdoc(doc) {
     kit: null,
     syscap: [],
     permission: [],
+    permissionExpression: [],
     since: null,
     deprecated: null,
     useinstead: null,
@@ -119,9 +120,9 @@ export function parseJsdoc(doc) {
 
     m = t.match(/^@permission\s+(.+)$/);
     if (m) {
-      for (const p of m[1].split(/[,\s]+/)) {
-        const clean = p.replace(/[\[\]]/g, '').trim();
-        if (clean && !meta.permission.includes(clean)) meta.permission.push(clean);
+      meta.permissionExpression.push(m[1].trim());
+      for (const permission of m[1].match(/\b[A-Za-z][\w-]*(?:\.[\w-]+)+/g) ?? []) {
+        if (!meta.permission.includes(permission)) meta.permission.push(permission);
       }
       continue;
     }
@@ -202,7 +203,7 @@ export function matchingDelimiter(src, open, left = '(', right = ')') {
       if (next !== i) { i = next - 1; continue; }
     }
     if (ch === left) depth += 1;
-    else if (ch === right) {
+    else if (ch === right && !(right === '>' && src[i - 1] === '=')) {
       depth -= 1;
       if (depth === 0) return i;
     }
@@ -490,12 +491,20 @@ function enumMembersFromBlock(block) {
 }
 
 /** 从接口/类成员行提取方法签名，参数与返回类型均按真实括号/分号边界截取。 */
-function methodSignatureAt(lines, startLine) {
-  const window = lines.slice(startLine, Math.min(lines.length, startLine + 80)).join('\n');
-  const head = /^\s{4,}([A-Za-z_$][\w$]*)\s*\(/.exec(window);
+function methodSignatureAt(window, { declaration = false } = {}) {
+  const head = declaration
+    ? /^\s*(?:export\s+)?(?:default\s+)?(?:declare\s+)?function\s+([A-Za-z_$][\w$]*)\s*/.exec(window)
+    : /^\s*(?:(?:public|protected|private|abstract|static|readonly)\s+)*([A-Za-z_$][\w$]*)\s*\??\s*/.exec(window);
   if (!head) return null;
   const name = head[1];
-  const open = window.indexOf('(', head[0].indexOf(name) + name.length);
+  let open = head[0].length;
+  if (window[open] === '<') {
+    const close = matchingDelimiter(window, open, '<', '>');
+    if (close < 0) return null;
+    open = close + 1;
+    while (/\s/.test(window[open] ?? '')) open += 1;
+  }
+  if (window[open] !== '(') return null;
   const close = matchingDelimiter(window, open, '(', ')');
   if (close < 0) return null;
   const after = window.slice(close + 1);
@@ -528,7 +537,7 @@ function methodSignatureAt(lines, startLine) {
   const returns = window.slice(returnStart, semicolon).trim();
   if (!returns) return null;
   const lineSpan = window.slice(0, semicolon + 1).split('\n').length;
-  return { name, params, returns, lineSpan };
+  return { name, params, returns, lineSpan, signature: window.slice(0, semicolon).trim() };
 }
 
 
@@ -555,21 +564,16 @@ export function extractSymbols(text, moduleName) {
   // 所以这里用"相对最浅的声明缩进"作为顶层缩进，动态判断。
 
   // 先扫一遍找出 namespace 层级
-  let nsDepth = 0;
-  const declRe = /^(\s*)(export\s+)?(declare\s+)?(function|interface|enum|class|type|const|let|var|namespace)\s+([A-Za-z_$][\w$]*)/;
-
-  /** 花括号配平跟踪：进入 interface/enum/class 后，收集其成员 */
-  const blocks = [];
+  const declRe = /^\s*(?:export\s+)?(?:default\s+)?(?:declare\s+)?(?:abstract\s+)?(function|interface|enum|class|type|const|let|var|namespace)\s+([A-Za-z_$][\w$]*)/;
+  const cleanLines = stripCommentsPreserveLines(text).split(/\r?\n/);
 
   for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
+    const line = cleanLines[i];
     const m = line.match(declRe);
     if (!m) continue;
 
-    const indent = m[1].length;
-    const kind = m[4];
-    const name = m[5];
-    if (kind === 'namespace') { nsDepth = indent; continue; }
+    const [, kind, name] = m;
+    if (kind === 'namespace') continue;
 
     const doc = precedingJsdoc(lines, i);
     const meta = parseJsdoc(doc.doc);
@@ -585,6 +589,7 @@ export function extractSymbols(text, moduleName) {
       kit: meta.kit,
       syscap: meta.syscap,
       permission: meta.permission,
+      permissionExpression: meta.permissionExpression,
       deprecated: meta.deprecated,
       useinstead: meta.useinstead,
       throws: meta.throws,
@@ -592,10 +597,15 @@ export function extractSymbols(text, moduleName) {
       description: meta.description,
     };
 
+    if (kind === 'function') {
+      const declaration = methodSignatureAt(cleanLines.slice(i).join('\n'), { declaration: true });
+      if (declaration) sym.signature = declaration.signature;
+    }
+
     // enum：收集成员与数值（闪光灯语义陷阱就在这里被发现）。
     // 使用括号配平而不是逐行简单正则，十六进制、位移与位运算表达式都不能漏。
     if (kind === 'enum') {
-      const tail = lines.slice(i, Math.min(lines.length, i + 400)).join('\n');
+      const tail = lines.slice(i).join('\n');
       const open = tail.indexOf('{');
       const close = open >= 0 ? matchingDelimiter(tail, open, '{', '}') : -1;
       sym.members = close > open ? enumMembersFromBlock(tail.slice(open + 1, close)) : [];
@@ -604,32 +614,35 @@ export function extractSymbols(text, moduleName) {
     // interface / class：收集方法签名
     if (kind === 'interface' || kind === 'class') {
       const methods = [];
-      let depth = 0;
-      let started = false;
-      for (let j = i; j < Math.min(i + 3000, lines.length); j += 1) {
-        const l = lines[j];
-        if (!started) { if (l.includes('{')) { started = true; depth = 1; } continue; }
-        depth += (l.match(/\{/g) ?? []).length;
-        depth -= (l.match(/\}/g) ?? []).length;
-        // 方法形如 `        setFlashMode(flashMode: FlashMode): void;`。
-        // 参数里可能嵌套函数类型 `(err: Error) => void`，必须扫描到配对右括号。
-        const mm = methodSignatureAt(lines, j);
-        if (mm && mm.name !== 'constructor') {
-          const mdoc = precedingJsdoc(lines, j);
-          const mmeta = parseJsdoc(mdoc.doc);
-          methods.push({
-            name: mm.name,
-            params: mm.params,
-            returns: mm.returns,
-            since: mmeta.since,
-            throws: mmeta.throws,
-            permission: mmeta.permission,
-            description: mmeta.description,
-            line: j + 1,
-          });
+      const tail = cleanLines.slice(i).join('\n');
+      const afterName = m[0].length;
+      let open = afterName;
+      while (/\s/.test(tail[open] ?? '')) open += 1;
+      if (tail[open] === '<') {
+        const end = matchingDelimiter(tail, open, '<', '>');
+        if (end >= 0) open = end + 1;
+      }
+      open = tail.indexOf('{', open);
+      const close = matchingDelimiter(tail, open, '{', '}');
+      if (close > open) {
+        const firstLine = i + tail.slice(0, open + 1).split('\n').length - 1;
+        const body = tail.slice(open + 1, close).split('\n');
+        for (let j = 0; j < body.length; j += 1) {
+          if (!body[j].trim()) continue;
+          const mm = methodSignatureAt(body.slice(j).join('\n'));
+          if (!mm) continue;
+          if (mm.name !== 'constructor') {
+            const lineIndex = firstLine + j;
+            const mmeta = parseJsdoc(precedingJsdoc(lines, lineIndex).doc);
+            methods.push({
+              name: mm.name, params: mm.params, returns: mm.returns, signature: mm.signature,
+              since: mmeta.since, throws: mmeta.throws, permission: mmeta.permission,
+              permissionExpression: mmeta.permissionExpression, syscap: mmeta.syscap,
+              description: mmeta.description, line: lineIndex + 1,
+            });
+          }
           j += mm.lineSpan - 1;
         }
-        if (depth <= 0) break;
       }
       sym.methods = methods;
     }
@@ -1101,8 +1114,10 @@ async function mainImpl(args) {
         if (s.deprecated != null) stats.withDeprecated += 1;
         if (s.kit) stats.kits.add(s.kit);
         if (fileKit) stats.kits.add(fileKit);
-        for (const sc of s.syscap ?? []) { stats.syscaps.add(sc); moduleSyscaps.add(sc); }
-        for (const p of s.permission ?? []) { stats.permissions.add(p); modulePermissions.add(p); }
+        for (const tag of [s, ...(s.methods ?? [])]) {
+          for (const sc of tag.syscap) { stats.syscaps.add(sc); moduleSyscaps.add(sc); }
+          for (const permission of tag.permission) { stats.permissions.add(permission); modulePermissions.add(permission); }
+        }
 
         symbolsOut.push({
           module: moduleName,
@@ -1113,6 +1128,7 @@ async function mainImpl(args) {
           kit: s.kit ?? fileKit,
           syscap: s.syscap ?? [],
           permission: s.permission ?? [],
+          permissionExpression: s.permissionExpression,
           deprecated: s.deprecated,
           useinstead: s.useinstead,
           throws: s.throws ?? [],

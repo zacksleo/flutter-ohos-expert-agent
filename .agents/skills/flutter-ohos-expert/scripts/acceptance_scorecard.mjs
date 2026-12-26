@@ -15,6 +15,7 @@ import path from 'node:path';
 import { parseArgs, emit, readJson, main,
   isCliEntry,
 } from './shared/utils.mjs';
+import { parseSimpleYaml } from './shared/simple-yaml.mjs';
 import { classifyAdmission } from './parse_errors.mjs';
 import { auditCapabilityMap } from './capability_map_audit.mjs';
 
@@ -127,7 +128,7 @@ export function runtimeCheck({ declared, actual, declaredDart, actualDart } = {}
 export function isStaleRun(r, nowMs, freshDays) {
   const t = runGeneratedAt(r);
   if (t == null) return true;           // 取不到时间就无法证明"当前"，按历史处理
-  return nowMs - t > freshDays * 86400000;
+  return t > nowMs || nowMs - t > freshDays * 86400000;
 }
 
 /** 项目准入结论：是否属于"上游源码自身在当前 Dart 上就跑不起来"。 */
@@ -188,6 +189,9 @@ export function wasBuilt(r) {
  * 验收三指标的唯一取数口。
  * 分母固定为基准集（ids.length），并把"历史归档 / 未跑 / 上游不兼容 / 适配失败"分开报。
  */
+const meetsFeatureTarget = (ratio) => typeof ratio === 'number'
+  && Number.isFinite(ratio) && ratio >= 0.8 - Number.EPSILON;
+
 export function acceptanceNumbers({ runs, ids, nowMs = Date.now(), freshDays = 7 }) {
   // ★ 只有基准集成员才能进分子/分母。跑通一个非成员（如许可不允许入库的 GPL 项目）
   //   在旧实现里会把 attempted/compileOk/features 一起抬高 —— 数字洗绿。
@@ -261,7 +265,7 @@ export function describeAllAchieved(a) {
   if (!(typeof a.compileRate === 'number' && a.compileRate >= 0.8)) {
     reasons.push(`编译成功率 ${a.compileRate ?? 'null'} < 0.8（分母=${a.denominator ?? 'null'}）`);
   }
-  if (!(typeof a.featureCompleteness === 'number' && a.featureCompleteness >= 0.8)) {
+  if (!meetsFeatureTarget(a.featureCompleteness)) {
     reasons.push(`功能完备度 ${a.featureCompleteness ?? 'null'} < 0.8（已测 ${a.featureMeasured ?? 0}/${a.denominator ?? 'null'} 个项目）`);
   } else if (a.featureMeasured !== a.denominator) {
     reasons.push(`功能完备度只测了 ${a.featureMeasured ?? 0}/${a.denominator ?? 'null'} 个项目 —— 未测不得按满分计`);
@@ -287,8 +291,7 @@ export function judgeAllAchieved(a) {
   const compileOk = typeof a.compileRate === 'number' && a.compileRate >= 0.8;
   // 与人工修复同理：比例只能从已测项目计算。未测满分母时，1/10 个项目为 1.0
   // 不能代表整个基准集完备；必须同时要求 featureMeasured === denominator。
-  const featureOk = typeof a.featureCompleteness === 'number'
-    && a.featureCompleteness >= 0.8
+  const featureOk = meetsFeatureTarget(a.featureCompleteness)
     && a.featureMeasured === a.denominator;
   const manualOk = a.manualEditsMax === 0
     && a.denominator > 0
@@ -930,19 +933,17 @@ async function mainFn() {
 
   // ── 基准集 ──
   const yamlText = await readFile(path.join(BENCH, 'projects.yaml'), 'utf8');
-  const idMatches = [...yamlText.matchAll(/^\s*- id: (\S+)/gm)].map((m) => m[1]);
-  const frozen = /^frozen: true/m.test(yamlText);
-  // 声明运行时：只取 runtime 段内的值，避免误读别处的同名字段。
-  const runtimeBlock = (yamlText.match(/^runtime:\n((?:[ \t]+.*\n?)+)/m) ?? [])[1] ?? '';
+  const config = parseSimpleYaml(yamlText);
+  const projects = (config.projects ?? []).filter((p) => typeof p?.id === 'string');
+  const benchmarkIds = [...new Set(projects.map((p) => p.id))];
+  const frozen = config.frozen === true;
   const yamlRuntime = {
-    frameworkVersion: (runtimeBlock.match(/^\s+frameworkVersion:\s*"?([^"\n]+?)"?\s*$/m) ?? [])[1] ?? null,
-    dartVersion: (runtimeBlock.match(/^\s+dartVersion:\s*"?([^"\n]+?)"?\s*$/m) ?? [])[1] ?? null,
-    apiVersion: (runtimeBlock.match(/^\s+apiVersion:\s*"?([^"\n]+?)"?\s*$/m) ?? [])[1] ?? null,
+    frameworkVersion: config.runtime?.frameworkVersion ?? null,
+    dartVersion: config.runtime?.dartVersion ?? null,
+    apiVersion: config.runtime?.apiVersion ?? null,
   };
-  const locMeasured = [...yamlText.matchAll(/^\s*locSource: measured/gm)].length;
-  const benchmarkIds = idMatches.filter((i) => /^l\d/.test(i));
-  const tiers = {};
-  for (const m of yamlText.matchAll(/^\s*- id: (\S+)\n\s+tier: (\S+)/gm)) tiers[m[1]] = m[2];
+  const locMeasured = projects.filter((p) => p.locSource === 'measured').length;
+  const tiers = Object.fromEntries(projects.map((p) => [p.id, p.tier]));
 
   // ── 结果目录 ──
   const resDirs = (await readdir(path.join(BENCH, 'results'), { withFileTypes: true }))
@@ -998,64 +999,68 @@ async function mainFn() {
     }
     entries.push(entry);
   }
-  const runs = collectRuns(entries);
   // 时效窗口：默认 7 天。历史归档可以留档，但不得计入"当前验收"。
   const freshDays = Number(args['fresh-days'] ?? 7);
-  const nowMs = Date.parse(args.now ?? '') || Date.now();
+  const requestedNow = Date.parse(args.now ?? '');
+  const nowMs = Number.isFinite(requestedNow) ? requestedNow : Date.now();
+  const runs = collectRuns(entries.filter((entry) => (runGeneratedAt(entry) ?? -Infinity) <= nowMs));
   const acceptance = acceptanceNumbers({ runs, ids: benchmarkIds, nowMs, freshDays });
   // ★ 三指标口径的唯一出口：测满分母才可能 allAchieved（见 judgeAllAchieved 注释）
   const allAchieved = judgeAllAchieved(acceptance);
   // 归档候选同样受时效约束：超窗的旧审计只能留档，不能当"当前人工修复"。
   const auditFresh = auditCandidates.filter((e) => {
     const t = Date.parse(e.generatedAt ?? '');
-    return Number.isFinite(t) && nowMs - t <= freshDays * 86400000;
+    return Number.isFinite(t) && t <= nowMs && nowMs - t <= freshDays * 86400000;
   });
   const manualAudit = manualEditsAudit(auditFresh, benchmarkIds);
   // ★ 复用 acceptanceNumbers 的成员过滤结果：非基准集项目的 accept 不能进任何检查点。
   const accepted = acceptance.acceptedRuns;
   const modes = compileRate(runs);
 
-  // ── 实测运行时：accept 项目归档的 doctor.json（resolved.frameworkVersion / dartSdkVersion）──
-  // 只认当前窗口内 accept 的项目：历史归档的版本不能替当前结论背书。
-  let actualRuntime = { frameworkVersion: null, dartSdkVersion: null, source: null };
-  if (accepted.length) {
-    const a = accepted[0];
-    const doc = await readJson(path.join(BENCH, 'results', a.dir, runId(a), 'doctor.json'));
-    if (doc.value?.resolved) {
-      actualRuntime = {
-        frameworkVersion: doc.value.resolved.frameworkVersion ?? null,
-        dartSdkVersion: doc.value.resolved.dartSdkVersion ?? null,
-        source: `benchmarks/results/${a.dir}/${runId(a)}/doctor.json`,
-      };
-    }
+  const runtimeAudits = [];
+  const archiveAudits = [];
+  for (const a of accepted) {
+    const id = runId(a);
+    const stateDir = path.join(BENCH, 'results', a.dir, id);
+    const [doctor, report] = await Promise.all([
+      readJson(path.join(stateDir, 'doctor.json')),
+      readJson(path.join(stateDir, 'eval-report.json')),
+    ]);
+    const actual = doctor.value?.resolved;
+    runtimeAudits.push({
+      id,
+      frameworkVersion: actual?.frameworkVersion ?? null,
+      dartSdkVersion: actual?.dartSdkVersion ?? null,
+      source: actual ? `benchmarks/results/${a.dir}/${id}/doctor.json` : null,
+      ...runtimeCheck({
+        declared: yamlRuntime.frameworkVersion,
+        actual: actual?.frameworkVersion,
+        declaredDart: yamlRuntime.dartVersion,
+        actualDart: actual?.dartSdkVersion,
+      }),
+    });
+    const m = a.pipeline.summary?.metrics;
+    const r = report.value?.metrics;
+    const pass = r != null && m != null
+      && r.featureCompleteness?.value != null && r.featureCompleteness.value === m.featureRatio
+      && r.manualEdits?.value != null && r.manualEdits.value === m.manualEdits
+      && typeof r.compileSuccess?.value === 'boolean' && r.compileSuccess.value === m.compileSuccess;
+    archiveAudits.push({
+      id, pass,
+      evidence: `${id}: ${r
+        ? `完备度=${r.featureCompleteness?.value}（pipeline=${m?.featureRatio}），人工=${r.manualEdits?.value}（pipeline=${m?.manualEdits}），编译=${r.compileSuccess?.value}（pipeline=${m?.compileSuccess}）`
+        : '缺少 eval-report.json'}`,
+    });
   }
-  const rtCheck = runtimeCheck({
-    declared: yamlRuntime.frameworkVersion,
-    actual: actualRuntime.frameworkVersion,
-    declaredDart: yamlRuntime.dartVersion,
-    actualDart: actualRuntime.dartSdkVersion,
-  });
-
-  // ── 可复算性：对 accept 项目重算一次，三个数字必须一致 ──
-  let recomputeOk = null;
-  let recomputeDetail = '尚未验证';
-  if (accepted.length) {
-    const a = accepted[0];
-    const stateDir = path.join(BENCH, 'results', a.dir, runId(a));
-    const projectDir = path.join(BENCH, '_cache', runId(a));
-    const recomputed = await readJson(path.join(stateDir, 'eval-report.json'));
-    if (recomputed.value) {
-      const m = a.pipeline.summary.metrics;
-      const r = recomputed.value.metrics;
-      // 逐字段比对，任一不一致就算复算失败 —— 只比一个字段会让"跑错项目"通过。
-      recomputeOk = r.featureCompleteness.value === m.featureRatio
-        && r.manualEdits.value === m.manualEdits
-        && r.compileSuccess.value === m.compileSuccess;
-      recomputeDetail = `归档: 完备度=${r.featureCompleteness.value}（pipeline=${m.featureRatio}）`
-        + ` 人工=${r.manualEdits.value}（pipeline=${m.manualEdits}）`
-        + ` 编译=${r.compileSuccess.value}（pipeline=${m.compileSuccess}）`;
-    }
-  }
+  const actualRuntime = runtimeAudits.find((row) => row.consistent === false)
+    ?? runtimeAudits.find((row) => row.source)
+    ?? { frameworkVersion: null, dartSdkVersion: null, source: null };
+  const rtCheck = {
+    ...runtimeCheck({ declared: yamlRuntime.frameworkVersion }),
+    ...actualRuntime,
+  };
+  const recomputeOk = archiveAudits.length > 0 && archiveAudits.every((row) => row.pass);
+  const recomputeDetail = archiveAudits.map((row) => row.evidence).join('；') || '尚未验证';
 
   // ── 资产 ──
   const runnerOk = await exists(path.join(SKILL, 'scripts/run_pipeline.mjs'));
@@ -1284,7 +1289,7 @@ async function mainFn() {
         value: acceptance.featureCompleteness,
         measuredProjects: acceptance.featureMeasured,
         required: 0.8,
-        pass: acceptance.featureCompleteness != null && acceptance.featureCompleteness >= 0.8,
+        pass: meetsFeatureTarget(acceptance.featureCompleteness),
         note: acceptance.featureMeasured === 0
           ? '没有任何项目产出可复算的功能完备度（探针全 SKIP 时必须是 null，不能记 0 或 100）'
           : null,

@@ -837,7 +837,7 @@ export function parsePackageConfigMap(cfgRaw, cfgDir) {
     if (uri.startsWith('file:')) {
       try { abs = fileUriToPath(uri); } catch { continue; }
     } else {
-      abs = path.resolve(cfgDir, uri);
+      try { abs = path.resolve(cfgDir, decodeURIComponent(uri)); } catch { continue; }
     }
     out.set(pkg.name, abs);
   }
@@ -926,6 +926,8 @@ export async function readJson(p) {
 }
 
 /** 递归列目录（默认不进 node_modules / .git / oh_modules / build）。 */
+export const HAP_WALK_SKIP = new Set(['node_modules', '.git', 'oh_modules', '.dart_tool', '.hvigor', '.idea']);
+
 export async function walk(root, opts = {}) {
   const {
     maxDepth = 12,
@@ -1125,6 +1127,7 @@ export function normalizeMessage(text, { cwd = process.cwd() } = {}) {
   s = s.replace(/\b\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?/g, '<ts>');
 
   // 绝对路径 → <path>（先后处理 cwd 与常见根，避免被通用规则吃掉）
+  s = s.replace(/(?:[A-Za-z]:[\\/]|\/)(?:[^\r\n():]*[\\/])[^\r\n():]*?\.(?:ets|ts|dart|json5?|yaml|har)(?=:\d+:\d+)/gu, '<path>');
   if (cwd) s = s.split(cwd).join('<cwd>');
   s = s.replace(/(?:[A-Za-z]:\\|\/)(?:[\w.@-]+[\\/]){2,}[\w.@-]+/g, '<path>');
   s = s.replace(/\b[0-9a-f]{8,}\b/gi, '<hex>');            // 随机 hash / build id

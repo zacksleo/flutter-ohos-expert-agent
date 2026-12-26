@@ -76,7 +76,7 @@ export function guardStatement(source, find) {
 /** 读 package_config 找包目录，再看它的 pubspec 是否声明 ohos 平台。 */
 export async function pluginHasOhos(projectDir, pluginName) {
   const cfgPath = path.join(projectDir, '.dart_tool', 'package_config.json');
-  if (!isFile(cfgPath)) return { known: false, hasOhos: null, reason: '缺 package_config.json' };
+  if (!(await isFile(cfgPath))) return { known: false, hasOhos: null, reason: '缺 package_config.json' };
   const cfg = JSON.parse(await readText(cfgPath));
   const pkg = (cfg.packages ?? []).find((p) => p.name === pluginName);
   if (!pkg) return { known: true, hasOhos: false, reason: `${pluginName} 不在依赖图里` };
@@ -85,7 +85,7 @@ export async function pluginHasOhos(projectDir, pluginName) {
     ? decodeURIComponent(rootUri.slice(5))
     : path.resolve(path.dirname(cfgPath), rootUri);
   const pubspec = path.join(pkgDir, 'pubspec.yaml');
-  if (!isFile(pubspec)) return { known: true, hasOhos: false, reason: `${pubspec} 不存在` };
+  if (!(await isFile(pubspec))) return { known: true, hasOhos: false, reason: `${pubspec} 不存在` };
   const text = await readText(pubspec);
   return {
     known: true,
@@ -99,7 +99,7 @@ export async function planPatch(projectDir) {
   const results = [];
   for (const r of RULES) {
     const abs = path.join(projectDir, r.file);
-    if (!isFile(abs)) { results.push({ ...r, ok: false, reason: `${r.file} 不存在` }); continue; }
+    if (!(await isFile(abs))) { results.push({ ...r, ok: false, reason: `${r.file} 不存在` }); continue; }
     const src = await readText(abs);
     if (!src.includes(r.find)) { results.push({ ...r, ok: false, reason: '锚点未命中（可能已修补或上游已改）', skipped: true }); continue; }
     const dep = await pluginHasOhos(projectDir, r.plugin);

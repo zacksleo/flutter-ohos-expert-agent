@@ -34,6 +34,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import {
+  isCliEntry,
   ARTIFACTS,
   emit,
   ensureDir,
@@ -124,7 +125,29 @@ function judgeProject({ build, verification, hapFallback = null }) {
 }
 
 /** 功能完备度：从 verification 的逐条 API 结果折算。 */
-function judgeFeatures(verification, manifest) {
+export function summarizeFeatureCapabilities(features) {
+  const counts = { original: 0, degraded: 0, unsupported: 0, unclassified: 0, unconfirmed: 0 };
+  const assertions = (Array.isArray(features) ? features : []).map((feature) => {
+    const pass = feature.status === 'PASS' && feature.logClean !== false;
+    const metadata = feature.capability;
+    const declared = typeof metadata?.name === 'string' && metadata.name.trim()
+      && typeof metadata?.behavior === 'string' && metadata.behavior.trim();
+    const outcome = pass
+      ? declared && ['original', 'degraded'].includes(metadata.mode) ? metadata.mode : 'unclassified'
+      : feature.status === 'UNSUPPORTED' ? 'unsupported' : 'unconfirmed';
+    counts[outcome] += 1;
+    return {
+      id: feature.id, name: feature.name, assertionStatus: feature.status, outcome,
+      capability: declared ? metadata.name : null,
+      executedBehavior: outcome === 'original' ? metadata.behavior : null,
+      degradedBehavior: outcome === 'degraded' ? metadata.behavior : null,
+      evidence: feature.detail ?? feature.reason ?? null,
+    };
+  });
+  return { counts, assertions };
+}
+
+export function judgeFeatures(verification, manifest) {
   // 没有功能清单就无法算完备度 —— 返回 null 而不是 100%，避免"没测=满分"
   const rawTotal = manifest?.features?.length ?? manifest?.total ?? null;
   if (!rawTotal) return { total: null, reached: null, ratio: null, note: '没有功能清单（features.json），无法计算完备度' };
@@ -147,19 +170,22 @@ function judgeFeatures(verification, manifest) {
   const treeOk = byId.V7?.status === 'pass';
   const logOk = byId.V6?.status === 'pass';
 
-  // 页面不可达 → 全部功能点都不可达
-  const reached = !treeOk ? 0 : (() => {
+  const probeOk = manifest?.probe?.ok !== false;
+  const reached = (!treeOk || !logOk || !probeOk) ? 0 : (() => {
     if (featuresArr) {
       // 有逐条结果就用逐条的（探针页模式）。SKIP 既不算达成也不算未达成，已从分母剔除。
       return featuresArr.filter((f) => f.status === 'PASS' && f.logClean !== false).length;
     }
     // 只有整体结论时，退化为"日志干净则按可达算"
-    return logOk ? total : 0;
+    return total;
   })();
 
   const parts = [];
   if (!treeOk) parts.push('控件树不可达（白屏）');
-  else if (!logOk) parts.push('hilog 有致命命中，功能点按未完成计');
+  if (!logOk) parts.push(byId.V6?.status === 'fail'
+    ? 'V6 日志检查失败，功能点按未完成计'
+    : '缺少 V6 日志通过证据，功能点按未完成计');
+  if (!probeOk) parts.push('功能探针执行失败，功能点按未完成计');
   if (unsupported) parts.push(`${unsupported} 项能力缺失（已显式声明不支持，非缺陷）`);
   if (failed) parts.push(`${failed} 项失败（缺陷）`);
   if (skipped) parts.push(`${skipped} 项 SKIP 未计入分母`);
@@ -357,8 +383,8 @@ async function attributedByProvenance(projectDir, file, entries) {
   let hasLineEvidence = false;
   for (const e of list) {
     if (typeof e.sha256 === 'string' && e.sha256) {
-      const text = await readText(path.join(projectDir, file));
-      const got = text == null ? null : createHash('sha256').update(text, 'utf8').digest('hex');
+      const content = await fs.promises.readFile(path.join(projectDir, file)).catch(() => null);
+      const got = content == null ? null : createHash('sha256').update(content).digest('hex');
       if (got && got === e.sha256) return { attributed: true, reason: 'sha256' };
       continue;
     }
@@ -554,6 +580,7 @@ async function countManualEdits(projectDir, outDir) {
  */
 function buildBlockers({ project, gates, features, manual, triageStats, manifest, verification }) {
   const blockers = [];
+  if (manifest?.probe?.ok === false) blockers.push('功能探针执行失败（features.json 的 probe.ok=false）');
   if (project.failed.length) blockers.push(`链路未走完：${project.failed.join('、')}`);
 
   // ★ 闸门关闭必须进 blocker。
@@ -1120,6 +1147,8 @@ async function mainFn() {
     project: projectDir,
     artifactsDir: dir,
 
+    capabilityOutcomes: summarizeFeatureCapabilities(isProbeManifest ? manifest.features : []),
+
     // ★ 三个数字，每个都带来源
     metrics: {
       compileSuccess: {
@@ -1190,7 +1219,7 @@ async function mainFn() {
   await emit(payload, { exitCode: payload.ok ? 0 : 1 });
 }
 
-mainFn().catch(async (e) => {
+if (isCliEntry(import.meta.url)) mainFn().catch(async (e) => {
   await emit({
     schema: 'flutter-ohos-expert/eval-report@1',
     ok: false,

@@ -124,17 +124,20 @@ function judgeProject({ build, verification, hapFallback = null }) {
   };
 }
 
-/** 功能完备度：从 verification 的逐条 API 结果折算。 */
-export function summarizeFeatureCapabilities(features) {
+/** 断言状态与已核实的能力结果分别记录。 */
+export function summarizeFeatureCapabilities(features, { verified = true } = {}) {
   const counts = { original: 0, degraded: 0, unsupported: 0, unclassified: 0, unconfirmed: 0 };
   const assertions = (Array.isArray(features) ? features : []).map((feature) => {
-    const pass = feature.status === 'PASS' && feature.logClean !== false;
+    const hasEvidence = verified && feature.logClean !== false && feature.logClean !== null;
     const metadata = feature.capability;
     const declared = typeof metadata?.name === 'string' && metadata.name.trim()
       && typeof metadata?.behavior === 'string' && metadata.behavior.trim();
-    const outcome = pass
-      ? declared && ['original', 'degraded'].includes(metadata.mode) ? metadata.mode : 'unclassified'
-      : feature.status === 'UNSUPPORTED' ? 'unsupported' : 'unconfirmed';
+    let outcome = 'unconfirmed';
+    if (hasEvidence && feature.status === 'PASS') {
+      outcome = declared && ['original', 'degraded'].includes(metadata.mode) ? metadata.mode : 'unclassified';
+    } else if (hasEvidence && feature.status === 'UNSUPPORTED') {
+      outcome = 'unsupported';
+    }
     counts[outcome] += 1;
     return {
       id: feature.id, name: feature.name, assertionStatus: feature.status, outcome,
@@ -147,6 +150,7 @@ export function summarizeFeatureCapabilities(features) {
   return { counts, assertions };
 }
 
+/** 功能完备度：从 verification 的逐条 API 结果折算。 */
 export function judgeFeatures(verification, manifest) {
   // 没有功能清单就无法算完备度 —— 返回 null 而不是 100%，避免"没测=满分"
   const rawTotal = manifest?.features?.length ?? manifest?.total ?? null;
@@ -171,10 +175,11 @@ export function judgeFeatures(verification, manifest) {
   const logOk = byId.V6?.status === 'pass';
 
   const probeOk = manifest?.probe?.ok !== false;
-  const reached = (!treeOk || !logOk || !probeOk) ? 0 : (() => {
+  const verified = treeOk && logOk && probeOk;
+  const reached = !verified ? 0 : (() => {
     if (featuresArr) {
       // 有逐条结果就用逐条的（探针页模式）。SKIP 既不算达成也不算未达成，已从分母剔除。
-      return featuresArr.filter((f) => f.status === 'PASS' && f.logClean !== false).length;
+      return featuresArr.filter((f) => f.status === 'PASS' && f.logClean !== false && f.logClean !== null).length;
     }
     // 只有整体结论时，退化为"日志干净则按可达算"
     return total;
@@ -196,6 +201,7 @@ export function judgeFeatures(verification, manifest) {
     skipped,
     unsupported,
     failed,
+    verified,
     ratio: total ? Number((reached / total).toFixed(4)) : null,
     note: parts.length ? parts.join('；') : '按 API 清单折算，全部可判定',
   };
@@ -1147,7 +1153,9 @@ async function mainFn() {
     project: projectDir,
     artifactsDir: dir,
 
-    capabilityOutcomes: summarizeFeatureCapabilities(isProbeManifest ? manifest.features : []),
+    capabilityOutcomes: summarizeFeatureCapabilities(isProbeManifest ? manifest.features : [], {
+      verified: features.verified === true,
+    }),
 
     // ★ 三个数字，每个都带来源
     metrics: {

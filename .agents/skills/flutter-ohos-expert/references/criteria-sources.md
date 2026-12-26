@@ -4248,6 +4248,8 @@
 
 功能清单可在每项填写 `capability`，包含 `name`（原能力名）、`mode`（`original` 或 `degraded`）和 `behavior`（断言验证的回调、功能行为或降级提示）。探针应验证其中描述的实际行为。用同一个能力各跑一条回调断言和一条不可用提示断言，分别检查 `eval-report.json` 的 `capabilityOutcomes.assertions`。两条断言都通过时，只有回调断言计入 `counts.original`。旧报告缺少路径证据的通过项计入 `unclassified`。
 
+能力结果沿用功能完备度的证据门槛。探针失败、V6/V7 未通过或本项日志检查失败时，保留断言原始状态，能力结论为 `unconfirmed`。仓库根的 `node benchmarks/issue-regressions.mjs` 运行正常回调、模拟不可用和失败探针对照。`node benchmarks/feature-capability-baseline.mjs` 从十轮历史归档复核 56 条断言，逐轮核对 `features.json`、功能清单、`pipeline.json` 和 `verification-report.json`。
+
 ## Issue #40–#62 回归证据
 
 从仓库根运行 `node benchmarks/issue-regressions.mjs`。夹具独立于历史交付归档，逐组输出 issue 编号和实际结果。

@@ -17,6 +17,7 @@ import { findSwitchBlocks, parsePubspec } from '../.agents/skills/flutter-ohos-e
 import { parseSimpleYaml } from '../.agents/skills/flutter-ohos-expert/scripts/shared/simple-yaml.mjs';
 import { run, parsePackageConfigMap } from '../.agents/skills/flutter-ohos-expert/scripts/shared/utils.mjs';
 import { evalExpectation, guessHapPath, runExternalProbe, scanFatalHits } from '../.agents/skills/flutter-ohos-expert/scripts/verify_device.mjs';
+import { renderBaseline, reviewBaseline } from './feature-capability-baseline.mjs';
 
 const scripts = path.resolve(import.meta.dirname, '../.agents/skills/flutter-ohos-expert/scripts');
 const root = await mkdtemp(path.join(tmpdir(), 'ohos-issue-regressions-'));
@@ -338,16 +339,67 @@ try {
     return { projects: ids.length, threshold: 0.8, lowerControl: 0.7999 };
   });
 
-  await check(62, () => {
+  await check(62, async () => {
     const capability = { name: '扫码' };
-    const outcomes = summarizeFeatureCapabilities([
-      { id: 'A', status: 'PASS', capability: { ...capability, mode: 'original', behavior: '返回二维码值' } },
-      { id: 'B', status: 'PASS', capability: { ...capability, mode: 'degraded', behavior: '提示设备不支持' } },
-      { id: 'C', status: 'PASS' },
-    ]);
-    assert.deepEqual(outcomes.counts, { original: 1, degraded: 1, unsupported: 0, unclassified: 1, unconfirmed: 0 });
+    const bundle = 'com.sample.scanner';
+    const callback = '扫码结果: ORCHID-42';
+    const fallback = '当前设备不支持扫码';
+    const createCase = (id, mode, behavior) => ({
+      id, name: capability.name, reset: false,
+      capability: { ...capability, mode, behavior },
+      steps: [
+        { action: 'click', locator: { text: '扫码' } },
+        { action: 'assert', expect: { textExists: [behavior], textNotExists: [behavior === callback ? fallback : callback] } },
+      ],
+    });
+    const probe = async (feature, canScan) => {
+      let text = '扫码';
+      const makeTree = () => ({
+        attributes: { bundleName: bundle, type: 'Window', bounds: '[0,0][100,100]' },
+        children: [{ attributes: { type: 'XComponent' }, children: [
+          { attributes: { type: 'Text', text, bounds: '[10,10][80,40]' } },
+        ] }],
+      });
+      const [result] = await runExternalProbe('hdc', { features: [feature] }, root, bundle, {
+        raise: async () => true, layout: async () => makeTree(), pause: async () => {},
+        command: async (_command, args) => {
+          if (args.includes('click')) text = canScan ? callback : fallback;
+          return { ok: true, code: 0, stdout: '', stderr: '' };
+        },
+      });
+      return result;
+    };
+    const original = createCase('A', 'original', callback);
+    const degraded = createCase('B', 'degraded', fallback);
+    const features = [await probe(original, true), await probe(degraded, false)];
+    const incorrect = await probe(original, false);
+    assert.deepEqual(features.map((f) => f.status), ['PASS', 'PASS']);
+    assert.equal(incorrect.status, 'FAIL');
+    assert.equal(summarizeFeatureCapabilities([incorrect]).counts.original, 0);
+
+    const dir = path.join(root, 'capability-eval');
+    const verification = { checks: [{ id: 'V6', status: 'pass' }, { id: 'V7', status: 'pass' }] };
+    await fixture('capability-eval/verification-report.json', verification);
+    const evaluate = async (ok) => {
+      await fixture('capability-eval/features.json', { features, probe: { ok } });
+      const { json } = await cli('eval_report.mjs', ['--dir', dir, '--project', root]);
+      return json.capabilityOutcomes;
+    };
+    const outcomes = await evaluate(true);
+    assert.deepEqual(outcomes.counts, { original: 1, degraded: 1, unsupported: 0, unclassified: 0, unconfirmed: 0 });
+    assert.equal(outcomes.assertions[0].executedBehavior, callback);
     assert.equal(outcomes.assertions[1].executedBehavior, null);
-    return outcomes;
+    assert.equal(outcomes.assertions[1].degradedBehavior, fallback);
+    assert.equal((await evaluate(false)).counts.unconfirmed, 2);
+
+    const historical = await reviewBaseline();
+    const rows = historical.flatMap((project) => project.assertions);
+    assert.equal(rows.length, 56);
+    assert.equal(rows.filter((row) => row.outcome === 'original').length, 51);
+    assert.equal(rows.filter((row) => row.outcome === 'unclassified').length, 5);
+    assert.equal(renderBaseline(historical), await readFile(path.resolve(import.meta.dirname,
+      '../docs/feature-capability-baseline.md'), 'utf8'));
+    return { smoke: outcomes.assertions, failedProbe: 'unconfirmed', historicalAssertions: rows.length };
   });
 } finally {
   await rm(root, { recursive: true, force: true });

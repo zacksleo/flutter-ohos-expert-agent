@@ -62,6 +62,19 @@ REPORT.md                     ← 人读版：结论 / 环境事实 / 走查表 
 > `eval_report.mjs --dir benchmarks/results/<run-id>/<id> --project <工程目录>`
 > 即可，不需要重跑构建与设备验证。
 
+## 扫码对照
+
+[56 项历史断言](../docs/feature-capability-baseline.md)按工程逐条列出能力结论。运行 `node benchmarks/feature-capability-baseline.mjs` 可从归档复算，附加 `--out <文件>` 可导出 Markdown。
+
+下表来自 `node benchmarks/issue-regressions.mjs` 的 #62 模拟用例。两次都点击扫码，分别校验回调值和设备不支持时的提示，同时检查另一种结果没有出现。
+
+| 模拟条件 | 断言结果 | 能力结论 | 实际执行的功能 | T3 降级表现 |
+|---|---|---|---|---|
+| 允许调用 | PASS | 原能力可用 | 收到一次回调 `ORCHID-42` | — |
+| 设备不支持 | PASS | T3 显式降级 | — | 显示「当前设备不支持扫码」，无回调 |
+
+在功能清单的 `features[].capability` 中用相同的 `name` 标明能力，用 `mode` 区分 `original` 和 `degraded`，用 `behavior` 写明断言实际校验的结果。每条用例使用独立的 ID。查看 `eval-report.json` 中的 `capabilityOutcomes.assertions`，其中 `assertionStatus` 保留原始断言结果，`executedBehavior` 和 `degradedBehavior` 分列。上例的 `counts.original` 和 `counts.degraded` 各为 1。
+
 ## 功能清单字段（`feature-manifest@1`）
 
 清单是**验收分母**，不是提示词。`verify_device.mjs` 只执行清单里写死的步骤，测试脚本不读业务源码、不改业务代码。

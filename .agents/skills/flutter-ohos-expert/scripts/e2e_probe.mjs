@@ -24,7 +24,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import {
-  HOME, emit, exists, isCliEntry, main, parseArgs, parseScreenLockDump, readJson, run,
+  HOME, capabilityFields, emit, exists, isCliEntry, main, parseArgs, parseScreenLockDump, readJson, run,
   resolveFlutter, resolveSdkRoot, resolveTool, unlockDeviceIfLocked,
 } from './shared/utils.mjs';
 import { recordProvenance } from './patch_ohos.mjs';
@@ -1589,7 +1589,7 @@ async function runProbe(args) {
     .map((f) => {
       const got = resultsById.get(f.id);
       if (!got) return null;
-      return { ...got, name: f.name ?? got.name, category: f.category ?? 'ui', capability: f.capability };
+      return { ...got, name: f.name ?? got.name, category: f.category ?? 'ui', ...capabilityFields(f, 'integration') };
     })
     .filter(Boolean);
   const unmeasured = manifest.features.filter((f) => !resultsById.has(f.id)).map((f) => f.id);

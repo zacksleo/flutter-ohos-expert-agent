@@ -4248,6 +4248,12 @@
 
 功能清单可在每项填写 `capability`，包含 `name`（原能力名）、`mode`（`original` 或 `degraded`）和 `behavior`（断言验证的回调、功能行为或降级提示）。探针应验证其中描述的实际行为。用同一个能力各跑一条回调断言和一条不可用提示断言，分别检查 `eval-report.json` 的 `capabilityOutcomes.assertions`。两条断言都通过时，只有回调断言计入 `counts.original`。旧报告缺少路径证据的通过项计入 `unclassified`。
 
+2026-12-30 核实。外部探针 `verify_device.mjs` 在 `steps` 记录 `assert:` 和逐项日志检查结果。应用内探针 `e2e_probe.mjs` 与 `e2e_app_probe.mjs` 在 `detail` 分别记录 `assert:条件名` 和 `assert;`。旧版 app 由整轮 V6 提供日志证据。探针失败、`probe.ok` 值无效、V6/V7 未通过、逐项日志失败或只有点击记录时，保留原始断言状态，能力结论为 `unconfirmed`。
+
+三种探针按各自的条件处理代码生成 `expectKeys`，只记录条件名。清单中的空对象、空文本列表、空字符串、非正节点数或后端未实现的条件会得到空数组。此时即使带有 PASS 和断言轨迹，能力也待确认。旧归档缺少此字段，按当时的功能清单和探针实现单独复核。
+
+仓库根运行 `node benchmarks/issue-regressions.mjs`，扫码正常时收到一次回调，模拟不支持时只见提示。交换两种预期均失败，去掉结果断言轨迹后两项均待确认。独立运行 `node benchmarks/feature-capability-baseline.mjs`，对照十轮归档的 `features.json`、功能清单、`pipeline.json` 和 `verification-report.json` 复核 56 项。
+
 ## Issue #40–#62 回归证据
 
 从仓库根运行 `node benchmarks/issue-regressions.mjs`。夹具独立于历史交付归档，逐组输出 issue 编号和实际结果。

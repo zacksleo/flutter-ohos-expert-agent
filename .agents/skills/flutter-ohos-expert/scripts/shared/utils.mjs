@@ -541,6 +541,29 @@ export function evidenceFromRun(result, { maxLines = 12 } = {}) {
   return parts.join('\n');
 }
 
+/** 只保留后端能校验的条件名。空条件不能凭一条 PASS 和 assert 轨迹确认原能力或降级。 */
+export function capabilityFields({ capability, steps }, backend) {
+  if (!capability) return {};
+  const text = (value) => typeof value === 'string' && value.trim().length > 0;
+  const valid = ([key, value]) => {
+    if (key === 'nodeCountMin') return Number.isInteger(value) && value > 0;
+    if (key === 'textExists' || key === 'textNotExists') {
+      return Array.isArray(value) && value.length > 0 && value.every(text);
+    }
+    return text(value) && (key === 'textContains'
+      || (backend !== 'app' && ['typeExists', 'inputValueContains'].includes(key))
+      || (backend === 'uitest' && key === 'typeNotExists'));
+  };
+  const keys = new Set();
+  for (const step of Array.isArray(steps) ? steps : []) {
+    if (step?.action !== 'assert') continue;
+    const conditions = Object.entries(step.expect ?? {});
+    if (!conditions.length || !conditions.every(valid)) return { capability, expectKeys: [] };
+    for (const [key] of conditions) keys.add(key);
+  }
+  return { capability, expectKeys: [...keys] };
+}
+
 // ─────────────────────────────────────────────────────────────
 // 目录文件锁探测（flutter 的 SwiftPM 锁依赖 flock）
 // ─────────────────────────────────────────────────────────────

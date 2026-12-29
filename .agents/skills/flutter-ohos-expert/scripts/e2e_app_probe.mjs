@@ -28,7 +28,8 @@
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { mkdir, stat, writeFile } from 'node:fs/promises';
-import { emit, isFile, main, normalizeShellEnv, parseArgs, readJson, readText, run, isCliEntry, findMissingGeneratedParts, decideCodegen, parsePackageConfigMap, linuxCliPathEnv, assertBundleName } from './shared/utils.mjs';
+import { capabilityFields, emit, isFile, main, normalizeShellEnv, parseArgs, readJson, readText, run, isCliEntry,
+  findMissingGeneratedParts, decideCodegen, parsePackageConfigMap, linuxCliPathEnv, assertBundleName } from './shared/utils.mjs';
 import { recordProvenance } from './patch_ohos.mjs';
 
 export const SCHEMA = 'flutter-ohos-expert/e2e-app-probe@1';
@@ -357,7 +358,7 @@ Future<void> _main() async {
  */
 export function parseProbeLines(text, manifest) {
   const feats = ((manifest?.features) ?? []).map((f) => ({
-    id: String(f.id), name: String(f.name ?? ''), category: String(f.category ?? ''), capability: f.capability,
+    id: String(f.id), name: String(f.name ?? ''), category: String(f.category ?? ''), ...capabilityFields(f, 'app'),
   }));
   const byId = new Map(feats.map((f) => [f.id, f]));
   const seen = new Map();
@@ -370,7 +371,7 @@ export function parseProbeLines(text, manifest) {
       const f = byId.get(id);
       if (f) {
         seen.set(id, {
-          id, name: f.name, category: f.category, capability: f.capability, status,
+          ...f, status,
           durationMs: Number(ms),
           detail: rest.trim(),
           reason: (/reason=([^\s|]+)/.exec(rest) ?? [])[1] ?? '',
@@ -386,7 +387,7 @@ export function parseProbeLines(text, manifest) {
     if (started && /\[E2E\]\s+DONE\b/.test(raw)) done = true;
   }
   const features = feats.map((f) => seen.get(f.id) ?? {
-    id: f.id, name: f.name, category: f.category, capability: f.capability,
+    ...f,
     status: 'FAIL', durationMs: null,
     detail: '未收到该功能的 [E2E] 结果（探针中断/页面阻塞）',
     reason: 'E_PROBE_TIMEOUT',

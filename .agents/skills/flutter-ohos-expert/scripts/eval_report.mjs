@@ -128,13 +128,23 @@ function judgeProject({ build, verification, hapFallback = null }) {
 export function summarizeFeatureCapabilities(features, { verified = true } = {}) {
   const counts = { original: 0, degraded: 0, unsupported: 0, unclassified: 0, unconfirmed: 0 };
   const assertions = (Array.isArray(features) ? features : []).map((feature) => {
-    const hasEvidence = verified && feature.logClean !== false && feature.logClean !== null;
+    // uitest 逐项记录步骤和日志。应用内探针把 assert 写在 detail，旧版 app 只有整轮 V6。
+    const steps = Array.isArray(feature.steps) ? feature.steps : null;
+    const hasEvidence = verified === true && (feature.logClean === true
+      || (!steps && feature.logClean === undefined));
+    // 旧归档没有 expectKeys，由逐项复核补足。新探针明确记录空数组时不能认定能力可用。
+    const validConditions = feature.expectKeys === undefined
+      || (Array.isArray(feature.expectKeys) && feature.expectKeys.length > 0);
+    const asserted = steps
+      ? steps.some((step) => typeof step === 'string' && /^assert:\s*\S/.test(step))
+      : /(?:^|[|;]\s*)assert(?:;|:[a-zA-Z])/.test(feature.detail ?? '');
     const metadata = feature.capability;
     const declared = typeof metadata?.name === 'string' && metadata.name.trim()
       && typeof metadata?.behavior === 'string' && metadata.behavior.trim();
     let outcome = 'unconfirmed';
     if (hasEvidence && feature.status === 'PASS') {
-      outcome = declared && ['original', 'degraded'].includes(metadata.mode) ? metadata.mode : 'unclassified';
+      if (!declared || !['original', 'degraded'].includes(metadata.mode)) outcome = 'unclassified';
+      else if (asserted && validConditions) outcome = metadata.mode;
     } else if (hasEvidence && feature.status === 'UNSUPPORTED') {
       outcome = 'unsupported';
     }
@@ -144,7 +154,9 @@ export function summarizeFeatureCapabilities(features, { verified = true } = {})
       capability: declared ? metadata.name : null,
       executedBehavior: outcome === 'original' ? metadata.behavior : null,
       degradedBehavior: outcome === 'degraded' ? metadata.behavior : null,
-      evidence: feature.detail ?? feature.reason ?? null,
+      expectKeys: feature.expectKeys,
+      evidence: steps?.length ? [...steps, feature.detail === 'ok' ? null : feature.detail].filter(Boolean).join('\n')
+        : feature.detail ?? feature.reason ?? null,
     };
   });
   return { counts, assertions };
@@ -170,6 +182,11 @@ export function judgeFeatures(verification, manifest) {
   const failed = featuresArr ? featuresArr.filter((f) => f.status === 'FAIL').length : 0;
   const total = rawTotal - skipped;
 
+  // 外部 uitest 没有 probe 字段。应用内探针写出 probe 时，缺失或非布尔 ok 无法证明执行成功。
+  if (manifest.probe !== undefined && typeof manifest.probe?.ok !== 'boolean') {
+    return { total, reached: null, ratio: null, skipped, unsupported, failed, verified: false,
+      note: '功能探针缺少有效的 probe.ok 结果，无法确认本轮断言' };
+  }
   const byId = Object.fromEntries((verification?.checks ?? []).map((c) => [c.id, c]));
   const treeOk = byId.V7?.status === 'pass';
   const logOk = byId.V6?.status === 'pass';

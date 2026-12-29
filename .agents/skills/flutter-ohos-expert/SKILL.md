@@ -520,6 +520,8 @@ hdc -t <target> shell "pidof <bundle>"           # 收尾核对：无输出才�
 
 **Gate 4 = 三个数字可被第三方重跑复现 + 人工修复数为 0。** 具体是：构建成功率、功能完备度、指纹复用率。固定 commit、固定 SDK 版本、固定签名材料，一条命令重跑全部基准项目。
 
+报告功能断言时，按 `eval-report.json` 的 `capabilityOutcomes.assertions` 逐项列出断言结果、实际执行的功能和 T3 降级表现。功能清单用 `capability.name` 标记原能力，`mode` 取 `original` 或 `degraded`，`behavior` 写明要校验的回调值、界面行为或降级提示。只有 `counts.original` 计入原能力可用。缺少声明或执行证据时保留未确认状态，禁止用 PASS 总数代替原能力可用数。
+
 报"人工修复"时必须分开三种状态：**测了 0 处**（`manualEdits=0`）、**没测**（`null`，不得按 0 计入）、**归档补读**（项目改判后本轮 eval 被 skip，同项目最新一次 `eval-report.json` 仍有数值）。`acceptance_scorecard.mjs` 用 `manualEdits.measuredProjects/unmeasured` 与 `manualEditsAudit` 两栏承载，报数时不许把它们合成一个总和。
 
 ---

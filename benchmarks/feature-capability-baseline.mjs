@@ -125,11 +125,12 @@ export async function reviewBaseline() {
   for (const [id, { run, observed, unclassified = [] }] of Object.entries(baseline)) {
     const runDir = path.join(import.meta.dirname, 'results', run);
     const resultDir = path.join(runDir, id);
+    const pipelineFile = path.join(runDir, 'pipeline.json');
     const evidence = path.join(resultDir, 'features.json');
     const verificationFile = path.join(resultDir, 'verification-report.json');
     const manifestFile = path.join(import.meta.dirname, 'features', `${id}.json`);
     const [pipeline, report, verification, manifest] = await Promise.all([
-      json(path.join(runDir, 'pipeline.json')), json(evidence), json(verificationFile), json(manifestFile),
+      json(pipelineFile), json(evidence), json(verificationFile), json(manifestFile),
     ]);
     assert.equal(pipeline.project.id, id, run);
     assert.equal(pipeline.summary.accept, true, run);
@@ -147,12 +148,19 @@ export async function reviewBaseline() {
     })), { verified: check.verified });
     projects.push({
       id, run, counts,
-      evidence: { features: fromDocs(evidence), manifest: fromDocs(manifestFile), verification: fromDocs(verificationFile) },
+      evidence: { pipeline: fromDocs(pipelineFile), features: fromDocs(evidence),
+        manifest: fromDocs(manifestFile), verification: fromDocs(verificationFile) },
       assertions: assertions.map((row) => ({ ...row, observedBehavior: observed[row.id] })),
     });
   }
   return projects;
 }
+
+const labels = {
+  original: '原能力可用', degraded: 'T3 显式降级', unsupported: '不支持',
+  unclassified: '证据不足', unconfirmed: '待确认',
+};
+const cell = (value) => String(value ?? '—').replaceAll('|', '\\|').replace(/\r?\n/g, ' ');
 
 export function renderBaseline(projects) {
   const assertions = projects.flatMap((project) => project.assertions);
@@ -162,24 +170,28 @@ export function renderBaseline(projects) {
     '',
     '这份报告复核验收基线引用的 2026 年 11 月十轮归档，保留当时的断言状态，并按可核实的行为逐条说明能力范围。',
     '',
-    '| 历史断言通过 | 确认所列功能可用 | 确认 T3 降级表现 | 原能力证据不足 |',
+    '| 历史断言通过 | 原能力可用（限所列行为） | T3 显式降级 | 原能力证据不足 |',
     '|---:|---:|---:|---:|',
-    `| ${assertions.filter((row) => row.assertionStatus === 'PASS').length}/${assertions.length} | ${count('original')} | ${count('degraded')} | ${count('unclassified')} |`,
+    `| ${assertions.filter((row) => row.assertionStatus === 'PASS').length}/${assertions.length} | ${count('original')} | ${count('degraded')} | ${count('unclassified') + count('unconfirmed')} |`,
     '',
-    '「可用」限定为表中所列行为。页面上出现按钮或工具入口，只能确认界面呈现。历史外部探针未解析 `expect.textContains`，只依赖该条件的结论保留为证据不足。阅读助手的开发中提示缺少 T3 触发证据，归入证据不足。归档未包含 T3 降级对照的成功记录。',
+    'PASS 表示断言通过。判断原操作能否完成，请看「实际执行的功能」。只有验证了 T3 触发条件和降级行为，才填写「T3 降级表现」。破折号表示本项没有对应证据。',
     '',
-    '复核入口为 `node benchmarks/feature-capability-baseline.mjs`，输出含每条断言状态、能力结论和证据路径的 JSON。',
+    '「原能力可用」仅限表中写明的行为。看到工具入口只能确认界面呈现。历史外部探针未解析 `expect.textContains`，只依赖该条件的结论保留为证据不足。阅读助手的开发中提示缺少 T3 触发证据。',
+    '',
+    '运行 `node benchmarks/feature-capability-baseline.mjs` 可复算每项结果并查看证据。另见[同一项扫码能力的两种结果](../benchmarks/README.md#扫码对照)，模拟用例不计入历史基线。',
   ];
   for (const project of projects) {
     const sources = project.evidence;
     out.push(
       '', `## ${project.id}`, '',
-      `[功能清单](${sources.manifest}) · [断言归档](${sources.features}) · [设备验证](${sources.verification})`,
-      '', '| 断言 | 断言状态 | 能力结论 | 实际观察行为 | T3 降级表现 |', '|---|---|---|---|---|',
+      `[功能清单](${sources.manifest}) · [断言归档](${sources.features}) · [设备验证](${sources.verification}) · [流水线](${sources.pipeline})`,
+      '', '| 断言 | 断言结果 | 能力结论 | 实际执行的功能 | T3 降级表现 |', '|---|---|---|---|---|',
     );
     for (const row of project.assertions) {
-      const conclusion = { original: '可用', degraded: '显式降级', unclassified: '证据不足' }[row.outcome];
-      out.push(`| ${row.id} | ${row.assertionStatus} | ${conclusion} | ${row.observedBehavior} | ${row.degradedBehavior ?? '—'} |`);
+      const conclusion = row.outcome === 'unclassified' && row.observedBehavior
+        ? `${labels[row.outcome]}。${row.observedBehavior}` : labels[row.outcome];
+      const cells = [row.id, row.assertionStatus, conclusion, row.executedBehavior, row.degradedBehavior];
+      out.push(`| ${cells.map(cell).join(' | ')} |`);
     }
   }
   return out.join('\n') + '\n';
@@ -190,10 +202,10 @@ if (isCliEntry(import.meta.url)) {
     const args = parseArgs();
     const projects = await reviewBaseline();
     if (typeof args.out === 'string') await writeFile(args.out, renderBaseline(projects), 'utf8');
-    const counts = { assertions: 0, original: 0, degraded: 0, unclassified: 0 };
+    const counts = { assertions: 0, original: 0, degraded: 0, unclassified: 0, unconfirmed: 0, unsupported: 0 };
     for (const project of projects) {
       counts.assertions += project.assertions.length;
-      for (const key of ['original', 'degraded', 'unclassified']) counts[key] += project.counts[key];
+      for (const key of Object.keys(labels)) counts[key] += project.counts[key];
     }
     await emit({ schema: 'flutter-ohos-expert/feature-capability-baseline@1', ok: true, counts, projects });
   });

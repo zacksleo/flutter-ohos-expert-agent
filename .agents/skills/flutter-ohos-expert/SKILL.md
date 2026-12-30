@@ -1,14 +1,18 @@
 ---
 name: flutter-ohos-expert
-description: Flutter 工程迁移到 HarmonyOS（鸿蒙）的专用专家。当用户要把 Flutter 应用跑在鸿蒙上、让 Flutter 插件适配鸿蒙、处理 flutter build hap 的构建或签名报错、判定某个三方库是否需要鸿蒙化、生成 ArkTS 桥接代码、或排查"编译通过但真机上功能不可用"的问题时使用。触发词 — Flutter 鸿蒙、flutter_ohos、ohos 平台、build hap、har 归集、ArkTS 桥接、MethodChannel 鸿蒙、插件鸿蒙化、MissingPluginException、compatibleSdkVersion、DEVECO_SDK_HOME。不适用 — 编写纯 ArkTS/ArkUI 页面、鸿蒙原生应用开发、Flutter 的 Android/iOS 常规问题。签名与上架分发不在本 Skill 实现范围内，一律委托 devecocli（signature generate / build / run），本 Skill 只做前置检查与失败归因；devecocli 本身未安装时由本 Skill 自动检测并安装（`node "$SKILL_DIR"/scripts/doctor.mjs --fix`，绝不用 sudo）。
+description: "Flutter HarmonyOS（鸿蒙）应用与插件的开发和迁移专家。适用于从零创建鸿蒙 Flutter 项目、开发 Flutter 页面与业务功能、迭代已有鸿蒙 Flutter 应用、开发或适配插件、接入 ArkTS 平台通道，以及 HAP 构建、签名排错和真机验证。触发词包括 Flutter 鸿蒙开发、新建鸿蒙 Flutter 应用、flutter_ohos、build hap、ArkTS 桥接、MethodChannel 鸿蒙、MissingPluginException、compatibleSdkVersion 和 DEVECO_SDK_HOME。纯 ArkTS/ArkUI 应用以及 Flutter 的 Android/iOS 常规问题使用对应的工作流。签名和上架分发由 devecocli 执行。"
 license: MIT
 ---
 
-# Flutter 鸿蒙迁移专家
+# 鸿蒙Flutter开发专家 SKILL
 
-**这个 Skill 只做一件事**：把「Flutter 工程迁到鸿蒙」这件开放式任务，收敛成一条有闸门、可归因、可复现的流水线。
+使用 Flutter 在 HarmonyOS 上开发应用和插件，并构建、调试与验证设备上的功能。先根据任务确定工程起点。
 
-它**不**教 ArkTS 语法，**不**做鸿蒙原生应用设计——那些是官方内置 Skill 的职责（`hmos-arkui-develop-skill`、`hmos-runtime-fix-skill`）。本 Skill 只补官方完全空白的那一段：**Flutter 这套独立工具链在鸿蒙上的落地**。
+- **新建应用** · 检查环境后，用选定的鸿蒙版 Flutter 执行 `flutter create --platforms ohos my_app`。进入生成的工程，按需求实现 Flutter 页面、业务逻辑和测试，再构建 HAP 并在目标设备上验证。
+- **迭代已有工程** · 阅读现有结构，按需求开发功能，使用只读扫描确认新增依赖的鸿蒙兼容性。已经存在的 `ohos/` 工程按需调整。
+- **开发插件或迁移项目** · 先梳理现有能力和依赖，再按需接入 ArkTS 平台通道或补齐鸿蒙工程，逐项验证设备上的实际行为。
+
+应用的 Dart 页面与业务代码按用户需求开发。下文的只读判定用于分析工程，脚手架与桥接脚本遵守各自的修改范围。
 
 ---
 
@@ -538,7 +542,7 @@ hdc -t <target> shell "pidof <bundle>"           # 收尾核对：无输出才�
 | Flutter 在 Android/iOS 上的常规问题 | 与本 Skill 无关 |
 | 鸿蒙应用上架、分发、AGC 配置 | **委托 `devecocli`**，本 Skill 不做也不重实现；它没装则 Skill 自动补装（见第三节末） |
 
-**一个负向判据**：如果工程里没有 Flutter（没有 `pubspec.yaml`），本 Skill 不该被加载。
+在已有工程中，以 `pubspec.yaml` 的 Flutter 声明确认工程类型。用户明确要求新建鸿蒙 Flutter 工程时，可在空工作目录先检查环境并创建项目，再对生成的工程执行扫描、构建与验证。
 
 ### 上架分发的口径：委托 `devecocli`，不自己实现
 
